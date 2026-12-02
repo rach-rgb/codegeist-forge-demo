@@ -5,6 +5,7 @@ import api from '@forge/api';
  * 새 앱은 raw cypherQuery 를 쓸 수 없어서 큐레이티드 필드를 사용합니다.
  * 필요 scope: read:graph:user:atlassian, read:graph:issue:jira
  * scope 가 빠지면 오류 없이 빈 결과가 옵니다.
+ * 필드 이름은 JiraWorkItem 객체 타입 레퍼런스 기준입니다 (curated-queries 문서 예시의 `title` 은 실제 API 에 없음).
  */
 export const ASSIGNED_WORK_QUERY = `
 query codegeistDemo_assignedWork($userId: ID!) {
@@ -14,7 +15,9 @@ query codegeistDemo_assignedWork($userId: ID!) {
         __typename
         ... on JiraWorkItem {
           id
-          title
+          key
+          summary
+          webUrl
           status {
             name
           }
@@ -36,7 +39,9 @@ export function toWorkItems(body = {}) {
     .filter((node) => node && node.__typename === 'JiraWorkItem')
     .map((node) => ({
       id: node.id,
-      title: node.title ?? '(제목 없음)',
+      key: node.key ?? null,
+      summary: node.summary ?? '(제목 없음)',
+      url: node.webUrl ?? null,
       status: node.status?.name ?? '알 수 없음',
     }));
 }

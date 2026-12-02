@@ -7,7 +7,7 @@ Atlassian Forge 기반 생산성 향상 도구(Codegeist 출품용)의 앱 뼈�
 | 연결 | 어디서 보이나 | 구현 |
 | --- | --- | --- |
 | Jira | 이슈 오른쪽 패널 | 현재 이슈의 요약, 상태, 담당자, 댓글 수 (`read:jira-work`) |
-| Confluence | 이슈 패널의 "관련 Confluence 페이지" | 이슈 요약으로 CQL 검색 (`search:confluence`) |
+| Confluence | 이슈 패널의 "관련 Confluence 페이지" | 이슈 요약으로 CQL 검색, 결과가 없으면 최근 수정 페이지 표시 (`search:confluence`) |
 | Teamwork Graph (Preview) | 이슈 패널의 "Teamwork Graph: 내 담당 업무" | 큐레이티드 쿼리 `atlassianUserAssignedJiraWorkItems` (`read:graph:user:atlassian`, `read:graph:issue:jira`) |
 | Rovo | Rovo 채팅의 **Work Context Assistant** 에이전트 | action `get-issue-context`, `search-confluence` |
 

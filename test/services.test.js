@@ -1,4 +1,4 @@
-import { buildCql, toPages, searchPages } from '../src/services/confluence';
+import { buildCql, toPages, searchPages, searchPagesWithFallback, RECENT_PAGES_CQL } from '../src/services/confluence';
 import { getAssignedWorkItems, toWorkItems } from '../src/services/teamworkGraph';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
@@ -67,6 +67,32 @@ describe('searchPages', () => {
   });
 });
 
+describe('searchPagesWithFallback', () => {
+  const page = { content: { id: '1', title: 'P' } };
+
+  it('검색 결과가 있으면 그대로 반환한다', async () => {
+    requestConfluence.mockResolvedValue({ ok: true, json: async () => ({ results: [page] }) });
+    const result = await searchPagesWithFallback('계약');
+    expect(result.fallback).toBe(false);
+    expect(requestConfluence).toHaveBeenCalledTimes(1);
+  });
+
+  it('결과가 없으면 최근 페이지로 대신한다', async () => {
+    requestConfluence
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ results: [] }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ results: [page] }) });
+    const result = await searchPagesWithFallback('First Issue');
+    expect(result).toMatchObject({ fallback: true, pages: [{ id: '1' }] });
+    expect(decodeURIComponent(requestConfluence.mock.calls[1][0])).toContain(RECENT_PAGES_CQL);
+  });
+
+  it('오류면 대체 검색을 하지 않는다', async () => {
+    requestConfluence.mockResolvedValue({ ok: false, status: 403 });
+    await expect(searchPagesWithFallback('x')).resolves.toMatchObject({ error: 'Confluence API 오류 (403)', fallback: false });
+    expect(requestConfluence).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('Teamwork Graph', () => {
   it('JiraWorkItem 노드만 목록으로 바꾼다', () => {
     expect(
@@ -74,14 +100,29 @@ describe('Teamwork Graph', () => {
         data: {
           atlassianUserAssignedJiraWorkItems: {
             edges: [
-              { node: { __typename: 'JiraWorkItem', id: 'ari:1', title: 'T', status: { name: 'Done' } } },
+              {
+                node: {
+                  __typename: 'JiraWorkItem',
+                  id: 'ari:1',
+                  key: 'A-1',
+                  summary: 'T',
+                  webUrl: 'https://x/browse/A-1',
+                  status: { name: 'Done' },
+                },
+              },
               { node: { __typename: 'Other', id: 'x' } },
               null,
             ],
           },
         },
       })
-    ).toEqual([{ id: 'ari:1', title: 'T', status: 'Done' }]);
+    ).toEqual([{ id: 'ari:1', key: 'A-1', summary: 'T', url: 'https://x/browse/A-1', status: 'Done' }]);
+  });
+
+  it('쿼리는 JiraWorkItem 에 실제로 있는 필드만 쓴다', () => {
+    const { ASSIGNED_WORK_QUERY } = require('../src/services/teamworkGraph');
+    expect(ASSIGNED_WORK_QUERY).not.toMatch(/\btitle\b/);
+    expect(ASSIGNED_WORK_QUERY).toMatch(/\bsummary\b/);
   });
 
   it('accountId 가 없으면 호출하지 않는다', async () => {

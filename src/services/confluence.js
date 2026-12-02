@@ -48,7 +48,25 @@ export async function searchPages(text, limit = 5) {
   if (!cql) {
     return { pages: [] };
   }
+  return runCql(cql, limit);
+}
 
+export const RECENT_PAGES_CQL = 'type = page ORDER BY lastmodified DESC';
+
+/**
+ * 관련 페이지를 찾고, 결과가 없으면 최근 수정된 페이지를 대신 돌려줍니다 (fallback: true).
+ * 데모에서 "검색은 되지만 맞는 페이지가 없음"과 "Confluence 를 못 읽음"을 구분할 수 있습니다.
+ */
+export async function searchPagesWithFallback(text, limit = 5) {
+  const result = await searchPages(text, limit);
+  if (result.error || result.pages.length > 0) {
+    return { ...result, fallback: false };
+  }
+  const recent = await runCql(RECENT_PAGES_CQL, limit);
+  return { ...recent, fallback: true };
+}
+
+async function runCql(cql, limit) {
   const response = await api
     .asUser()
     .requestConfluence(route`/wiki/rest/api/search?cql=${cql}&limit=${limit}`);

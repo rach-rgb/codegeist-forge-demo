@@ -51,7 +51,12 @@ const ConfluenceSection = () => {
       <Heading as="h4">관련 Confluence 페이지</Heading>
       {!data && <Spinner label="Confluence 검색 중" />}
       {data?.error && <ErrorMessage>{data.error}</ErrorMessage>}
-      {data && !data.error && data.pages.length === 0 && <Text>관련 페이지가 없습니다.</Text>}
+      {data?.fallback && data.pages.length > 0 && (
+        <Text>제목과 맞는 페이지가 없어 최근 수정된 페이지를 보여줍니다.</Text>
+      )}
+      {data && !data.error && data.pages.length === 0 && (
+        <Text>읽을 수 있는 Confluence 페이지가 없습니다.</Text>
+      )}
       {data?.pages?.map((page) => (
         <Text key={page.id ?? page.url}>
           {page.url ? <Link href={page.url}>{page.title}</Link> : page.title}
@@ -72,7 +77,9 @@ const GraphSection = () => {
       {data && !data.error && data.items.length === 0 && <Text>결과가 없습니다.</Text>}
       {data?.items?.map((item) => (
         <Text key={item.id}>
-          <Lozenge>{item.status}</Lozenge> {item.title}
+          <Lozenge>{item.status}</Lozenge>{' '}
+          {item.url ? <Link href={item.url}>{item.key ?? item.summary}</Link> : item.key}{' '}
+          {item.summary}
         </Text>
       ))}
     </Stack>
