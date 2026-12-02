@@ -1,0 +1,58 @@
+{
+  "name": "codegeist-forge-demo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Atlassian Forge 기반 생산성 향상 도구 (Codegeist)",
+  "license": "MIT",
+  "scripts": {
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "test": "jest",
+    "forge:lint": "forge lint"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "transform": {
+      "^.+\\.jsx?$": [
+        "babel-jest",
+        {
+          "presets": [
+            [
+              "@babel/preset-env",
+              {
+                "targets": {
+                  "node": "current"
+                }
+              }
+            ],
+            [
+              "@babel/preset-react",
+              {
+                "runtime": "classic"
+              }
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "dependencies": {
+    "@forge/api": "^8.5.1",
+    "@forge/bridge": "^7.4.0",
+    "@forge/react": "^12.6.0",
+    "@forge/resolver": "^2.0.2",
+    "react": "^18.3.1"
+  },
+  "devDependencies": {
+    "@babel/core": "^8.1.4",
+    "@babel/preset-env": "^8.1.4",
+    "@babel/preset-react": "^8.0.1",
+    "@eslint/js": "^9.39.5",
+    "babel-jest": "^30.5.2",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "jest": "^30.5.2"
+  }
+}
