@@ -1,34 +1,34 @@
-import api, { route } from '@forge/api';
+import { fetchIssue } from '../services/jira';
+import { searchPages } from '../services/confluence';
+import { getAssignedWorkItems } from '../services/teamworkGraph';
 
-/**
- * 프런트엔드에서 invoke('getIssueSummary') 로 호출합니다.
- * 현재 이슈의 요약·상태·담당자·댓글 수를 반환합니다.
- */
+export { toSummary } from '../services/jira';
+
+const NO_ISSUE = { error: '이슈 컨텍스트를 찾을 수 없습니다.' };
+
+/** invoke('getIssueSummary'): 현재 이슈의 요약·상태·담당자·댓글 수 */
 export async function getIssueSummary({ context }) {
   const issueKey = context?.extension?.issue?.key;
   if (!issueKey) {
-    return { error: '이슈 컨텍스트를 찾을 수 없습니다.' };
+    return NO_ISSUE;
   }
-
-  const response = await api
-    .asUser()
-    .requestJira(route`/rest/api/3/issue/${issueKey}?fields=summary,status,assignee,comment`);
-
-  if (!response.ok) {
-    return { error: `Jira API 오류 (${response.status})` };
-  }
-
-  const { fields } = await response.json();
-  return toSummary(issueKey, fields);
+  return fetchIssue(issueKey);
 }
 
-/** Jira 응답의 fields 를 UI 에 필요한 형태로 변환합니다. */
-export function toSummary(issueKey, fields = {}) {
-  return {
-    key: issueKey,
-    summary: fields.summary ?? '',
-    status: fields.status?.name ?? '알 수 없음',
-    assignee: fields.assignee?.displayName ?? '미지정',
-    commentCount: fields.comment?.total ?? 0,
-  };
+/** invoke('getRelatedPages'): 이슈 요약으로 검색한 Confluence 페이지 */
+export async function getRelatedPages({ context }) {
+  const issueKey = context?.extension?.issue?.key;
+  if (!issueKey) {
+    return NO_ISSUE;
+  }
+  const issue = await fetchIssue(issueKey);
+  if (issue.error) {
+    return issue;
+  }
+  return searchPages(issue.summary);
+}
+
+/** invoke('getMyGraphWork'): Teamwork Graph 로 조회한 현재 사용자의 담당 업무 */
+export async function getMyGraphWork({ context }) {
+  return getAssignedWorkItems(context?.accountId);
 }

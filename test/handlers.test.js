@@ -1,22 +1,19 @@
-import api from '@forge/api';
-import { getIssueSummary, toSummary } from '../src/resolvers/handlers';
+import {
+  getIssueSummary,
+  getMyGraphWork,
+  getRelatedPages,
+  toSummary,
+} from '../src/resolvers/handlers';
 
-jest.mock('@forge/api', () => {
-  const requestJira = jest.fn();
-  return {
-    __esModule: true,
-    default: { asUser: () => ({ requestJira }) },
-    route: (strings, ...values) =>
-      strings.reduce((acc, s, i) => acc + s + (i < values.length ? values[i] : ''), ''),
-    __requestJira: requestJira,
-  };
-});
+jest.mock('@forge/api', () => require('./forgeApiMock'));
 
-const { __requestJira: requestJira } = jest.requireMock('@forge/api');
+const { requestJira, requestConfluence, requestTeamworkGraph } =
+  jest.requireMock('@forge/api').mocks;
 
 const issueContext = { context: { extension: { issue: { key: 'DEMO-1' } } } };
+const ok = (body) => ({ ok: true, json: async () => body });
 
-beforeEach(() => requestJira.mockReset());
+beforeEach(() => jest.clearAllMocks());
 
 describe('toSummary', () => {
   it('Jira 필드를 요약 형태로 변환한다', () => {
@@ -56,10 +53,7 @@ describe('getIssueSummary', () => {
   });
 
   it('Jira API 를 호출하고 결과를 요약한다', async () => {
-    requestJira.mockResolvedValue({
-      ok: true,
-      json: async () => ({ fields: { summary: '테스트', status: { name: '할 일' } } }),
-    });
+    requestJira.mockResolvedValue(ok({ fields: { summary: '테스트', status: { name: '할 일' } } }));
 
     const result = await getIssueSummary(issueContext);
 
@@ -67,13 +61,45 @@ describe('getIssueSummary', () => {
       '/rest/api/3/issue/DEMO-1?fields=summary,status,assignee,comment'
     );
     expect(result).toMatchObject({ key: 'DEMO-1', summary: '테스트', status: '할 일' });
-    expect(api.asUser).toBeDefined();
   });
 
   it('API 오류 시 상태 코드를 담아 반환한다', async () => {
     requestJira.mockResolvedValue({ ok: false, status: 403 });
     await expect(getIssueSummary(issueContext)).resolves.toEqual({
       error: 'Jira API 오류 (403)',
+    });
+  });
+});
+
+describe('getRelatedPages', () => {
+  it('이슈 요약으로 Confluence 를 검색한다', async () => {
+    requestJira.mockResolvedValue(ok({ fields: { summary: '계약서 검토' } }));
+    requestConfluence.mockResolvedValue(
+      ok({ _links: { base: 'https://x.atlassian.net/wiki' }, results: [{ content: { id: '1', title: 'A' }, url: '/p/1' }] })
+    );
+
+    const result = await getRelatedPages(issueContext);
+
+    expect(decodeURIComponent(requestConfluence.mock.calls[0][0])).toContain(
+      'text ~ "계약서 검토"'
+    );
+    expect(result.pages[0]).toMatchObject({ id: '1', title: 'A', url: 'https://x.atlassian.net/wiki/p/1' });
+  });
+
+  it('Jira 오류는 그대로 전달하고 Confluence 는 호출하지 않는다', async () => {
+    requestJira.mockResolvedValue({ ok: false, status: 404 });
+    await expect(getRelatedPages(issueContext)).resolves.toEqual({ error: 'Jira API 오류 (404)' });
+    expect(requestConfluence).not.toHaveBeenCalled();
+  });
+});
+
+describe('getMyGraphWork', () => {
+  it('현재 사용자 ARI 로 Teamwork Graph 를 조회한다', async () => {
+    requestTeamworkGraph.mockResolvedValue(ok({ data: { atlassianUserAssignedJiraWorkItems: { edges: [] } } }));
+
+    await expect(getMyGraphWork({ context: { accountId: 'abc' } })).resolves.toEqual({ items: [] });
+    expect(requestTeamworkGraph.mock.calls[0][1]).toEqual({
+      userId: 'ari:cloud:identity::user/abc',
     });
   });
 });

@@ -1,6 +1,8 @@
 # Forge 앱 매니페스트
-# - 모듈: Jira issue panel (가정: 모듈 선택이 확정되지 않아 issue panel로 시작함)
-# - app.id 는 `forge register` 실행 시 자동으로 채워집니다.
+# - Jira issue panel (가정: 아이디어 확정 전 데모용)
+# - Rovo agent + action 2개 (Jira 이슈 정보, Confluence 검색)
+# - Confluence REST (search:confluence) 와 Teamwork Graph (Preview, read:graph:*) 호출
+# scope 를 바꾸면 `forge deploy` 후 `forge install --upgrade` 로 재동의가 필요합니다.
 modules:
   jira:issuePanel:
     - key: codegeist-forge-demo-issue-panel
@@ -10,16 +12,76 @@ modules:
       render: native
       title: Codegeist Forge Demo
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  rovo:agent:
+    - key: work-context-agent
+      name: Work Context Assistant
+      description: Finds the Jira issue context and related Confluence pages for the current work.
+      prompt: |
+        You are Work Context Assistant, a helper for business teams working in Jira and Confluence.
+        Your job is to gather context for a piece of work and summarise it clearly.
+
+        - When the user is on a Jira issue, or names an issue key, call get-issue-context.
+          It returns the issue details and Confluence pages that look related.
+        - When the user asks to find documents about a topic, call search-confluence with a short query.
+        - Always list the Confluence pages you used with their links.
+        - Only use information returned by the actions. If nothing relevant is found, say so.
+        - Answer in the language the user writes in.
+      conversationStarters:
+        - Summarise this issue with related Confluence pages
+        - 이 이슈와 관련된 Confluence 문서를 찾아줘
+      followUpPrompt: Suggest short follow-up questions about related documents or next steps.
+      actions:
+        - get-issue-context
+        - search-confluence
+  action:
+    - key: get-issue-context
+      name: Get issue context
+      function: getIssueContext
+      actionVerb: GET
+      description: >
+        Returns the summary, status, assignee and comment count of a Jira issue,
+        plus Confluence pages related to the issue summary. Uses the current issue
+        when no issue key is given.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: Jira issue key such as PROJ-123. Leave empty to use the current issue.
+    - key: search-confluence
+      name: Search Confluence
+      function: searchConfluence
+      actionVerb: GET
+      description: Searches Confluence pages the user can see, by free-text query.
+      inputs:
+        query:
+          title: Query
+          type: string
+          required: true
+          description: A few keywords describing the topic to search for.
   function:
     - key: resolver
       handler: index.handler
+    - key: getIssueContext
+      handler: index.getIssueContext
+    - key: searchConfluence
+      handler: index.searchConfluence
 resources:
   - key: main
     path: src/frontend/index.jsx
 permissions:
   scopes:
     - read:jira-work
+    - search:confluence
+    - read:graph:user:atlassian
+    - read:graph:issue:jira
 app:
   runtime:
     name: nodejs22.x
   id: ari:cloud:ecosystem::app/a7da947d-0c96-4173-b7c0-4933aa01db30
+  # Jira 는 필수, Confluence 는 선택. Confluence API 를 부르려면 Confluence 에도 설치해야 합니다.
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
