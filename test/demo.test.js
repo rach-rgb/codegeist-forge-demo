@@ -62,10 +62,22 @@ describe('loadDemoHistory', () => {
   let nextKey;
   let created;
 
-  const routes = ({ existing = [], labels = true, transitions = [{ id: '31', to: { statusCategory: { key: 'done' } } }], failAssignee = false } = {}) =>
+  const routes = ({
+    existing = [],
+    labels = true,
+    transitions = [{ id: '31', to: { statusCategory: { key: 'done' } } }],
+    failAssignee = false,
+    failTransition = () => false,
+  } = {}) =>
     requestJira.mockImplementation(async (path, options = {}) => {
       const body = options.body ? JSON.parse(options.body) : null;
-      if (path === '/rest/api/3/search/jql') return ok({ issues: existing.map(({ key, labels: l }) => ({ key, fields: { labels: l } })) });
+      if (path === '/rest/api/3/search/jql')
+        return ok({
+          issues: existing.map(({ key, labels: l, done }) => ({
+            key,
+            fields: { labels: l, status: { statusCategory: { key: done ? 'done' : 'new' } } },
+          })),
+        });
       if (path === '/rest/api/3/issue/createmeta/NQ/issuetypes') return ok({ issueTypes: [{ id: '1', name: 'Bug' }] });
       if (path === '/rest/api/3/issue/createmeta/NQ/issuetypes/1')
         return ok({ fields: [...(labels ? [{ fieldId: 'labels' }] : []), { fieldId: 'priority', allowedValues: [{ name: 'High' }, { name: 'Medium' }] }] });
@@ -76,6 +88,7 @@ describe('loadDemoHistory', () => {
         return ok({ key: `NQ-${nextKey}` }, 201);
       }
       if (/\/transitions$/.test(path) && !options.method) return ok({ transitions });
+      if (/\/transitions$/.test(path) && failTransition(path)) return { ok: false, status: 500, json: async () => ({ errorMessages: ['Caught PSQLException'] }) };
       if (path === '/rest/api/3/issueLinkType') return ok({ issueLinkTypes: [{ name: 'Blocks' }, { name: 'Relates' }] });
       if (path === '/rest/api/3/serverInfo') return ok({ baseUrl: 'https://x.atlassian.net' });
       return ok({});
@@ -119,10 +132,39 @@ describe('loadDemoHistory', () => {
     expect(links.some((l) => l.outwardIssue.key === 'NQ-1')).toBe(true);
 
     jest.resetAllMocks();
-    routes({ existing: SEED_ISSUES.map((i, n) => ({ key: `NQ-${n + 1}`, labels: [SEED_LABEL, i.id] })) });
+    routes({ existing: SEED_ISSUES.map((i, n) => ({ key: `NQ-${n + 1}`, labels: [SEED_LABEL, i.id], done: i.resolved })) });
     const again = await loadDemoHistory(ctx);
-    expect(again).toMatchObject({ created: [], existing: 11 });
+    expect(again).toMatchObject({ created: [], existing: 11, resolvedNow: 0, warnings: [] });
     expect(callsTo(/^\/rest\/api\/3\/issue$/, 'POST')).toHaveLength(0);
+    expect(callsTo(/\/transitions$/, 'POST')).toHaveLength(0);
+  });
+
+  it('완료 전환은 한 건씩, 실패하면 한 번 더 시도하고, 다시 누르면 남은 것만 완료 처리한다', async () => {
+    let calls = 0;
+    // 첫 시도는 실패, 재시도는 성공 (Jira 클러스터 잠금 오류 흉내)
+    routes({ failTransition: () => (calls += 1) % 2 === 1 });
+    const first = await loadDemoHistory(ctx);
+    const resolvedCount = SEED_ISSUES.filter((i) => i.resolved).length;
+    expect(first.resolvedNow).toBe(resolvedCount);
+    expect(first.warnings).toEqual([]);
+    expect(callsTo(/\/transitions$/, 'POST')).toHaveLength(resolvedCount * 2);
+
+    // 지난번에 완료로 못 바꾼 이력(seed-02 는 열림, seed-01 은 완료)이 있으면 그것만 다시
+    jest.resetAllMocks();
+    routes({
+      existing: SEED_ISSUES.map((i, n) => ({ key: `NQ-${n + 1}`, labels: [SEED_LABEL, i.id], done: i.id !== 'seed-02' && i.resolved })),
+    });
+    const again = await loadDemoHistory(ctx);
+    expect(again).toMatchObject({ created: [], resolvedNow: 1, warnings: [] });
+    expect(callsTo(/\/transitions$/, 'POST').map(([path]) => path)).toEqual(['/rest/api/3/issue/NQ-2/transitions']);
+  });
+
+  it('재시도도 실패하면 어떤 이슈인지 경고한다', async () => {
+    routes({ failTransition: (path) => path.includes('NQ-102') });
+    const result = await loadDemoHistory(ctx);
+    expect(result.warnings).toHaveLength(1);
+    expect(result.warnings[0]).toMatch('NQ-102');
+    expect(result.warnings[0]).toMatch('PSQLException');
   });
 
   it('팀원이 있으면 팀원에게 나눠 맡긴다', async () => {

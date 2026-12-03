@@ -233,12 +233,18 @@ export async function getLastCommentText(issueKey) {
   return value || null;
 }
 
-/** 라벨이 붙은 이슈들의 키와 라벨 (데모 이력 중복 생성 방지용). */
+/** 라벨이 붙은 이슈들의 키·라벨·완료 여부 (데모 이력 중복 생성 방지와 완료 재시도용). */
 export async function searchIssuesByLabel(projectKey, label, limit = 50) {
   const jql = `project = ${jqlValue(projectKey)} AND labels = ${jqlValue(label)}`;
-  const found = await searchJql(jql, ['labels'], limit);
+  const found = await searchJql(jql, ['labels', 'status'], limit);
   if (found.error) return { error: `기존 데모 이력을 확인하지 못했습니다 (${found.error})` };
-  return { items: found.issues.map((issue) => ({ key: issue.key, labels: issue.fields?.labels ?? [] })) };
+  return {
+    items: found.issues.map((issue) => ({
+      key: issue.key,
+      labels: issue.fields?.labels ?? [],
+      done: issue.fields?.status?.statusCategory?.key === 'done',
+    })),
+  };
 }
 
 /** 필드를 그대로 받아 이슈를 만듭니다. @returns {{ key } | { error }} */

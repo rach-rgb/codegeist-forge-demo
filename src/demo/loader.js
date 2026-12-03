@@ -24,6 +24,29 @@ async function inBatches(items, size, fn) {
   return results;
 }
 
+const shortError = (error) => (String(error).length > 160 ? `${String(error).slice(0, 159)}…` : String(error));
+
+/**
+ * 완료 전환은 한 건씩 차례로 합니다. 같은 프로젝트에서 동시에 전환하면 Jira 가 클러스터 잠금 오류를 낼 수 있어
+ * (실제 사이트에서 확인) 실패하면 한 번 더 시도합니다.
+ * @returns {Promise<{ resolved: number, failed: string[], noTransition: boolean }>}
+ */
+async function resolveSequentially(issueKeys) {
+  const result = { resolved: 0, failed: [], noTransition: false, error: null };
+  if (!issueKeys.length) return result;
+  const transitionId = await findDoneTransition(issueKeys[0]);
+  if (!transitionId) return { ...result, noTransition: true };
+  for (const key of issueKeys) {
+    let moved = await transitionIssue(key, transitionId);
+    if (moved.error) moved = await transitionIssue(key, transitionId);
+    if (moved.error) {
+      result.failed.push(key);
+      result.error = moved.error;
+    } else result.resolved += 1;
+  }
+  return result;
+}
+
 /** 이미 만든 데모 이력: seed id → 이슈 키 */
 export function existingSeedKeys(items = []) {
   const keys = {};
@@ -37,7 +60,7 @@ export function existingSeedKeys(items = []) {
 /**
  * 데모 이력(가상 과거 티켓)을 프로젝트에 만듭니다. 누를 때만 실행하고, 이미 있는 항목은 건너뜁니다.
  * - 담당자: 프로젝트에 연결된 팀(Teamwork Graph)의 팀원을 단계별로 돌아가며. 팀원이 없으면 누른 사람.
- * - 해결된 항목: 원인·조치 코멘트를 달고 완료 상태로 전환합니다.
+ * - 해결된 항목: 원인·조치 코멘트를 달고, 다 만든 뒤 한 건씩 완료 상태로 전환합니다 (지난번에 못 바꾼 것도 다시 시도).
  * - relates 항목끼리 "Relates" 링크를 겁니다.
  * 중간에 시간 제한 등으로 끊겨도 다시 누르면 남은 항목만 만듭니다.
  */
@@ -45,10 +68,29 @@ export async function loadDemoHistory({ projectKey, cloudId, projectId, accountI
   const existing = await searchIssuesByLabel(projectKey, SEED_LABEL);
   if (existing.error) return existing;
   const keys = existingSeedKeys(existing.items);
+  const doneKeys = new Set(existing.items.filter((i) => i.done).map((i) => i.key));
   const missing = SEED_ISSUES.filter((issue) => !keys[issue.id]);
   const existingCount = SEED_ISSUES.length - missing.length;
+  const warnings = [];
+  const warnOnce = (message) => {
+    if (!warnings.includes(message)) warnings.push(message);
+  };
+
+  /** 해결돼야 하는데 아직 완료가 아닌 이력을 차례로 완료 처리합니다 (지난번에 실패한 것도 다시). */
+  const resolvePending = async () => {
+    const pending = SEED_ISSUES.filter((i) => i.resolved && keys[i.id] && !doneKeys.has(keys[i.id])).map((i) => keys[i.id]);
+    const outcome = await resolveSequentially(pending);
+    if (outcome.noTransition) {
+      warnOnce('완료 상태로 가는 전환을 찾지 못해 해결된 항목도 열린 상태로 남았습니다. 직접 완료 처리해 주세요.');
+    } else if (outcome.failed.length) {
+      warnOnce(`완료로 바꾸지 못한 항목 ${outcome.failed.join(', ')} (${shortError(outcome.error)}). 다시 누르면 다시 시도합니다.`);
+    }
+    return outcome.resolved;
+  };
+
   if (!missing.length) {
-    return { created: [], existing: existingCount, total: SEED_ISSUES.length, assignedBy: null, warnings: [] };
+    const resolvedNow = await resolvePending();
+    return { created: [], existing: existingCount, total: SEED_ISSUES.length, resolvedNow, assignedBy: null, warnings };
   }
 
   const meta = await getCreateMeta(projectKey);
@@ -61,13 +103,6 @@ export async function loadDemoHistory({ projectKey, cloudId, projectId, accountI
   const teams = twg.teams ?? [];
   const hasMembers = teams.some((t) => (t.members ?? []).some((m) => m.accountId));
   const assignees = planAssignees(missing, teams, accountId ?? null);
-
-  const warnings = [];
-  const warnOnce = (message) => {
-    if (!warnings.includes(message)) warnings.push(message);
-  };
-  // 완료 전환 id 는 첫 이슈에서 한 번만 찾습니다 (병렬로 만들므로 Promise 를 공유).
-  let doneTransition = null;
 
   const createOne = async (issue) => {
     const fields = {
@@ -87,21 +122,13 @@ export async function loadDemoHistory({ projectKey, cloudId, projectId, accountI
       created = await createIssueRaw(fields);
     }
     if (created.error) {
-      warnOnce(`이슈를 만들지 못한 항목이 있습니다 (${created.error}). 다시 누르면 남은 항목만 만듭니다.`);
+      warnOnce(`이슈를 만들지 못한 항목이 있습니다 (${shortError(created.error)}). 다시 누르면 남은 항목만 만듭니다.`);
       return null;
     }
 
     if (issue.resolved) {
       const comment = await addComment(created.key, issue.resolutionComment);
-      if (comment.error) warnOnce(`해결 코멘트를 달지 못한 항목이 있습니다 (${comment.error}).`);
-      if (!doneTransition) doneTransition = findDoneTransition(created.key);
-      const transitionId = await doneTransition;
-      if (transitionId) {
-        const moved = await transitionIssue(created.key, transitionId);
-        if (moved.error) warnOnce(`완료로 바꾸지 못한 항목이 있습니다 (${moved.error}). 직접 완료 처리해 주세요.`);
-      } else {
-        warnOnce('완료 상태로 가는 전환을 찾지 못해 해결된 항목도 열린 상태로 남았습니다. 직접 완료 처리해 주세요.');
-      }
+      if (comment.error) warnOnce(`해결 코멘트를 달지 못한 항목이 있습니다 (${shortError(comment.error)}).`);
     }
     keys[issue.id] = created.key;
     return { id: issue.id, key: created.key, summary: issue.summary, resolved: issue.resolved };
@@ -119,15 +146,18 @@ export async function loadDemoHistory({ projectKey, cloudId, projectId, accountI
     else {
       const results = await Promise.all(links.map(([a, b]) => linkIssues(linkType.name, a, b)));
       const failed = results.find((r) => r.error);
-      if (failed) warnOnce(`관련 티켓 링크 일부를 걸지 못했습니다 (${failed.error}).`);
+      if (failed) warnOnce(`관련 티켓 링크 일부를 걸지 못했습니다 (${shortError(failed.error)}).`);
     }
   }
+
+  const resolvedNow = await resolvePending();
 
   const siteUrl = await getSiteUrl();
   return {
     created: created.map((c) => ({ ...c, url: issueUrl(siteUrl, c.key) })),
     existing: existingCount,
     total: SEED_ISSUES.length,
+    resolvedNow,
     assignedBy: hasMembers ? 'team' : accountId ? 'you' : 'none',
     teams: teams.map((t) => t.name),
     warnings,

@@ -64,6 +64,7 @@ export const DemoHistory = () => {
           }
         >
           {result.assignedBy && <Text>{ASSIGNED_TEXT[result.assignedBy]}</Text>}
+          {result.resolvedNow > 0 && <Text>해결된 이력 {result.resolvedNow}건을 완료로 바꿨습니다.</Text>}
           {result.created.map((c) => (
             <Text key={c.key}>
               <Link href={c.url} openNewTab>
