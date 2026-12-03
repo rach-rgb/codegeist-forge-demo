@@ -73,18 +73,33 @@ export const toMembers = (body) =>
     name: node.name ?? '(이름 없음)',
   }));
 
-/** GraphQL 호출 하나. 실패는 throw 하지 않고 { error } 로 돌려줍니다. */
+const queryName = (query) => query.match(/query\s+(\w+)/)?.[1] ?? 'query';
+
+/**
+ * GraphQL 호출 하나. 실패는 throw 하지 않고 { error } 로 돌려줍니다.
+ * 오류와 부분 오류(데이터와 함께 온 errors)는 `forge logs` 에서 볼 수 있게 남깁니다.
+ */
 export async function queryGraph(query, variables) {
+  const name = queryName(query);
   try {
     const response = await api.asUser().requestTeamworkGraph(query, variables);
-    if (!response.ok) return { error: `Teamwork Graph 오류 (HTTP ${response.status})` };
-    const body = await response.json();
-    if (body.errors?.length && !body.data) {
-      return { error: body.errors.map((e) => e.message).join('; ') };
+    if (!response.ok) {
+      const error = `Teamwork Graph 오류 (HTTP ${response.status})`;
+      console.warn(`[teamworkGraph] ${name}: ${error}`);
+      return { error };
     }
-    return { body };
+    const body = await response.json();
+    const messages = (body.errors ?? []).map((e) => e.message);
+    if (messages.length && !body.data) {
+      console.warn(`[teamworkGraph] ${name}: ${messages.join('; ')}`);
+      return { error: messages.join('; ') };
+    }
+    if (messages.length) console.warn(`[teamworkGraph] ${name} (부분 오류): ${messages.join('; ')}`);
+    return { body, warnings: messages };
   } catch (err) {
-    return { error: `Teamwork Graph 호출 실패 (${err.message})` };
+    const error = `Teamwork Graph 호출 실패 (${err.message})`;
+    console.warn(`[teamworkGraph] ${name}: ${error}`);
+    return { error };
   }
 }
 
@@ -119,5 +134,9 @@ export async function getTeamContext({ cloudId, projectId }) {
     teams[0].members = members.map((m, i) => ({ name: m.name, hdmiLoad: loads[i] }));
   }
 
-  return { items, teams, error: work.error ?? teamsResult.error };
+  const warnings = [...(work.warnings ?? []), ...(teamsResult.warnings ?? [])];
+  console.info(
+    `[teamworkGraph] 작업 항목 ${items === null ? '실패' : `${items.length}건`}, 팀 ${teams.length}개${warnings.length ? `, 부분 오류 ${warnings.length}건` : ''}`
+  );
+  return { items, teams, error: work.error ?? teamsResult.error ?? (warnings.length ? warnings.join('; ') : undefined) };
 }

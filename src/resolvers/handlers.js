@@ -86,7 +86,10 @@ async function findDuplicates(analysis, projectKey, twg) {
   }
   const reason = twg.error ? `Teamwork Graph 를 쓸 수 없어 (${twg.error})` : 'Teamwork Graph 결과가 비어';
   const jql = await searchOpenIssuesByLabels(projectKey, duplicateLabels(analysis));
-  if (jql.error) return { source: null, items: [], note: `${reason} JQL 로 찾으려 했지만 실패했습니다: ${jql.error}` };
+  if (jql.error) {
+    console.warn(`[getDecision] JQL 폴백 실패: ${jql.error}`);
+    return { source: null, items: [], note: `${reason} JQL 로 찾으려 했지만 실패했습니다: ${jql.error}` };
+  }
   return { source: 'jql', items: jql.items, note: `${reason} JQL(같은 단계·규칙 라벨의 열린 이슈)로 찾았습니다` };
 }
 

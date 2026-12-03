@@ -6,7 +6,12 @@ const { requestTeamworkGraph } = jest.requireMock('@forge/api').mocks;
 const ok = (data) => ({ ok: true, status: 200, json: async () => ({ data }) });
 const edges = (nodes) => ({ edges: nodes.map((node) => ({ node })) });
 
-beforeEach(() => jest.resetAllMocks());
+beforeEach(() => {
+  jest.resetAllMocks();
+  jest.restoreAllMocks();
+  jest.spyOn(console, 'warn').mockImplementation(() => {});
+  jest.spyOn(console, 'info').mockImplementation(() => {});
+});
 
 const route = (handlers) =>
   requestTeamworkGraph.mockImplementation(async (query, vars) => {
@@ -54,6 +59,18 @@ describe('getTeamContext', () => {
     const result = await getTeamContext({ cloudId: 'c1', projectId: '1' });
     expect(result.items).toBeNull();
     expect(result.error).toBe('bad field');
+  });
+
+  it('데이터와 함께 온 부분 오류는 결과를 쓰고 error 와 로그에 남긴다', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    jest.spyOn(console, 'info').mockImplementation(() => {});
+    route({
+      spaceWorkItems: () => ({ ok: true, json: async () => ({ data: { jiraSpaceWorkItems: edges([]) }, errors: [{ message: 'Cannot query field "x"' }] }) }),
+      spaceTeams: () => ok({ atlassianTeamsBySpace: edges([]) }),
+    });
+    const result = await getTeamContext({ cloudId: 'c1', projectId: '1' });
+    expect(result).toMatchObject({ items: [], teams: [], error: 'Cannot query field "x"' });
+    expect(warn.mock.calls[0][0]).toMatch('hdmiDemo_spaceWorkItems (부분 오류)');
   });
 
   it('사이트 정보가 없으면 부르지 않는다', async () => {

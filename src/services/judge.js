@@ -39,6 +39,9 @@ export async function judge(analysis, context = {}, { env = process.env, call = 
     model: config.model,
     timeoutMs: config.timeoutMs,
   });
-  if (result.error) return { provider: 'jev', threshold: config.threshold, error: result.error };
+  if (result.error) {
+    console.warn(`[judge] Jev 건너뜀: ${result.error}`);
+    return { provider: 'jev', threshold: config.threshold, error: result.error };
+  }
   return { provider: 'jev', model: result.model, threshold: config.threshold, answers: result.answers };
 }
