@@ -1,0 +1,78 @@
+import { DECISION_KEYS } from './recommend';
+
+/**
+ * 판정 기록(이슈 속성 hdmi-verdict) 다루기. 순수 함수입니다.
+ * { version, records: [판정], outcomes: [재현 결과] } 를 이슈마다 하나 둡니다.
+ * 이슈 속성 값 한도(32KB) 안에 들도록 각 목록은 최근 MAX_ENTRIES 건만 남깁니다.
+ */
+
+export const OUTCOMES = {
+  confirmed: 'Confirmed (재현됨, 원인 맞음)',
+  rejected: 'Rejected (원인 아님)',
+  'needs-more-data': 'Needs more data',
+};
+export const MAX_ENTRIES = 50;
+
+export const emptyVerdict = () => ({ version: 1, records: [], outcomes: [] });
+
+const pick = (value, allowed, fallback = null) => (allowed.includes(value) ? value : fallback);
+const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 1000) / 1000 : null);
+
+/**
+ * 화면이 보낸 판정 정보를 기록용으로 정리합니다. 화면 값은 믿지 않고 형식만 남깁니다.
+ * (규칙 추천은 서버가 다시 계산한 값을 씁니다.)
+ */
+export function sanitizeGateInput(gate = {}) {
+  const answers = {};
+  for (const [name, a] of Object.entries(gate.jevAnswers ?? {}).slice(0, 10)) {
+    if (!a || typeof a !== 'object') continue;
+    answers[String(name).slice(0, 40)] = {
+      value: typeof a.value === 'boolean' ? a.value : String(a.value ?? '').slice(0, 80),
+      confidence: num(a.confidence),
+    };
+  }
+  return {
+    recommended: pick(gate.recommended, DECISION_KEYS),
+    provider: pick(gate.provider, ['none', 'jev'], 'none'),
+    jevModel: gate.jevModel ? String(gate.jevModel).slice(0, 40) : null,
+    jevAnswers: Object.keys(answers).length ? answers : null,
+    teamName: gate.teamName ? String(gate.teamName).slice(0, 120) : null,
+  };
+}
+
+export function buildRecord({ decision, gate, ruleDecision, analysis, accountId, at = new Date().toISOString() }) {
+  const clean = sanitizeGateInput(gate);
+  return {
+    at,
+    decision,
+    ruleRecommended: ruleDecision,
+    recommended: clean.recommended ?? ruleDecision,
+    followedRecommendation: decision === (clean.recommended ?? ruleDecision),
+    provider: clean.provider,
+    jevModel: clean.jevModel,
+    jevAnswers: clean.jevAnswers,
+    team: clean.teamName,
+    rules: analysis.hits.map((h) => h.id),
+    actor: accountId ?? null,
+  };
+}
+
+const normalize = (value) => ({
+  ...emptyVerdict(),
+  ...(value && typeof value === 'object' ? value : {}),
+  records: Array.isArray(value?.records) ? value.records : [],
+  outcomes: Array.isArray(value?.outcomes) ? value.outcomes : [],
+});
+
+export function appendRecord(value, record) {
+  const v = normalize(value);
+  return { ...v, records: [...v.records, record].slice(-MAX_ENTRIES) };
+}
+
+export function appendOutcome(value, outcome) {
+  const v = normalize(value);
+  return { ...v, outcomes: [...v.outcomes, outcome].slice(-MAX_ENTRIES) };
+}
+
+/** 이 이슈에 근거가 몇 번 쌓였는지 (새 티켓 1 + 근거 추가 횟수) */
+export const reproCount = (value) => normalize(value).records.filter((r) => r.decision === 'new' || r.decision === 'add').length;

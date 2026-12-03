@@ -105,7 +105,7 @@ export function buildDescription(analysis) {
 
   content.push(
     paragraph(
-      text('HDMI Log Analyzer 가 만든 티켓입니다. 분석 결과는 이 이슈의 HDMI Analysis 패널에서 볼 수 있습니다.', [
+      text('HDMI Log Analyzer 가 만든 티켓입니다. 분석 결과는 제목 옆 앱 메뉴의 HDMI Analysis 패널에서 볼 수 있습니다 (처음 한 번 눌러 열기).', [
         { type: 'em' },
       ])
     )
@@ -126,3 +126,30 @@ export function buildTicketDraft(analysis) {
 }
 
 export { PRIORITY_ORDER };
+
+/**
+ * 기존 티켓에 다는 "근거 추가" 코멘트(ADF). 같은 증상이 다시 나왔다는 사실과 근거 줄만 담습니다.
+ */
+export function buildEvidenceComment(analysis, { reproCount = null } = {}) {
+  const primary = analysis.hits[0];
+  const content = [
+    paragraph(
+      text('HDMI Log Analyzer: 같은 증상의 로그가 다시 들어왔습니다', [{ type: 'strong' }]),
+      text(reproCount ? ` (이 이슈의 근거 ${reproCount}번째)` : '')
+    ),
+  ];
+  if (analysis.header?.symptom) content.push(paragraph(text(`증상: ${analysis.header.symptom}`)));
+  const env = environmentLines(analysis.header);
+  if (env.length) content.push(bulletList(env));
+  analysis.hits.forEach((hit) => {
+    content.push(paragraph(text(`${hit.id} ${hit.title}`, [{ type: 'strong' }]), text(` · 근거 ${hit.evidence.length}줄`)));
+    content.push(codeBlock(hit.evidence.map((e) => `L${e.line}  ${e.raw}`).join('\n')));
+  });
+  if (!primary) content.push(paragraph(text('걸린 규칙이 없습니다.')));
+  return { type: 'doc', version: 1, content };
+}
+
+/** 이슈 패널에서 고른 재현 결과를 남기는 짧은 코멘트 */
+export function buildOutcomeComment(label) {
+  return { type: 'doc', version: 1, content: [paragraph(text('재현 결과: ', [{ type: 'strong' }]), text(label))] };
+}
