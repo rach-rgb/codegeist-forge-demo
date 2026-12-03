@@ -1,4 +1,5 @@
 import { PRIORITY_ORDER } from '../analysis/rules';
+import { buildSummary } from '../analysis/ticket';
 
 /**
  * 판정 게이트 (순수 함수).
@@ -32,17 +33,23 @@ export function duplicatePrefix(analysis) {
   return `[HDMI] ${stageLabel(analysis, primary.stage)}: ${primary.title}`;
 }
 
-/** 작업 항목 목록에서 같은 접두어의 티켓만 남깁니다 (키 기준 중복 제거). */
+/**
+ * 작업 항목 목록에서 같은 접두어의 티켓만 남깁니다 (키 기준 중복 제거).
+ * 포트·모드까지 같은 요약(앱이 만들 요약과 똑같은 것)을 앞에 둡니다. 추천 대상은 첫 번째 후보입니다.
+ */
 export function matchDuplicates(analysis, items = []) {
   const prefix = duplicatePrefix(analysis);
   if (!prefix) return [];
+  const exact = buildSummary(analysis);
   const seen = new Set();
-  return items.filter((item) => {
-    if (!item?.key || seen.has(item.key)) return false;
-    if (!String(item.summary ?? '').startsWith(prefix)) return false;
-    seen.add(item.key);
-    return true;
-  });
+  return items
+    .filter((item) => {
+      if (!item?.key || seen.has(item.key)) return false;
+      if (!String(item.summary ?? '').startsWith(prefix)) return false;
+      seen.add(item.key);
+      return true;
+    })
+    .sort((a, b) => Number(b.summary === exact) - Number(a.summary === exact));
 }
 
 /** 보류일 때 화면에 보여줄 "더 필요한 로그" 안내 */

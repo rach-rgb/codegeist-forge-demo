@@ -29,6 +29,15 @@ describe('duplicatePrefix / matchDuplicates', () => {
     ];
     expect(matchDuplicates(demo, items).map((i) => i.key)).toEqual(['NQ-1']);
   });
+
+  it('포트·모드까지 같은 티켓을 앞에 둔다 (나머지는 원래 순서)', () => {
+    const items = [
+      { key: 'NQ-5', summary: `${prefix} (HDMI2, 4K144)` },
+      { key: 'NQ-6', summary: prefix },
+      { key: 'NQ-9', summary: `${prefix} (HDMI1, 4K120)` },
+    ];
+    expect(matchDuplicates(demo, items).map((i) => i.key)).toEqual(['NQ-9', 'NQ-5', 'NQ-6']);
+  });
 });
 
 describe('ruleRecommendation', () => {
