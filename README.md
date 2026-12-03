@@ -116,6 +116,6 @@ forge install --product jira --site <your-site>.atlassian.net
 forge install --upgrade --product jira --site <your-site>.atlassian.net
 ```
 
-Jira 프로젝트 사이드바의 **HDMI Log Analyzer** 에서 샘플을 고르고 **분석** → **Jira 티켓 만들기** 를 누르면 됩니다. 만들어진 이슈를 열면 오른쪽 **HDMI Analysis** 패널에 분석 결과가 보입니다.
+Jira 프로젝트 사이드바의 **HDMI Log Analyzer** 에서 샘플을 고르고 **분석** → **Jira 티켓 만들기** 를 누르면 됩니다. 만들어진 이슈를 열고 제목 옆 앱 메뉴에서 **HDMI Analysis** 를 한 번 누르면 패널이 열립니다 (새 이슈마다 처음 한 번).
 
 개발 중에는 `forge tunnel` 을 실행하면 다시 배포하지 않고도 코드 변경을 바로 확인할 수 있습니다.

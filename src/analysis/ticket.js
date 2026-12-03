@@ -105,7 +105,7 @@ export function buildDescription(analysis) {
 
   content.push(
     paragraph(
-      text('HDMI Log Analyzer 가 만든 티켓입니다. 분석 결과는 이 이슈의 HDMI Analysis 패널에서 볼 수 있습니다.', [
+      text('HDMI Log Analyzer 가 만든 티켓입니다. 분석 결과는 제목 옆 앱 메뉴의 HDMI Analysis 패널에서 볼 수 있습니다 (처음 한 번 눌러 열기).', [
         { type: 'em' },
       ])
     )
