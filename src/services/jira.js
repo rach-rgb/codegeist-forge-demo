@@ -3,6 +3,9 @@ import api, { route } from '@forge/api';
 /** Jira REST 호출. 모두 사용자 권한(asUser)으로 실행합니다. */
 
 export const ANALYSIS_PROPERTY = 'hdmi-analysis';
+/** 판정 기록(결정·판단 제공자·Verdict). 같은 이슈에 계속 덧붙입니다. */
+export const VERDICT_PROPERTY = 'hdmi-verdict';
+export const DUPLICATE_SEARCH_LIMIT = 25;
 const PREFERRED_ISSUE_TYPES = ['Bug', '버그', 'Task', '작업'];
 
 const jira = (path, options) => api.asUser().requestJira(path, options);
@@ -136,4 +139,42 @@ export async function getIssueProperty(issueKey, propertyKey = ANALYSIS_PROPERTY
   if (!res.ok) return { error: `분석 결과를 읽지 못했습니다 (${await errorText(res)})` };
   const body = await res.json();
   return { value: body.value ?? null };
+}
+
+/** JQL 문자열 값 따옴표 처리 */
+const jqlValue = (value) => `"${String(value).replace(/["\\]/g, '\\$&')}"`;
+
+/**
+ * Teamwork Graph 를 못 쓸 때의 중복 후보 검색: 같은 라벨(단계·규칙)의 열린 이슈, 최근 업데이트 순.
+ * @returns {Promise<{ items } | { error }>}
+ */
+export async function searchOpenIssuesByLabels(projectKey, labels = []) {
+  const clauses = [`project = ${jqlValue(projectKey)}`, ...labels.map((l) => `labels = ${jqlValue(l)}`)];
+  const jql = `${clauses.join(' AND ')} AND statusCategory != Done ORDER BY updated DESC`;
+  const res = await jira(route`/rest/api/3/search/jql`, {
+    method: 'POST',
+    ...jsonBody({ jql, fields: ['summary', 'status'], maxResults: DUPLICATE_SEARCH_LIMIT }),
+  });
+  if (!res.ok) return { error: `중복 후보를 검색하지 못했습니다 (${await errorText(res)})` };
+  const body = await res.json();
+  return {
+    jql,
+    items: (body.issues ?? []).map((issue) => ({
+      key: issue.key,
+      summary: issue.fields?.summary ?? '',
+      status: issue.fields?.status?.name ?? null,
+      url: null,
+    })),
+  };
+}
+
+/** 이슈에 코멘트(ADF)를 답니다. */
+export async function addComment(issueKey, body) {
+  const res = await jira(route`/rest/api/3/issue/${issueKey}/comment`, {
+    method: 'POST',
+    ...jsonBody({ body }),
+  });
+  if (!res.ok) return { error: `코멘트를 달지 못했습니다 (${await errorText(res)})` };
+  const created = await res.json();
+  return { id: created.id };
 }

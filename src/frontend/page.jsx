@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, {
   Heading,
+  Spinner,
   Inline,
   Label,
   Link,
@@ -16,8 +17,9 @@ import ForgeReconciler, {
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { AnalysisView } from './AnalysisView';
+import { DecisionGate, gateRecord } from './DecisionGate';
 
-/** 프로젝트 페이지: 로그 입력 → 분석 → 티켓 미리보기 → Jira 이슈 생성 */
+/** 프로젝트 페이지: 로그 입력 → 분석 → 판정 게이트 → 새 티켓 / 기존 티켓에 근거 추가 / 보류 */
 
 const VERDICT_MESSAGE = {
   normal: { appearance: 'success', text: '정상 연결입니다 (VIDEO ON 도달, 걸린 규칙 없음). 티켓이 필요 없습니다.' },
@@ -31,9 +33,9 @@ const ErrorMessage = ({ children }) => (
   </SectionMessage>
 );
 
-const TicketPreview = ({ text, draft, priorities, onCreated }) => {
+const TicketPreview = ({ text, draft, priorities, gate, onCreated }) => {
   const [summary, setSummary] = useState(draft.summary);
-  const [priority, setPriority] = useState(draft.priority);
+  const [priority, setPriority] = useState(gate?.recommendation.priority ?? draft.priority);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState(null);
 
@@ -41,7 +43,12 @@ const TicketPreview = ({ text, draft, priorities, onCreated }) => {
     setCreating(true);
     setError(null);
     try {
-      const result = await invoke('createTicket', { text, summary, priority });
+      const result = await invoke('createTicket', {
+        text,
+        summary,
+        priority,
+        gate: gate ? gateRecord(gate) : undefined,
+      });
       if (result.error) setError(result.error);
       else onCreated(result);
     } catch (err) {
@@ -53,7 +60,7 @@ const TicketPreview = ({ text, draft, priorities, onCreated }) => {
 
   return (
     <Stack space="space.150">
-      <Heading as="h3">3. 티켓 미리보기</Heading>
+      <Heading as="h3">4. 티켓 미리보기</Heading>
       <Stack space="space.050">
         <Label labelFor="ticket-summary">요약</Label>
         <Textfield
@@ -99,6 +106,11 @@ const App = () => {
   const [analyzing, setAnalyzing] = useState(false);
   const [error, setError] = useState(null);
   const [created, setCreated] = useState(null);
+  const [gate, setGate] = useState(null);
+  const [gateLoading, setGateLoading] = useState(false);
+  const [gateError, setGateError] = useState(null);
+  const [decision, setDecision] = useState(null);
+  const [evidenceAdded, setEvidenceAdded] = useState(null);
 
   useEffect(() => {
     invoke('getSamples')
@@ -110,6 +122,30 @@ const App = () => {
     setResult(null);
     setCreated(null);
     setError(null);
+    setGate(null);
+    setGateError(null);
+    setDecision(null);
+    setEvidenceAdded(null);
+  };
+
+  /** 판정 게이트: Teamwork Graph 맥락 + (설정된 경우) Jev. 실패해도 규칙 기준 미리보기로 진행합니다. */
+  const loadGate = async () => {
+    setGateLoading(true);
+    try {
+      const data = await invoke('getDecision', { text });
+      if (data.error) {
+        setGateError(data.error);
+        setDecision('new');
+      } else {
+        setGate(data.gate);
+        setDecision(data.gate.recommendation.decision);
+      }
+    } catch (err) {
+      setGateError(err.message);
+      setDecision('new');
+    } finally {
+      setGateLoading(false);
+    }
   };
 
   const pickSample = (option) => {
@@ -126,7 +162,10 @@ const App = () => {
     try {
       const data = await invoke('analyzeLog', { text });
       if (data.error) setError(data.error);
-      else setResult(data);
+      else {
+        setResult(data);
+        if (!['normal', 'empty'].includes(data.analysis.verdict)) loadGate();
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -184,14 +223,48 @@ const App = () => {
         </Stack>
       )}
 
-      {result?.draft && !created && (
+      {gateLoading && <Spinner label="판정 게이트 준비 중 (Teamwork Graph 확인)" />}
+      {gateError && (
+        <SectionMessage appearance="warning">
+          <Text>판정 게이트를 불러오지 못해 규칙 기준으로 진행합니다 ({gateError}).</Text>
+        </SectionMessage>
+      )}
+      {gate && !created && !evidenceAdded && (
+        <DecisionGate
+          text={text}
+          gate={gate}
+          decision={decision}
+          onDecisionChange={setDecision}
+          onEvidenceAdded={setEvidenceAdded}
+        />
+      )}
+
+      {result?.draft && decision === 'new' && !created && (
         <TicketPreview
           key={text}
           text={text}
           draft={result.draft}
           priorities={result.priorities}
+          gate={gate}
           onCreated={setCreated}
         />
+      )}
+      {result && !result.draft && decision === 'new' && (
+        <Text>이 로그에서는 걸린 규칙이 없어 새 티켓을 만들 수 없습니다. 보류를 고르세요.</Text>
+      )}
+
+      {evidenceAdded && (
+        <SectionMessage appearance="success" title="기존 티켓에 근거를 추가했습니다">
+          <Text>
+            <Link href={evidenceAdded.url} openNewTab>
+              {evidenceAdded.key}
+            </Link>{' '}
+            에 코멘트를 달았습니다. 이 이슈의 근거는 이제 {evidenceAdded.reproCount}건입니다.
+          </Text>
+          {evidenceAdded.warnings.map((warning) => (
+            <Text key={warning}>{warning}</Text>
+          ))}
+        </SectionMessage>
       )}
 
       {created && (

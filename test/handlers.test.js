@@ -30,7 +30,11 @@ const mockCreateFlow = () => {
     .mockResolvedValueOnce(ok({}, 200));
 };
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.resetAllMocks();
+  // 순서대로 준비한 응답 뒤의 호출(판정 기록 저장 등)은 성공으로 봅니다.
+  requestJira.mockResolvedValue(ok({}));
+});
 
 describe('getSamples', () => {
   it('샘플 5종을 돌려준다', async () => {
@@ -86,6 +90,12 @@ describe('createTicket', () => {
     const stored = JSON.parse(propOptions.body);
     expect(stored).toMatchObject({ version: 1, verdict: 'issue', log: demoLog, logTruncated: false });
     expect(stored.hits[0].id).toBe('R4');
+
+    const [verdictPath, verdictOptions] = requestJira.mock.calls[5];
+    expect(verdictPath).toBe('/rest/api/3/issue/NQ-9/properties/hdmi-verdict');
+    const verdict = JSON.parse(verdictOptions.body);
+    expect(verdict.records).toHaveLength(1);
+    expect(verdict.records[0]).toMatchObject({ decision: 'new', ruleRecommended: 'new', provider: 'none', rules: ['R4'] });
   });
 
   it('모르는 우선순위는 초안 값으로 바꾼다', async () => {
@@ -129,6 +139,9 @@ describe('getIssueAnalysis', () => {
 
   it('저장된 분석 결과가 없으면 null', async () => {
     requestJira.mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({}) });
-    await expect(getIssueAnalysis(issueContext)).resolves.toEqual({ issueKey: 'NQ-1', analysis: null });
+    requestJira.mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({}) });
+    const result = await getIssueAnalysis(issueContext);
+    expect(result).toMatchObject({ issueKey: 'NQ-1', analysis: null, verdict: null });
+    expect(Object.keys(result.outcomes)).toEqual(['confirmed', 'rejected', 'needs-more-data']);
   });
 });
