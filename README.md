@@ -1,40 +1,71 @@
-# Codegeist Forge Demo
+# HDMI Log Analyzer (Codegeist Forge Demo)
 
-Atlassian Forge 기반 생산성 향상 도구(Codegeist 출품용)의 앱 뼈대입니다.
+HDMI 연결 로그를 붙여넣으면 어느 단계(HPD → EDID → 링크 → HDCP → VIDEO)에서 깨졌는지 규칙으로 판정하고, 근거 줄이 담긴 Jira 버그 티켓을 한 번에 만드는 Forge 앱입니다.
 
-현재 데모는 아래 세 가지 연결을 보여줍니다. 아이디어가 정해지기 전이라 모두 **범용 데모**입니다.
-
-| 연결 | 어디서 보이나 | 구현 |
+| 화면 | 위치 | 하는 일 |
 | --- | --- | --- |
-| Jira | 이슈 오른쪽 패널 | 현재 이슈의 요약, 상태, 담당자, 댓글 수 (`read:jira-work`) |
-| Confluence | 이슈 패널의 "관련 Confluence 페이지" | 이슈 요약으로 CQL 검색, 결과가 없으면 최근 수정 페이지 표시 (`search:confluence`) |
-| Teamwork Graph (Preview) | 이슈 패널의 "Teamwork Graph: 내 담당 업무" | 큐레이티드 쿼리 `atlassianUserAssignedJiraWorkItems` (`read:graph:user:atlassian`, `read:graph:issue:jira`) |
-| Rovo | Rovo 채팅의 **Work Context Assistant** 에이전트 | action `get-issue-context`, `search-confluence` |
+| HDMI Log Analyzer | Jira 프로젝트 사이드바 (project page) | 로그 입력(샘플 5종 내장) → 분석 → 티켓 미리보기 → 이슈 생성 |
+| HDMI Analysis | 이슈 오른쪽 패널 (issue panel) | 생성된 이슈에 저장된 분석 결과와 원본 로그 표시 |
 
-> ⚠️ 모듈 선택은 아직 확정되지 않아 issue panel로 **가정**했습니다. 다른 모듈(예: Confluence macro, Jira project page)로 바꾸려면 `manifest.yml`의 `modules` 항목만 교체하면 됩니다.
+분석은 LLM 없이 순수 함수로 돌아갑니다. 커스텀 필드나 Forge 저장소 없이 Jira 표준 필드와 이슈 속성(`hdmi-analysis`)만 씁니다.
+
+## 로그 형식
+
+```text
+# source=Laptop-X14 gpu=iGPU fw=31.0.101
+# sink=Monitor-M27Q fw=1.08 port=HDMI1
+# cable="HDMI 2.1 (unverified)" symptom="절전 복귀 후 1080p로 떨어짐"
+09:14:02.120 SNK HPD state=HIGH
+09:14:02.340 SNK EDID_READ result=OK blocks=2 max_frl=12G
+09:14:02.610 SRC MODE_REQUEST mode=3840x2160@120 link=FRL
+09:14:02.900 SNK FRL_TRAIN rate=12G lanes=4 result=FAIL reason=LTS3_TIMEOUT
+09:14:03.210 SNK TMDS_FALLBACK
+09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60
+```
+
+- `#` 머리줄: 기기 정보. `symptom` 은 티켓의 증상 절, 나머지는 환경 절로 들어갑니다.
+- 이벤트 줄: `HH:MM:SS[.mmm] SRC|SNK 이벤트 key=value…`. 인식하는 이벤트는 `RESUME`, `HPD`, `EDID_READ`, `MODE_REQUEST`, `FRL_TRAIN`, `TMDS_FALLBACK`, `HDCP_AUTH`, `VIDEO`, `ERROR` 입니다.
+
+## 분석 규칙
+
+| ID | 조건 | 단계 | 제안 우선순위 |
+| --- | --- | --- | --- |
+| R1 HPD 스톰 | HPD 상태가 2초 안에 6번 이상 바뀜 | HPD | High |
+| R2 EDID 읽기 실패 | EDID_READ 결과가 모두 OK 가 아님 | EDID | High |
+| R3 FRL 실패 후 화면 없음 | FRL_TRAIN 실패 뒤 VIDEO ON 없음 | 링크 | Highest |
+| R4 FRL 실패 후 TMDS 폴백 | FRL_TRAIN 실패 → TMDS_FALLBACK → VIDEO ON | 링크 | Medium |
+| R5 HDCP 인증 실패 | HDCP_AUTH 결과가 OK 가 아님 | HDCP | High |
+| R6 HPD 후 EDID 없음 | HPD HIGH 뒤 2초 안에 EDID_READ 없음 (R1 이면 제외) | EDID | Medium |
+
+규칙이 없고 VIDEO ON 까지 가면 "정상"으로 보고 티켓을 만들지 않습니다.
+
+## 만들어지는 티켓
+
+- 이슈 유형: Bug, 없으면 Task, 그것도 없으면 첫 번째 유형
+- 요약: `[HDMI] <단계>: <규칙 제목> (<포트>, <요청 모드>)` — 화면에서 고칠 수 있음
+- 우선순위: 규칙의 제안값 (화면에서 바꿀 수 있음, 프로젝트에 없는 값이면 빼고 경고)
+- 라벨: `hdmi`, `display-evidence`, `stage-<단계>`, `rule-<id>`
+- 설명(ADF): 증상, 단계 진행, 원인 후보와 근거 줄, 환경, 재현 제안
+- 이슈 속성 `hdmi-analysis`: 패널이 읽는 분석 결과 JSON (원본 로그는 앞 12,000자까지)
 
 ## 구조
 
 ```
-manifest.yml                 Forge 앱 정의 (모듈, 함수, 리소스, 권한)
-src/index.js                 Forge function 진입점 (resolver + Rovo action 핸들러)
-src/resolvers/               이슈 패널용 resolver
-src/rovo/actions.js          Rovo action 핸들러 (payload, context)
-src/services/jira.js         Jira REST 호출
-src/services/confluence.js   Confluence CQL 검색
-src/services/teamworkGraph.js  Teamwork Graph GraphQL 호출
-src/frontend/index.jsx       UI Kit 프런트엔드 (@forge/react)
-test/                        Jest 단위 테스트 (@forge/api 목: test/forgeApiMock.js)
+manifest.yml               Forge 앱 정의 (project page + issue panel)
+src/index.js               Forge function 진입점
+src/analysis/              순수 함수: parser, stages(단계 판정), rules(규칙 6개), ticket(티켓 초안·ADF)
+src/samples/               내장 샘플 로그 5종 (Simulated)
+src/resolvers/             getSamples, analyzeLog, createTicket, getIssueAnalysis
+src/services/jira.js       Jira REST (createmeta, 이슈 생성, 이슈 속성)
+src/frontend/page.jsx      프로젝트 페이지 (UI Kit)
+src/frontend/index.jsx     이슈 패널 (UI Kit)
+src/frontend/AnalysisView.jsx  두 화면이 같이 쓰는 분석 결과 컴포넌트
+test/                      Jest 단위 테스트 (@forge/api 목: test/forgeApiMock.js)
 ```
 
-- 모든 API 호출은 `api.asUser()`로 **사용자 권한**으로 실행됩니다. Teamwork Graph는 asApp 호출을 지원하지 않습니다.
+- 모든 Jira 호출은 `api.asUser()` 로 **사용자 권한**으로 실행됩니다. scope: `read:jira-work`, `write:jira-work`.
+- `createTicket` 은 화면이 보낸 분석 결과를 믿지 않고 서버에서 로그를 다시 분석합니다. 화면에서는 요약과 우선순위만 받습니다.
 - 런타임: `nodejs22.x`
-
-### 연결별 주의사항
-
-- **Confluence**: Jira 앱에서 Confluence API를 부르려면 같은 사이트의 **Confluence에도 앱을 설치**해야 합니다 (`app.compatibility`에서 Confluence는 선택 항목).
-- **Teamwork Graph**: Preview 기능이라 스키마가 바뀔 수 있습니다(최소 1개월 사전 공지). 새 앱은 raw `cypherQuery`를 쓸 수 없고 큐레이티드 쿼리나 등록된(persisted) Cypher 쿼리만 쓸 수 있습니다. scope가 빠지면 오류 없이 **빈 결과**가 옵니다. `read:graph:*` scope가 있는 앱은 **조직 관리자**만 설치할 수 있습니다. 큐레이티드 쿼리는 한 번에 최대 25개입니다.
-- **Rovo**: 사이트에서 Rovo가 활성화되어 있어야 합니다. action 입력값은 LLM이 채우므로 권한 판단에 쓰지 않습니다. 자동화 규칙에서 호출된 에이전트는 GET 외 action(CREATE/UPDATE/DELETE/TRIGGER)을 실행하지 않습니다.
 
 ## 개발 환경
 
@@ -49,39 +80,18 @@ npm test       # Jest
 
 ## 배포 (직접 실행 필요)
 
-아래 명령은 Atlassian 계정 인증이 필요하므로 **본인 터미널에서 직접 실행**해야 합니다.
+Atlassian 계정 인증이 필요하므로 **본인 터미널에서 직접 실행**해야 합니다.
 
-1. **로그인**
-   ```bash
-   forge login
-   ```
-   Atlassian API 토큰이 필요합니다: https://id.atlassian.com/manage/api-tokens
+```bash
+forge login
+forge lint
+forge deploy
+# 최초 설치
+forge install --product jira --site <your-site>.atlassian.net
+# scope 가 바뀐 뒤 기존 설치 업그레이드 (재동의 필요)
+forge install --upgrade --product jira --site <your-site>.atlassian.net
+```
 
-2. **앱 등록** (최초 1회)
-   ```bash
-   forge register
-   ```
-   `manifest.yml`의 `app.id` 자리표시자(`00000000-...`)가 실제 앱 ID로 바뀝니다. 바뀐 `manifest.yml`은 커밋해 두세요.
+Jira 프로젝트 사이드바의 **HDMI Log Analyzer** 에서 샘플을 고르고 **분석** → **Jira 티켓 만들기** 를 누르면 됩니다. 만들어진 이슈를 열면 오른쪽 **HDMI Analysis** 패널에 분석 결과가 보입니다.
 
-3. **매니페스트 검사**
-   ```bash
-   forge lint
-   ```
-
-4. **배포**
-   ```bash
-   forge deploy
-   ```
-
-5. **사이트에 설치** (최초 1회, 권한 scope를 바꾼 경우 `--upgrade`로 재설치)
-   ```bash
-   forge install --product jira --site <your-site>.atlassian.net
-   # Confluence 검색을 쓰려면 Confluence 에도 설치
-   forge install --product confluence --site <your-site>.atlassian.net
-   # scope 가 바뀐 뒤 기존 설치 업그레이드 (재동의 필요)
-   forge install --upgrade --product jira --site <your-site>.atlassian.net
-   ```
-
-6. Jira 이슈를 열면 오른쪽 패널에서 **Codegeist Forge Demo**를 볼 수 있습니다. Rovo 채팅의 에이전트 목록에서 **Work Context Assistant**를 고를 수 있습니다.
-
-개발 중에는 `forge tunnel`을 실행하면 다시 배포하지 않고도 코드 변경을 바로 확인할 수 있습니다.
+개발 중에는 `forge tunnel` 을 실행하면 다시 배포하지 않고도 코드 변경을 바로 확인할 수 있습니다.

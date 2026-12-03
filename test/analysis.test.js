@@ -1,0 +1,114 @@
+import { analyzeLog } from '../src/analysis';
+import { parseLog, parseAttrs } from '../src/analysis/parser';
+import { SAMPLES } from '../src/samples';
+
+const sample = (id) => SAMPLES.find((s) => s.id === id).text;
+const statusOf = (analysis) => Object.fromEntries(analysis.stages.map((s) => [s.id, s.status]));
+const hitIds = (analysis) => analysis.hits.map((h) => h.id);
+
+describe('parseAttrs', () => {
+  it('따옴표 값과 일반 값을 읽는다', () => {
+    expect(parseAttrs('a=1 Cable="HDMI 2.1 (x)" b=OK')).toEqual({
+      a: '1',
+      cable: 'HDMI 2.1 (x)',
+      b: 'OK',
+    });
+  });
+});
+
+describe('parseLog', () => {
+  it('머리줄, 이벤트, 인식 못 한 줄을 나눈다', () => {
+    const { header, events, unknownLines } = parseLog(
+      '# sink=M port=HDMI1\n\n09:00:00.5 SNK HPD state=HIGH\nhello\n09:00:01 SNK FOO x=1'
+    );
+    expect(header).toEqual({ sink: 'M', port: 'HDMI1' });
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({ line: 3, timeMs: 32400500, source: 'SNK', type: 'HPD' });
+    expect(unknownLines).toEqual([4, 5]);
+  });
+});
+
+describe('analyzeLog: 내장 샘플', () => {
+  it('FRL 실패 후 폴백 → R4, 링크 품질 저하', () => {
+    const a = analyzeLog(sample('frl-fallback'));
+    expect(a.verdict).toBe('issue');
+    expect(hitIds(a)).toEqual(['R4']);
+    expect(statusOf(a)).toEqual({ hpd: 'ok', edid: 'ok', link: 'degraded', hdcp: 'ok', video: 'ok' });
+    expect(a.hits[0].evidence.map((e) => e.line)).toEqual([7, 8, 9, 10, 12]);
+    expect(a.requestedMode).toBe('3840x2160@120');
+  });
+
+  it('FRL 실패 후 화면 없음 → R3, 링크 실패', () => {
+    const a = analyzeLog(sample('frl-black'));
+    expect(hitIds(a)).toEqual(['R3']);
+    expect(a.hits[0].priority).toBe('Highest');
+    expect(a.lastOk).toBe('edid');
+    expect(a.firstFail).toBe('link');
+  });
+
+  it('EDID 오류 → R2', () => {
+    const a = analyzeLog(sample('edid-fail'));
+    expect(hitIds(a)).toEqual(['R2']);
+    expect(a.firstFail).toBe('edid');
+    expect(a.hits[0].evidence).toHaveLength(3);
+  });
+
+  it('HPD 스톰 → R1 (R6 은 같이 걸리지 않음)', () => {
+    const a = analyzeLog(sample('hpd-storm'));
+    expect(hitIds(a)).toEqual(['R1']);
+    expect(a.firstFail).toBe('hpd');
+    expect(a.hits[0].evidence.length).toBeGreaterThanOrEqual(6);
+  });
+
+  it('정상 복귀 → 규칙 없음, normal', () => {
+    const a = analyzeLog(sample('normal'));
+    expect(a.verdict).toBe('normal');
+    expect(a.hits).toEqual([]);
+    expect(a.lastOk).toBe('video');
+    expect(a.firstFail).toBeNull();
+  });
+});
+
+describe('analyzeLog: 그 밖의 규칙과 판정', () => {
+  it('HDCP 실패 → R5', () => {
+    const a = analyzeLog(
+      [
+        '10:00:00.000 SNK HPD state=HIGH',
+        '10:00:00.200 SNK EDID_READ result=OK',
+        '10:00:00.900 SNK HDCP_AUTH version=2.2 result=FAIL reason=RI_MISMATCH',
+        '10:00:01.200 SNK VIDEO state=OFF',
+      ].join('\n')
+    );
+    expect(hitIds(a)).toEqual(['R5']);
+    expect(statusOf(a)).toMatchObject({ link: 'ok', hdcp: 'fail', video: 'missing' });
+  });
+
+  it('HPD 뒤 EDID 없음 → R6', () => {
+    const a = analyzeLog('10:00:00.000 SNK HPD state=HIGH\n10:00:05.000 SNK ERROR code=NO_SIGNAL');
+    expect(hitIds(a)).toEqual(['R6']);
+  });
+
+  it('여러 규칙이 걸리면 우선순위 높은 순서', () => {
+    const a = analyzeLog(
+      [
+        '10:00:00.000 SNK HPD state=HIGH',
+        '10:00:00.200 SNK EDID_READ result=OK',
+        '10:00:00.500 SNK FRL_TRAIN rate=12G result=FAIL',
+        '10:00:00.900 SNK HDCP_AUTH result=FAIL',
+      ].join('\n')
+    );
+    expect(hitIds(a)).toEqual(['R3', 'R5']);
+  });
+
+  it('규칙도 VIDEO ON 도 없으면 unknown', () => {
+    expect(analyzeLog('10:00:00.000 SNK HPD state=HIGH\n10:00:00.100 SNK EDID_READ result=OK').verdict).toBe(
+      'unknown'
+    );
+  });
+
+  it('이벤트가 없으면 empty', () => {
+    const a = analyzeLog('그냥 텍스트');
+    expect(a.verdict).toBe('empty');
+    expect(a.unknownLines).toEqual([1]);
+  });
+});
