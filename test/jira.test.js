@@ -37,8 +37,8 @@ describe('readFieldSupport', () => {
 });
 
 describe('issueUrl', () => {
-  it('self 링크에서 browse 링크를 만든다', () => {
-    expect(issueUrl('https://x.atlassian.net/rest/api/3/issue/10001', 'NQ-1')).toBe(
+  it('사이트 주소로 browse 링크를 만든다', () => {
+    expect(issueUrl('https://x.atlassian.net', 'NQ-1')).toBe(
       'https://x.atlassian.net/browse/NQ-1'
     );
     expect(issueUrl(undefined, 'NQ-1')).toBe('/browse/NQ-1');
@@ -62,7 +62,9 @@ describe('createIssue', () => {
 
   it('지원하는 필드를 모두 넣어 이슈를 만든다', async () => {
     mockMeta([{ fieldId: 'labels' }, { fieldId: 'priority', allowedValues: [{ name: 'High' }] }]);
-    requestJira.mockResolvedValueOnce(ok({ key: 'NQ-7', self: 'https://x.atlassian.net/rest/api/3/issue/7' }, 201));
+    requestJira
+      .mockResolvedValueOnce(ok({ key: 'NQ-7', self: 'https://api.atlassian.com/ex/jira/c/rest/api/3/issue/7' }, 201))
+      .mockResolvedValueOnce(ok({ baseUrl: 'https://x.atlassian.net' }));
 
     const result = await createIssue(input);
 
@@ -79,6 +81,7 @@ describe('createIssue', () => {
       labels: ['hdmi'],
       priority: { name: 'High' },
     });
+    expect(requestJira.mock.calls[3][0]).toBe('/rest/api/3/serverInfo');
     expect(result).toEqual({
       key: 'NQ-7',
       url: 'https://x.atlassian.net/browse/NQ-7',
@@ -89,10 +92,13 @@ describe('createIssue', () => {
 
   it('priority·labels 가 없는 프로젝트면 빼고 경고한다', async () => {
     mockMeta([]);
-    requestJira.mockResolvedValueOnce(ok({ key: 'NQ-8', self: '' }, 201));
+    requestJira
+      .mockResolvedValueOnce(ok({ key: 'NQ-8', self: '' }, 201))
+      .mockResolvedValueOnce(bad(500));
 
     const result = await createIssue(input);
 
+    expect(result.url).toBe('/browse/NQ-8');
     const fields = JSON.parse(requestJira.mock.calls[2][1].body).fields;
     expect(fields.labels).toBeUndefined();
     expect(fields.priority).toBeUndefined();

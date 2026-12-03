@@ -21,6 +21,9 @@ describe('buildTicketDraft', () => {
     expect(headings).toEqual(['증상', '단계 진행', '원인 후보', '환경', '재현 제안']);
     const code = description.content.find((n) => n.type === 'codeBlock').content[0].text;
     expect(code).toContain('L8  09:14:02.900 SNK FRL_TRAIN');
+    const env = JSON.stringify(description.content[description.content.findIndex((n) => n.type === 'heading' && n.content[0].text === '환경') + 1]);
+    expect(env).toContain('소스 펌웨어: 31.0.101');
+    expect(env).toContain('싱크 펌웨어: 1.08');
   });
 
   it('정상 로그는 초안을 만들지 않는다', () => {

@@ -5,7 +5,7 @@ import { AnalysisView } from './AnalysisView';
 
 /** 이슈 패널: createTicket 이 이슈 속성(hdmi-analysis)에 저장한 분석 결과를 보여줍니다. */
 
-const HEADER_ORDER = ['symptom', 'source', 'gpu', 'sink', 'port', 'cable', 'fw'];
+const HEADER_ORDER = ['symptom', 'source', 'gpu', 'source_fw', 'sink', 'sink_fw', 'port', 'cable'];
 
 const App = () => {
   const [data, setData] = useState(null);

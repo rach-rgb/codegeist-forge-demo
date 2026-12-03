@@ -14,7 +14,7 @@ export const STATUS_VIEW = {
 const PRIORITY_APPEARANCE = { Highest: 'removed', High: 'removed', Medium: 'moved' };
 
 export const StageRow = ({ stages }) => (
-  <Inline space="space.100" shouldWrap>
+  <Inline space="space.100" alignBlock="center" shouldWrap>
     {stages.map((stage, index) => {
       const view = STATUS_VIEW[stage.status] ?? STATUS_VIEW.missing;
       return (

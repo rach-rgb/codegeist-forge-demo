@@ -28,6 +28,18 @@ describe('parseLog', () => {
   });
 });
 
+describe('parseLog 머리줄', () => {
+  it('소스·싱크 펌웨어를 따로 저장한다', () => {
+    const { header } = parseLog(SAMPLES.find((s) => s.id === 'frl-fallback').text);
+    expect(header).toMatchObject({ source: 'Laptop-X14', source_fw: '31.0.101', sink: 'Monitor-M27Q', sink_fw: '1.08', port: 'HDMI1' });
+    expect(header.fw).toBeUndefined();
+  });
+
+  it('역할 없는 머리줄의 fw 는 그대로 둔다', () => {
+    expect(parseLog('# fw=1.0').header).toEqual({ fw: '1.0' });
+  });
+});
+
 describe('analyzeLog: 내장 샘플', () => {
   it('FRL 실패 후 폴백 → R4, 링크 품질 저하', () => {
     const a = analyzeLog(sample('frl-fallback'));

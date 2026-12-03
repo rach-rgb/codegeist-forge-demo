@@ -19,6 +19,8 @@ const HEADER_LABELS = {
   port: '포트',
   cable: '케이블',
   fw: '펌웨어',
+  source_fw: '소스 펌웨어',
+  sink_fw: '싱크 펌웨어',
 };
 
 const text = (value, marks) => ({ type: 'text', text: String(value), ...(marks ? { marks } : {}) });

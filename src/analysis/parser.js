@@ -23,6 +23,10 @@ export const KNOWN_EVENTS = [
 export const MAX_LOG_CHARS = 100000;
 
 const EVENT_LINE = /^(\d{1,2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?\s+(SRC|SNK)\s+([A-Z][A-Z0-9_]*)\s*(.*)$/;
+/** 소스·싱크 머리줄에 같이 나오는 키. 덮어쓰지 않도록 source_fw, sink_fw 처럼 저장합니다. */
+const ROLE_SCOPED_KEYS = ['fw', 'model'];
+const ROLES = ['source', 'sink'];
+
 const ATTR = /([A-Za-z_][\w-]*)=("([^"]*)"|\S+)/g;
 
 /** `a=1 b="x y"` 를 { a: '1', b: 'x y' } 로 바꿉니다. */
@@ -57,7 +61,12 @@ export function parseLog(text = '') {
       if (!trimmed) return;
 
       if (trimmed.startsWith('#')) {
-        Object.assign(header, parseAttrs(trimmed.slice(1)));
+        const attrs = parseAttrs(trimmed.slice(1));
+        const role = ROLES.find((r) => r in attrs);
+        for (const [key, value] of Object.entries(attrs)) {
+          const scoped = role && ROLE_SCOPED_KEYS.includes(key);
+          header[scoped ? `${role}_${key}` : key] = value;
+        }
         return;
       }
 

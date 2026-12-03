@@ -63,10 +63,24 @@ export async function getCreateMeta(projectKey) {
   return { issueType, support: readFieldSupport(fields) };
 }
 
-/** REST self 링크(https://site/rest/api/3/issue/10001)에서 /browse 링크를 만듭니다. */
-export function issueUrl(self, key) {
-  const match = String(self ?? '').match(/^(https?:\/\/[^/]+)/);
+/**
+ * 사이트 주소(https://site.atlassian.net)로 /browse 링크를 만듭니다.
+ * Forge 에서 받은 REST 응답의 self 는 api.atlassian.com 주소라 쓰지 않습니다.
+ */
+export function issueUrl(baseUrl, key) {
+  const match = String(baseUrl ?? '').match(/^(https?:\/\/[^/]+)/);
   return match ? `${match[1]}/browse/${key}` : `/browse/${key}`;
+}
+
+/** 사이트 주소. 못 읽으면 null (그러면 상대 링크를 씁니다). */
+export async function getSiteUrl() {
+  try {
+    const res = await jira(route`/rest/api/3/serverInfo`);
+    if (!res.ok) return null;
+    return (await res.json()).baseUrl ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -97,9 +111,10 @@ export async function createIssue({ projectKey, summary, description, priority, 
     return { error: `이슈를 만들지 못했습니다 (${await errorText(res)})` };
   }
   const created = await res.json();
+  const siteUrl = await getSiteUrl();
   return {
     key: created.key,
-    url: issueUrl(created.self, created.key),
+    url: issueUrl(siteUrl, created.key),
     issueType: meta.issueType.name,
     warnings,
   };

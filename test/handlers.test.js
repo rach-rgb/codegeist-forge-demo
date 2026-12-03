@@ -25,7 +25,8 @@ const mockCreateFlow = () => {
     .mockResolvedValueOnce(
       ok({ fields: [{ fieldId: 'labels' }, { fieldId: 'priority', allowedValues: [{ name: 'High' }, { name: 'Medium' }] }] })
     )
-    .mockResolvedValueOnce(ok({ key: 'NQ-9', self: 'https://x.atlassian.net/rest/api/3/issue/9' }, 201))
+    .mockResolvedValueOnce(ok({ key: 'NQ-9', self: 'https://api.atlassian.com/ex/jira/c/rest/api/3/issue/9' }, 201))
+    .mockResolvedValueOnce(ok({ baseUrl: 'https://x.atlassian.net' }))
     .mockResolvedValueOnce(ok({}, 200));
 };
 
@@ -80,7 +81,7 @@ describe('createTicket', () => {
     expect(fields.priority).toEqual({ name: 'High' });
     expect(fields.labels).toContain('rule-r4');
 
-    const [propPath, propOptions] = requestJira.mock.calls[3];
+    const [propPath, propOptions] = requestJira.mock.calls[4];
     expect(propPath).toBe('/rest/api/3/issue/NQ-9/properties/hdmi-analysis');
     const stored = JSON.parse(propOptions.body);
     expect(stored).toMatchObject({ version: 1, verdict: 'issue', log: demoLog, logTruncated: false });
@@ -100,6 +101,7 @@ describe('createTicket', () => {
       .mockResolvedValueOnce(ok({ issueTypes: [{ id: '1', name: 'Bug' }] }))
       .mockResolvedValueOnce(ok({ fields: [] }))
       .mockResolvedValueOnce(ok({ key: 'NQ-10', self: '' }, 201))
+      .mockResolvedValueOnce(ok({ baseUrl: 'https://x.atlassian.net' }))
       .mockResolvedValueOnce({ ok: false, status: 403, json: async () => ({}) });
 
     const result = await createTicket({ payload: { text: demoLog }, ...projectContext });
