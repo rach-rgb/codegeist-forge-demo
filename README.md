@@ -4,7 +4,7 @@ HDMI 연결 로그를 붙여넣으면 어느 단계(HPD → EDID → 링크 → 
 
 | 화면 | 위치 | 하는 일 |
 | --- | --- | --- |
-| HDMI Log Analyzer | Jira 프로젝트 사이드바 (project page) | 로그 입력(샘플 5종 내장) → 분석 → 판정 게이트 → 새 티켓 / 근거 추가 / 보류 |
+| HDMI Log Analyzer | Jira 프로젝트 사이드바 (project page) | 데모 이력 불러오기 · 로그 입력(샘플 5종 내장) → 분석 → 판정 게이트 → 새 티켓 / 근거 추가 / 보류 |
 | HDMI Analysis | 이슈 오른쪽 패널 (issue panel) | 분석 결과, 원본 로그, 판정 기록, 재현 결과(Verdict) 버튼 |
 
 분석은 LLM 없이 순수 함수로 돌아갑니다. 커스텀 필드나 Forge 저장소 없이 Jira 표준 필드와 이슈 속성(`hdmi-analysis`, `hdmi-verdict`)만 씁니다. 기본 배포에는 외부 호출(egress)이 없습니다.
@@ -13,7 +13,8 @@ HDMI 연결 로그를 붙여넣으면 어느 단계(HPD → EDID → 링크 → 
 
 분석 뒤, Jira 에 쓰기 전에 한 번 거칩니다. 사람이 추천을 확인하거나 바꾼 뒤 눌러야 쓰기가 일어납니다.
 
-1. **팀 맥락 (Teamwork Graph, Preview)**: 프로젝트의 최근 작업 항목 25건(`jiraSpaceWorkItems`) 중 요약이 `[HDMI] <단계>: <규칙 제목>` 으로 시작하는 열린 티켓을 중복 후보로, 프로젝트에 연결된 팀(`atlassianTeamsBySpace`)과 첫 팀의 팀원(`atlassianTeamMembers`, 최대 5명)·팀원별 HDMI 담당 수(`atlassianUserAssignedJiraWorkItems`)를 가져옵니다. 실패하거나 비면 **JQL 폴백**(같은 `stage-`·`rule-` 라벨의 열린 이슈)으로 중복 후보만 찾고 팀 칸은 숨깁니다.
+1. **팀 맥락 (Teamwork Graph, Preview)**: 프로젝트의 최근 작업 항목 25건(`jiraSpaceWorkItems`) 중 요약이 `[HDMI] <단계>: <규칙 제목>` 으로 시작하는 열린 티켓을 중복 후보로, 프로젝트에 연결된 팀(`atlassianTeamsBySpace`)과 팀(최대 3개)별 팀원(`atlassianTeamMembers`, 최대 5명)·팀원별 HDMI 담당 수(`atlassianUserAssignedJiraWorkItems`)를 가져옵니다. 실패하거나 비면 **JQL 폴백**(같은 `stage-`·`rule-` 라벨의 열린 이슈)으로 중복 후보만 찾고 팀 칸에는 팀 연결 안내를 보여 줍니다.
+   - **해결 이력 (JQL)**: 같은 `stage-` 라벨의 완료된 이슈를 최근 해결 순으로 10건까지 찾아 같은 규칙을 앞에 두고, 앞의 5건(그중 3건은 마지막 코멘트까지)과 해결자(담당자)별 건수를 보여 줍니다. 팀원이 해결한 건수가 많은 팀을 **담당 팀으로 추천**합니다(같으면 Teamwork Graph 순서).
 2. **규칙 기반 추천**: 정상 → normal, 1순위 규칙 근거가 3줄 미만이거나 규칙이 없으면 → 보류, 중복 후보가 있으면 → 근거 추가, 아니면 → 새 티켓.
 3. **Jev (선택, 기본 꺼짐)**: 판단 제공자 연결 지점 `src/services/judge.js`. Jev 가 설정되지 않으면 이 단계를 건너뜁니다 (화면에 Jev 칸도 없음). 켜져 있으면 확신도가 기준(기본 0.8) 이상인 답만 추천 기본값이 되고, 나머지는 "사람 판단 필요"로 표시합니다.
 4. **실행**: 새 티켓(`createTicket`), 기존 티켓에 근거 코멘트 + 재현 횟수 +1(`addEvidence`), 보류(쓰기 없음, 더 받을 로그 안내). 서버는 로그를 다시 분석하고 **Validator** 로 근거 줄이 실제 로그에 있는지 확인한 뒤 씁니다.
@@ -27,6 +28,28 @@ Jev 는 TypeSafe AI 의 판단 전용 모델입니다. 켜려면 둘 다 필요�
 2. `forge variables set --encrypt TYPESAFE_API_KEY <키>` (선택: `JEV_MODEL`, `JEV_THRESHOLD`, `JEV_TIMEOUT_MS`)
 
 Jev 에는 원본 로그 대신 분석 요약(단계, 규칙, 근거 줄, 후보 티켓 키·요약, 팀 이름)만 보내고 사람 이름·accountId 는 보내지 않습니다. 오류·시간 초과(기본 3초)면 그 판정만 규칙 기준으로 진행합니다. 응답의 choice·score 필드 모양은 공개 문서에 예시가 없어 여러 모양을 받아들이도록 읽습니다(`src/services/jev.js`).
+
+## 데모 이력 (심사·시연용)
+
+빈 사이트에서도 판정 게이트의 팀 맥락이 보이도록, 프로젝트 페이지 맨 위 **데모 이력 불러오기** 가 가상 과거 티켓(Simulated) 11건을 만듭니다. 데이터는 `src/demo/history.json` 입니다.
+
+- 링크(FRL) 5건(해결 4, 열림 1), EDID 3건, HPD 2건, HDCP 1건. 기본 데모 샘플(FRL 폴백)은 열린 이력 티켓과 중복으로 잡혀 "근거 추가" 가 추천되고, 해결된 이력에서 "펌웨어 1.09 로 해결" 같은 조치가 보입니다.
+- 요약·라벨은 앱이 만드는 티켓과 같은 형식이고, `hdmi-demo-seed` 와 `seed-01`… 라벨이 붙습니다. 이미 있는 항목은 건너뛰므로 여러 번 눌러도 중복되지 않고, 중간에 끊기면 다시 눌러 이어서 만듭니다.
+- 해결된 항목은 원인·조치 코멘트를 달고 완료 상태로 전환합니다(완료 전환을 못 찾으면 경고만 남김). `relates` 항목끼리는 Relates 링크를 겁니다.
+- 담당자: 프로젝트에 연결된 팀 중 이름에 Link/링크, Firmware/펌웨어 가 들어간 팀의 팀원에게 단계별로 돌아가며 맡깁니다(링크·HDCP → Link 팀, EDID·HPD → Firmware 팀). 팀원이 없으면 누른 사람에게 맡깁니다.
+- 기존 scope(`write:jira-work`)만 씁니다. 지우려면 JQL `labels = hdmi-demo-seed` 로 찾아 삭제하세요.
+
+### 앱이 만들 수 없는 것 (직접 준비)
+
+1. **테스트 계정**: admin.atlassian.com → Directory → Users → Invite users 에서 `아이디+link@gmail.com` 처럼 `+` 별칭으로 초대하면 메일이 한 받은편지함으로 옵니다. Jira(필요하면 Confluence) 접근을 주고, 시크릿 창에서 가입합니다.
+2. **팀**: Atlassian Home → Teams 에서 `Display Link Team`, `Display Firmware Team` 을 만들어 팀원을 넣고, 프로젝트에 **기여하는 팀**으로 연결합니다. 팀 연결 **뒤에** 데모 이력을 불러와야 팀원에게 나눠 맡깁니다.
+3. **Confluence 진단 가이드 (선택)**: 팀원 계정으로 아래 문서를 만들고 관련 이력 티켓에 링크합니다. 지금 앱은 Confluence 를 읽지 않으며(scope 추가 = 재동의), 영상·Teamwork Graph 탐색 시연용입니다.
+   - FRL link training failure triage (링크: seed-01~05)
+   - EDID read failure checklist (EDID: seed-06~08)
+   - HPD flicker field guide (HPD: seed-09~10)
+   - HDCP and splitter compatibility (HDCP: seed-11)
+
+심사위원 사이트에서는 버튼으로 티켓 이력·해결 코멘트·링크까지 재현되지만, 다른 팀원은 없어서 담당자는 심사위원 본인이 됩니다. 팀은 위 2번을 1분 안에 따라 하면 보입니다. 새로 만든 이슈가 Teamwork Graph 에 바로 반영되는지는 아직 확인하지 않았습니다(해결 이력은 JQL 이라 바로 보임).
 
 ## 로그 형식
 
@@ -73,17 +96,19 @@ Jev 에는 원본 로그 대신 분석 요약(단계, 규칙, 근거 줄, 후보
 manifest.yml               Forge 앱 정의 (project page + issue panel)
 src/index.js               Forge function 진입점
 src/analysis/              순수 함수: parser, stages(단계 판정), rules(규칙 6개), ticket(티켓 초안·ADF), validator(근거 줄 확인)
-src/gate/                  순수 함수: recommend(추천·Jev 답 합치기), verdict(판정 기록)
+src/gate/                  순수 함수: recommend(추천·Jev 답 합치기), history(해결 이력 정렬·해결자·팀 순위), verdict(판정 기록)
 src/samples/               내장 샘플 로그 5종 (Simulated)
-src/resolvers/             getSamples, analyzeLog, getDecision, createTicket, addEvidence, getIssueAnalysis, recordOutcome
-src/services/jira.js       Jira REST (createmeta, 이슈 생성, 이슈 속성, JQL 검색, 코멘트)
+src/demo/                  데모 이력: history.json(가상 과거 티켓 11건), seed(이슈 필드·담당자 계획), loader(만들기·완료·링크)
+src/resolvers/             getSamples, analyzeLog, getDecision, createTicket, addEvidence, getIssueAnalysis, recordOutcome, loadDemoHistory
+src/services/jira.js       Jira REST (createmeta, 이슈 생성, 이슈 속성, JQL 검색, 코멘트, 전환, 이슈 링크)
 src/services/teamworkGraph.js  Teamwork Graph 큐레이티드 쿼리 (asUser)
 src/services/judge.js      판단 제공자 연결 지점 (기본: 판단 없음)
 src/services/jev.js        Jev 클라이언트 (TYPESAFE_API_KEY 가 있을 때만)
 src/frontend/page.jsx      프로젝트 페이지 (UI Kit)
 src/frontend/index.jsx     이슈 패널 (UI Kit)
 src/frontend/AnalysisView.jsx  두 화면이 같이 쓰는 분석 결과 컴포넌트
-src/frontend/DecisionGate.jsx  판정 게이트 카드
+src/frontend/DecisionGate.jsx  판정 게이트 카드 (중복 후보, 해결 이력, 담당 팀)
+src/frontend/DemoHistory.jsx   데모 이력 불러오기와 팀·Confluence 준비 안내
 test/                      Jest 단위 테스트 (@forge/api 목: test/forgeApiMock.js)
 ```
 

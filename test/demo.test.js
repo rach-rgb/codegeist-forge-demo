@@ -1,0 +1,164 @@
+import { existingSeedKeys, loadDemoHistory } from '../src/demo/loader';
+import { matchSeedTeams, planAssignees, SEED_ISSUES, SEED_LABEL } from '../src/demo/seed';
+import { matchDuplicates } from '../src/gate/recommend';
+import { analyzeLog as runAnalysis } from '../src/analysis';
+import { SAMPLES } from '../src/samples';
+
+jest.mock('@forge/api', () => require('./forgeApiMock'));
+
+const { requestJira, requestTeamworkGraph } = jest.requireMock('@forge/api').mocks;
+const ok = (body, status = 200) => ({ ok: true, status, json: async () => body });
+const graph = (data) => ok({ data });
+const edges = (nodes) => ({ edges: nodes.map((node) => ({ node })) });
+
+describe('데모 이력 데이터', () => {
+  it('11건, id 가 겹치지 않고 relates 는 있는 id 만 가리킨다', () => {
+    const ids = SEED_ISSUES.map((i) => i.id);
+    expect(ids).toHaveLength(11);
+    expect(new Set(ids).size).toBe(ids.length);
+    SEED_ISSUES.forEach((i) => i.relates.forEach((r) => expect(ids).toContain(r)));
+  });
+
+  it('요약·라벨이 앱이 만드는 티켓 형식과 같다', () => {
+    const issue = SEED_ISSUES.find((i) => i.id === 'seed-01');
+    expect(issue.summary).toBe('[HDMI] 링크 (FRL/TMDS): FRL 학습 실패 후 TMDS 폴백 (HDMI1, 4K120)');
+    expect(issue.labels).toEqual(['hdmi', 'display-evidence', 'stage-link', 'rule-r4', SEED_LABEL, 'seed-01']);
+    expect(issue.team).toBe('link');
+  });
+
+  it('기본 데모 샘플은 열린 데모 이력 하나(seed-05)와 중복으로 잡힌다', () => {
+    const analysis = runAnalysis(SAMPLES.find((s) => s.id === 'frl-fallback').text);
+    const open = SEED_ISSUES.filter((i) => !i.resolved).map((i) => ({ key: i.id, summary: i.summary }));
+    expect(matchDuplicates(analysis, open).map((i) => i.key)).toEqual(['seed-05']);
+  });
+
+  it('팀 이름으로 링크·펌웨어 팀을 고르고, 없으면 순서대로', () => {
+    const fw = { id: 'f', name: 'Display Firmware Team' };
+    const link = { id: 'l', name: 'HDMI 링크팀' };
+    expect(matchSeedTeams([fw, link])).toEqual({ link, firmware: fw });
+    const only = { id: 'x', name: 'HDMI 디스플레이팀' };
+    expect(matchSeedTeams([only])).toEqual({ link: only, firmware: only });
+    expect(matchSeedTeams([])).toEqual({ link: null, firmware: null });
+  });
+
+  it('담당자는 팀원을 돌아가며, 팀원이 없으면 누른 사람', () => {
+    const teams = [
+      { id: 'l', name: 'Link', members: [{ accountId: 'a' }, { accountId: 'b' }] },
+      { id: 'f', name: 'Firmware', members: [] },
+    ];
+    const plan = planAssignees(SEED_ISSUES, teams, 'me');
+    const linkIssues = SEED_ISSUES.filter((i) => i.team === 'link').map((i) => plan[i.id]);
+    expect(linkIssues.slice(0, 3)).toEqual(['a', 'b', 'a']);
+    SEED_ISSUES.filter((i) => i.team === 'firmware').forEach((i) => expect(plan[i.id]).toBe('me'));
+  });
+
+  it('existingSeedKeys 는 seed-XX 라벨로 키를 찾는다', () => {
+    expect(existingSeedKeys([{ key: 'NQ-1', labels: ['hdmi', 'seed-03'] }, { key: 'NQ-2', labels: ['hdmi'] }])).toEqual({ 'seed-03': 'NQ-1' });
+  });
+});
+
+describe('loadDemoHistory', () => {
+  const ctx = { projectKey: 'NQ', cloudId: 'c1', projectId: '10001', accountId: 'me' };
+  let nextKey;
+  let created;
+
+  const routes = ({ existing = [], labels = true, transitions = [{ id: '31', to: { statusCategory: { key: 'done' } } }], failAssignee = false } = {}) =>
+    requestJira.mockImplementation(async (path, options = {}) => {
+      const body = options.body ? JSON.parse(options.body) : null;
+      if (path === '/rest/api/3/search/jql') return ok({ issues: existing.map(({ key, labels: l }) => ({ key, fields: { labels: l } })) });
+      if (path === '/rest/api/3/issue/createmeta/NQ/issuetypes') return ok({ issueTypes: [{ id: '1', name: 'Bug' }] });
+      if (path === '/rest/api/3/issue/createmeta/NQ/issuetypes/1')
+        return ok({ fields: [...(labels ? [{ fieldId: 'labels' }] : []), { fieldId: 'priority', allowedValues: [{ name: 'High' }, { name: 'Medium' }] }] });
+      if (path === '/rest/api/3/issue' && options.method === 'POST') {
+        if (failAssignee && body.fields.assignee) return { ok: false, status: 400, json: async () => ({ errors: { assignee: 'cannot be assigned' } }) };
+        nextKey += 1;
+        created.push({ key: `NQ-${nextKey}`, fields: body.fields });
+        return ok({ key: `NQ-${nextKey}` }, 201);
+      }
+      if (/\/transitions$/.test(path) && !options.method) return ok({ transitions });
+      if (path === '/rest/api/3/issueLinkType') return ok({ issueLinkTypes: [{ name: 'Blocks' }, { name: 'Relates' }] });
+      if (path === '/rest/api/3/serverInfo') return ok({ baseUrl: 'https://x.atlassian.net' });
+      return ok({});
+    });
+
+  beforeEach(() => {
+    jest.resetAllMocks();
+    nextKey = 100;
+    created = [];
+    requestTeamworkGraph.mockResolvedValue(graph({}));
+  });
+
+  const callsTo = (pattern, method) =>
+    requestJira.mock.calls.filter(([path, o]) => pattern.test(path) && (o?.method ?? 'GET') === method);
+
+  it('전부 만들고, 해결된 항목은 코멘트·완료 전환, relates 는 링크를 건다', async () => {
+    routes();
+    const result = await loadDemoHistory(ctx);
+    expect(result.created).toHaveLength(11);
+    expect(result.existing).toBe(0);
+    expect(result.assignedBy).toBe('you');
+    expect(result.warnings).toEqual([]);
+    expect(created.every((c) => c.fields.assignee.accountId === 'me')).toBe(true);
+    expect(created.find((c) => c.fields.labels.includes('rule-r3')).fields.priority).toBeUndefined(); // Highest 는 프로젝트에 없음
+    const resolvedCount = SEED_ISSUES.filter((i) => i.resolved).length;
+    expect(callsTo(/\/comment$/, 'POST')).toHaveLength(resolvedCount);
+    expect(callsTo(/\/transitions$/, 'POST')).toHaveLength(resolvedCount);
+    expect(callsTo(/\/transitions$/, 'GET')).toHaveLength(1); // 전환 id 는 한 번만 찾음
+    const links = callsTo(/issueLink$/, 'POST').map(([, o]) => JSON.parse(o.body));
+    expect(links).toHaveLength(SEED_ISSUES.reduce((n, i) => n + i.relates.length, 0));
+    expect(links[0].type).toEqual({ name: 'Relates' });
+  });
+
+  it('이미 있는 항목은 건너뛰고, 다 있으면 아무것도 만들지 않는다', async () => {
+    routes({ existing: [{ key: 'NQ-1', labels: [SEED_LABEL, 'seed-01'] }, { key: 'NQ-2', labels: [SEED_LABEL, 'seed-02'] }] });
+    const result = await loadDemoHistory(ctx);
+    expect(result.created).toHaveLength(9);
+    expect(result.existing).toBe(2);
+    // seed-05 → seed-01, seed-02 는 기존 키로 링크
+    const links = callsTo(/issueLink$/, 'POST').map(([, o]) => JSON.parse(o.body));
+    expect(links.some((l) => l.outwardIssue.key === 'NQ-1')).toBe(true);
+
+    jest.resetAllMocks();
+    routes({ existing: SEED_ISSUES.map((i, n) => ({ key: `NQ-${n + 1}`, labels: [SEED_LABEL, i.id] })) });
+    const again = await loadDemoHistory(ctx);
+    expect(again).toMatchObject({ created: [], existing: 11 });
+    expect(callsTo(/^\/rest\/api\/3\/issue$/, 'POST')).toHaveLength(0);
+  });
+
+  it('팀원이 있으면 팀원에게 나눠 맡긴다', async () => {
+    routes();
+    requestTeamworkGraph.mockImplementation(async (query, variables) => {
+      if (query.includes('hdmiDemo_spaceTeams'))
+        return graph({ atlassianTeamsBySpace: edges([{ __typename: 'AtlassianTeam', id: 'team-l', displayName: 'Display Link Team' }]) });
+      if (query.includes('hdmiDemo_teamMembers') && variables.teamAri === 'team-l')
+        return graph({ atlassianTeamMembers: edges([{ __typename: 'AtlassianUser', accountId: 'ann', name: 'Ann' }]) });
+      return graph({});
+    });
+    const result = await loadDemoHistory(ctx);
+    expect(result.assignedBy).toBe('team');
+    expect(requestTeamworkGraph.mock.calls.some(([q]) => q.includes('hdmiDemo_spaceWorkItems'))).toBe(false);
+    expect(created.every((c) => c.fields.assignee.accountId === 'ann')).toBe(true);
+  });
+
+  it('담당자를 못 정하면 담당자 없이 다시 만들고 경고한다', async () => {
+    routes({ failAssignee: true });
+    const result = await loadDemoHistory(ctx);
+    expect(result.created).toHaveLength(11);
+    expect(created.every((c) => !c.fields.assignee)).toBe(true);
+    expect(result.warnings).toHaveLength(1);
+    expect(result.warnings[0]).toMatch('담당자');
+  });
+
+  it('완료 전환이 없으면 경고만 하고 계속한다', async () => {
+    routes({ transitions: [] });
+    const result = await loadDemoHistory(ctx);
+    expect(result.created).toHaveLength(11);
+    expect(result.warnings[0]).toMatch('완료 상태로 가는 전환');
+  });
+
+  it('라벨을 못 쓰는 프로젝트면 만들지 않는다', async () => {
+    routes({ labels: false });
+    expect((await loadDemoHistory(ctx)).error).toMatch('라벨');
+    expect(created).toHaveLength(0);
+  });
+});

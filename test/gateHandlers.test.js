@@ -22,6 +22,24 @@ const twgRoutes = (handlers) =>
     return handlers[name] ? handlers[name]() : graph({});
   });
 
+/**
+ * JQL 검색을 내용으로 나눠 답합니다: 해결 이력(statusCategory = Done) / 중복 후보(열린 이슈) / 그 밖의 호출.
+ * 해결 이력 검색과 Teamwork Graph 가 병렬로 돌아 호출 순서에 기대지 않습니다.
+ */
+const jiraRoutes = ({ history = ok({ issues: [] }), open = ok({ issues: [] }), comments = {} } = {}) =>
+  requestJira.mockImplementation(async (path, options) => {
+    if (path === '/rest/api/3/search/jql') {
+      const { jql } = JSON.parse(options.body);
+      return jql.includes('statusCategory = Done') ? history : open;
+    }
+    const comment = path.match(/^\/rest\/api\/3\/issue\/([^/]+)\/comment/);
+    if (comment) return ok({ comments: comments[comment[1]] ? [{ body: comments[comment[1]] }] : [] });
+    if (path === '/rest/api/3/serverInfo') return ok({ baseUrl: 'https://x.atlassian.net' });
+    return ok({});
+  });
+const searchCalls = (match) =>
+  requestJira.mock.calls.filter(([path, o]) => path === '/rest/api/3/search/jql' && JSON.parse(o.body).jql.includes(match));
+
 beforeEach(() => {
   jest.resetAllMocks();
   delete process.env.TYPESAFE_API_KEY;
@@ -62,20 +80,20 @@ describe('getDecision', () => {
     expect(gate.judge).toMatchObject({ provider: 'none', status: 'off' });
     expect(gate.teams[0].name).toBe('Display');
     expect(fetch).not.toHaveBeenCalled();
-    expect(requestJira).not.toHaveBeenCalled();
+    // Jira 는 해결 이력 검색만 (중복 후보 JQL 폴백은 부르지 않음)
+    expect(searchCalls('statusCategory != Done')).toHaveLength(0);
   });
 
   it('Teamwork Graph 가 실패하면 JQL 로 중복 후보를 찾는다', async () => {
     requestTeamworkGraph.mockResolvedValue({ ok: false, status: 403, json: async () => ({}) });
-    requestJira.mockResolvedValueOnce(ok({ issues: [] }));
+    jiraRoutes();
 
     const { gate } = await getDecision({ payload: { text: demoLog }, ...projectContext });
     expect(gate.duplicates.source).toBe('jql');
     expect(gate.duplicates.note).toMatch('Teamwork Graph 를 쓸 수 없어');
     expect(gate.recommendation.decision).toBe('new');
     expect(gate.teams).toEqual([]);
-    const [path, options] = requestJira.mock.calls[0];
-    expect(path).toBe('/rest/api/3/search/jql');
+    const [[, options]] = searchCalls('statusCategory != Done');
     expect(JSON.parse(options.body).jql).toBe(
       'project = "NQ" AND labels = "stage-link" AND labels = "rule-r4" AND statusCategory != Done ORDER BY updated DESC'
     );
@@ -83,7 +101,7 @@ describe('getDecision', () => {
 
   it('JQL 도 실패하면 중복 후보 없이 진행한다', async () => {
     requestTeamworkGraph.mockResolvedValue(graph({}));
-    requestJira.mockResolvedValueOnce({ ok: false, status: 400, json: async () => ({ errorMessages: ['bad jql'] }) });
+    jiraRoutes({ open: { ok: false, status: 400, json: async () => ({ errorMessages: ['bad jql'] }) } });
     const { gate } = await getDecision({ payload: { text: demoLog }, ...projectContext });
     expect(gate.duplicates).toMatchObject({ source: null, items: [] });
     expect(gate.duplicates.note).toMatch('bad jql');
@@ -93,7 +111,7 @@ describe('getDecision', () => {
   it('TYPESAFE_API_KEY 가 있으면 Jev 답 중 확신도 높은 것을 반영한다', async () => {
     process.env.TYPESAFE_API_KEY = 'secret';
     requestTeamworkGraph.mockResolvedValue(graph({}));
-    requestJira.mockResolvedValueOnce(ok({ issues: [] }));
+    jiraRoutes();
     fetch.mockResolvedValue(
       ok({
         model: 'jev-1.13.0',
@@ -115,7 +133,7 @@ describe('getDecision', () => {
   it('Jev 를 켰는데 egress 가 막히면 규칙 기준으로 진행한다', async () => {
     process.env.TYPESAFE_API_KEY = 'secret';
     requestTeamworkGraph.mockResolvedValue(graph({}));
-    requestJira.mockResolvedValueOnce(ok({ issues: [] }));
+    jiraRoutes();
     fetch.mockRejectedValue(new Error('URL not included in the external fetch backend permissions'));
 
     const { gate } = await getDecision({ payload: { text: demoLog }, ...projectContext });
@@ -123,6 +141,62 @@ describe('getDecision', () => {
     expect(gate.judge.error).toMatch('Jev 호출 실패');
     expect(gate.recommendation).toMatchObject({ decision: 'new' });
     expect(gate.recommendation.source.decision).toBe('rule');
+  });
+});
+
+describe('getDecision 해결 이력', () => {
+  const resolved = (key, labels, accountId, name) => ({
+    key,
+    fields: { summary: `${prefix} ${key}`, labels, assignee: accountId ? { accountId, displayName: name } : null, resolutiondate: '2026-11-01T00:00:00.000+0900' },
+  });
+
+  it('같은 단계의 해결된 티켓을 같은 규칙 먼저 보여주고, 해결자가 있는 팀을 담당 팀으로 추천한다', async () => {
+    requestTeamworkGraph.mockImplementation(async (query, variables) => {
+      const name = query.match(/hdmiDemo_(\w+)/)[1];
+      if (name === 'spaceTeams')
+        return graph({
+          atlassianTeamsBySpace: edges([
+            { __typename: 'AtlassianTeam', id: 'team-fw', displayName: 'Display Firmware Team' },
+            { __typename: 'AtlassianTeam', id: 'team-link', displayName: 'Display Link Team' },
+          ]),
+        });
+      if (name === 'teamMembers') {
+        const members = variables.teamAri === 'team-link' ? [{ accountId: 'a', name: 'Ann' }] : [{ accountId: 'c', name: 'Cho' }];
+        return graph({ atlassianTeamMembers: edges(members.map((m) => ({ __typename: 'AtlassianUser', ...m }))) });
+      }
+      return graph({});
+    });
+    jiraRoutes({
+      history: ok({
+        issues: [
+          resolved('NQ-3', ['stage-link', 'rule-r3'], 'a', 'Ann'),
+          resolved('NQ-1', ['stage-link', 'rule-r4'], 'a', 'Ann'),
+          resolved('NQ-2', ['stage-link', 'rule-r4'], null),
+        ],
+      }),
+      comments: { 'NQ-1': { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: '조치: 펌웨어 1.09' }] }] } },
+    });
+
+    const { gate } = await getDecision({ payload: { text: demoLog }, ...projectContext });
+    expect(gate.history.items.map((i) => i.key)).toEqual(['NQ-1', 'NQ-2', 'NQ-3']);
+    expect(gate.history.items[0]).toMatchObject({ sameRule: true, note: '조치: 펌웨어 1.09', url: 'https://x.atlassian.net/browse/NQ-1' });
+    expect(gate.history.resolvers).toEqual([{ accountId: 'a', name: 'Ann', count: 2 }]);
+    expect(gate.teams.map((t) => t.id)).toEqual(['team-link', 'team-fw']);
+    expect(gate.teams[0].members[0]).toMatchObject({ name: 'Ann', solved: 2 });
+    expect(gate.recommendation.teamId).toBe('team-link');
+    const [[, options]] = searchCalls('statusCategory = Done');
+    expect(JSON.parse(options.body).jql).toBe(
+      'project = "NQ" AND labels = "stage-link" AND statusCategory = Done ORDER BY resolutiondate DESC'
+    );
+  });
+
+  it('해결 이력 검색이 실패해도 판정 게이트는 계속한다', async () => {
+    requestTeamworkGraph.mockResolvedValue(graph({}));
+    jiraRoutes({ history: { ok: false, status: 400, json: async () => ({ errorMessages: ['no'] }) } });
+    const { gate } = await getDecision({ payload: { text: demoLog }, ...projectContext });
+    expect(gate.history.items).toEqual([]);
+    expect(gate.history.note).toMatch('no');
+    expect(gate.recommendation.decision).toBe('new');
   });
 });
 

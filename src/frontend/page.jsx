@@ -18,6 +18,7 @@ import ForgeReconciler, {
 import { invoke } from '@forge/bridge';
 import { AnalysisView } from './AnalysisView';
 import { DecisionGate, gateRecord } from './DecisionGate';
+import { DemoHistory } from './DemoHistory';
 
 /** 프로젝트 페이지: 로그 입력 → 분석 → 판정 게이트 → 새 티켓 / 기존 티켓에 근거 추가 / 보류 */
 
@@ -178,6 +179,7 @@ const App = () => {
 
   return (
     <Stack space="space.300">
+      <DemoHistory />
       <Stack space="space.100">
         <Heading as="h3">1. 로그 입력</Heading>
         <Text>HDMI 로그를 붙여넣거나 샘플을 고르세요. 한 줄 형식은 {'"시각 SRC|SNK 이벤트 key=value"'}, 기기 정보 머리줄은 {'"# key=value"'} 입니다.</Text>
