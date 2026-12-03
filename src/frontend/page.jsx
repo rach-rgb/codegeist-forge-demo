@@ -273,7 +273,7 @@ const App = () => {
             <Link href={created.url} openNewTab>
               {created.key}
             </Link>{' '}
-            ({created.issueType}). 이슈를 열고 제목 옆 앱 메뉴에서 "HDMI Analysis" 를 한 번 누르면 분석 결과와 판정 기록 패널이 열립니다.
+            ({created.issueType}). 이슈를 열고 제목 옆 앱 메뉴에서 {'"HDMI Analysis"'} 를 한 번 누르면 분석 결과와 판정 기록 패널이 열립니다.
           </Text>
           {created.warnings.map((warning) => (
             <Text key={warning}>{warning}</Text>
