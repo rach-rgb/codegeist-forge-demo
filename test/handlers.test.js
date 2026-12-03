@@ -1,105 +1,134 @@
 import {
-  getIssueSummary,
-  getMyGraphWork,
-  getRelatedPages,
-  toSummary,
+  analyzeLog,
+  createTicket,
+  getIssueAnalysis,
+  getSamples,
+  STORED_LOG_CHARS,
+  toStoredAnalysis,
 } from '../src/resolvers/handlers';
+import { analyzeLog as runAnalysis } from '../src/analysis';
+import { SAMPLES } from '../src/samples';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
 
-const { requestJira, requestConfluence, requestTeamworkGraph } =
-  jest.requireMock('@forge/api').mocks;
+const { requestJira } = jest.requireMock('@forge/api').mocks;
+const ok = (body, status = 200) => ({ ok: true, status, json: async () => body });
 
-const issueContext = { context: { extension: { issue: { key: 'DEMO-1' } } } };
-const ok = (body) => ({ ok: true, json: async () => body });
+const projectContext = { context: { extension: { project: { key: 'NQ' } } } };
+const issueContext = { context: { extension: { issue: { key: 'NQ-1' } } } };
+const demoLog = SAMPLES.find((s) => s.id === 'frl-fallback').text;
+const normalLog = SAMPLES.find((s) => s.id === 'normal').text;
+
+const mockCreateFlow = () => {
+  requestJira
+    .mockResolvedValueOnce(ok({ issueTypes: [{ id: '1', name: 'Bug' }] }))
+    .mockResolvedValueOnce(
+      ok({ fields: [{ fieldId: 'labels' }, { fieldId: 'priority', allowedValues: [{ name: 'High' }, { name: 'Medium' }] }] })
+    )
+    .mockResolvedValueOnce(ok({ key: 'NQ-9', self: 'https://api.atlassian.com/ex/jira/c/rest/api/3/issue/9' }, 201))
+    .mockResolvedValueOnce(ok({ baseUrl: 'https://x.atlassian.net' }))
+    .mockResolvedValueOnce(ok({}, 200));
+};
 
 beforeEach(() => jest.clearAllMocks());
 
-describe('toSummary', () => {
-  it('Jira 필드를 요약 형태로 변환한다', () => {
-    expect(
-      toSummary('DEMO-1', {
-        summary: '로그인 버그',
-        status: { name: '진행 중' },
-        assignee: { displayName: '홍길동' },
-        comment: { total: 3 },
-      })
-    ).toEqual({
-      key: 'DEMO-1',
-      summary: '로그인 버그',
-      status: '진행 중',
-      assignee: '홍길동',
-      commentCount: 3,
-    });
-  });
-
-  it('빠진 필드는 기본값으로 채운다', () => {
-    expect(toSummary('DEMO-2')).toEqual({
-      key: 'DEMO-2',
-      summary: '',
-      status: '알 수 없음',
-      assignee: '미지정',
-      commentCount: 0,
-    });
+describe('getSamples', () => {
+  it('샘플 5종을 돌려준다', async () => {
+    const { samples } = await getSamples();
+    expect(samples.map((s) => s.id)).toEqual(['frl-fallback', 'frl-black', 'edid-fail', 'hpd-storm', 'normal']);
   });
 });
 
-describe('getIssueSummary', () => {
-  it('이슈 컨텍스트가 없으면 오류를 반환한다', async () => {
-    await expect(getIssueSummary({ context: {} })).resolves.toEqual({
-      error: '이슈 컨텍스트를 찾을 수 없습니다.',
+describe('analyzeLog', () => {
+  it('빈 입력이면 오류', async () => {
+    await expect(analyzeLog({ payload: { text: '  ' } })).resolves.toEqual({
+      error: '로그를 입력하거나 샘플을 고르세요.',
     });
+  });
+
+  it('분석 결과와 티켓 초안을 돌려주고 Jira 는 부르지 않는다', async () => {
+    const result = await analyzeLog({ payload: { text: demoLog } });
+    expect(result.analysis.verdict).toBe('issue');
+    expect(result.draft.priority).toBe('Medium');
+    expect(result.priorities).toContain('Highest');
+    expect(requestJira).not.toHaveBeenCalled();
+  });
+});
+
+describe('createTicket', () => {
+  it('프로젝트 컨텍스트가 없으면 오류', async () => {
+    const result = await createTicket({ payload: { text: demoLog }, context: {} });
+    expect(result.error).toMatch('프로젝트 정보');
+  });
+
+  it('정상 로그면 만들지 않는다', async () => {
+    const result = await createTicket({ payload: { text: normalLog }, ...projectContext });
+    expect(result.error).toMatch('문제를 찾지 못해');
     expect(requestJira).not.toHaveBeenCalled();
   });
 
-  it('Jira API 를 호출하고 결과를 요약한다', async () => {
-    requestJira.mockResolvedValue(ok({ fields: { summary: '테스트', status: { name: '할 일' } } }));
+  it('화면에서 고친 요약·우선순위로 이슈를 만들고 분석 결과를 저장한다', async () => {
+    mockCreateFlow();
 
-    const result = await getIssueSummary(issueContext);
+    const result = await createTicket({
+      payload: { text: demoLog, summary: '  고친 요약  ', priority: 'High' },
+      ...projectContext,
+    });
 
-    expect(requestJira).toHaveBeenCalledWith(
-      '/rest/api/3/issue/DEMO-1?fields=summary,status,assignee,comment'
-    );
-    expect(result).toMatchObject({ key: 'DEMO-1', summary: '테스트', status: '할 일' });
+    expect(result).toMatchObject({ key: 'NQ-9', url: 'https://x.atlassian.net/browse/NQ-9', warnings: [] });
+    const fields = JSON.parse(requestJira.mock.calls[2][1].body).fields;
+    expect(fields.summary).toBe('고친 요약');
+    expect(fields.priority).toEqual({ name: 'High' });
+    expect(fields.labels).toContain('rule-r4');
+
+    const [propPath, propOptions] = requestJira.mock.calls[4];
+    expect(propPath).toBe('/rest/api/3/issue/NQ-9/properties/hdmi-analysis');
+    const stored = JSON.parse(propOptions.body);
+    expect(stored).toMatchObject({ version: 1, verdict: 'issue', log: demoLog, logTruncated: false });
+    expect(stored.hits[0].id).toBe('R4');
   });
 
-  it('API 오류 시 상태 코드를 담아 반환한다', async () => {
-    requestJira.mockResolvedValue({ ok: false, status: 403 });
-    await expect(getIssueSummary(issueContext)).resolves.toEqual({
-      error: 'Jira API 오류 (403)',
-    });
+  it('모르는 우선순위는 초안 값으로 바꾼다', async () => {
+    mockCreateFlow();
+    await createTicket({ payload: { text: demoLog, priority: 'Urgent!' }, ...projectContext });
+    const fields = JSON.parse(requestJira.mock.calls[2][1].body).fields;
+    expect(fields.priority).toEqual({ name: 'Medium' });
+    expect(fields.summary).toMatch('[HDMI]');
+  });
+
+  it('속성 저장이 실패해도 이슈는 돌려주고 경고를 붙인다', async () => {
+    requestJira
+      .mockResolvedValueOnce(ok({ issueTypes: [{ id: '1', name: 'Bug' }] }))
+      .mockResolvedValueOnce(ok({ fields: [] }))
+      .mockResolvedValueOnce(ok({ key: 'NQ-10', self: '' }, 201))
+      .mockResolvedValueOnce(ok({ baseUrl: 'https://x.atlassian.net' }))
+      .mockResolvedValueOnce({ ok: false, status: 403, json: async () => ({}) });
+
+    const result = await createTicket({ payload: { text: demoLog }, ...projectContext });
+    expect(result.key).toBe('NQ-10');
+    expect(result.warnings.at(-1)).toMatch('분석 결과를 저장하지 못했습니다');
   });
 });
 
-describe('getRelatedPages', () => {
-  it('이슈 요약으로 Confluence 를 검색한다', async () => {
-    requestJira.mockResolvedValue(ok({ fields: { summary: '계약서 검토' } }));
-    requestConfluence.mockResolvedValue(
-      ok({ _links: { base: 'https://x.atlassian.net/wiki' }, results: [{ content: { id: '1', title: 'A' }, url: '/p/1' }] })
-    );
-
-    const result = await getRelatedPages(issueContext);
-
-    expect(decodeURIComponent(requestConfluence.mock.calls[0][0])).toContain(
-      'text ~ "계약서 검토"'
-    );
-    expect(result.pages[0]).toMatchObject({ id: '1', title: 'A', url: 'https://x.atlassian.net/wiki/p/1' });
-  });
-
-  it('Jira 오류는 그대로 전달하고 Confluence 는 호출하지 않는다', async () => {
-    requestJira.mockResolvedValue({ ok: false, status: 404 });
-    await expect(getRelatedPages(issueContext)).resolves.toEqual({ error: 'Jira API 오류 (404)' });
-    expect(requestConfluence).not.toHaveBeenCalled();
+describe('toStoredAnalysis', () => {
+  it('긴 로그는 잘라서 저장하고 32KB 안에 든다', () => {
+    const long = `${demoLog}\n${'x'.repeat(50000)}`;
+    const stored = toStoredAnalysis(runAnalysis(long), long);
+    expect(stored.log).toHaveLength(STORED_LOG_CHARS);
+    expect(stored.logTruncated).toBe(true);
+    expect(Buffer.byteLength(JSON.stringify(stored))).toBeLessThan(32 * 1024);
   });
 });
 
-describe('getMyGraphWork', () => {
-  it('현재 사용자 ARI 로 Teamwork Graph 를 조회한다', async () => {
-    requestTeamworkGraph.mockResolvedValue(ok({ data: { atlassianUserAssignedJiraWorkItems: { edges: [] } } }));
-
-    await expect(getMyGraphWork({ context: { accountId: 'abc' } })).resolves.toEqual({ items: [] });
-    expect(requestTeamworkGraph.mock.calls[0][1]).toEqual({
-      userId: 'ari:cloud:identity::user/abc',
+describe('getIssueAnalysis', () => {
+  it('이슈 컨텍스트가 없으면 오류', async () => {
+    await expect(getIssueAnalysis({ context: {} })).resolves.toEqual({
+      error: '이슈 컨텍스트를 찾을 수 없습니다.',
     });
+  });
+
+  it('저장된 분석 결과가 없으면 null', async () => {
+    requestJira.mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({}) });
+    await expect(getIssueAnalysis(issueContext)).resolves.toEqual({ issueKey: 'NQ-1', analysis: null });
   });
 });

@@ -1,98 +1,60 @@
 import React, { useEffect, useState } from 'react';
-import ForgeReconciler, {
-  Heading,
-  Link,
-  Lozenge,
-  SectionMessage,
-  Spinner,
-  Stack,
-  Text,
-} from '@forge/react';
+import ForgeReconciler, { CodeBlock, SectionMessage, Spinner, Stack, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
+import { AnalysisView } from './AnalysisView';
 
-/** resolver 하나를 호출하고 { data, loading } 을 돌려줍니다. */
-const useResolver = (name) => {
+/** 이슈 패널: createTicket 이 이슈 속성(hdmi-analysis)에 저장한 분석 결과를 보여줍니다. */
+
+const HEADER_ORDER = ['symptom', 'source', 'gpu', 'source_fw', 'sink', 'sink_fw', 'port', 'cable'];
+
+const App = () => {
   const [data, setData] = useState(null);
+
   useEffect(() => {
-    invoke(name)
+    invoke('getIssueAnalysis')
       .then(setData)
       .catch((err) => setData({ error: err.message }));
-  }, [name]);
-  return data;
-};
+  }, []);
 
-const ErrorMessage = ({ children }) => (
-  <SectionMessage appearance="warning">
-    <Text>{children}</Text>
-  </SectionMessage>
-);
+  if (!data) return <Spinner label="분석 결과 불러오는 중" />;
+  if (data.error) {
+    return (
+      <SectionMessage appearance="warning">
+        <Text>{data.error}</Text>
+      </SectionMessage>
+    );
+  }
+  if (!data.analysis) {
+    return <Text>이 이슈에는 분석 결과가 없습니다. 프로젝트의 HDMI Log Analyzer 페이지에서 티켓을 만들면 여기에 표시됩니다.</Text>;
+  }
 
-const IssueSection = () => {
-  const data = useResolver('getIssueSummary');
-  if (!data) return <Spinner label="이슈 불러오는 중" />;
-  if (data.error) return <ErrorMessage>{data.error}</ErrorMessage>;
+  const { analysis } = data;
+  const rank = (key) => {
+    const index = HEADER_ORDER.indexOf(key);
+    return index < 0 ? HEADER_ORDER.length : index;
+  };
+  const header = Object.entries(analysis.header ?? {}).sort(([a], [b]) => rank(a) - rank(b));
+
   return (
-    <Stack space="space.050">
-      <Heading as="h3">{data.key}</Heading>
-      <Text>{data.summary}</Text>
-      <Text>
-        상태: <Lozenge>{data.status}</Lozenge>
-      </Text>
-      <Text>담당자: {data.assignee}</Text>
-      <Text>댓글: {data.commentCount}개</Text>
-    </Stack>
-  );
-};
-
-const ConfluenceSection = () => {
-  const data = useResolver('getRelatedPages');
-  return (
-    <Stack space="space.050">
-      <Heading as="h4">관련 Confluence 페이지</Heading>
-      {!data && <Spinner label="Confluence 검색 중" />}
-      {data?.error && <ErrorMessage>{data.error}</ErrorMessage>}
-      {data?.fallback && data.pages.length > 0 && (
-        <Text>제목과 맞는 페이지가 없어 최근 수정된 페이지를 보여줍니다.</Text>
+    <Stack space="space.200">
+      {header.length > 0 && (
+        <Stack space="space.025">
+          {header.map(([key, value]) => (
+            <Text key={key}>
+              {key}: {value}
+            </Text>
+          ))}
+        </Stack>
       )}
-      {data && !data.error && data.pages.length === 0 && (
-        <Text>읽을 수 있는 Confluence 페이지가 없습니다.</Text>
-      )}
-      {data?.pages?.map((page) => (
-        <Text key={page.id ?? page.url}>
-          {page.url ? <Link href={page.url}>{page.title}</Link> : page.title}
-          {page.space ? ` · ${page.space}` : ''}
-        </Text>
-      ))}
+      <AnalysisView analysis={analysis} />
+      <Stack space="space.050">
+        <Text weight="bold">원본 로그{analysis.logTruncated ? ' (앞부분만 저장됨)' : ''}</Text>
+        <CodeBlock language="text" text={analysis.log ?? ''} />
+      </Stack>
+      <Text>분석 시각: {analysis.analyzedAt}</Text>
     </Stack>
   );
 };
-
-const GraphSection = () => {
-  const data = useResolver('getMyGraphWork');
-  return (
-    <Stack space="space.050">
-      <Heading as="h4">Teamwork Graph: 내 담당 업무</Heading>
-      {!data && <Spinner label="Teamwork Graph 조회 중" />}
-      {data?.error && <ErrorMessage>{data.error}</ErrorMessage>}
-      {data && !data.error && data.items.length === 0 && <Text>결과가 없습니다.</Text>}
-      {data?.items?.map((item) => (
-        <Text key={item.id}>
-          <Lozenge>{item.status}</Lozenge>{' '}
-          {item.url ? <Link href={item.url}>{item.key ?? item.summary}</Link> : item.key}{' '}
-          {item.summary}
-        </Text>
-      ))}
-    </Stack>
-  );
-};
-
-const App = () => (
-  <Stack space="space.200">
-    <IssueSection />
-    <ConfluenceSection />
-    <GraphSection />
-  </Stack>
-);
 
 ForgeReconciler.render(
   <React.StrictMode>
