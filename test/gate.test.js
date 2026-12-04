@@ -8,7 +8,14 @@ import {
   mergeJudgement,
   ruleRecommendation,
 } from '../src/gate/recommend';
-import { appendOutcome, appendRecord, buildRecord, MAX_ENTRIES, reproCount, sanitizeGateInput } from '../src/gate/verdict';
+import {
+  appendOutcome,
+  appendRecord,
+  buildRecord,
+  MAX_ENTRIES,
+  reproCount,
+  sanitizeGateInput,
+} from '../src/gate/verdict';
 import { sampleText } from '../src/samples';
 
 const sample = (id) => sampleText(id);
@@ -25,7 +32,11 @@ describe('duplicatePrefix / matchDuplicates', () => {
 
   it('영어 요약, 한국어 요약, 이전 형식(PR #4 까지) 요약을 모두 같은 규칙으로 찾는다', () => {
     const items = [
-      { key: 'NQ-1', summary: '[HDMI R4] Link (FRL/TMDS): TMDS fallback after FRL training failure (HDMI2, 4K144)' },
+      {
+        key: 'NQ-1',
+        summary:
+          '[HDMI R4] Link (FRL/TMDS): TMDS fallback after FRL training failure (HDMI2, 4K144)',
+      },
       { key: 'NQ-2', summary: `${prefix} (HDMI2, 4K144)` },
       { key: 'NQ-3', summary: `${legacy} (HDMI1, 4K120)` },
       { key: 'NQ-4', summary: '[HDMI R3] Link (FRL/TMDS): No picture after FRL training failure' },
@@ -55,7 +66,11 @@ describe('duplicatePrefix / matchDuplicates', () => {
 
 describe('ruleRecommendation', () => {
   it('중복이 없으면 새 티켓', () => {
-    expect(ruleRecommendation(demo, [])).toMatchObject({ decision: 'new', priority: 'Medium', duplicateKey: null });
+    expect(ruleRecommendation(demo, [])).toMatchObject({
+      decision: 'new',
+      priority: 'Medium',
+      duplicateKey: null,
+    });
   });
 
   it('중복이 있으면 근거 추가', () => {
@@ -67,17 +82,26 @@ describe('ruleRecommendation', () => {
 
   it('정상 로그는 normal, 규칙 없고 VIDEO 도 없으면 hold', () => {
     expect(ruleRecommendation(analyzeLog(sample('normal'))).decision).toBe('normal');
-    expect(ruleRecommendation(analyzeLog('09:00:00 SNK HPD state=HIGH\n09:00:00.100 SNK EDID_READ result=OK')).decision).toBe('hold');
+    expect(
+      ruleRecommendation(
+        analyzeLog('09:00:00 SNK HPD state=HIGH\n09:00:00.100 SNK EDID_READ result=OK'),
+      ).decision,
+    ).toBe('hold');
   });
 
   it('근거 줄이 기준보다 적으면 hold', () => {
-    const thin = { ...demo, hits: [{ ...demo.hits[0], evidence: demo.hits[0].evidence.slice(0, 2) }] };
+    const thin = {
+      ...demo,
+      hits: [{ ...demo.hits[0], evidence: demo.hits[0].evidence.slice(0, 2) }],
+    };
     expect(ruleRecommendation(thin).decision).toBe('hold');
   });
 
   it('보류 안내는 빈 목록이 아니다', () => {
     expect(holdHints(demo).length).toBeGreaterThan(0);
-    expect(holdHints(analyzeLog('09:00:00 SNK HPD state=HIGH')).join(' ')).toMatch('로그에 없는 단계');
+    expect(holdHints(analyzeLog('09:00:00 SNK HPD state=HIGH')).join(' ')).toMatch(
+      '로그에 없는 단계',
+    );
   });
 });
 
@@ -89,8 +113,17 @@ describe('mergeJudgement', () => {
   ];
 
   it('판단이 없으면 규칙 값 그대로', () => {
-    const merged = mergeJudgement(ruleRecommendation(demo, dup), { provider: 'none' }, { duplicates: dup, teams });
-    expect(merged).toMatchObject({ decision: 'add', duplicateKey: 'NQ-7', teamId: 'team-a', lowConfidence: [] });
+    const merged = mergeJudgement(
+      ruleRecommendation(demo, dup),
+      { provider: 'none' },
+      { duplicates: dup, teams },
+    );
+    expect(merged).toMatchObject({
+      decision: 'add',
+      duplicateKey: 'NQ-7',
+      teamId: 'team-a',
+      lowConfidence: [],
+    });
     expect(merged.source.decision).toBe('rule');
   });
 
@@ -106,9 +139,14 @@ describe('mergeJudgement', () => {
           owner_team: { value: 'team-b', confidence: 0.85 },
         },
       },
-      { threshold: 0.8, duplicates: dup, teams }
+      { threshold: 0.8, duplicates: dup, teams },
     );
-    expect(merged).toMatchObject({ decision: 'add', duplicateKey: 'NQ-7', priority: 'Medium', teamId: 'team-b' });
+    expect(merged).toMatchObject({
+      decision: 'add',
+      duplicateKey: 'NQ-7',
+      priority: 'Medium',
+      teamId: 'team-b',
+    });
     expect(merged.source).toMatchObject({ decision: 'jev', priority: 'rule', teamId: 'jev' });
     expect(merged.lowConfidence).toEqual(['severity']);
   });
@@ -116,8 +154,14 @@ describe('mergeJudgement', () => {
   it('목록에 없는 값은 받지 않는다', () => {
     const merged = mergeJudgement(
       ruleRecommendation(demo, dup),
-      { provider: 'jev', answers: { duplicate_of: { value: 'XX-1', confidence: 0.99 }, owner_team: { value: 'nope', confidence: 0.99 } } },
-      { duplicates: dup, teams }
+      {
+        provider: 'jev',
+        answers: {
+          duplicate_of: { value: 'XX-1', confidence: 0.99 },
+          owner_team: { value: 'nope', confidence: 0.99 },
+        },
+      },
+      { duplicates: dup, teams },
     );
     expect(merged.duplicateKey).toBe('NQ-7');
     expect(merged.teamId).toBe('team-a');
@@ -144,18 +188,31 @@ describe('mergeJudgement', () => {
 describe('validateEvidence', () => {
   const text = sample('frl-fallback');
 
-  const verified = (hit) => ({ ...hit, evidence: hit.evidence.map((e) => ({ ...e, verified: true })) });
+  const verified = (hit) => ({
+    ...hit,
+    evidence: hit.evidence.map((e) => ({ ...e, verified: true })),
+  });
 
   it('로그에 있는 근거는 그대로 두고 verified 를 붙인다', () => {
     const result = validateEvidence(demo.hits, text);
     expect(result.hits).toEqual(demo.hits.map(verified));
     expect(result.dropped).toBe(0);
     const total = demo.hits.reduce((n, h) => n + h.evidence.length, 0);
-    expect(result.validation).toEqual({ checked: total, verified: total, dropped: [], droppedRules: [] });
+    expect(result.validation).toEqual({
+      checked: total,
+      verified: total,
+      dropped: [],
+      droppedRules: [],
+    });
   });
 
   it('없는 줄이나 내용이 다른 근거는 빼고 어느 줄인지 남긴다', () => {
-    const forged = [{ ...demo.hits[0], evidence: [...demo.hits[0].evidence, { line: 999, raw: 'x' }, { line: 1, raw: 'fake' }] }];
+    const forged = [
+      {
+        ...demo.hits[0],
+        evidence: [...demo.hits[0].evidence, { line: 999, raw: 'x' }, { line: 1, raw: 'fake' }],
+      },
+    ];
     const result = validateEvidence(forged, text);
     expect(result.dropped).toBe(2);
     expect(result.hits[0]).toEqual(verified(demo.hits[0]));
@@ -177,7 +234,12 @@ describe('verdict 기록', () => {
   it('화면 값을 정리해 기록을 만든다', () => {
     const record = buildRecord({
       decision: 'add',
-      gate: { recommended: 'new', provider: 'jev', jevModel: 'jev-1.13.0', jevAnswers: { decision: { value: 'new', confidence: 0.912345 } } },
+      gate: {
+        recommended: 'new',
+        provider: 'jev',
+        jevModel: 'jev-1.13.0',
+        jevAnswers: { decision: { value: 'new', confidence: 0.912345 } },
+      },
       ruleDecision: 'add',
       analysis: demo,
       accountId: 'acc-1',
@@ -204,7 +266,8 @@ describe('verdict 기록', () => {
 
   it('기록을 덧붙이고 최근 항목만 남긴다', () => {
     let value = null;
-    for (let i = 0; i < MAX_ENTRIES + 5; i += 1) value = appendRecord(value, { at: String(i), decision: i ? 'add' : 'new' });
+    for (let i = 0; i < MAX_ENTRIES + 5; i += 1)
+      value = appendRecord(value, { at: String(i), decision: i ? 'add' : 'new' });
     expect(value.records).toHaveLength(MAX_ENTRIES);
     expect(value.records[0].at).toBe('5');
     expect(reproCount(value)).toBe(MAX_ENTRIES);

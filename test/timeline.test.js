@@ -13,7 +13,13 @@ describe('타임라인', () => {
     expect(events).toHaveLength(analysis.eventCount);
     expect(events[0]).toMatchObject({ offsetMs: 0, type: 'RESUME', stage: null, status: null });
     const fail = events.find((e) => e.type === 'FRL_TRAIN');
-    expect(fail).toMatchObject({ offsetMs: 1100, source: 'SNK', stage: 'link', status: 'FAIL', rules: ['R4'] });
+    expect(fail).toMatchObject({
+      offsetMs: 1100,
+      source: 'SNK',
+      stage: 'link',
+      status: 'FAIL',
+      rules: ['R4'],
+    });
     expect(fail.detail).toBe('rate=12G lanes=4 reason=LTS3_TIMEOUT');
     expect(events.find((e) => e.type === 'VIDEO')).toMatchObject({ stage: 'video', status: 'ON' });
   });
@@ -21,11 +27,18 @@ describe('타임라인', () => {
   it('한도를 넘으면 앞부분만 남기고 truncated', () => {
     const { events } = parseLog(sampleText('hpd-storm'));
     expect(buildTimeline(events, [], 3)).toMatchObject({ truncated: true, events: { length: 3 } });
-    expect(trimTimeline(analysis.timeline, 2)).toMatchObject({ truncated: true, events: { length: 2 } });
+    expect(trimTimeline(analysis.timeline, 2)).toMatchObject({
+      truncated: true,
+      events: { length: 2 },
+    });
   });
 
   it('빈 로그도 빈 타임라인', () => {
-    expect(analyzeLog('nothing').timeline).toEqual({ startTime: null, truncated: false, events: [] });
+    expect(analyzeLog('nothing').timeline).toEqual({
+      startTime: null,
+      truncated: false,
+      events: [],
+    });
   });
 });
 

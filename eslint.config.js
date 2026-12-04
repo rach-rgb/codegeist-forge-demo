@@ -2,6 +2,7 @@ const js = require('@eslint/js');
 const globals = require('globals');
 const react = require('eslint-plugin-react');
 const reactHooks = require('eslint-plugin-react-hooks');
+const prettier = require('eslint-config-prettier');
 
 module.exports = [
   { ignores: ['node_modules/', 'coverage/', '.forge/'] },
@@ -30,4 +31,6 @@ module.exports = [
     files: ['test/**/*.js'],
     languageOptions: { globals: { ...globals.jest } },
   },
+  // Keep last: turns off ESLint rules that conflict with Prettier.
+  prettier,
 ];

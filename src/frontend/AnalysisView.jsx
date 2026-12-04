@@ -58,12 +58,19 @@ export const AnalysisView = ({ analysis, t }) => (
       <StageRow stages={analysis.stages} t={t} />
       <Text>
         {t('ui.analysis.eventCount', { count: analysis.eventCount })}
-        {analysis.unknownLines?.length ? t('ui.analysis.unknownLines', { count: analysis.unknownLines.length }) : ''}
+        {analysis.unknownLines?.length
+          ? t('ui.analysis.unknownLines', { count: analysis.unknownLines.length })
+          : ''}
       </Text>
       {analysis.validation?.checked > 0 && (
         <Text>
-          {t('ui.analysis.validation', { verified: analysis.validation.verified, checked: analysis.validation.checked })}
-          {analysis.validation.dropped.length ? t('ui.analysis.validationDropped', { count: analysis.validation.dropped.length }) : ''}
+          {t('ui.analysis.validation', {
+            verified: analysis.validation.verified,
+            checked: analysis.validation.checked,
+          })}
+          {analysis.validation.dropped.length
+            ? t('ui.analysis.validationDropped', { count: analysis.validation.dropped.length })
+            : ''}
         </Text>
       )}
     </Stack>

@@ -8,7 +8,14 @@ import { getIssueProperty, setIssueProperty, VERDICT_PROPERTY } from '../service
  * @param existing 이미 읽은 기록 값 (새 티켓이면 null)
  * @returns {Promise<{ error?: string }>}
  */
-export async function recordDecision({ issueKey, decision, analysis, gate, accountId, existing = null }) {
+export async function recordDecision({
+  issueKey,
+  decision,
+  analysis,
+  gate,
+  accountId,
+  existing = null,
+}) {
   const record = buildRecord({
     decision,
     gate,

@@ -2,10 +2,10 @@
 
 HDMI 연결 로그를 붙여넣으면 어느 단계(HPD → EDID → 링크 → HDCP → VIDEO)에서 깨졌는지 규칙으로 판정하고, **판정 게이트**에서 팀 맥락(Teamwork Graph)을 보고 "새 티켓 / 기존 티켓에 근거 추가 / 보류" 중 하나를 골라 Jira 에 반영하는 Forge 앱입니다.
 
-| 화면 | 위치 | 하는 일 |
-| --- | --- | --- |
+| 화면              | 위치                                  | 하는 일                                                                                         |
+| ----------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | HDMI Log Analyzer | Jira 프로젝트 사이드바 (project page) | 데모 이력 불러오기 · 로그 입력(샘플 5종 내장) → 분석 → 판정 게이트 → 새 티켓 / 근거 추가 / 보류 |
-| HDMI Analysis | 이슈 오른쪽 패널 (issue panel) | 분석 결과, 원본 로그, 판정 기록, 재현 결과(Verdict) 버튼 |
+| HDMI Analysis     | 이슈 오른쪽 패널 (issue panel)        | 분석 결과, 원본 로그, 판정 기록, 재현 결과(Verdict) 버튼                                        |
 
 분석은 LLM 없이 순수 함수로 돌아갑니다. 커스텀 필드나 Forge 저장소 없이 Jira 표준 필드와 이슈 속성(`hdmi-analysis`, `hdmi-verdict`)만 씁니다. 기본 배포에는 외부 호출(egress)이 없습니다.
 
@@ -70,14 +70,14 @@ Jev 에는 원본 로그 대신 분석 요약(단계, 규칙, 근거 줄, 후보
 
 ## 분석 규칙
 
-| ID | 조건 | 단계 | 제안 우선순위 |
-| --- | --- | --- | --- |
-| R1 HPD 스톰 | HPD 상태가 2초 안에 6번 이상 바뀜 | HPD | High |
-| R2 EDID 읽기 실패 | EDID_READ 결과가 모두 OK 가 아님 | EDID | High |
-| R3 FRL 실패 후 화면 없음 | FRL_TRAIN 실패 뒤 VIDEO ON 없음 | 링크 | Highest |
-| R4 FRL 실패 후 TMDS 폴백 | FRL_TRAIN 실패 → TMDS_FALLBACK → VIDEO ON | 링크 | Medium |
-| R5 HDCP 인증 실패 | HDCP_AUTH 결과가 OK 가 아님 | HDCP | High |
-| R6 HPD 후 EDID 없음 | HPD HIGH 뒤 2초 안에 EDID_READ 없음 (R1 이면 제외) | EDID | Medium |
+| ID                       | 조건                                               | 단계 | 제안 우선순위 |
+| ------------------------ | -------------------------------------------------- | ---- | ------------- |
+| R1 HPD 스톰              | HPD 상태가 2초 안에 6번 이상 바뀜                  | HPD  | High          |
+| R2 EDID 읽기 실패        | EDID_READ 결과가 모두 OK 가 아님                   | EDID | High          |
+| R3 FRL 실패 후 화면 없음 | FRL_TRAIN 실패 뒤 VIDEO ON 없음                    | 링크 | Highest       |
+| R4 FRL 실패 후 TMDS 폴백 | FRL_TRAIN 실패 → TMDS_FALLBACK → VIDEO ON          | 링크 | Medium        |
+| R5 HDCP 인증 실패        | HDCP_AUTH 결과가 OK 가 아님                        | HDCP | High          |
+| R6 HPD 후 EDID 없음      | HPD HIGH 뒤 2초 안에 EDID_READ 없음 (R1 이면 제외) | EDID | Medium        |
 
 규칙이 없고 VIDEO ON 까지 가면 "정상"으로 보고 티켓을 만들지 않습니다.
 

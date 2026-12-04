@@ -97,7 +97,8 @@ export async function queryGraph(query, variables) {
       console.warn(`[teamworkGraph] ${name}: ${messages.join('; ')}`);
       return { error: messages.join('; ') };
     }
-    if (messages.length) console.warn(`[teamworkGraph] ${name} (partial errors): ${messages.join('; ')}`);
+    if (messages.length)
+      console.warn(`[teamworkGraph] ${name} (partial errors): ${messages.join('; ')}`);
     return { body, warnings: messages };
   } catch (err) {
     const error = t('twg.callFailed', { error: err.message });
@@ -111,7 +112,9 @@ async function hdmiLoad(accountId) {
   if (!accountId) return null;
   const { body, error } = await queryGraph(ASSIGNED_WORK_QUERY, { userId: toUserAri(accountId) });
   if (error) return null;
-  return toWorkItems(body, 'atlassianUserAssignedJiraWorkItems').filter((i) => i.summary.startsWith('[HDMI]')).length;
+  return toWorkItems(body, 'atlassianUserAssignedJiraWorkItems').filter((i) =>
+    i.summary.startsWith('[HDMI]'),
+  ).length;
 }
 
 /**
@@ -133,15 +136,25 @@ export async function getTeamContext({ cloudId, projectId, includeItems = true }
   await Promise.all(
     teams.slice(0, MAX_TEAMS).map(async (team) => {
       const membersResult = await queryGraph(TEAM_MEMBERS_QUERY, { teamAri: team.id });
-      const members = membersResult.error ? [] : toMembers(membersResult.body).slice(0, MAX_MEMBERS);
+      const members = membersResult.error
+        ? []
+        : toMembers(membersResult.body).slice(0, MAX_MEMBERS);
       const loads = await Promise.all(members.map((m) => hdmiLoad(m.accountId)));
-      team.members = members.map((m, i) => ({ accountId: m.accountId, name: m.name, hdmiLoad: loads[i] }));
-    })
+      team.members = members.map((m, i) => ({
+        accountId: m.accountId,
+        name: m.name,
+        hdmiLoad: loads[i],
+      }));
+    }),
   );
 
   const warnings = [...(work.warnings ?? []), ...(teamsResult.warnings ?? [])];
   console.info(
-    `[teamworkGraph] work items ${items === null ? 'failed' : items.length}, teams ${teams.length}${warnings.length ? `, partial errors ${warnings.length}` : ''}`
+    `[teamworkGraph] work items ${items === null ? 'failed' : items.length}, teams ${teams.length}${warnings.length ? `, partial errors ${warnings.length}` : ''}`,
   );
-  return { items, teams, error: work.error ?? teamsResult.error ?? (warnings.length ? warnings.join('; ') : undefined) };
+  return {
+    items,
+    teams,
+    error: work.error ?? teamsResult.error ?? (warnings.length ? warnings.join('; ') : undefined),
+  };
 }

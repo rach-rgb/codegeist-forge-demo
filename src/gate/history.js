@@ -47,7 +47,10 @@ export function rankTeamsByHistory(teams = [], resolvers = []) {
   const solvedBy = new Map(resolvers.map((r) => [r.accountId, r.count]));
   return teams
     .map((team) => {
-      const members = (team.members ?? []).map((m) => ({ ...m, solved: solvedBy.get(m.accountId) ?? 0 }));
+      const members = (team.members ?? []).map((m) => ({
+        ...m,
+        solved: solvedBy.get(m.accountId) ?? 0,
+      }));
       return { ...team, members, solved: members.reduce((sum, m) => sum + m.solved, 0) };
     })
     .sort((a, b) => b.solved - a.solved);
@@ -56,6 +59,8 @@ export function rankTeamsByHistory(teams = [], resolvers = []) {
 /** 마지막 코멘트를 화면용 한 단락으로 줄입니다. */
 export function shortNote(note) {
   if (!note) return null;
-  const flat = String(note).replace(/\s*\n\s*/g, ' · ').trim();
+  const flat = String(note)
+    .replace(/\s*\n\s*/g, ' · ')
+    .trim();
   return flat.length > NOTE_MAX ? `${flat.slice(0, NOTE_MAX - 1)}…` : flat;
 }

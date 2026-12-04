@@ -59,7 +59,7 @@ export function buildSummary(analysis) {
   const stage = analysis.stages.find((s) => s.id === primary.stage);
   return `${summaryTag(primary.id)} ${stage?.label ?? primary.stage}: ${primary.title}${summarySuffix(analysis)}`.slice(
     0,
-    SUMMARY_MAX
+    SUMMARY_MAX,
   );
 }
 
@@ -85,8 +85,8 @@ export function buildDescription(analysis) {
     content.push(
       paragraph(
         text(`${hit.id} ${hit.title}`, [{ type: 'strong' }]),
-        text(t('ticket.hitMeta', { priority: hit.priority, condition: hit.condition }))
-      )
+        text(t('ticket.hitMeta', { priority: hit.priority, condition: hit.condition })),
+      ),
     );
     content.push(bulletList(hit.causes));
     content.push(codeBlock(hit.evidence.map((e) => `L${e.line}  ${e.raw}`).join('\n')));
@@ -104,11 +104,7 @@ export function buildDescription(analysis) {
     content.push(bulletList(repro));
   }
 
-  content.push(
-    paragraph(
-      text(t('ticket.footer'), [{ type: 'em' }])
-    )
-  );
+  content.push(paragraph(text(t('ticket.footer'), [{ type: 'em' }])));
 
   return { type: 'doc', version: 1, content };
 }
@@ -134,14 +130,20 @@ export function buildEvidenceComment(analysis, { reproCount = null } = {}) {
   const content = [
     paragraph(
       text(t('comment.evidence.title'), [{ type: 'strong' }]),
-      text(reproCount ? t('comment.evidence.count', { count: reproCount }) : '')
+      text(reproCount ? t('comment.evidence.count', { count: reproCount }) : ''),
     ),
   ];
-  if (analysis.header?.symptom) content.push(paragraph(text(t('comment.symptom', { symptom: analysis.header.symptom }))));
+  if (analysis.header?.symptom)
+    content.push(paragraph(text(t('comment.symptom', { symptom: analysis.header.symptom }))));
   const env = environmentLines(analysis.header);
   if (env.length) content.push(bulletList(env));
   analysis.hits.forEach((hit) => {
-    content.push(paragraph(text(`${hit.id} ${hit.title}`, [{ type: 'strong' }]), text(t('comment.evidenceLines', { count: hit.evidence.length }))));
+    content.push(
+      paragraph(
+        text(`${hit.id} ${hit.title}`, [{ type: 'strong' }]),
+        text(t('comment.evidenceLines', { count: hit.evidence.length })),
+      ),
+    );
     content.push(codeBlock(hit.evidence.map((e) => `L${e.line}  ${e.raw}`).join('\n')));
   });
   if (!primary) content.push(paragraph(text(t('comment.noHits'))));
@@ -150,5 +152,9 @@ export function buildEvidenceComment(analysis, { reproCount = null } = {}) {
 
 /** 이슈 패널에서 고른 재현 결과를 남기는 짧은 코멘트 */
 export function buildOutcomeComment(label) {
-  return { type: 'doc', version: 1, content: [paragraph(text(t('comment.outcome'), [{ type: 'strong' }]), text(label))] };
+  return {
+    type: 'doc',
+    version: 1,
+    content: [paragraph(text(t('comment.outcome'), [{ type: 'strong' }]), text(label))],
+  };
 }

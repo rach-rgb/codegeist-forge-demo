@@ -24,9 +24,16 @@ const mockCreateFlow = () => {
   requestJira
     .mockResolvedValueOnce(ok({ issueTypes: [{ id: '1', name: 'Bug' }] }))
     .mockResolvedValueOnce(
-      ok({ fields: [{ fieldId: 'labels' }, { fieldId: 'priority', allowedValues: [{ name: 'High' }, { name: 'Medium' }] }] })
+      ok({
+        fields: [
+          { fieldId: 'labels' },
+          { fieldId: 'priority', allowedValues: [{ name: 'High' }, { name: 'Medium' }] },
+        ],
+      }),
     )
-    .mockResolvedValueOnce(ok({ key: 'NQ-9', self: 'https://api.atlassian.com/ex/jira/c/rest/api/3/issue/9' }, 201))
+    .mockResolvedValueOnce(
+      ok({ key: 'NQ-9', self: 'https://api.atlassian.com/ex/jira/c/rest/api/3/issue/9' }, 201),
+    )
     .mockResolvedValueOnce(ok({ baseUrl: 'https://x.atlassian.net' }))
     .mockResolvedValueOnce(ok({}, 200));
 };
@@ -40,7 +47,13 @@ beforeEach(() => {
 describe('getSamples', () => {
   it('샘플 5종을 돌려준다', async () => {
     const { samples } = await getSamples();
-    expect(samples.map((s) => s.id)).toEqual(['frl-fallback', 'frl-black', 'edid-fail', 'hpd-storm', 'normal']);
+    expect(samples.map((s) => s.id)).toEqual([
+      'frl-fallback',
+      'frl-black',
+      'edid-fail',
+      'hpd-storm',
+      'normal',
+    ]);
   });
 });
 
@@ -80,7 +93,11 @@ describe('createTicket', () => {
       ...projectContext,
     });
 
-    expect(result).toMatchObject({ key: 'NQ-9', url: 'https://x.atlassian.net/browse/NQ-9', warnings: [] });
+    expect(result).toMatchObject({
+      key: 'NQ-9',
+      url: 'https://x.atlassian.net/browse/NQ-9',
+      warnings: [],
+    });
     const fields = JSON.parse(requestJira.mock.calls[2][1].body).fields;
     expect(fields.summary).toBe('고친 요약');
     expect(fields.priority).toEqual({ name: 'High' });
@@ -89,14 +106,24 @@ describe('createTicket', () => {
     const [propPath, propOptions] = requestJira.mock.calls[4];
     expect(propPath).toBe('/rest/api/3/issue/NQ-9/properties/hdmi-analysis');
     const stored = JSON.parse(propOptions.body);
-    expect(stored).toMatchObject({ version: 2, verdict: 'issue', log: demoLog, logTruncated: false });
+    expect(stored).toMatchObject({
+      version: 2,
+      verdict: 'issue',
+      log: demoLog,
+      logTruncated: false,
+    });
     expect(stored.hits[0].id).toBe('R4');
 
     const [verdictPath, verdictOptions] = requestJira.mock.calls[5];
     expect(verdictPath).toBe('/rest/api/3/issue/NQ-9/properties/hdmi-verdict');
     const verdict = JSON.parse(verdictOptions.body);
     expect(verdict.records).toHaveLength(1);
-    expect(verdict.records[0]).toMatchObject({ decision: 'new', ruleRecommended: 'new', provider: 'none', rules: ['R4'] });
+    expect(verdict.records[0]).toMatchObject({
+      decision: 'new',
+      ruleRecommended: 'new',
+      provider: 'none',
+      rules: ['R4'],
+    });
   });
 
   it('모르는 우선순위는 초안 값으로 바꾼다', async () => {
@@ -139,7 +166,11 @@ describe('toStoredAnalysis', () => {
   });
 
   it('이벤트가 아주 많아도 타임라인을 줄여 32KB 안에 든다', () => {
-    const many = Array.from({ length: 3000 }, (_, i) => `10:00:${String(i % 60).padStart(2, '0')}.000 SNK HPD state=${i % 2 ? 'LOW' : 'HIGH'} port=HDMI1 extra=${'y'.repeat(40)}`).join('\n');
+    const many = Array.from(
+      { length: 3000 },
+      (_, i) =>
+        `10:00:${String(i % 60).padStart(2, '0')}.000 SNK HPD state=${i % 2 ? 'LOW' : 'HIGH'} port=HDMI1 extra=${'y'.repeat(40)}`,
+    ).join('\n');
     const stored = toStoredAnalysis(analyzeAndValidate(many), many);
     expect(stored.timeline.truncated).toBe(true);
     expect(Buffer.byteLength(JSON.stringify(stored))).toBeLessThan(32 * 1024);

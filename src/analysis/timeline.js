@@ -27,7 +27,8 @@ const STATUS_KEYS = ['result', 'state'];
 export function buildTimeline(events = [], hits = [], limit = MAX_TIMELINE_EVENTS) {
   const rulesByLine = new Map();
   for (const hit of hits) {
-    for (const e of hit.evidence) rulesByLine.set(e.line, [...(rulesByLine.get(e.line) ?? []), hit.id]);
+    for (const e of hit.evidence)
+      rulesByLine.set(e.line, [...(rulesByLine.get(e.line) ?? []), hit.id]);
   }
   const start = events[0]?.timeMs ?? 0;
   return {

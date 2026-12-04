@@ -5,18 +5,12 @@
     "link": {
       "name": "Display Link Team",
       "match": "link|링크",
-      "covers": [
-        "link",
-        "hdcp"
-      ]
+      "covers": ["link", "hdcp"]
     },
     "firmware": {
       "name": "Display Firmware Team",
       "match": "firm|펌웨어",
-      "covers": [
-        "edid",
-        "hpd"
-      ]
+      "covers": ["edid", "hpd"]
     }
   },
   "items": [
@@ -61,9 +55,7 @@
       "rule": "R3",
       "suffix": "HDMI3, 4K120",
       "resolved": true,
-      "relates": [
-        "seed-02"
-      ],
+      "relates": ["seed-02"],
       "symptom": {
         "ko": "Console-G5 → TV-OLED65, 4K120 설정 후 화면이 나오지 않음",
         "en": "Console-G5 → TV-OLED65: no picture after setting 4K120"
@@ -100,10 +92,7 @@
       "rule": "R4",
       "suffix": "HDMI1, 4K120",
       "resolved": false,
-      "relates": [
-        "seed-01",
-        "seed-02"
-      ],
+      "relates": ["seed-01", "seed-02"],
       "symptom": {
         "ko": "현장 회수: 펌웨어 1.08 이 남아 있는 Monitor-M27Q 에서 절전 복귀 후 1080p 폴백 재발",
         "en": "Field return: 1080p fallback after sleep/wake again on Monitor-M27Q units still on firmware 1.08"
@@ -140,9 +129,7 @@
       "rule": "R2",
       "suffix": "HDMI1",
       "resolved": true,
-      "relates": [
-        "seed-06"
-      ],
+      "relates": ["seed-06"],
       "symptom": {
         "ko": "회의실 5m 케이블 연결 시 EDID 읽기 TIMEOUT 반복",
         "en": "Repeated EDID read TIMEOUT with the 5 m meeting-room cable"
@@ -197,9 +184,7 @@
       "rule": "R1",
       "suffix": "HDMI2",
       "resolved": true,
-      "relates": [
-        "seed-09"
-      ],
+      "relates": ["seed-09"],
       "symptom": {
         "ko": "멀티탭에 연결한 Monitor-P32 가 다른 기기 전원을 켤 때 깜빡임",
         "en": "Monitor-P32 on a power strip flickers when another device is switched on"

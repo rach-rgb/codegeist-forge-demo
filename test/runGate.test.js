@@ -23,7 +23,12 @@ describe('runGate (리졸버 context 없이 호출)', () => {
   });
 
   it('값만으로 판정 게이트를 돌리고 분석 결과를 같이 돌려줌', async () => {
-    const { analysis, gate } = await runGate({ text: log('frl-fallback'), projectKey: 'NQ', projectId: '1', cloudId: 'c' });
+    const { analysis, gate } = await runGate({
+      text: log('frl-fallback'),
+      projectKey: 'NQ',
+      projectId: '1',
+      cloudId: 'c',
+    });
     expect(analysis.hits[0].id).toBe('R4');
     expect(gate.recommendation.decision).toBe('new');
     expect(gate.judge).toMatchObject({ provider: 'none', status: 'off' });

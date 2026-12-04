@@ -38,7 +38,7 @@ function matchHpdStorm({ events }) {
     if (end.timeMs - toggles[i].timeMs <= HPD_STORM_WINDOW_MS) {
       // 창 안에 들어오는 전환을 모두 근거로 씁니다.
       return toggles.filter(
-        (t) => t.timeMs >= toggles[i].timeMs && t.timeMs <= toggles[i].timeMs + HPD_STORM_WINDOW_MS
+        (t) => t.timeMs >= toggles[i].timeMs && t.timeMs <= toggles[i].timeMs + HPD_STORM_WINDOW_MS,
       );
     }
   }
@@ -82,7 +82,8 @@ function matchNoEdid({ events }) {
   const hpd = events.find(isHpdHigh);
   if (!hpd) return null;
   const edid = events.find(
-    (e) => e.type === 'EDID_READ' && e.timeMs >= hpd.timeMs && e.timeMs - hpd.timeMs <= EDID_WAIT_MS
+    (e) =>
+      e.type === 'EDID_READ' && e.timeMs >= hpd.timeMs && e.timeMs - hpd.timeMs <= EDID_WAIT_MS,
   );
   return edid ? null : [hpd];
 }
@@ -153,6 +154,8 @@ export function evaluateRules(ctx) {
     };
   })
     .filter(Boolean)
-    .sort((a, b) => priorityRank(a.hit.priority) - priorityRank(b.hit.priority) || a.order - b.order)
+    .sort(
+      (a, b) => priorityRank(a.hit.priority) - priorityRank(b.hit.priority) || a.order - b.order,
+    )
     .map(({ hit }) => hit);
 }

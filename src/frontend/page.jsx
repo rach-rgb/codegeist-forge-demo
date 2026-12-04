@@ -175,7 +175,9 @@ const App = () => {
 
   const sampleOptions = samples.map((s) => ({ label: `${s.title} · ${s.kind}`, value: s.id }));
   const verdict = result?.analysis.verdict;
-  const message = VERDICT_APPEARANCE[verdict] ? { appearance: VERDICT_APPEARANCE[verdict], text: t(`ui.verdict.${verdict}`) } : null;
+  const message = VERDICT_APPEARANCE[verdict]
+    ? { appearance: VERDICT_APPEARANCE[verdict], text: t(`ui.verdict.${verdict}`) }
+    : null;
 
   if (!ready) return <Spinner />;
 
@@ -257,9 +259,7 @@ const App = () => {
           call={call}
         />
       )}
-      {result && !result.draft && decision === 'new' && (
-        <Text>{t('ui.ticket.noRule')}</Text>
-      )}
+      {result && !result.draft && decision === 'new' && <Text>{t('ui.ticket.noRule')}</Text>}
 
       {evidenceAdded && (
         <SectionMessage appearance="success" title={t('ui.evidence.addedTitle')}>
@@ -295,5 +295,5 @@ const App = () => {
 ForgeReconciler.render(
   <React.StrictMode>
     <App />
-  </React.StrictMode>
+  </React.StrictMode>,
 );

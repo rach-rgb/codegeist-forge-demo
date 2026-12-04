@@ -1,8 +1,28 @@
 import { analyzeAndValidate } from '../analysis';
 import { t } from '../i18n';
-import { decisionLabels, holdHints, matchDuplicates, mergeJudgement, ruleRecommendation } from './recommend';
-import { countResolvers, HISTORY_SHOWN, HISTORY_WITH_NOTES, historyLabels, rankHistory, rankTeamsByHistory, shortNote } from './history';
-import { getLastCommentText, getSiteUrl, issueUrl, searchOpenIssuesByLabels, searchResolvedIssuesByLabels } from '../services/jira';
+import {
+  decisionLabels,
+  holdHints,
+  matchDuplicates,
+  mergeJudgement,
+  ruleRecommendation,
+} from './recommend';
+import {
+  countResolvers,
+  HISTORY_SHOWN,
+  HISTORY_WITH_NOTES,
+  historyLabels,
+  rankHistory,
+  rankTeamsByHistory,
+  shortNote,
+} from './history';
+import {
+  getLastCommentText,
+  getSiteUrl,
+  issueUrl,
+  searchOpenIssuesByLabels,
+  searchResolvedIssuesByLabels,
+} from '../services/jira';
 import { judge } from '../services/judge';
 import { getTeamContext, PAGE_SIZE } from '../services/teamworkGraph';
 
@@ -23,7 +43,9 @@ const duplicateLabels = (analysis) => {
  */
 export async function findDuplicates(analysis, projectKey, twg) {
   if (twg.items?.length) {
-    const items = matchDuplicates(analysis, twg.items).filter((i) => !CLOSED_STATUS.test(i.status ?? ''));
+    const items = matchDuplicates(analysis, twg.items).filter(
+      (i) => !CLOSED_STATUS.test(i.status ?? ''),
+    );
     return { source: 'twg', items, note: t('gate.dup.twg', { count: PAGE_SIZE }) };
   }
   const reason = twg.error ? t('gate.dup.twgError', { error: twg.error }) : t('gate.dup.twgEmpty');
@@ -54,7 +76,11 @@ export async function findHistory(analysis, projectKey) {
     Promise.all(shown.slice(0, HISTORY_WITH_NOTES).map((item) => getLastCommentText(item.key))),
   ]);
   return {
-    items: shown.map((item, i) => ({ ...item, url: issueUrl(siteUrl, item.key), note: shortNote(notes[i]) })),
+    items: shown.map((item, i) => ({
+      ...item,
+      url: issueUrl(siteUrl, item.key),
+      note: shortNote(notes[i]),
+    })),
     resolvers: countResolvers(ranked),
     total: ranked.length,
     note: t('gate.history.note', { labels: labels.join(', ') }),
@@ -75,7 +101,13 @@ const judgeView = (judgement) => ({
  * @param {{ text: string, projectKey: string, projectId?: string, cloudId?: string, analysis?: object }} input
  * @returns {Promise<{ analysis, gate }>}
  */
-export async function runGate({ text, projectKey, projectId, cloudId, analysis = analyzeAndValidate(text) }) {
+export async function runGate({
+  text,
+  projectKey,
+  projectId,
+  cloudId,
+  analysis = analyzeAndValidate(text),
+}) {
   if (analysis.verdict === 'normal') {
     const rule = ruleRecommendation(analysis);
     return {
@@ -92,7 +124,10 @@ export async function runGate({ text, projectKey, projectId, cloudId, analysis =
     };
   }
 
-  const [twg, history] = await Promise.all([getTeamContext({ cloudId, projectId }), findHistory(analysis, projectKey)]);
+  const [twg, history] = await Promise.all([
+    getTeamContext({ cloudId, projectId }),
+    findHistory(analysis, projectKey),
+  ]);
   const duplicates = await findDuplicates(analysis, projectKey, twg);
   // 같은 단계를 실제로 해결해 본 팀원이 많은 팀을 앞으로 (teams[0] 이 담당 팀 추천)
   const teams = rankTeamsByHistory(twg.teams ?? [], history.resolvers);

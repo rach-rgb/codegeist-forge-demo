@@ -57,7 +57,7 @@ export async function getCreateMeta(projectKey) {
   }
 
   const fieldsRes = await jira(
-    route`/rest/api/3/issue/createmeta/${projectKey}/issuetypes/${issueType.id}`
+    route`/rest/api/3/issue/createmeta/${projectKey}/issuetypes/${issueType.id}`,
   );
   let fields = [];
   if (fieldsRes.ok) {
@@ -150,7 +150,10 @@ const jqlValue = (value) => `"${String(value).replace(/["\\]/g, '\\$&')}"`;
  * @returns {Promise<{ items } | { error }>}
  */
 export async function searchOpenIssuesByLabels(projectKey, labels = []) {
-  const clauses = [`project = ${jqlValue(projectKey)}`, ...labels.map((l) => `labels = ${jqlValue(l)}`)];
+  const clauses = [
+    `project = ${jqlValue(projectKey)}`,
+    ...labels.map((l) => `labels = ${jqlValue(l)}`),
+  ];
   const jql = `${clauses.join(' AND ')} AND statusCategory != Done ORDER BY updated DESC`;
   const res = await jira(route`/rest/api/3/search/jql`, {
     method: 'POST',
@@ -197,8 +200,15 @@ export const HISTORY_SEARCH_LIMIT = 10;
  * 해결 이력: 같은 단계 라벨의 완료된 이슈, 최근 해결 순.
  * @returns {Promise<{ jql, items } | { error }>} items: { key, summary, labels, assignee, resolvedAt }
  */
-export async function searchResolvedIssuesByLabels(projectKey, labels = [], limit = HISTORY_SEARCH_LIMIT) {
-  const clauses = [`project = ${jqlValue(projectKey)}`, ...labels.map((l) => `labels = ${jqlValue(l)}`)];
+export async function searchResolvedIssuesByLabels(
+  projectKey,
+  labels = [],
+  limit = HISTORY_SEARCH_LIMIT,
+) {
+  const clauses = [
+    `project = ${jqlValue(projectKey)}`,
+    ...labels.map((l) => `labels = ${jqlValue(l)}`),
+  ];
   const jql = `${clauses.join(' AND ')} AND statusCategory = Done ORDER BY resolutiondate DESC`;
   const found = await searchJql(jql, ['summary', 'labels', 'assignee', 'resolutiondate'], limit);
   if (found.error) return { error: t('jira.historySearchFailed', { detail: found.error }) };
@@ -209,7 +219,10 @@ export async function searchResolvedIssuesByLabels(projectKey, labels = [], limi
       summary: issue.fields?.summary ?? '',
       labels: issue.fields?.labels ?? [],
       assignee: issue.fields?.assignee
-        ? { accountId: issue.fields.assignee.accountId ?? null, name: issue.fields.assignee.displayName ?? t('common.unnamed') }
+        ? {
+            accountId: issue.fields.assignee.accountId ?? null,
+            name: issue.fields.assignee.displayName ?? t('common.unnamed'),
+          }
         : null,
       resolvedAt: issue.fields?.resolutiondate ?? null,
     })),
@@ -221,12 +234,16 @@ export function adfToText(node) {
   if (!node) return '';
   if (node.type === 'text') return node.text ?? '';
   const inner = (node.content ?? []).map(adfToText).join('');
-  return ['paragraph', 'heading', 'listItem', 'codeBlock'].includes(node.type) ? `${inner}\n` : inner;
+  return ['paragraph', 'heading', 'listItem', 'codeBlock'].includes(node.type)
+    ? `${inner}\n`
+    : inner;
 }
 
 /** 이슈의 마지막 코멘트 평문. 없거나 못 읽으면 null. */
 export async function getLastCommentText(issueKey) {
-  const res = await jira(route`/rest/api/3/issue/${issueKey}/comment?orderBy=-created&maxResults=1`);
+  const res = await jira(
+    route`/rest/api/3/issue/${issueKey}/comment?orderBy=-created&maxResults=1`,
+  );
   if (!res.ok) return null;
   const body = await res.json();
   const comment = (body.comments ?? [])[0];
@@ -282,7 +299,11 @@ export async function findRelatesLinkType() {
 export async function linkIssues(typeName, inwardKey, outwardKey) {
   const res = await jira(route`/rest/api/3/issueLink`, {
     method: 'POST',
-    ...jsonBody({ type: { name: typeName }, inwardIssue: { key: inwardKey }, outwardIssue: { key: outwardKey } }),
+    ...jsonBody({
+      type: { name: typeName },
+      inwardIssue: { key: inwardKey },
+      outwardIssue: { key: outwardKey },
+    }),
   });
   return res.ok ? { ok: true } : { error: await errorText(res) };
 }

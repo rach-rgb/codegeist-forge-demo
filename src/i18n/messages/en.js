@@ -29,10 +29,16 @@ export default {
   'rule.R2.title': 'EDID read failed',
   'rule.R2.condition': 'No EDID_READ returned OK (CRC_FAIL, TIMEOUT, etc.)',
   'rule.R2.causes': ['Poor DDC signal quality', 'Corrupted sink EDID'],
-  'rule.R2.repro': ['Read the same sink EDID from another source and compare', 'Check DDC signal quality with a shorter cable'],
+  'rule.R2.repro': [
+    'Read the same sink EDID from another source and compare',
+    'Check DDC signal quality with a shorter cable',
+  ],
   'rule.R3.title': 'No picture after FRL training failure',
   'rule.R3.condition': 'FRL_TRAIN failed and no VIDEO ON followed',
-  'rule.R3.causes': ['Cable lacks bandwidth (not Ultra High Speed certified)', 'FRL rate negotiation error'],
+  'rule.R3.causes': [
+    'Cable lacks bandwidth (not Ultra High Speed certified)',
+    'FRL rate negotiation error',
+  ],
   'rule.R3.repro': [
     'Retry with a certified Ultra High Speed HDMI cable',
     'Lower the source output to 4K60 and check for a picture without FRL',
@@ -40,7 +46,10 @@ export default {
   ],
   'rule.R4.title': 'TMDS fallback after FRL training failure',
   'rule.R4.condition': 'FRL_TRAIN failed → TMDS_FALLBACK → VIDEO ON at a lower mode',
-  'rule.R4.causes': ['Cable lacks bandwidth (not Ultra High Speed certified)', 'Source FRL settings'],
+  'rule.R4.causes': [
+    'Cable lacks bandwidth (not Ultra High Speed certified)',
+    'Source FRL settings',
+  ],
   'rule.R4.repro': [
     'Retry with a certified Ultra High Speed HDMI cable',
     'Lower the source to 4K60 and check without FRL',
@@ -49,11 +58,17 @@ export default {
   'rule.R5.title': 'HDCP authentication failed',
   'rule.R5.condition': 'HDCP_AUTH did not return OK',
   'rule.R5.causes': ['HDCP version mismatch', 'Repeater or splitter in between'],
-  'rule.R5.repro': ['Retry with a direct connection, without repeaters or splitters', 'Check the HDCP version settings on source and sink'],
+  'rule.R5.repro': [
+    'Retry with a direct connection, without repeaters or splitters',
+    'Check the HDCP version settings on source and sink',
+  ],
   'rule.R6.title': 'No EDID read after HPD',
   'rule.R6.condition': 'No EDID_READ within {seconds} s after HPD HIGH',
   'rule.R6.causes': ['Source missed the hot-plug (source-side cause)'],
-  'rule.R6.repro': ['Check the source driver and firmware versions', 'Reboot the source and reconnect'],
+  'rule.R6.repro': [
+    'Check the source driver and firmware versions',
+    'Reboot the source and reconnect',
+  ],
 
   // Ticket body and comments
   'header.source': 'Source',
@@ -141,17 +156,20 @@ export default {
   'jev.callFailed': 'Jev call failed ({error})',
 
   // Demo history
-  'demo.noTransition': 'No transition to a done status was found, so resolved items stayed open. Please close them by hand.',
+  'demo.noTransition':
+    'No transition to a done status was found, so resolved items stayed open. Please close them by hand.',
   'demo.resolveFailed': 'Could not mark {keys} as done ({error}). Click again to retry.',
   'demo.noLabels':
     'This project does not support labels, so demo history cannot be created (duplicate candidates and history are found by label).',
   'demo.assigneeDropped':
     'Some issues could not be assigned and were created without an assignee (check that team members can be assigned in this project).',
-  'demo.createFailed': 'Some issues could not be created ({error}). Click again to create only the missing ones.',
+  'demo.createFailed':
+    'Some issues could not be created ({error}). Click again to create only the missing ones.',
   'demo.commentFailed': 'Some resolution comments could not be added ({error}).',
   'demo.noLinkType': 'Could not read issue link types, so related tickets were not linked.',
   'demo.linkFailed': 'Some related-ticket links could not be created ({error}).',
-  'seed.intro': 'Demo history (Simulated): a fictional past ticket created by "Load demo history" in HDMI Log Analyzer.',
+  'seed.intro':
+    'Demo history (Simulated): a fictional past ticket created by "Load demo history" in HDMI Log Analyzer.',
   'seed.h.cause': 'Cause',
   'seed.cause': 'Cause: ',
   'seed.fix': 'Fix: ',
@@ -198,17 +216,20 @@ export default {
   'ui.analysis.stages': 'Stage progress',
   'ui.analysis.eventCount': '{count} events recognized',
   'ui.analysis.unknownLines': ' · {count} unrecognized lines',
-  'ui.analysis.validation': 'Checked {verified} of {checked} evidence lines against the original log',
+  'ui.analysis.validation':
+    'Checked {verified} of {checked} evidence lines against the original log',
   'ui.analysis.validationDropped': ' · removed {count} lines not found in the log',
   'ui.analysis.hits': '{count} likely causes',
   'ui.analysis.condition': 'Condition: {condition}',
   'ui.analysis.causes': 'Likely causes: {causes}',
   'ui.verdict.normal': 'Normal connection (reached VIDEO ON, no rule matched). No ticket needed.',
-  'ui.verdict.unknown': 'No rule matched, but there is no VIDEO ON either. Check that the log is complete.',
+  'ui.verdict.unknown':
+    'No rule matched, but there is no VIDEO ON either. Check that the log is complete.',
   'ui.verdict.empty': 'No events recognized. Check the log format.',
   'ui.gate.heading': '3. Decision gate',
   'ui.gate.loading': 'Preparing the decision gate (checking Teamwork Graph)',
-  'ui.gate.loadFailed': 'Could not load the decision gate, continuing with the rule-based result ({error}).',
+  'ui.gate.loadFailed':
+    'Could not load the decision gate, continuing with the rule-based result ({error}).',
   'ui.gate.recommendation': 'Recommended: {decision}',
   'ui.gate.recommendedMark': ' (recommended)',
   'ui.gate.reasons': 'Why: {reasons} · Decided by {source}',
@@ -216,11 +237,13 @@ export default {
   'ui.gate.source.jev': 'Jev',
   'ui.gate.nullHypothesis':
     'Jev judged that the evidence lines do not fully support the top cause. The log alone may not be enough to decide.',
-  'ui.gate.lowConfidence': 'Needs a human call: {names} fell below the confidence threshold, so the rule values were used.',
+  'ui.gate.lowConfidence':
+    'Needs a human call: {names} fell below the confidence threshold, so the rule values were used.',
   'ui.gate.jevError': 'No answer from Jev ({error}). This decision uses the rules without Jev.',
   'ui.gate.jevTitle': 'Jev judgement ({model}, confidence threshold {threshold})',
   'ui.gate.duplicates': '{count} open tickets with the same stage and rule',
-  'ui.gate.noHistory': 'No resolved tickets for this stage{note}. Use "Load demo history" at the top to create fictional history.',
+  'ui.gate.noHistory':
+    'No resolved tickets for this stage{note}. Use "Load demo history" at the top to create fictional history.',
   'ui.gate.history': '{count} resolved tickets in the same stage',
   'ui.gate.historyShown': ' (showing the latest {count})',
   'ui.gate.sameRule': ' · same rule',
@@ -237,7 +260,8 @@ export default {
     'Owner team: no team connected to this project was found in Teamwork Graph. Create a team in Teams on Atlassian Home and connect it to this project as a contributing team to get suggestions based on who fixed similar issues.',
   'ui.gate.decision': 'Decision',
   'ui.gate.noOpenTicket': 'No open ticket to add evidence to. Choose a new ticket instead.',
-  'ui.gate.addEvidenceHelp': 'Adds a comment with the evidence lines to the selected ticket and increases its reproduction count by one.',
+  'ui.gate.addEvidenceHelp':
+    'Adds a comment with the evidence lines to the selected ticket and increases its reproduction count by one.',
   'ui.gate.addEvidence': 'Add evidence to existing ticket',
   'ui.gate.holdHelp': 'Nothing is written to Jira. Logs still needed:',
   'ui.ticket.heading': '4. Ticket preview',
@@ -247,7 +271,8 @@ export default {
   'ui.ticket.descriptionHelp':
     'The description includes the symptom, stage progress, likely causes with evidence lines, environment, and reproduction suggestions.',
   'ui.ticket.create': 'Create Jira ticket',
-  'ui.ticket.noRule': 'No rule matched in this log, so a new ticket cannot be created. Choose Hold.',
+  'ui.ticket.noRule':
+    'No rule matched in this log, so a new ticket cannot be created. Choose Hold.',
   'ui.evidence.addedTitle': 'Evidence added to the existing ticket',
   'ui.evidence.added': 'got a comment. This issue now has {count} pieces of evidence.',
   'ui.created.title': 'Ticket created',
@@ -256,7 +281,8 @@ export default {
 
   // Issue panel
   'ui.panel.loading': 'Loading analysis',
-  'ui.panel.empty': 'This issue has no analysis. Tickets created from the HDMI Log Analyzer project page show it here.',
+  'ui.panel.empty':
+    'This issue has no analysis. Tickets created from the HDMI Log Analyzer project page show it here.',
   'ui.panel.records': 'Decision record',
   'ui.panel.noRecords': 'No decisions recorded.',
   'ui.panel.decision.new': 'New ticket',
