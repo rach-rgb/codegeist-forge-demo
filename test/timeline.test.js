@@ -1,0 +1,38 @@
+import { analyzeAndValidate, analyzeLog } from '../src/analysis';
+import { buildTimeline, trimTimeline } from '../src/analysis/timeline';
+import { parseLog } from '../src/analysis/parser';
+import { sampleText } from '../src/samples';
+
+describe('타임라인', () => {
+  const analysis = analyzeLog(sampleText('frl-fallback'));
+
+  it('이벤트마다 시작 기준 시간·단계·상태·근거 규칙을 담는다', () => {
+    const { startTime, events, truncated } = analysis.timeline;
+    expect(startTime).toBe('09:14:01.800');
+    expect(truncated).toBe(false);
+    expect(events).toHaveLength(analysis.eventCount);
+    expect(events[0]).toMatchObject({ offsetMs: 0, type: 'RESUME', stage: null, status: null });
+    const fail = events.find((e) => e.type === 'FRL_TRAIN');
+    expect(fail).toMatchObject({ offsetMs: 1100, source: 'SNK', stage: 'link', status: 'FAIL', rules: ['R4'] });
+    expect(fail.detail).toBe('rate=12G lanes=4 reason=LTS3_TIMEOUT');
+    expect(events.find((e) => e.type === 'VIDEO')).toMatchObject({ stage: 'video', status: 'ON' });
+  });
+
+  it('한도를 넘으면 앞부분만 남기고 truncated', () => {
+    const { events } = parseLog(sampleText('hpd-storm'));
+    expect(buildTimeline(events, [], 3)).toMatchObject({ truncated: true, events: { length: 3 } });
+    expect(trimTimeline(analysis.timeline, 2)).toMatchObject({ truncated: true, events: { length: 2 } });
+  });
+
+  it('빈 로그도 빈 타임라인', () => {
+    expect(analyzeLog('nothing').timeline).toEqual({ startTime: null, truncated: false, events: [] });
+  });
+});
+
+describe('analyzeAndValidate', () => {
+  it('근거 확인 결과를 분석 결과에 담는다', () => {
+    const checked = analyzeAndValidate(sampleText('frl-fallback'));
+    expect(checked.validation.verified).toBe(checked.validation.checked);
+    expect(checked.hits[0].evidence.every((e) => e.verified)).toBe(true);
+  });
+});

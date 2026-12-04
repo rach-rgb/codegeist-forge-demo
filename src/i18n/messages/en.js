@@ -198,6 +198,8 @@ export default {
   'ui.analysis.stages': 'Stage progress',
   'ui.analysis.eventCount': '{count} events recognized',
   'ui.analysis.unknownLines': ' · {count} unrecognized lines',
+  'ui.analysis.validation': 'Checked {verified} of {checked} evidence lines against the original log',
+  'ui.analysis.validationDropped': ' · removed {count} lines not found in the log',
   'ui.analysis.hits': '{count} likely causes',
   'ui.analysis.condition': 'Condition: {condition}',
   'ui.analysis.causes': 'Likely causes: {causes}',

@@ -1,4 +1,4 @@
-import { analyzeLog as runAnalysis } from '../analysis';
+import { analyzeAndValidate } from '../analysis';
 import { t } from '../i18n';
 import { decisionLabels, holdHints, matchDuplicates, mergeJudgement, ruleRecommendation } from './recommend';
 import { countResolvers, HISTORY_SHOWN, HISTORY_WITH_NOTES, historyLabels, rankHistory, rankTeamsByHistory, shortNote } from './history';
@@ -75,7 +75,7 @@ const judgeView = (judgement) => ({
  * @param {{ text: string, projectKey: string, projectId?: string, cloudId?: string, analysis?: object }} input
  * @returns {Promise<{ analysis, gate }>}
  */
-export async function runGate({ text, projectKey, projectId, cloudId, analysis = runAnalysis(text) }) {
+export async function runGate({ text, projectKey, projectId, cloudId, analysis = analyzeAndValidate(text) }) {
   if (analysis.verdict === 'normal') {
     const rule = ruleRecommendation(analysis);
     return {

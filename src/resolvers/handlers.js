@@ -1,6 +1,6 @@
-import { analyzeLog as runAnalysis } from '../analysis';
+import { analyzeAndValidate } from '../analysis';
+import { trimTimeline } from '../analysis/timeline';
 import { buildEvidenceComment, buildOutcomeComment, buildTicketDraft, PRIORITY_ORDER } from '../analysis/ticket';
-import { validateEvidence } from '../analysis/validator';
 import { appendOutcome, OUTCOME_KEYS, outcomeLabels, reproCount } from '../gate/verdict';
 import { t } from '../i18n';
 import { readVerdict, recordDecision } from '../gate/record';
@@ -19,6 +19,10 @@ import {
 
 /** 이슈 속성 값 한도(32KB) 안에 들도록 원본 로그는 이 길이까지만 저장합니다. */
 export const STORED_LOG_CHARS = 12000;
+/** 저장하는 타임라인 이벤트 수. 그래도 크면 STORED_BUDGET_BYTES 안에 들 때까지 줄입니다. */
+export const STORED_TIMELINE_EVENTS = 120;
+const STORED_BUDGET_BYTES = 30 * 1024;
+export const STORED_VERSION = 2;
 const SUMMARY_MAX = 255;
 const ISSUE_KEY = /^[A-Z][A-Z0-9_]*-\d+$/;
 
@@ -40,14 +44,18 @@ export async function getSamples() {
 export async function analyzeLog({ payload }) {
   const text = payload?.text ?? '';
   if (!text.trim()) return fail(NO_LOG);
-  const analysis = runAnalysis(text);
+  const analysis = analyzeAndValidate(text);
   return { analysis, draft: buildTicketDraft(analysis), priorities: PRIORITY_ORDER };
 }
 
-/** 패널이 다시 그릴 수 있을 만큼만 남긴 분석 결과 (이슈 속성 저장용) */
+/**
+ * 패널이 다시 그릴 수 있을 만큼만 남긴 분석 결과 (이슈 속성 저장용).
+ * v2: timeline(이벤트 흐름)과 validation(근거 확인 결과), 근거별 verified 를 더했습니다.
+ * v1(이전에 만든 티켓)에는 이 둘이 없으므로 화면은 없을 때를 견뎌야 합니다.
+ */
 export function toStoredAnalysis(analysis, text) {
-  return {
-    version: 1,
+  let stored = {
+    version: STORED_VERSION,
     analyzedAt: new Date().toISOString(),
     verdict: analysis.verdict,
     header: analysis.header,
@@ -65,16 +73,22 @@ export function toStoredAnalysis(analysis, text) {
       causes,
       evidence,
     })),
+    timeline: trimTimeline(analysis.timeline ?? null, STORED_TIMELINE_EVENTS),
+    validation: analysis.validation ?? null,
     log: text.slice(0, STORED_LOG_CHARS),
     logTruncated: text.length > STORED_LOG_CHARS,
   };
+  // 32KB 한도: 넘으면 타임라인을 반씩 줄입니다.
+  while (stored.timeline?.events.length && Buffer.byteLength(JSON.stringify(stored)) > STORED_BUDGET_BYTES) {
+    stored = { ...stored, timeline: trimTimeline(stored.timeline, Math.floor(stored.timeline.events.length / 2)) };
+  }
+  return stored;
 }
 
-/** 서버에서 다시 분석하고 Validator 로 근거 줄을 확인합니다. */
-function analyzeAndValidate(text) {
-  const analysis = runAnalysis(text);
-  const { hits, dropped } = validateEvidence(analysis.hits, text);
-  return { analysis: { ...analysis, hits }, dropped };
+/** 서버에서 다시 분석하고 Validator 로 근거 줄을 확인합니다. dropped = 뺀 근거 줄 수 */
+function analyzeChecked(text) {
+  const analysis = analyzeAndValidate(text);
+  return { analysis, dropped: analysis.validation.dropped.length };
 }
 
 /**
@@ -99,7 +113,7 @@ export async function createTicket({ payload, context }) {
   if (!projectKey) return fail(NO_PROJECT);
 
   const text = payload?.text ?? '';
-  const { analysis, dropped } = analyzeAndValidate(text);
+  const { analysis, dropped } = analyzeChecked(text);
   const draft = buildTicketDraft(analysis);
   if (!draft) return fail('err.noTicketNeeded');
 
@@ -145,7 +159,7 @@ export async function addEvidence({ payload, context }) {
     return fail('err.pickIssueKey', { projectKey });
   }
 
-  const { analysis, dropped } = analyzeAndValidate(payload?.text ?? '');
+  const { analysis, dropped } = analyzeChecked(payload?.text ?? '');
   if (analysis.verdict !== 'issue') return fail('err.noEvidenceNeeded');
 
   const existing = await readVerdict(issueKey);

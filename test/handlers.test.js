@@ -4,9 +4,10 @@ import {
   getIssueAnalysis,
   getSamples,
   STORED_LOG_CHARS,
+  STORED_VERSION,
   toStoredAnalysis,
 } from '../src/resolvers/handlers';
-import { analyzeLog as runAnalysis } from '../src/analysis';
+import { analyzeAndValidate, analyzeLog as runAnalysis } from '../src/analysis';
 import { sampleText } from '../src/samples';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
@@ -88,7 +89,7 @@ describe('createTicket', () => {
     const [propPath, propOptions] = requestJira.mock.calls[4];
     expect(propPath).toBe('/rest/api/3/issue/NQ-9/properties/hdmi-analysis');
     const stored = JSON.parse(propOptions.body);
-    expect(stored).toMatchObject({ version: 1, verdict: 'issue', log: demoLog, logTruncated: false });
+    expect(stored).toMatchObject({ version: 2, verdict: 'issue', log: demoLog, logTruncated: false });
     expect(stored.hits[0].id).toBe('R4');
 
     const [verdictPath, verdictOptions] = requestJira.mock.calls[5];
@@ -126,6 +127,21 @@ describe('toStoredAnalysis', () => {
     const stored = toStoredAnalysis(runAnalysis(long), long);
     expect(stored.log).toHaveLength(STORED_LOG_CHARS);
     expect(stored.logTruncated).toBe(true);
+    expect(Buffer.byteLength(JSON.stringify(stored))).toBeLessThan(32 * 1024);
+  });
+
+  it('v2: 타임라인과 근거 확인 결과를 저장한다', () => {
+    const stored = toStoredAnalysis(analyzeAndValidate(demoLog), demoLog);
+    expect(stored.version).toBe(STORED_VERSION);
+    expect(stored.timeline.events.length).toBeGreaterThan(0);
+    expect(stored.validation).toMatchObject({ dropped: [] });
+    expect(stored.hits[0].evidence[0].verified).toBe(true);
+  });
+
+  it('이벤트가 아주 많아도 타임라인을 줄여 32KB 안에 든다', () => {
+    const many = Array.from({ length: 3000 }, (_, i) => `10:00:${String(i % 60).padStart(2, '0')}.000 SNK HPD state=${i % 2 ? 'LOW' : 'HIGH'} port=HDMI1 extra=${'y'.repeat(40)}`).join('\n');
+    const stored = toStoredAnalysis(analyzeAndValidate(many), many);
+    expect(stored.timeline.truncated).toBe(true);
     expect(Buffer.byteLength(JSON.stringify(stored))).toBeLessThan(32 * 1024);
   });
 });

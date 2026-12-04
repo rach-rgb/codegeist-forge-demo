@@ -144,20 +144,32 @@ describe('mergeJudgement', () => {
 describe('validateEvidence', () => {
   const text = sample('frl-fallback');
 
-  it('로그에 있는 근거는 그대로 둔다', () => {
-    expect(validateEvidence(demo.hits, text)).toEqual({ hits: demo.hits, dropped: 0 });
+  const verified = (hit) => ({ ...hit, evidence: hit.evidence.map((e) => ({ ...e, verified: true })) });
+
+  it('로그에 있는 근거는 그대로 두고 verified 를 붙인다', () => {
+    const result = validateEvidence(demo.hits, text);
+    expect(result.hits).toEqual(demo.hits.map(verified));
+    expect(result.dropped).toBe(0);
+    const total = demo.hits.reduce((n, h) => n + h.evidence.length, 0);
+    expect(result.validation).toEqual({ checked: total, verified: total, dropped: [], droppedRules: [] });
   });
 
-  it('없는 줄이나 내용이 다른 근거는 뺀다', () => {
+  it('없는 줄이나 내용이 다른 근거는 빼고 어느 줄인지 남긴다', () => {
     const forged = [{ ...demo.hits[0], evidence: [...demo.hits[0].evidence, { line: 999, raw: 'x' }, { line: 1, raw: 'fake' }] }];
     const result = validateEvidence(forged, text);
     expect(result.dropped).toBe(2);
-    expect(result.hits[0].evidence).toEqual(demo.hits[0].evidence);
+    expect(result.hits[0]).toEqual(verified(demo.hits[0]));
+    expect(result.validation.dropped).toEqual([
+      { rule: 'R4', line: 999 },
+      { rule: 'R4', line: 1 },
+    ]);
   });
 
   it('근거가 모두 빠진 규칙은 목록에서 뺀다', () => {
     const forged = [{ ...demo.hits[0], evidence: [{ line: 2, raw: 'nope' }] }];
-    expect(validateEvidence(forged, text).hits).toEqual([]);
+    const result = validateEvidence(forged, text);
+    expect(result.hits).toEqual([]);
+    expect(result.validation.droppedRules).toEqual(['R4']);
   });
 });
 

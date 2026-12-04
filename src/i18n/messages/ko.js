@@ -197,6 +197,8 @@ export default {
   'ui.analysis.stages': '단계 진행',
   'ui.analysis.eventCount': '인식한 이벤트 {count}개',
   'ui.analysis.unknownLines': ' · 인식 못 한 줄 {count}개',
+  'ui.analysis.validation': '근거 줄 {verified}/{checked}줄을 로그 원문과 대조해 확인했습니다',
+  'ui.analysis.validationDropped': ' · 원문에 없는 {count}줄은 뺐습니다',
   'ui.analysis.hits': '원인 후보 {count}개',
   'ui.analysis.condition': '조건: {condition}',
   'ui.analysis.causes': '원인 후보: {causes}',
