@@ -2,6 +2,7 @@ import { existingSeedKeys, loadDemoHistory } from '../src/demo/loader';
 import { matchSeedTeams, planAssignees, SEED_ISSUES, SEED_LABEL } from '../src/demo/seed';
 import { matchDuplicates } from '../src/gate/recommend';
 import { analyzeLog as runAnalysis } from '../src/analysis';
+import { buildSummary } from '../src/analysis/ticket';
 import { SAMPLES } from '../src/samples';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
@@ -32,13 +33,34 @@ describe('demo history data', () => {
     expect(matchDuplicates(analysis, open).map((i) => i.key)).toEqual(['seed-05']);
   });
 
-  it('picks the link and firmware teams by name, otherwise in order', () => {
+  it('pairs each failing sample with demo history of the same summary, so the gate has something to show', () => {
+    const summaryOf = (id) => buildSummary(runAnalysis(SAMPLES.find((s) => s.id === id).text));
+    const seed = (id) => SEED_ISSUES.find((i) => i.id === id);
+    // default demo: the open seed-05 is the exact duplicate → "add evidence"; seed-01 is its resolved precedent
+    expect(seed('seed-05')).toMatchObject({ summary: summaryOf('frl-fallback'), resolved: false });
+    expect(seed('seed-01')).toMatchObject({ summary: summaryOf('frl-fallback'), resolved: true });
+    // black screen: only resolved history (cable cause) → "new ticket" with history
+    expect(seed('seed-03')).toMatchObject({ summary: summaryOf('frl-black'), resolved: true });
+    expect(SEED_ISSUES.filter((i) => i.ruleId === 'R3').every((i) => i.resolved)).toBe(true);
+    expect(seed('seed-06')).toMatchObject({ summary: summaryOf('edid-fail'), resolved: true });
+    expect(seed('seed-09')).toMatchObject({ summary: summaryOf('hpd-storm'), resolved: true });
+  });
+
+  it('routes the source-side cause (seed-08) to the source team, the rest by stage', () => {
+    expect(SEED_ISSUES.find((i) => i.id === 'seed-08')).toMatchObject({ ruleId: 'R6', stage: 'edid', team: 'source' });
+    expect(SEED_ISSUES.find((i) => i.id === 'seed-06').team).toBe('firmware');
+    expect(SEED_ISSUES.find((i) => i.id === 'seed-11').team).toBe('link');
+  });
+
+  it('picks the link, firmware and source teams by name, otherwise in order', () => {
     const fw = { id: 'f', name: 'Display Firmware Team' };
     const link = { id: 'l', name: 'HDMI Link Squad' };
-    expect(matchSeedTeams([fw, link])).toEqual({ link, firmware: fw });
+    const src = { id: 's', name: 'Source Platform Team' };
+    expect(matchSeedTeams([fw, link, src])).toEqual({ link, firmware: fw, source: src });
+    expect(matchSeedTeams([fw, link])).toEqual({ link, firmware: fw, source: fw });
     const only = { id: 'x', name: 'HDMI Display Squad' };
-    expect(matchSeedTeams([only])).toEqual({ link: only, firmware: only });
-    expect(matchSeedTeams([])).toEqual({ link: null, firmware: null });
+    expect(matchSeedTeams([only])).toEqual({ link: only, firmware: only, source: only });
+    expect(matchSeedTeams([])).toEqual({ link: null, firmware: null, source: null });
   });
 
   it('rotates through team members as assignees, or the person who clicked if there are none', () => {

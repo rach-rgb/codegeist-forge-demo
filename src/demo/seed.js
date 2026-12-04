@@ -19,9 +19,12 @@ export const SEED_TEAMS = HISTORY.teams;
 const ruleById = Object.fromEntries(RULES.map((rule) => [rule.id, rule]));
 const stageLabel = (stageId) => STAGES.find((s) => s.id === stageId)?.label ?? stageId;
 
-/** Key of the team that covers a stage (link / firmware) */
+/** Key of the team that covers a stage (link / firmware). The source team covers no stage; items opt in with "team". */
 export const teamKeyForStage = (stageId) =>
   Object.entries(SEED_TEAMS).find(([, team]) => team.covers.includes(stageId))?.[0] ?? null;
+
+/** An item's own team (e.g. a source-side cause found through an EDID-stage rule), otherwise the team covering the rule's stage. */
+const teamKeyForItem = (item, rule) => (item.team && SEED_TEAMS[item.team] ? item.team : teamKeyForStage(rule.stage));
 
 const text = (value, marks) => ({ type: 'text', text: String(value), ...(marks ? { marks } : {}) });
 const paragraph = (...content) => ({ type: 'paragraph', content });
@@ -36,7 +39,7 @@ export function toSeedIssue(item) {
     id: item.id,
     stage: rule.stage,
     ruleId: rule.id,
-    team: teamKeyForStage(rule.stage),
+    team: teamKeyForItem(item, rule),
     resolved: Boolean(item.resolved),
     relates: item.relates ?? [],
     summary: `[HDMI] ${stageLabel(rule.stage)}: ${rule.title}${suffix}`,

@@ -1,6 +1,7 @@
 import { analyzeLog } from '../src/analysis';
 import { parseLog, parseAttrs } from '../src/analysis/parser';
 import { SAMPLES } from '../src/samples';
+import HISTORY from '../src/demo/history.json';
 
 const sample = (id) => SAMPLES.find((s) => s.id === id).text;
 const statusOf = (analysis) => Object.fromEntries(analysis.stages.map((s) => [s.id, s.status]));
@@ -31,7 +32,7 @@ describe('parseLog', () => {
 describe('parseLog header', () => {
   it('stores source and sink firmware separately', () => {
     const { header } = parseLog(SAMPLES.find((s) => s.id === 'frl-fallback').text);
-    expect(header).toMatchObject({ source: 'Laptop-X14', source_fw: '31.0.101', sink: 'Monitor-M27Q', sink_fw: '1.08', port: 'HDMI1' });
+    expect(header).toMatchObject({ source: 'Laptop-Wren14', source_fw: '31.0.101', sink: 'Monitor-Kite27', sink_fw: '1.08', port: 'HDMI1' });
     expect(header.fw).toBeUndefined();
   });
 
@@ -122,5 +123,33 @@ describe('analyzeLog: other rules and verdicts', () => {
     const a = analyzeLog('just some text');
     expect(a.verdict).toBe('empty');
     expect(a.unknownLines).toEqual([1]);
+  });
+});
+
+/** The shared data contract in the plan: sample logs, demo history, EDID parser and log generator all follow it. */
+describe('data contract: samples and demo history', () => {
+  const sampleEvents = SAMPLES.flatMap((s) => parseLog(s.text).events);
+  const historyText = JSON.stringify(HISTORY.items);
+  // HDMI 2.1 FRL rates: per-lane rate x lane count
+  const VALID_FRL = ['3G/3', '6G/3', '6G/4', '8G/4', '10G/4', '12G/4'];
+  const VALID_MAX_FRL = ['3G', '6G', '8G', '10G', '12G'];
+
+  it('writes FRL rates per lane with a lane count', () => {
+    const trains = sampleEvents.filter((e) => e.type === 'FRL_TRAIN');
+    expect(trains.length).toBeGreaterThan(0);
+    trains.forEach((e) => expect(VALID_FRL).toContain(`${e.attrs.rate}/${e.attrs.lanes}`));
+    sampleEvents.filter((e) => e.attrs.max_frl).forEach((e) => expect(VALID_MAX_FRL).toContain(e.attrs.max_frl));
+    // No aggregate rates such as 24G, 40G or 48G in the demo history either
+    expect(historyText).not.toMatch(/\b(1[3-9]|[2-9]\d)G\b/);
+  });
+
+  it('uses CHECKSUM_FAIL for EDID and lets the source decide the TMDS fallback', () => {
+    expect(SAMPLES.map((s) => s.text).join('\n')).not.toMatch('CRC');
+    sampleEvents.filter((e) => e.type === 'TMDS_FALLBACK').forEach((e) => expect(e.source).toBe('SRC'));
+  });
+
+  it('uses only fictional device names', () => {
+    const all = `${SAMPLES.map((s) => s.text).join('\n')}\n${historyText}`;
+    ['M27Q', 'RTX', 'N100', 'OLED65', 'X14', 'G5', 'B24', 'P32', '566.14'].forEach((name) => expect(all).not.toContain(name));
   });
 });
