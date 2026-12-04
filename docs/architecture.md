@@ -96,4 +96,4 @@ test/                   Jest 단위 테스트. @forge/api 는 test/forgeApiMock.
 - `@forge/api` 를 가져오는 곳은 `services/` 와 `demo/loader.js` 뿐입니다.
 - Teamwork Graph 쿼리 이름·필드는 `services/teamworkGraph.js` 에만 둡니다(Preview 라 바뀌면 여기만 고침).
 
-진행 중인 리팩터링(PR #5)이 이 구조를 바꿉니다. 바뀔 부분은 [roadmap.md](roadmap.md) 에 있습니다.
+진행 중인 리팩터링 PR이 이 구조를 바꿉니다. 바뀔 부분은 [roadmap.md](roadmap.md) 에 있습니다.

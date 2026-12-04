@@ -31,7 +31,7 @@ Architecture, resolvers, storage and scopes: [docs/architecture.md](docs/archite
 ## Language
 
 - The user communicates in Korean. Reply in Korean.
-- UI text, ticket content written to Jira, and the submission description are English-first, because judges read them. Currently most strings are Korean; the i18n catalog in PR #5 (`src/i18n/{en,ko}.js`) is the place for them once merged. Add new user-facing strings to the catalog, not inline.
+- UI text, ticket content written to Jira, and the submission description are English-first, because judges read them. Currently most strings are Korean; the i18n catalog from the in-progress refactor PR (`src/i18n/{en,ko}.js`) is the place for them once merged. Add new user-facing strings to the catalog, not inline.
 - Documents in `docs/` are written in Korean. Code comments are Korean (existing convention).
 - Commit messages are English. Pull request titles and descriptions are Korean.
 
@@ -46,7 +46,7 @@ Architecture, resolvers, storage and scopes: [docs/architecture.md](docs/archite
 - `src/samples/` — built-in Simulated logs. `src/frontend/` — UI Kit screens (`page.jsx`, `index.jsx` panel, shared `AnalysisView`, `DecisionGate`, `DemoHistory`).
 - `test/` — Jest tests, one file per area; mock `@forge/api` with `test/forgeApiMock.js`.
 - `docs/` — design documents.
-- PR #5 (in progress) adds `src/gate/runGate.js`, `src/i18n/`, and v2 stored analysis with timeline. See [docs/roadmap.md](docs/roadmap.md) and follow that layout once merged.
+- The refactor PR in progress (gate extraction, i18n, timeline v2) adds `src/gate/runGate.js`, `src/i18n/`, and v2 stored analysis with timeline. See [docs/roadmap.md](docs/roadmap.md) and follow that layout once merged.
 
 ## Coding rules
 

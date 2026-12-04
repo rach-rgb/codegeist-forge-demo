@@ -9,6 +9,6 @@ HDMI Display Evidence Agent (Codegeist 2026 출품용 Forge 앱)의 설계 문�
 | [decision-gate.md](decision-gate.md) | 판정 게이트: 규칙 추천, Teamwork Graph·JQL 맥락, 해결 이력, Jev, 판정 기록 |
 | [demo-history.md](demo-history.md) | 데모 이력 불러오기(가상 과거 티켓)와 데모 사이트 준비 |
 | [deployment.md](deployment.md) | 개발·테스트·배포 절차, Forge CLI 주의점, 현재 배포 현황 |
-| [roadmap.md](roadmap.md) | 진행 중인 리팩터링(PR #5)과 남은 일, 제출 요건 |
+| [roadmap.md](roadmap.md) | 진행 중인 리팩터링 PR과 남은 일, 제출 요건 |
 
 새 설계 결정은 코드보다 먼저 이 폴더에 적습니다. 코드를 옮기거나 이름을 바꾸면 문서의 경로도 같이 고칩니다.

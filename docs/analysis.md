@@ -56,7 +56,7 @@ text ─ parseLog ─▶ { header, events, unknownLines }
 | R5 HDCP 인증 실패 | HDCP_AUTH 결과가 OK 가 아님 | HDCP | High |
 | R6 HPD 후 EDID 없음 | HPD HIGH 뒤 2초 안에 EDID_READ 없음 (R1 이면 제외) | EDID | Medium |
 
-규칙마다 제목, 조건 설명, 원인 후보(`causes`), 재현 제안(`repro`)을 가집니다. 지금은 이 문구가 한국어로 규칙 안에 들어 있습니다(PR #5 에서 카탈로그로 분리 예정, [roadmap.md](roadmap.md)).
+규칙마다 제목, 조건 설명, 원인 후보(`causes`), 재현 제안(`repro`)을 가집니다. 지금은 이 문구가 한국어로 규칙 안에 들어 있습니다(리팩터링 PR 에서 카탈로그로 분리 예정, [roadmap.md](roadmap.md)).
 
 ## verdict
 
@@ -81,7 +81,7 @@ text ─ parseLog ─▶ { header, events, unknownLines }
 
 Jira 에 쓰기 직전(`createTicket`, `addEvidence`)에만 돌립니다. 근거마다 줄 번호가 로그 범위 안에 있고 그 줄의 내용(trim)이 `raw` 와 같은지 확인하고, 아니면 그 근거를 뺍니다. 근거가 하나도 남지 않은 규칙은 결과에서 빠집니다. 뺀 개수는 경고로 화면에 보여 줍니다.
 
-지금은 미리보기(`analyzeLog`, `getDecision`)에서는 Validator 를 거치지 않습니다. 모든 경로에서 돌리고 근거마다 `verified` 를 남기는 변경이 PR #5 에 들어갈 예정입니다.
+지금은 미리보기(`analyzeLog`, `getDecision`)에서는 Validator 를 거치지 않습니다. 모든 경로에서 돌리고 근거마다 `verified` 를 남기는 변경이 리팩터링 PR 에 들어갈 예정입니다.
 
 ## 샘플 (`src/samples/`)
 
