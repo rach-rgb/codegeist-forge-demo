@@ -27,10 +27,14 @@ const JevSection = ({ judge, t }) => {
   const answers = Object.entries(judge.answers ?? {});
   return (
     <Stack space="space.050">
-      <Text weight="bold">{t('ui.gate.jevTitle', { model: judge.model, threshold: pct(judge.threshold) })}</Text>
+      <Text weight="bold">
+        {t('ui.gate.jevTitle', { model: judge.model, threshold: pct(judge.threshold) })}
+      </Text>
       {answers.map(([name, a]) => (
         <Inline key={name} space="space.100" alignBlock="center">
-          <Lozenge appearance={a.confidence >= judge.threshold ? 'success' : 'moved'}>{pct(a.confidence)}</Lozenge>
+          <Lozenge appearance={a.confidence >= judge.threshold ? 'success' : 'moved'}>
+            {pct(a.confidence)}
+          </Lozenge>
           <Text>
             {name}: {String(a.value)}
           </Text>
@@ -65,13 +69,17 @@ const DuplicateList = ({ duplicates, t }) => (
 const HistoryList = ({ history, t }) => {
   if (!history) return null;
   if (!history.items.length) {
-    return <Text>{t('ui.gate.noHistory', { note: history.note ? ` (${history.note})` : '' })}</Text>;
+    return (
+      <Text>{t('ui.gate.noHistory', { note: history.note ? ` (${history.note})` : '' })}</Text>
+    );
   }
   return (
     <Stack space="space.050">
       <Text weight="bold">
         {t('ui.gate.history', { count: history.total })}
-        {history.total > history.items.length ? t('ui.gate.historyShown', { count: history.items.length }) : ''}
+        {history.total > history.items.length
+          ? t('ui.gate.historyShown', { count: history.items.length })
+          : ''}
       </Text>
       {history.note && <Text>{history.note}</Text>}
       {history.items.map((item) => (
@@ -88,7 +96,9 @@ const HistoryList = ({ history, t }) => {
       {history.resolvers.length > 0 && (
         <Text>
           {t('ui.gate.resolvers', {
-            list: history.resolvers.map((r) => t('ui.gate.resolverCount', { name: r.name, count: r.count })).join(', '),
+            list: history.resolvers
+              .map((r) => t('ui.gate.resolverCount', { name: r.name, count: r.count }))
+              .join(', '),
           })}
         </Text>
       )}
@@ -129,8 +139,12 @@ export const gateRecord = (gate) => {
 };
 
 const AddEvidence = ({ text, gate, onDone, t, call }) => {
-  const options = gate.duplicates.items.map((d) => ({ label: `${d.key} ${d.summary}`, value: d.key }));
-  const initial = options.find((o) => o.value === gate.recommendation.duplicateKey) ?? options[0] ?? null;
+  const options = gate.duplicates.items.map((d) => ({
+    label: `${d.key} ${d.summary}`,
+    value: d.key,
+  }));
+  const initial =
+    options.find((o) => o.value === gate.recommendation.duplicateKey) ?? options[0] ?? null;
   const [target, setTarget] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -141,7 +155,11 @@ const AddEvidence = ({ text, gate, onDone, t, call }) => {
     setBusy(true);
     setError(null);
     try {
-      const result = await call('addEvidence', { text, issueKey: target?.value, gate: gateRecord(gate) });
+      const result = await call('addEvidence', {
+        text,
+        issueKey: target?.value,
+        gate: gateRecord(gate),
+      });
       if (result.error) setError(result.error);
       else onDone(result);
     } catch (err) {
@@ -169,7 +187,15 @@ const AddEvidence = ({ text, gate, onDone, t, call }) => {
   );
 };
 
-export const DecisionGate = ({ text, gate, decision, onDecisionChange, onEvidenceAdded, t, call }) => {
+export const DecisionGate = ({
+  text,
+  gate,
+  decision,
+  onDecisionChange,
+  onEvidenceAdded,
+  t,
+  call,
+}) => {
   const rec = gate.recommendation;
   const options = ['new', 'add', 'hold'].map((key) => ({
     label: `${gate.decisions[key]}${key === rec.decision ? t('ui.gate.recommendedMark') : ''}`,
@@ -179,17 +205,29 @@ export const DecisionGate = ({ text, gate, decision, onDecisionChange, onEvidenc
   return (
     <Stack space="space.150">
       <Heading as="h3">{t('ui.gate.heading')}</Heading>
-      <SectionMessage appearance="information" title={t('ui.gate.recommendation', { decision: gate.decisions[rec.decision] })}>
+      <SectionMessage
+        appearance="information"
+        title={t('ui.gate.recommendation', { decision: gate.decisions[rec.decision] })}
+      >
         <Text>
-          {t('ui.gate.reasons', { reasons: gate.rule.reasons.join(' '), source: t(`ui.gate.source.${rec.source.decision}`) })}
+          {t('ui.gate.reasons', {
+            reasons: gate.rule.reasons.join(' '),
+            source: t(`ui.gate.source.${rec.source.decision}`),
+          })}
         </Text>
         {rec.nullHypothesis && <Text>{t('ui.gate.nullHypothesis')}</Text>}
-        {rec.lowConfidence.length > 0 && <Text>{t('ui.gate.lowConfidence', { names: rec.lowConfidence.join(', ') })}</Text>}
+        {rec.lowConfidence.length > 0 && (
+          <Text>{t('ui.gate.lowConfidence', { names: rec.lowConfidence.join(', ') })}</Text>
+        )}
       </SectionMessage>
       <JevSection judge={gate.judge} t={t} />
       <DuplicateList duplicates={gate.duplicates} t={t} />
       <HistoryList history={gate.history} t={t} />
-      {gate.teams.length > 0 ? <TeamList teams={gate.teams} teamId={rec.teamId} t={t} /> : <Text>{t('ui.gate.noTeamHint')}</Text>}
+      {gate.teams.length > 0 ? (
+        <TeamList teams={gate.teams} teamId={rec.teamId} t={t} />
+      ) : (
+        <Text>{t('ui.gate.noTeamHint')}</Text>
+      )}
       <Stack space="space.050">
         <Text weight="bold">{t('ui.gate.decision')}</Text>
         <Select
@@ -199,7 +237,9 @@ export const DecisionGate = ({ text, gate, decision, onDecisionChange, onEvidenc
           onChange={(option) => onDecisionChange(option.value)}
         />
       </Stack>
-      {decision === 'add' && <AddEvidence text={text} gate={gate} onDone={onEvidenceAdded} t={t} call={call} />}
+      {decision === 'add' && (
+        <AddEvidence text={text} gate={gate} onDone={onEvidenceAdded} t={t} call={call} />
+      )}
       {decision === 'hold' && (
         <Stack space="space.050">
           <Text>{t('ui.gate.holdHelp')}</Text>

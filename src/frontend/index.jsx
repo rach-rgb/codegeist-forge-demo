@@ -45,12 +45,18 @@ const VerdictSection = ({ verdict, outcomes, onRecorded, t, call }) => {
       {records.map((r) => (
         <Text key={r.at}>
           {r.at.slice(0, 16).replace('T', ' ')} · {decisionText(r.decision)}
-          {r.followedRecommendation ? t('ui.panel.followed') : t('ui.panel.recommended', { decision: decisionText(r.recommended) })}
+          {r.followedRecommendation
+            ? t('ui.panel.followed')
+            : t('ui.panel.recommended', { decision: decisionText(r.recommended) })}
           {r.provider === 'jev' ? ` · Jev ${r.jevModel ?? ''}` : t('ui.panel.ruleBased')}
           {r.team ? t('ui.panel.team', { name: r.team }) : ''}
         </Text>
       ))}
-      <Text>{t('ui.panel.evidenceCount', { count: records.filter((r) => r.decision === 'new' || r.decision === 'add').length })}</Text>
+      <Text>
+        {t('ui.panel.evidenceCount', {
+          count: records.filter((r) => r.decision === 'new' || r.decision === 'add').length,
+        })}
+      </Text>
       <Heading as="h4">{t('ui.panel.outcomes')}</Heading>
       {results.map((o) => (
         <Text key={o.at}>
@@ -130,7 +136,9 @@ const App = () => {
         onRecorded={(verdict) => setData({ ...data, verdict })}
       />
       <Stack space="space.050">
-        <Text weight="bold">{t(analysis.logTruncated ? 'ui.panel.logTruncated' : 'ui.panel.log')}</Text>
+        <Text weight="bold">
+          {t(analysis.logTruncated ? 'ui.panel.logTruncated' : 'ui.panel.log')}
+        </Text>
         <CodeBlock language="text" text={analysis.log ?? ''} />
       </Stack>
       <Text>{t('ui.panel.analyzedAt', { at: analysis.analyzedAt })}</Text>
@@ -141,5 +149,5 @@ const App = () => {
 ForgeReconciler.render(
   <React.StrictMode>
     <App />
-  </React.StrictMode>
+  </React.StrictMode>,
 );

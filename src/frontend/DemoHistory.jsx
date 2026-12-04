@@ -50,7 +50,9 @@ export const DemoHistory = ({ t, call }) => {
           }
         >
           {result.assignedBy && <Text>{t(`ui.demo.assigned.${result.assignedBy}`)}</Text>}
-          {result.resolvedNow > 0 && <Text>{t('ui.demo.resolvedNow', { count: result.resolvedNow })}</Text>}
+          {result.resolvedNow > 0 && (
+            <Text>{t('ui.demo.resolvedNow', { count: result.resolvedNow })}</Text>
+          )}
           {result.created.map((c) => (
             <Text key={c.key}>
               <Link href={c.url} openNewTab>

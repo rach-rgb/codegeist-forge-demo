@@ -60,7 +60,12 @@ export function analyzeLog(text) {
 export function analyzeAndValidate(text) {
   const analysis = analyzeLog(text);
   const { hits, validation } = validateEvidence(analysis.hits, text);
-  return { ...analysis, hits, verdict: analysis.verdict === 'issue' && !hits.length ? 'unknown' : analysis.verdict, validation };
+  return {
+    ...analysis,
+    hits,
+    verdict: analysis.verdict === 'issue' && !hits.length ? 'unknown' : analysis.verdict,
+    validation,
+  };
 }
 
 export { STAGE_IDS };

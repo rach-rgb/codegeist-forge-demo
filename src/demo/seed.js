@@ -14,7 +14,8 @@ export const SEED_LABEL = 'hdmi-demo-seed';
 export const SEED_TEAMS = HISTORY.teams;
 
 /** history.json 의 언어별 문구 { ko, en } 에서 현재 요청 언어 값을 고릅니다 (없으면 영어). */
-const pick = (value) => (value && typeof value === 'object' ? value[currentLocale()] ?? value.en : value);
+const pick = (value) =>
+  value && typeof value === 'object' ? (value[currentLocale()] ?? value.en) : value;
 
 /** 단계를 맡는 팀 키 (link / firmware) */
 export const teamKeyForStage = (stageId) =>
@@ -41,7 +42,13 @@ export function toSeedIssue(item) {
     relates: item.relates ?? [],
     summary: `${summaryTag(rule.id)} ${stageLabel(rule.stage)}: ${ruleText(rule).title}${suffix}`,
     priority: rule.priority,
-    labels: [...BASE_LABELS, `stage-${rule.stage}`, `rule-${rule.id.toLowerCase()}`, SEED_LABEL, item.id],
+    labels: [
+      ...BASE_LABELS,
+      `stage-${rule.stage}`,
+      `rule-${rule.id.toLowerCase()}`,
+      SEED_LABEL,
+      item.id,
+    ],
     description: {
       type: 'doc',
       version: 1,

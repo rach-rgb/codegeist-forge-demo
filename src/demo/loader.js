@@ -25,7 +25,8 @@ async function inBatches(items, size, fn) {
   return results;
 }
 
-const shortError = (error) => (String(error).length > 160 ? `${String(error).slice(0, 159)}…` : String(error));
+const shortError = (error) =>
+  String(error).length > 160 ? `${String(error).slice(0, 159)}…` : String(error);
 
 /**
  * 완료 전환은 한 건씩 차례로 합니다. 같은 프로젝트에서 동시에 전환하면 Jira 가 클러스터 잠금 오류를 낼 수 있어
@@ -80,19 +81,33 @@ export async function loadDemoHistory({ projectKey, cloudId, projectId, accountI
 
   /** 해결돼야 하는데 아직 완료가 아닌 이력을 차례로 완료 처리합니다 (지난번에 실패한 것도 다시). */
   const resolvePending = async () => {
-    const pending = SEED_ISSUES.filter((i) => i.resolved && keys[i.id] && !doneKeys.has(keys[i.id])).map((i) => keys[i.id]);
+    const pending = SEED_ISSUES.filter(
+      (i) => i.resolved && keys[i.id] && !doneKeys.has(keys[i.id]),
+    ).map((i) => keys[i.id]);
     const outcome = await resolveSequentially(pending);
     if (outcome.noTransition) {
       warnOnce(t('demo.noTransition'));
     } else if (outcome.failed.length) {
-      warnOnce(t('demo.resolveFailed', { keys: outcome.failed.join(', '), error: shortError(outcome.error) }));
+      warnOnce(
+        t('demo.resolveFailed', {
+          keys: outcome.failed.join(', '),
+          error: shortError(outcome.error),
+        }),
+      );
     }
     return outcome.resolved;
   };
 
   if (!missing.length) {
     const resolvedNow = await resolvePending();
-    return { created: [], existing: existingCount, total: SEED_ISSUES.length, resolvedNow, assignedBy: null, warnings };
+    return {
+      created: [],
+      existing: existingCount,
+      total: SEED_ISSUES.length,
+      resolvedNow,
+      assignedBy: null,
+      warnings,
+    };
   }
 
   const meta = await getCreateMeta(projectKey);
@@ -114,7 +129,8 @@ export async function loadDemoHistory({ projectKey, cloudId, projectId, accountI
       description: issue.description,
       labels: issue.labels,
     };
-    if (meta.support.priorities?.includes(issue.priority)) fields.priority = { name: issue.priority };
+    if (meta.support.priorities?.includes(issue.priority))
+      fields.priority = { name: issue.priority };
     if (assignees[issue.id]) fields.assignee = { accountId: assignees[issue.id] };
 
     let created = await createIssueRaw(fields);

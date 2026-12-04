@@ -35,7 +35,8 @@ describe('카탈로그', () => {
 
   it('{자리} 이름이 두 언어에서 같음', () => {
     const names = (v) => [...String(v).matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
-    for (const key of Object.keys(MESSAGES.en)) expect([key, names(MESSAGES.ko[key])]).toEqual([key, names(MESSAGES.en[key])]);
+    for (const key of Object.keys(MESSAGES.en))
+      expect([key, names(MESSAGES.ko[key])]).toEqual([key, names(MESSAGES.en[key])]);
   });
 
   it('로케일 정규화와 영어 기본값', () => {
@@ -64,8 +65,12 @@ describe('요청별 언어 (withLocale)', () => {
       return { analysis, summary: buildSummary(analysis) };
     });
     const ko = analyzeLog(sampleText('frl-fallback'));
-    expect(en.summary).toBe('[HDMI R4] Link (FRL/TMDS): TMDS fallback after FRL training failure (HDMI1, 4K120)');
-    expect(buildSummary(ko)).toBe('[HDMI R4] 링크 (FRL/TMDS): FRL 학습 실패 후 TMDS 폴백 (HDMI1, 4K120)');
+    expect(en.summary).toBe(
+      '[HDMI R4] Link (FRL/TMDS): TMDS fallback after FRL training failure (HDMI1, 4K120)',
+    );
+    expect(buildSummary(ko)).toBe(
+      '[HDMI R4] 링크 (FRL/TMDS): FRL 학습 실패 후 TMDS 폴백 (HDMI1, 4K120)',
+    );
     expect(en.analysis.header.symptom).toMatch(/drops to 1080p/);
     expect(en.analysis.hits.map((h) => h.id)).toEqual(ko.hits.map((h) => h.id));
   });
@@ -78,7 +83,9 @@ describe('영어 요청', () => {
     const result = await withLocale('en', () => analyzeHandler({ payload: { text: ' ' } }));
     expect(result.error).toBe('Paste a log or pick a sample.');
     const seed = withLocale('en', () => seedIssues().find((i) => i.id === 'seed-01'));
-    expect(seed.summary).toBe('[HDMI R4] Link (FRL/TMDS): TMDS fallback after FRL training failure (HDMI1, 4K120)');
+    expect(seed.summary).toBe(
+      '[HDMI R4] Link (FRL/TMDS): TMDS fallback after FRL training failure (HDMI1, 4K120)',
+    );
     expect(JSON.stringify(seed.resolutionComment)).toMatch('Shipped firmware 1.09');
   });
 });

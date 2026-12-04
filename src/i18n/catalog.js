@@ -15,12 +15,16 @@ export const DEFAULT_LOCALE = 'en';
 
 /** Atlassian 로케일(ko-KR, en_US 등)을 지원하는 언어로 바꿉니다. 모르면 영어. */
 export function resolveLocale(raw) {
-  const lang = String(raw ?? '').toLowerCase().split(/[-_]/)[0];
+  const lang = String(raw ?? '')
+    .toLowerCase()
+    .split(/[-_]/)[0];
   return LOCALES.includes(lang) ? lang : DEFAULT_LOCALE;
 }
 
 const fill = (value, params) =>
-  typeof value === 'string' ? value.replace(/\{(\w+)\}/g, (m, name) => (name in params ? String(params[name]) : m)) : value;
+  typeof value === 'string'
+    ? value.replace(/\{(\w+)\}/g, (m, name) => (name in params ? String(params[name]) : m))
+    : value;
 
 export function translate(locale, key, params = {}) {
   const value = MESSAGES[resolveLocale(locale)][key] ?? MESSAGES[DEFAULT_LOCALE][key];

@@ -43,5 +43,10 @@ export async function judge(analysis, context = {}, { env = process.env, call = 
     console.warn(`[judge] Jev skipped: ${result.error}`);
     return { provider: 'jev', threshold: config.threshold, error: result.error };
   }
-  return { provider: 'jev', model: result.model, threshold: config.threshold, answers: result.answers };
+  return {
+    provider: 'jev',
+    model: result.model,
+    threshold: config.threshold,
+    answers: result.answers,
+  };
 }

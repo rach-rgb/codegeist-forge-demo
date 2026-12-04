@@ -1,6 +1,11 @@
 import { analyzeAndValidate } from '../analysis';
 import { trimTimeline } from '../analysis/timeline';
-import { buildEvidenceComment, buildOutcomeComment, buildTicketDraft, PRIORITY_ORDER } from '../analysis/ticket';
+import {
+  buildEvidenceComment,
+  buildOutcomeComment,
+  buildTicketDraft,
+  PRIORITY_ORDER,
+} from '../analysis/ticket';
 import { appendOutcome, OUTCOME_KEYS, outcomeLabels, reproCount } from '../gate/verdict';
 import { t } from '../i18n';
 import { readVerdict, recordDecision } from '../gate/record';
@@ -32,7 +37,8 @@ const NO_PROJECT = 'err.noProject';
 const NO_LOG = 'err.noLog';
 const NO_ISSUE = 'err.noIssue';
 /** 프로젝트 페이지 context 의 프로젝트 ({ key, id }), 없으면 null */
-const projectOf = (context) => (context?.extension?.project?.key ? context.extension.project : null);
+const projectOf = (context) =>
+  context?.extension?.project?.key ? context.extension.project : null;
 const issueKeyOf = (context) => context?.extension?.issue?.key ?? null;
 
 /** invoke('getSamples'): 내장 샘플 로그 목록 */
@@ -79,8 +85,14 @@ export function toStoredAnalysis(analysis, text) {
     logTruncated: text.length > STORED_LOG_CHARS,
   };
   // 32KB 한도: 넘으면 타임라인을 반씩 줄입니다.
-  while (stored.timeline?.events.length && Buffer.byteLength(JSON.stringify(stored)) > STORED_BUDGET_BYTES) {
-    stored = { ...stored, timeline: trimTimeline(stored.timeline, Math.floor(stored.timeline.events.length / 2)) };
+  while (
+    stored.timeline?.events.length &&
+    Buffer.byteLength(JSON.stringify(stored)) > STORED_BUDGET_BYTES
+  ) {
+    stored = {
+      ...stored,
+      timeline: trimTimeline(stored.timeline, Math.floor(stored.timeline.events.length / 2)),
+    };
   }
   return stored;
 }
@@ -99,7 +111,12 @@ export async function getDecision({ payload, context }) {
   if (!project) return fail(NO_PROJECT);
   const text = payload?.text ?? '';
   if (!text.trim()) return fail(NO_LOG);
-  const { gate } = await runGate({ text, projectKey: project.key, projectId: project.id, cloudId: context?.cloudId });
+  const { gate } = await runGate({
+    text,
+    projectKey: project.key,
+    projectId: project.id,
+    cloudId: context?.cloudId,
+  });
   return { gate };
 }
 
@@ -117,7 +134,10 @@ export async function createTicket({ payload, context }) {
   const draft = buildTicketDraft(analysis);
   if (!draft) return fail('err.noTicketNeeded');
 
-  const summary = String(payload?.summary ?? '').trim().slice(0, SUMMARY_MAX) || draft.summary;
+  const summary =
+    String(payload?.summary ?? '')
+      .trim()
+      .slice(0, SUMMARY_MAX) || draft.summary;
   const priority = PRIORITY_ORDER.includes(payload?.priority) ? payload.priority : draft.priority;
 
   const created = await createIssue({
@@ -154,7 +174,9 @@ export async function createTicket({ payload, context }) {
 export async function addEvidence({ payload, context }) {
   const projectKey = projectOf(context)?.key;
   if (!projectKey) return fail(NO_PROJECT);
-  const issueKey = String(payload?.issueKey ?? '').trim().toUpperCase();
+  const issueKey = String(payload?.issueKey ?? '')
+    .trim()
+    .toUpperCase();
   if (!ISSUE_KEY.test(issueKey) || !issueKey.startsWith(`${projectKey}-`)) {
     return fail('err.pickIssueKey', { projectKey });
   }
@@ -194,7 +216,12 @@ export async function getIssueAnalysis({ context }) {
     readVerdict(issueKey),
   ]);
   if (analysis.error) return analysis;
-  return { issueKey, analysis: analysis.value, verdict: verdict.error ? null : verdict.value, outcomes: outcomeLabels() };
+  return {
+    issueKey,
+    analysis: analysis.value,
+    verdict: verdict.error ? null : verdict.value,
+    outcomes: outcomeLabels(),
+  };
 }
 
 /** invoke('recordOutcome', { outcome }): 이슈 패널에서 재현 결과(Verdict)를 남깁니다. */

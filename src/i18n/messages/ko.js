@@ -29,7 +29,10 @@ export default {
   'rule.R2.title': 'EDID 읽기 실패',
   'rule.R2.condition': 'EDID_READ 결과가 모두 OK 가 아님 (CRC_FAIL, TIMEOUT 등)',
   'rule.R2.causes': ['DDC 신호 품질 저하', '싱크 EDID 손상'],
-  'rule.R2.repro': ['다른 소스 기기에서 같은 싱크의 EDID 를 읽어 비교', '짧은 케이블로 바꿔 DDC 신호 품질 확인'],
+  'rule.R2.repro': [
+    '다른 소스 기기에서 같은 싱크의 EDID 를 읽어 비교',
+    '짧은 케이블로 바꿔 DDC 신호 품질 확인',
+  ],
   'rule.R3.title': 'FRL 학습 실패 후 화면 없음',
   'rule.R3.condition': 'FRL_TRAIN 실패 뒤 VIDEO ON 이 없음',
   'rule.R3.causes': ['케이블 대역폭 부족 (Ultra High Speed 미인증)', 'FRL 레이트 협상 오류'],
@@ -141,16 +144,20 @@ export default {
   'jev.callFailed': 'Jev 호출 실패 ({error})',
 
   // 데모 이력
-  'demo.noTransition': '완료 상태로 가는 전환을 찾지 못해 해결된 항목도 열린 상태로 남았습니다. 직접 완료 처리해 주세요.',
+  'demo.noTransition':
+    '완료 상태로 가는 전환을 찾지 못해 해결된 항목도 열린 상태로 남았습니다. 직접 완료 처리해 주세요.',
   'demo.resolveFailed': '완료로 바꾸지 못한 항목 {keys} ({error}). 다시 누르면 다시 시도합니다.',
-  'demo.noLabels': '이 프로젝트는 라벨을 지원하지 않아 데모 이력을 만들 수 없습니다 (중복 후보·해결 이력이 라벨로 찾습니다).',
+  'demo.noLabels':
+    '이 프로젝트는 라벨을 지원하지 않아 데모 이력을 만들 수 없습니다 (중복 후보·해결 이력이 라벨로 찾습니다).',
   'demo.assigneeDropped':
     '일부 이슈는 담당자를 지정할 수 없어 담당자 없이 만들었습니다 (팀원에게 이 프로젝트의 담당 권한이 있는지 확인하세요).',
-  'demo.createFailed': '이슈를 만들지 못한 항목이 있습니다 ({error}). 다시 누르면 남은 항목만 만듭니다.',
+  'demo.createFailed':
+    '이슈를 만들지 못한 항목이 있습니다 ({error}). 다시 누르면 남은 항목만 만듭니다.',
   'demo.commentFailed': '해결 코멘트를 달지 못한 항목이 있습니다 ({error}).',
   'demo.noLinkType': '이슈 링크 유형을 읽지 못해 관련 티켓 링크를 걸지 않았습니다.',
   'demo.linkFailed': '관련 티켓 링크 일부를 걸지 못했습니다 ({error}).',
-  'seed.intro': '데모 이력 (Simulated): HDMI Log Analyzer 의 "데모 이력 불러오기" 로 만든 가상 과거 티켓입니다.',
+  'seed.intro':
+    '데모 이력 (Simulated): HDMI Log Analyzer 의 "데모 이력 불러오기" 로 만든 가상 과거 티켓입니다.',
   'seed.h.cause': '원인',
   'seed.cause': '원인: ',
   'seed.fix': '조치: ',
@@ -219,7 +226,8 @@ export default {
   'ui.gate.jevError': 'Jev 응답 없음 ({error}). 이번 판정은 Jev 없이 규칙 기준으로 진행합니다.',
   'ui.gate.jevTitle': 'Jev 판단 ({model}, 기준 확신도 {threshold})',
   'ui.gate.duplicates': '이미 열린 같은 단계·규칙 티켓 {count}건',
-  'ui.gate.noHistory': '같은 단계의 해결된 티켓이 없습니다{note}. 맨 위 "데모 이력 불러오기" 로 가상 이력을 만들 수 있습니다.',
+  'ui.gate.noHistory':
+    '같은 단계의 해결된 티켓이 없습니다{note}. 맨 위 "데모 이력 불러오기" 로 가상 이력을 만들 수 있습니다.',
   'ui.gate.history': '같은 단계의 해결 이력 {count}건',
   'ui.gate.historyShown': ' (최근 {count}건 표시)',
   'ui.gate.sameRule': ' · 같은 규칙',
@@ -243,7 +251,8 @@ export default {
   'ui.ticket.summary': '요약',
   'ui.ticket.priority': '우선순위',
   'ui.ticket.labels': '라벨',
-  'ui.ticket.descriptionHelp': '설명에는 증상, 단계 진행, 원인 후보와 근거 줄, 환경, 재현 제안이 들어갑니다.',
+  'ui.ticket.descriptionHelp':
+    '설명에는 증상, 단계 진행, 원인 후보와 근거 줄, 환경, 재현 제안이 들어갑니다.',
   'ui.ticket.create': 'Jira 티켓 만들기',
   'ui.ticket.noRule': '이 로그에서는 걸린 규칙이 없어 새 티켓을 만들 수 없습니다. 보류를 고르세요.',
   'ui.evidence.addedTitle': '기존 티켓에 근거를 추가했습니다',
@@ -254,7 +263,8 @@ export default {
 
   // 이슈 패널
   'ui.panel.loading': '분석 결과 불러오는 중',
-  'ui.panel.empty': '이 이슈에는 분석 결과가 없습니다. 프로젝트의 HDMI Log Analyzer 페이지에서 티켓을 만들면 여기에 표시됩니다.',
+  'ui.panel.empty':
+    '이 이슈에는 분석 결과가 없습니다. 프로젝트의 HDMI Log Analyzer 페이지에서 티켓을 만들면 여기에 표시됩니다.',
   'ui.panel.records': '판정 기록',
   'ui.panel.noRecords': '판정 기록이 없습니다.',
   'ui.panel.decision.new': '새 티켓',
