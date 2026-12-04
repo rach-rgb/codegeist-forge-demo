@@ -154,15 +154,12 @@ forge login            # 이메일과 API 토큰 입력
 forge whoami           # 로그인한 계정 확인
 ```
 
-### 4. 앱 ID (처음 받은 저장소라면)
+### 4. 앱 ID
 
-`manifest.yml` 의 `app.id` 는 원 작성자의 Developer Space 에 등록된 앱입니다. 그 공간의 멤버가 아니면 배포할 수 없으니 자기 앱으로 등록합니다.
+`manifest.yml` 의 `app.id` 는 이 프로젝트의 Developer Space 에 등록된 앱입니다.
 
-```powershell
-forge register         # app.id 를 새 앱으로 바꿈
-```
-
-바뀐 `app.id` 는 개인 환경용이므로 **커밋하지 마세요**.
+- **협업자**: 아래 [협업자 온보딩](#협업자-온보딩) 대로 앱 기여자(contributor)로 추가되면 `app.id` 를 그대로 씁니다.
+- **기여자가 아닌 사람** (포크해서 따로 쓰는 경우): `forge register` 로 자기 앱을 등록합니다. 바뀐 `app.id` 는 **커밋하지 마세요**.
 
 ### 5. 로컬 확인
 
@@ -220,3 +217,51 @@ forge console                   # Developer console 의 앱 페이지 링크
 ```
 
 Developer console 의 앱 페이지 **Distribution** 에서 공유(sharing)를 켜면 설치 링크가 나옵니다. 제출 전에 다른 사이트에서 그 링크로 직접 설치해 보고, scope 를 바꿨다면 production 도 다시 배포하세요.
+
+## 협업자 온보딩
+
+Forge CLI 16 에는 기여자를 추가하는 명령(`forge contributors`)이 없어 **Developer console** 에서 추가합니다.
+
+### 앱 관리자가 할 일
+
+1. **Developer Space 멤버 추가**: [Developer console](https://developer.atlassian.com/console/myapps/) → Developer Space → **Members** → **Add members** → 협업자의 Atlassian 계정 이메일, 역할 **Developer** → **Add**.
+2. **앱 기여자 추가**: Developer console → 이 앱 → **Contributors** → **Add contributors** → 이메일, 역할 선택 → **Add**.
+
+   | 역할      | development·커스텀 환경 배포 | production 배포 | 커스텀 개발 환경 만들기 |
+   | --------- | ---------------------------- | --------------- | ----------------------- |
+   | Developer | 가능                         | 불가            | 가능                    |
+   | Deployer  | 가능                         | 가능            | 가능                    |
+   | Viewer    | 불가                         | 불가            | 불가                    |
+
+   일반 협업자는 **Developer**, 제출용 production 배포까지 맡길 사람만 **Deployer** 로 줍니다.
+
+3. **Jira 사이트 접근 (함께 테스트할 때)**: admin.atlassian.com → Directory → Users → **Invite users** 로 초대하고 Jira 접근을 줍니다. 협업자가 그 사이트에 직접 `forge install` 을 하려면 **사이트 관리자** 권한도 필요합니다. 없으면 관리자가 대신 설치합니다.
+
+### 협업자가 할 일
+
+1. 초대 메일을 수락하고, [준비물](#1-준비물)(Node 22, Forge CLI, API 토큰)을 갖춥니다.
+2. 저장소를 받고 의존성을 설치합니다.
+   ```powershell
+   git clone https://github.com/rach-rgb/codegeist-forge-demo.git
+   cd codegeist-forge-demo
+   npm install
+   forge login            # Windows 는 PowerShell 에서
+   ```
+3. **자기 개발 환경**을 만들어 기본값으로 둡니다. 같은 환경에서는 tunnel 과 배포가 한 번에 하나만 돌아, 남의 tunnel 을 끊거나 배포가 막힙니다.
+   ```powershell
+   forge environments create -e dev-<이름>
+   forge settings set default-environment dev-<이름>
+   ```
+   (처음 `forge deploy` 할 때 기본 개발 환경을 물어보면 거기서 정해도 됩니다.)
+4. 배포하고 자기 사이트(관리자인 사이트)에 설치합니다.
+   ```powershell
+   forge deploy
+   forge install --product jira --site <your-site>.atlassian.net
+   ```
+5. 이후 작업은 [로컬 확인](#5-로컬-확인)·[개발 중 확인](#7-개발-중-확인)과 같습니다. push 전에 pre-push 훅이 `npm run verify` 를 돌립니다.
+
+### 공유 설치에 미치는 영향
+
+- 앱 관리자의 사이트에 설치된 건 **development 환경**입니다. 누가 `forge deploy -e development` 로 배포하든 그 사이트의 앱이 바로 바뀝니다. 각자 실험은 자기 환경에서 하고, development 는 합의한 코드만 배포하세요.
+- scope·egress 를 바꾸면 메이저 버전이 올라가, 배포만으로는 사이트에 반영되지 않습니다. 그 사이트의 관리자가 `forge install --upgrade` 로 재동의해야 합니다.
+- production 배포(제출용 링크)는 Deployer 이상만 할 수 있습니다.
