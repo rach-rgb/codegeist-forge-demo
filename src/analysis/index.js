@@ -1,6 +1,8 @@
 import { parseLog } from './parser';
-import { evaluateStages, STAGES } from './stages';
+import { evaluateStages, stageList, STAGE_IDS } from './stages';
 import { evaluateRules } from './rules';
+import { buildTimeline } from './timeline';
+import { validateEvidence } from './validator';
 
 /**
  * 로그 텍스트 하나를 분석합니다. 순수 함수이고 저장하지 않습니다.
@@ -19,11 +21,12 @@ export function analyzeLog(text) {
       header,
       eventCount: 0,
       unknownLines,
-      stages: STAGES.map((s) => ({ ...s, status: 'missing' })),
+      stages: stageList().map((s) => ({ ...s, status: 'missing' })),
       lastOk: null,
       firstFail: null,
       hits: [],
       requestedMode: null,
+      timeline: buildTimeline([]),
     };
   }
 
@@ -45,7 +48,24 @@ export function analyzeLog(text) {
     firstFail,
     hits,
     requestedMode: events.find((e) => e.type === 'MODE_REQUEST')?.attrs.mode ?? null,
+    timeline: buildTimeline(events, hits),
   };
 }
 
-export { STAGES };
+/**
+ * 분석 + Validator. 화면 미리보기, 판정 게이트, Jira 쓰기가 모두 이 결과를 씁니다
+ * (그래서 화면에 보인 근거와 티켓에 들어간 근거가 같습니다).
+ * analysis.validation 에 확인 결과가 들어가고, 근거마다 verified: true 가 붙습니다.
+ */
+export function analyzeAndValidate(text) {
+  const analysis = analyzeLog(text);
+  const { hits, validation } = validateEvidence(analysis.hits, text);
+  return {
+    ...analysis,
+    hits,
+    verdict: analysis.verdict === 'issue' && !hits.length ? 'unknown' : analysis.verdict,
+    validation,
+  };
+}
+
+export { STAGE_IDS };

@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { isFail, isHpdHigh, isVideoOn } from './stages';
 
 /**
@@ -37,7 +38,7 @@ function matchHpdStorm({ events }) {
     if (end.timeMs - toggles[i].timeMs <= HPD_STORM_WINDOW_MS) {
       // 창 안에 들어오는 전환을 모두 근거로 씁니다.
       return toggles.filter(
-        (t) => t.timeMs >= toggles[i].timeMs && t.timeMs <= toggles[i].timeMs + HPD_STORM_WINDOW_MS
+        (t) => t.timeMs >= toggles[i].timeMs && t.timeMs <= toggles[i].timeMs + HPD_STORM_WINDOW_MS,
       );
     }
   }
@@ -81,91 +82,48 @@ function matchNoEdid({ events }) {
   const hpd = events.find(isHpdHigh);
   if (!hpd) return null;
   const edid = events.find(
-    (e) => e.type === 'EDID_READ' && e.timeMs >= hpd.timeMs && e.timeMs - hpd.timeMs <= EDID_WAIT_MS
+    (e) =>
+      e.type === 'EDID_READ' && e.timeMs >= hpd.timeMs && e.timeMs - hpd.timeMs <= EDID_WAIT_MS,
   );
   return edid ? null : [hpd];
 }
 
+/**
+ * 규칙 정의. 제목·조건·원인 후보·재현 제안 문구는 카탈로그(rule.<id>.*)에 있고
+ * 여기에는 언어와 무관한 값만 둡니다. conditionParams 는 조건 문구의 {자리} 값입니다.
+ */
 export const RULES = [
   {
     id: 'R1',
-    title: 'HPD 스톰',
     stage: 'hpd',
     priority: 'High',
-    condition: `HPD 상태가 ${HPD_STORM_WINDOW_MS / 1000}초 안에 ${HPD_STORM_TOGGLES}번 이상 바뀜`,
-    causes: ['커넥터 접촉 불량', '케이블 불량', '싱크 전원 불안정'],
-    repro: [
-      '케이블을 다른 정품 케이블로 바꾸고 재시도',
-      '싱크의 다른 HDMI 포트로 옮겨 재시도',
-      '싱크 전원을 벽 콘센트에 직접 연결해 재시도',
-    ],
+    conditionParams: { seconds: HPD_STORM_WINDOW_MS / 1000, toggles: HPD_STORM_TOGGLES },
     match: matchHpdStorm,
   },
-  {
-    id: 'R2',
-    title: 'EDID 읽기 실패',
-    stage: 'edid',
-    priority: 'High',
-    condition: 'EDID_READ 결과가 모두 OK 가 아님 (CRC_FAIL, TIMEOUT 등)',
-    causes: ['DDC 신호 품질 저하', '싱크 EDID 손상'],
-    repro: [
-      '다른 소스 기기에서 같은 싱크의 EDID 를 읽어 비교',
-      '짧은 케이블로 바꿔 DDC 신호 품질 확인',
-    ],
-    match: matchEdidFail,
-  },
-  {
-    id: 'R3',
-    title: 'FRL 학습 실패 후 화면 없음',
-    stage: 'link',
-    priority: 'Highest',
-    condition: 'FRL_TRAIN 실패 뒤 VIDEO ON 이 없음',
-    causes: ['케이블 대역폭 부족 (Ultra High Speed 미인증)', 'FRL 레이트 협상 오류'],
-    repro: [
-      '인증 Ultra High Speed HDMI 케이블로 바꿔 재시도',
-      '소스 출력을 4K60 으로 낮춰 FRL 없이 화면이 나오는지 확인',
-      '절전 복귀를 5회 반복해 재현율 기록',
-    ],
-    match: matchFrlBlack,
-  },
-  {
-    id: 'R4',
-    title: 'FRL 학습 실패 후 TMDS 폴백',
-    stage: 'link',
-    priority: 'Medium',
-    condition: 'FRL_TRAIN 실패 → TMDS_FALLBACK → 낮은 모드로 VIDEO ON',
-    causes: ['케이블 대역폭 부족 (Ultra High Speed 미인증)', '소스 FRL 설정'],
-    repro: [
-      '인증 Ultra High Speed HDMI 케이블로 바꿔 재시도',
-      '소스에서 4K60 으로 낮춰 FRL 없이 확인',
-      '절전 복귀를 5회 반복해 재현율 기록',
-    ],
-    match: matchFrlFallback,
-  },
-  {
-    id: 'R5',
-    title: 'HDCP 인증 실패',
-    stage: 'hdcp',
-    priority: 'High',
-    condition: 'HDCP_AUTH 결과가 OK 가 아님',
-    causes: ['HDCP 버전 불일치', '중간 리피터·스플리터'],
-    repro: [
-      '리피터·스플리터 없이 직접 연결해 재시도',
-      '소스와 싱크의 HDCP 버전 설정 확인',
-    ],
-    match: matchHdcpFail,
-  },
+  { id: 'R2', stage: 'edid', priority: 'High', match: matchEdidFail },
+  { id: 'R3', stage: 'link', priority: 'Highest', match: matchFrlBlack },
+  { id: 'R4', stage: 'link', priority: 'Medium', match: matchFrlFallback },
+  { id: 'R5', stage: 'hdcp', priority: 'High', match: matchHdcpFail },
   {
     id: 'R6',
-    title: 'HPD 후 EDID 읽기 없음',
     stage: 'edid',
     priority: 'Medium',
-    condition: `HPD HIGH 뒤 ${EDID_WAIT_MS / 1000}초 안에 EDID_READ 가 없음`,
-    causes: ['소스가 핫플러그를 받지 못함 (소스 측 원인)'],
-    repro: ['소스 드라이버·펌웨어 버전 확인', '소스 재부팅 후 재연결'],
+    conditionParams: { seconds: EDID_WAIT_MS / 1000 },
     match: matchNoEdid,
   },
 ];
+
+/** 규칙 문구 (현재 요청 언어): { title, condition, causes, repro } */
+export function ruleText(rule) {
+  return {
+    title: t(`rule.${rule.id}.title`),
+    condition: t(`rule.${rule.id}.condition`, rule.conditionParams),
+    causes: t(`rule.${rule.id}.causes`),
+    repro: t(`rule.${rule.id}.repro`),
+  };
+}
+
+export const ruleById = (id) => RULES.find((rule) => rule.id === id) ?? null;
 
 const priorityRank = (priority) => {
   const rank = PRIORITY_ORDER.indexOf(priority);
@@ -184,12 +142,9 @@ export function evaluateRules(ctx) {
       order,
       hit: {
         id: rule.id,
-        title: rule.title,
         stage: rule.stage,
         priority: rule.priority,
-        condition: rule.condition,
-        causes: rule.causes,
-        repro: rule.repro,
+        ...ruleText(rule),
         evidence: evidence
           .slice()
           .sort((a, b) => a.line - b.line)
@@ -199,6 +154,8 @@ export function evaluateRules(ctx) {
     };
   })
     .filter(Boolean)
-    .sort((a, b) => priorityRank(a.hit.priority) - priorityRank(b.hit.priority) || a.order - b.order)
+    .sort(
+      (a, b) => priorityRank(a.hit.priority) - priorityRank(b.hit.priority) || a.order - b.order,
+    )
     .map(({ hit }) => hit);
 }

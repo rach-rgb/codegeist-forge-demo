@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import api from '@forge/api';
 
 /**
@@ -56,7 +57,7 @@ const nodesOf = (body, field, typename) =>
 export const toWorkItems = (body, field) =>
   nodesOf(body, field, 'JiraWorkItem').map((node) => ({
     key: node.key ?? null,
-    summary: node.summary ?? '(제목 없음)',
+    summary: node.summary ?? t('common.untitled'),
     url: node.webUrl ?? null,
     status: node.status?.name ?? null,
   }));
@@ -64,7 +65,7 @@ export const toWorkItems = (body, field) =>
 export const toTeams = (body) =>
   nodesOf(body, 'atlassianTeamsBySpace', 'AtlassianTeam').map((node) => ({
     id: node.id,
-    name: node.displayName ?? '(이름 없는 팀)',
+    name: node.displayName ?? t('common.unnamedTeam'),
     description: node.description ?? null,
     url: node.profileUrl ?? null,
   }));
@@ -72,7 +73,7 @@ export const toTeams = (body) =>
 export const toMembers = (body) =>
   nodesOf(body, 'atlassianTeamMembers', 'AtlassianUser').map((node) => ({
     accountId: node.accountId ?? null,
-    name: node.name ?? '(이름 없음)',
+    name: node.name ?? t('common.unnamed'),
   }));
 
 const queryName = (query) => query.match(/query\s+(\w+)/)?.[1] ?? 'query';
@@ -86,7 +87,7 @@ export async function queryGraph(query, variables) {
   try {
     const response = await api.asUser().requestTeamworkGraph(query, variables);
     if (!response.ok) {
-      const error = `Teamwork Graph 오류 (HTTP ${response.status})`;
+      const error = t('twg.httpError', { status: response.status });
       console.warn(`[teamworkGraph] ${name}: ${error}`);
       return { error };
     }
@@ -96,10 +97,11 @@ export async function queryGraph(query, variables) {
       console.warn(`[teamworkGraph] ${name}: ${messages.join('; ')}`);
       return { error: messages.join('; ') };
     }
-    if (messages.length) console.warn(`[teamworkGraph] ${name} (부분 오류): ${messages.join('; ')}`);
+    if (messages.length)
+      console.warn(`[teamworkGraph] ${name} (partial errors): ${messages.join('; ')}`);
     return { body, warnings: messages };
   } catch (err) {
-    const error = `Teamwork Graph 호출 실패 (${err.message})`;
+    const error = t('twg.callFailed', { error: err.message });
     console.warn(`[teamworkGraph] ${name}: ${error}`);
     return { error };
   }
@@ -110,7 +112,9 @@ async function hdmiLoad(accountId) {
   if (!accountId) return null;
   const { body, error } = await queryGraph(ASSIGNED_WORK_QUERY, { userId: toUserAri(accountId) });
   if (error) return null;
-  return toWorkItems(body, 'atlassianUserAssignedJiraWorkItems').filter((i) => i.summary.startsWith('[HDMI]')).length;
+  return toWorkItems(body, 'atlassianUserAssignedJiraWorkItems').filter((i) =>
+    i.summary.startsWith('[HDMI]'),
+  ).length;
 }
 
 /**
@@ -118,7 +122,7 @@ async function hdmiLoad(accountId) {
  * @returns {Promise<{ items, teams, error? }>} items 가 null 이면 작업 항목 조회 자체가 실패한 것입니다.
  */
 export async function getTeamContext({ cloudId, projectId, includeItems = true }) {
-  if (!cloudId || !projectId) return { items: null, teams: [], error: '사이트·프로젝트 정보가 없어 Teamwork Graph 를 건너뜁니다.' };
+  if (!cloudId || !projectId) return { items: null, teams: [], error: t('twg.noContext') };
   const spaceAri = toSpaceAri(cloudId, projectId);
 
   const [work, teamsResult] = await Promise.all([
@@ -132,15 +136,25 @@ export async function getTeamContext({ cloudId, projectId, includeItems = true }
   await Promise.all(
     teams.slice(0, MAX_TEAMS).map(async (team) => {
       const membersResult = await queryGraph(TEAM_MEMBERS_QUERY, { teamAri: team.id });
-      const members = membersResult.error ? [] : toMembers(membersResult.body).slice(0, MAX_MEMBERS);
+      const members = membersResult.error
+        ? []
+        : toMembers(membersResult.body).slice(0, MAX_MEMBERS);
       const loads = await Promise.all(members.map((m) => hdmiLoad(m.accountId)));
-      team.members = members.map((m, i) => ({ accountId: m.accountId, name: m.name, hdmiLoad: loads[i] }));
-    })
+      team.members = members.map((m, i) => ({
+        accountId: m.accountId,
+        name: m.name,
+        hdmiLoad: loads[i],
+      }));
+    }),
   );
 
   const warnings = [...(work.warnings ?? []), ...(teamsResult.warnings ?? [])];
   console.info(
-    `[teamworkGraph] 작업 항목 ${items === null ? '실패' : `${items.length}건`}, 팀 ${teams.length}개${warnings.length ? `, 부분 오류 ${warnings.length}건` : ''}`
+    `[teamworkGraph] work items ${items === null ? 'failed' : items.length}, teams ${teams.length}${warnings.length ? `, partial errors ${warnings.length}` : ''}`,
   );
-  return { items, teams, error: work.error ?? teamsResult.error ?? (warnings.length ? warnings.join('; ') : undefined) };
+  return {
+    items,
+    teams,
+    error: work.error ?? teamsResult.error ?? (warnings.length ? warnings.join('; ') : undefined),
+  };
 }

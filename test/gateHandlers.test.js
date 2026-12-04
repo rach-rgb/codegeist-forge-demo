@@ -1,5 +1,5 @@
 import { addEvidence, getDecision, recordOutcome } from '../src/resolvers/handlers';
-import { SAMPLES } from '../src/samples';
+import { sampleText } from '../src/samples';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
 
@@ -8,11 +8,15 @@ const ok = (body, status = 200) => ({ ok: true, status, json: async () => body }
 const graph = (data) => ok({ data });
 const edges = (nodes) => ({ edges: nodes.map((node) => ({ node })) });
 
-const demoLog = SAMPLES.find((s) => s.id === 'frl-fallback').text;
-const normalLog = SAMPLES.find((s) => s.id === 'normal').text;
+const demoLog = sampleText('frl-fallback');
+const normalLog = sampleText('normal');
 const prefix = '[HDMI] 링크 (FRL/TMDS): FRL 학습 실패 후 TMDS 폴백';
 const projectContext = {
-  context: { cloudId: 'c1', accountId: 'acc-1', extension: { project: { key: 'NQ', id: '10001' } } },
+  context: {
+    cloudId: 'c1',
+    accountId: 'acc-1',
+    extension: { project: { key: 'NQ', id: '10001' } },
+  },
 };
 const issueContext = { context: { accountId: 'acc-1', extension: { issue: { key: 'NQ-7' } } } };
 
@@ -26,19 +30,26 @@ const twgRoutes = (handlers) =>
  * JQL 검색을 내용으로 나눠 답합니다: 해결 이력(statusCategory = Done) / 중복 후보(열린 이슈) / 그 밖의 호출.
  * 해결 이력 검색과 Teamwork Graph 가 병렬로 돌아 호출 순서에 기대지 않습니다.
  */
-const jiraRoutes = ({ history = ok({ issues: [] }), open = ok({ issues: [] }), comments = {} } = {}) =>
+const jiraRoutes = ({
+  history = ok({ issues: [] }),
+  open = ok({ issues: [] }),
+  comments = {},
+} = {}) =>
   requestJira.mockImplementation(async (path, options) => {
     if (path === '/rest/api/3/search/jql') {
       const { jql } = JSON.parse(options.body);
       return jql.includes('statusCategory = Done') ? history : open;
     }
     const comment = path.match(/^\/rest\/api\/3\/issue\/([^/]+)\/comment/);
-    if (comment) return ok({ comments: comments[comment[1]] ? [{ body: comments[comment[1]] }] : [] });
+    if (comment)
+      return ok({ comments: comments[comment[1]] ? [{ body: comments[comment[1]] }] : [] });
     if (path === '/rest/api/3/serverInfo') return ok({ baseUrl: 'https://x.atlassian.net' });
     return ok({});
   });
 const searchCalls = (match) =>
-  requestJira.mock.calls.filter(([path, o]) => path === '/rest/api/3/search/jql' && JSON.parse(o.body).jql.includes(match));
+  requestJira.mock.calls.filter(
+    ([path, o]) => path === '/rest/api/3/search/jql' && JSON.parse(o.body).jql.includes(match),
+  );
 
 beforeEach(() => {
   jest.resetAllMocks();
@@ -48,8 +59,12 @@ beforeEach(() => {
 
 describe('getDecision', () => {
   it('프로젝트 컨텍스트·로그가 없으면 오류', async () => {
-    expect((await getDecision({ payload: { text: demoLog }, context: {} })).error).toMatch('프로젝트 정보');
-    expect((await getDecision({ payload: { text: ' ' }, ...projectContext })).error).toMatch('로그를 입력');
+    expect((await getDecision({ payload: { text: demoLog }, context: {} })).error).toMatch(
+      '프로젝트 정보',
+    );
+    expect((await getDecision({ payload: { text: ' ' }, ...projectContext })).error).toMatch(
+      '로그를 입력',
+    );
   });
 
   it('정상 로그는 팀 맥락·Jev 없이 normal', async () => {
@@ -64,19 +79,40 @@ describe('getDecision', () => {
       spaceWorkItems: () =>
         graph({
           jiraSpaceWorkItems: edges([
-            { __typename: 'JiraWorkItem', key: 'NQ-7', summary: `${prefix} (HDMI1, 4K120)`, webUrl: 'u7', status: { name: 'In Progress' } },
-            { __typename: 'JiraWorkItem', key: 'NQ-3', summary: `${prefix} (HDMI1, 4K120)`, webUrl: 'u3', status: { name: 'Done' } },
+            {
+              __typename: 'JiraWorkItem',
+              key: 'NQ-7',
+              summary: `${prefix} (HDMI1, 4K120)`,
+              webUrl: 'u7',
+              status: { name: 'In Progress' },
+            },
+            {
+              __typename: 'JiraWorkItem',
+              key: 'NQ-3',
+              summary: `${prefix} (HDMI1, 4K120)`,
+              webUrl: 'u3',
+              status: { name: 'Done' },
+            },
             { __typename: 'JiraWorkItem', key: 'NQ-4', summary: 'unrelated', webUrl: 'u4' },
           ]),
         }),
-      spaceTeams: () => graph({ atlassianTeamsBySpace: edges([{ __typename: 'AtlassianTeam', id: 'team-1', displayName: 'Display' }]) }),
+      spaceTeams: () =>
+        graph({
+          atlassianTeamsBySpace: edges([
+            { __typename: 'AtlassianTeam', id: 'team-1', displayName: 'Display' },
+          ]),
+        }),
       teamMembers: () => graph({ atlassianTeamMembers: edges([]) }),
     });
 
     const { gate } = await getDecision({ payload: { text: demoLog }, ...projectContext });
     expect(gate.duplicates.source).toBe('twg');
     expect(gate.duplicates.items.map((i) => i.key)).toEqual(['NQ-7']);
-    expect(gate.recommendation).toMatchObject({ decision: 'add', duplicateKey: 'NQ-7', teamId: 'team-1' });
+    expect(gate.recommendation).toMatchObject({
+      decision: 'add',
+      duplicateKey: 'NQ-7',
+      teamId: 'team-1',
+    });
     expect(gate.judge).toMatchObject({ provider: 'none', status: 'off' });
     expect(gate.teams[0].name).toBe('Display');
     expect(fetch).not.toHaveBeenCalled();
@@ -95,13 +131,15 @@ describe('getDecision', () => {
     expect(gate.teams).toEqual([]);
     const [[, options]] = searchCalls('statusCategory != Done');
     expect(JSON.parse(options.body).jql).toBe(
-      'project = "NQ" AND labels = "stage-link" AND labels = "rule-r4" AND statusCategory != Done ORDER BY updated DESC'
+      'project = "NQ" AND labels = "stage-link" AND labels = "rule-r4" AND statusCategory != Done ORDER BY updated DESC',
     );
   });
 
   it('JQL 도 실패하면 중복 후보 없이 진행한다', async () => {
     requestTeamworkGraph.mockResolvedValue(graph({}));
-    jiraRoutes({ open: { ok: false, status: 400, json: async () => ({ errorMessages: ['bad jql'] }) } });
+    jiraRoutes({
+      open: { ok: false, status: 400, json: async () => ({ errorMessages: ['bad jql'] }) },
+    });
     const { gate } = await getDecision({ payload: { text: demoLog }, ...projectContext });
     expect(gate.duplicates).toMatchObject({ source: null, items: [] });
     expect(gate.duplicates.note).toMatch('bad jql');
@@ -116,11 +154,15 @@ describe('getDecision', () => {
       ok({
         model: 'jev-1.13.0',
         answers: {
-          decision: { type: 'choice', probabilities: { new: 0.1, add: 0.0, hold: 0.9 }, confidence: 0.9 },
+          decision: {
+            type: 'choice',
+            probabilities: { new: 0.1, add: 0.0, hold: 0.9 },
+            confidence: 0.9,
+          },
           severity: { type: 'score', probabilities: { High: 0.6, Medium: 0.4 }, confidence: 0.6 },
           evidence_sufficient: { type: 'noul', noul: 0.3 },
         },
-      })
+      }),
     );
 
     const { gate } = await getDecision({ payload: { text: demoLog }, ...projectContext });
@@ -134,7 +176,9 @@ describe('getDecision', () => {
     process.env.TYPESAFE_API_KEY = 'secret';
     requestTeamworkGraph.mockResolvedValue(graph({}));
     jiraRoutes();
-    fetch.mockRejectedValue(new Error('URL not included in the external fetch backend permissions'));
+    fetch.mockRejectedValue(
+      new Error('URL not included in the external fetch backend permissions'),
+    );
 
     const { gate } = await getDecision({ payload: { text: demoLog }, ...projectContext });
     expect(gate.judge.status).toBe('error');
@@ -147,7 +191,12 @@ describe('getDecision', () => {
 describe('getDecision 해결 이력', () => {
   const resolved = (key, labels, accountId, name) => ({
     key,
-    fields: { summary: `${prefix} ${key}`, labels, assignee: accountId ? { accountId, displayName: name } : null, resolutiondate: '2026-11-01T00:00:00.000+0900' },
+    fields: {
+      summary: `${prefix} ${key}`,
+      labels,
+      assignee: accountId ? { accountId, displayName: name } : null,
+      resolutiondate: '2026-11-01T00:00:00.000+0900',
+    },
   });
 
   it('같은 단계의 해결된 티켓을 같은 규칙 먼저 보여주고, 해결자가 있는 팀을 담당 팀으로 추천한다', async () => {
@@ -161,8 +210,13 @@ describe('getDecision 해결 이력', () => {
           ]),
         });
       if (name === 'teamMembers') {
-        const members = variables.teamAri === 'team-link' ? [{ accountId: 'a', name: 'Ann' }] : [{ accountId: 'c', name: 'Cho' }];
-        return graph({ atlassianTeamMembers: edges(members.map((m) => ({ __typename: 'AtlassianUser', ...m }))) });
+        const members =
+          variables.teamAri === 'team-link'
+            ? [{ accountId: 'a', name: 'Ann' }]
+            : [{ accountId: 'c', name: 'Cho' }];
+        return graph({
+          atlassianTeamMembers: edges(members.map((m) => ({ __typename: 'AtlassianUser', ...m }))),
+        });
       }
       return graph({});
     });
@@ -174,25 +228,36 @@ describe('getDecision 해결 이력', () => {
           resolved('NQ-2', ['stage-link', 'rule-r4'], null),
         ],
       }),
-      comments: { 'NQ-1': { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: '조치: 펌웨어 1.09' }] }] } },
+      comments: {
+        'NQ-1': {
+          type: 'doc',
+          content: [{ type: 'paragraph', content: [{ type: 'text', text: '조치: 펌웨어 1.09' }] }],
+        },
+      },
     });
 
     const { gate } = await getDecision({ payload: { text: demoLog }, ...projectContext });
     expect(gate.history.items.map((i) => i.key)).toEqual(['NQ-1', 'NQ-2', 'NQ-3']);
-    expect(gate.history.items[0]).toMatchObject({ sameRule: true, note: '조치: 펌웨어 1.09', url: 'https://x.atlassian.net/browse/NQ-1' });
+    expect(gate.history.items[0]).toMatchObject({
+      sameRule: true,
+      note: '조치: 펌웨어 1.09',
+      url: 'https://x.atlassian.net/browse/NQ-1',
+    });
     expect(gate.history.resolvers).toEqual([{ accountId: 'a', name: 'Ann', count: 2 }]);
     expect(gate.teams.map((t) => t.id)).toEqual(['team-link', 'team-fw']);
     expect(gate.teams[0].members[0]).toMatchObject({ name: 'Ann', solved: 2 });
     expect(gate.recommendation.teamId).toBe('team-link');
     const [[, options]] = searchCalls('statusCategory = Done');
     expect(JSON.parse(options.body).jql).toBe(
-      'project = "NQ" AND labels = "stage-link" AND statusCategory = Done ORDER BY resolutiondate DESC'
+      'project = "NQ" AND labels = "stage-link" AND statusCategory = Done ORDER BY resolutiondate DESC',
     );
   });
 
   it('해결 이력 검색이 실패해도 판정 게이트는 계속한다', async () => {
     requestTeamworkGraph.mockResolvedValue(graph({}));
-    jiraRoutes({ history: { ok: false, status: 400, json: async () => ({ errorMessages: ['no'] }) } });
+    jiraRoutes({
+      history: { ok: false, status: 400, json: async () => ({ errorMessages: ['no'] }) },
+    });
     const { gate } = await getDecision({ payload: { text: demoLog }, ...projectContext });
     expect(gate.history.items).toEqual([]);
     expect(gate.history.note).toMatch('no');
@@ -202,18 +267,29 @@ describe('getDecision 해결 이력', () => {
 
 describe('addEvidence', () => {
   it('다른 프로젝트나 이상한 키는 거절한다', async () => {
-    expect((await addEvidence({ payload: { text: demoLog, issueKey: 'XY-1' }, ...projectContext })).error).toMatch('NQ');
-    expect((await addEvidence({ payload: { text: demoLog, issueKey: 'NQ-1/../x' }, ...projectContext })).error).toMatch('NQ');
+    expect(
+      (await addEvidence({ payload: { text: demoLog, issueKey: 'XY-1' }, ...projectContext }))
+        .error,
+    ).toMatch('NQ');
+    expect(
+      (await addEvidence({ payload: { text: demoLog, issueKey: 'NQ-1/../x' }, ...projectContext }))
+        .error,
+    ).toMatch('NQ');
     expect(requestJira).not.toHaveBeenCalled();
   });
 
   it('정상 로그면 쓰지 않는다', async () => {
-    expect((await addEvidence({ payload: { text: normalLog, issueKey: 'NQ-7' }, ...projectContext })).error).toMatch('문제를 찾지 못해');
+    expect(
+      (await addEvidence({ payload: { text: normalLog, issueKey: 'NQ-7' }, ...projectContext }))
+        .error,
+    ).toMatch('문제를 찾지 못해');
   });
 
   it('코멘트를 달고 판정 기록을 덧붙인다', async () => {
     requestJira
-      .mockResolvedValueOnce(ok({ value: { version: 1, records: [{ at: 't0', decision: 'new' }], outcomes: [] } }))
+      .mockResolvedValueOnce(
+        ok({ value: { version: 1, records: [{ at: 't0', decision: 'new' }], outcomes: [] } }),
+      )
       .mockResolvedValueOnce(ok({ id: '100' }, 201))
       .mockResolvedValueOnce(ok({}))
       .mockResolvedValueOnce(ok({ baseUrl: 'https://x.atlassian.net' }));
@@ -222,7 +298,12 @@ describe('addEvidence', () => {
       payload: { text: demoLog, issueKey: 'nq-7', gate: { recommended: 'add', provider: 'none' } },
       ...projectContext,
     });
-    expect(result).toEqual({ key: 'NQ-7', url: 'https://x.atlassian.net/browse/NQ-7', reproCount: 2, warnings: [] });
+    expect(result).toEqual({
+      key: 'NQ-7',
+      url: 'https://x.atlassian.net/browse/NQ-7',
+      reproCount: 2,
+      warnings: [],
+    });
 
     const [commentPath, commentOptions] = requestJira.mock.calls[1];
     expect(commentPath).toBe('/rest/api/3/issue/NQ-7/comment');
@@ -238,8 +319,15 @@ describe('addEvidence', () => {
   it('코멘트가 실패하면 기록하지 않는다', async () => {
     requestJira
       .mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({}) })
-      .mockResolvedValueOnce({ ok: false, status: 403, json: async () => ({ errorMessages: ['no permission'] }) });
-    const result = await addEvidence({ payload: { text: demoLog, issueKey: 'NQ-7' }, ...projectContext });
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 403,
+        json: async () => ({ errorMessages: ['no permission'] }),
+      });
+    const result = await addEvidence({
+      payload: { text: demoLog, issueKey: 'NQ-7' },
+      ...projectContext,
+    });
     expect(result.error).toMatch('no permission');
     expect(requestJira).toHaveBeenCalledTimes(2);
   });
@@ -247,8 +335,12 @@ describe('addEvidence', () => {
 
 describe('recordOutcome', () => {
   it('모르는 결과는 거절', async () => {
-    expect((await recordOutcome({ payload: { outcome: 'maybe' }, ...issueContext })).error).toMatch('재현 결과');
-    expect((await recordOutcome({ payload: { outcome: 'confirmed' }, context: {} })).error).toMatch('이슈 컨텍스트');
+    expect((await recordOutcome({ payload: { outcome: 'maybe' }, ...issueContext })).error).toMatch(
+      '재현 결과',
+    );
+    expect((await recordOutcome({ payload: { outcome: 'confirmed' }, context: {} })).error).toMatch(
+      '이슈 컨텍스트',
+    );
   });
 
   it('결과를 덧붙이고 코멘트를 단다', async () => {

@@ -8,7 +8,11 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "test": "jest",
-    "forge:lint": "forge lint"
+    "forge:lint": "forge lint",
+    "format": "prettier . --write",
+    "format:check": "prettier . --check",
+    "verify": "npm run format:check && npm run lint && npm test",
+    "prepare": "husky"
   },
   "jest": {
     "testEnvironment": "node",
@@ -34,7 +38,10 @@
           ]
         }
       ]
-    }
+    },
+    "setupFiles": [
+      "<rootDir>/test/setupLocale.js"
+    ]
   },
   "dependencies": {
     "@forge/api": "^8.5.1",
@@ -50,9 +57,12 @@
     "@eslint/js": "^9.39.5",
     "babel-jest": "^30.5.2",
     "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.1.9",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
-    "jest": "^30.5.2"
+    "husky": "^9.1.7",
+    "jest": "^30.5.2",
+    "prettier": "^3.10.2"
   }
 }

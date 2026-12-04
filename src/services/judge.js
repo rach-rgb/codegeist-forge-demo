@@ -40,8 +40,13 @@ export async function judge(analysis, context = {}, { env = process.env, call = 
     timeoutMs: config.timeoutMs,
   });
   if (result.error) {
-    console.warn(`[judge] Jev 건너뜀: ${result.error}`);
+    console.warn(`[judge] Jev skipped: ${result.error}`);
     return { provider: 'jev', threshold: config.threshold, error: result.error };
   }
-  return { provider: 'jev', model: result.model, threshold: config.threshold, answers: result.answers };
+  return {
+    provider: 'jev',
+    model: result.model,
+    threshold: config.threshold,
+    answers: result.answers,
+  };
 }

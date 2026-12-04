@@ -1,4 +1,5 @@
 import api, { route } from '@forge/api';
+import { t } from '../i18n';
 
 /** Jira REST 호출. 모두 사용자 권한(asUser)으로 실행합니다. */
 
@@ -47,16 +48,16 @@ export function readFieldSupport(fields = []) {
 export async function getCreateMeta(projectKey) {
   const typesRes = await jira(route`/rest/api/3/issue/createmeta/${projectKey}/issuetypes`);
   if (!typesRes.ok) {
-    return { error: `이슈 유형을 읽지 못했습니다 (${await errorText(typesRes)})` };
+    return { error: t('jira.issueTypesFailed', { detail: await errorText(typesRes) }) };
   }
   const typesBody = await typesRes.json();
   const issueType = pickIssueType(typesBody.issueTypes ?? typesBody.values ?? []);
   if (!issueType) {
-    return { error: '이 프로젝트에서 만들 수 있는 이슈 유형이 없습니다.' };
+    return { error: t('jira.noIssueType') };
   }
 
   const fieldsRes = await jira(
-    route`/rest/api/3/issue/createmeta/${projectKey}/issuetypes/${issueType.id}`
+    route`/rest/api/3/issue/createmeta/${projectKey}/issuetypes/${issueType.id}`,
   );
   let fields = [];
   if (fieldsRes.ok) {
@@ -103,15 +104,15 @@ export async function createIssue({ projectKey, summary, description, priority, 
   };
 
   if (meta.support.labels) fields.labels = labels;
-  else warnings.push('이 프로젝트는 라벨을 지원하지 않아 라벨 없이 만들었습니다.');
+  else warnings.push(t('jira.noLabels'));
 
   const priorities = meta.support.priorities;
   if (priority && priorities?.includes(priority)) fields.priority = { name: priority };
-  else if (priority) warnings.push(`우선순위 "${priority}" 를 쓸 수 없어 기본값으로 만들었습니다.`);
+  else if (priority) warnings.push(t('jira.priorityUnavailable', { priority }));
 
   const res = await jira(route`/rest/api/3/issue`, { method: 'POST', ...jsonBody({ fields }) });
   if (!res.ok) {
-    return { error: `이슈를 만들지 못했습니다 (${await errorText(res)})` };
+    return { error: t('jira.createFailed', { detail: await errorText(res) }) };
   }
   const created = await res.json();
   const siteUrl = await getSiteUrl();
@@ -128,7 +129,7 @@ export async function setIssueProperty(issueKey, value, propertyKey = ANALYSIS_P
     method: 'PUT',
     ...jsonBody(value),
   });
-  if (!res.ok) return { error: `분석 결과를 저장하지 못했습니다 (${await errorText(res)})` };
+  if (!res.ok) return { error: t('jira.propertySaveFailed', { detail: await errorText(res) }) };
   return { ok: true };
 }
 
@@ -136,7 +137,7 @@ export async function setIssueProperty(issueKey, value, propertyKey = ANALYSIS_P
 export async function getIssueProperty(issueKey, propertyKey = ANALYSIS_PROPERTY) {
   const res = await jira(route`/rest/api/3/issue/${issueKey}/properties/${propertyKey}`);
   if (res.status === 404) return { value: null };
-  if (!res.ok) return { error: `분석 결과를 읽지 못했습니다 (${await errorText(res)})` };
+  if (!res.ok) return { error: t('jira.propertyReadFailed', { detail: await errorText(res) }) };
   const body = await res.json();
   return { value: body.value ?? null };
 }
@@ -149,13 +150,16 @@ const jqlValue = (value) => `"${String(value).replace(/["\\]/g, '\\$&')}"`;
  * @returns {Promise<{ items } | { error }>}
  */
 export async function searchOpenIssuesByLabels(projectKey, labels = []) {
-  const clauses = [`project = ${jqlValue(projectKey)}`, ...labels.map((l) => `labels = ${jqlValue(l)}`)];
+  const clauses = [
+    `project = ${jqlValue(projectKey)}`,
+    ...labels.map((l) => `labels = ${jqlValue(l)}`),
+  ];
   const jql = `${clauses.join(' AND ')} AND statusCategory != Done ORDER BY updated DESC`;
   const res = await jira(route`/rest/api/3/search/jql`, {
     method: 'POST',
     ...jsonBody({ jql, fields: ['summary', 'status'], maxResults: DUPLICATE_SEARCH_LIMIT }),
   });
-  if (!res.ok) return { error: `중복 후보를 검색하지 못했습니다 (${await errorText(res)})` };
+  if (!res.ok) return { error: t('jira.duplicateSearchFailed', { detail: await errorText(res) }) };
   const body = await res.json();
   return {
     jql,
@@ -174,7 +178,7 @@ export async function addComment(issueKey, body) {
     method: 'POST',
     ...jsonBody({ body }),
   });
-  if (!res.ok) return { error: `코멘트를 달지 못했습니다 (${await errorText(res)})` };
+  if (!res.ok) return { error: t('jira.commentFailed', { detail: await errorText(res) }) };
   const created = await res.json();
   return { id: created.id };
 }
@@ -196,11 +200,18 @@ export const HISTORY_SEARCH_LIMIT = 10;
  * 해결 이력: 같은 단계 라벨의 완료된 이슈, 최근 해결 순.
  * @returns {Promise<{ jql, items } | { error }>} items: { key, summary, labels, assignee, resolvedAt }
  */
-export async function searchResolvedIssuesByLabels(projectKey, labels = [], limit = HISTORY_SEARCH_LIMIT) {
-  const clauses = [`project = ${jqlValue(projectKey)}`, ...labels.map((l) => `labels = ${jqlValue(l)}`)];
+export async function searchResolvedIssuesByLabels(
+  projectKey,
+  labels = [],
+  limit = HISTORY_SEARCH_LIMIT,
+) {
+  const clauses = [
+    `project = ${jqlValue(projectKey)}`,
+    ...labels.map((l) => `labels = ${jqlValue(l)}`),
+  ];
   const jql = `${clauses.join(' AND ')} AND statusCategory = Done ORDER BY resolutiondate DESC`;
   const found = await searchJql(jql, ['summary', 'labels', 'assignee', 'resolutiondate'], limit);
-  if (found.error) return { error: `해결 이력을 검색하지 못했습니다 (${found.error})` };
+  if (found.error) return { error: t('jira.historySearchFailed', { detail: found.error }) };
   return {
     jql,
     items: found.issues.map((issue) => ({
@@ -208,7 +219,10 @@ export async function searchResolvedIssuesByLabels(projectKey, labels = [], limi
       summary: issue.fields?.summary ?? '',
       labels: issue.fields?.labels ?? [],
       assignee: issue.fields?.assignee
-        ? { accountId: issue.fields.assignee.accountId ?? null, name: issue.fields.assignee.displayName ?? '(이름 없음)' }
+        ? {
+            accountId: issue.fields.assignee.accountId ?? null,
+            name: issue.fields.assignee.displayName ?? t('common.unnamed'),
+          }
         : null,
       resolvedAt: issue.fields?.resolutiondate ?? null,
     })),
@@ -220,12 +234,16 @@ export function adfToText(node) {
   if (!node) return '';
   if (node.type === 'text') return node.text ?? '';
   const inner = (node.content ?? []).map(adfToText).join('');
-  return ['paragraph', 'heading', 'listItem', 'codeBlock'].includes(node.type) ? `${inner}\n` : inner;
+  return ['paragraph', 'heading', 'listItem', 'codeBlock'].includes(node.type)
+    ? `${inner}\n`
+    : inner;
 }
 
 /** 이슈의 마지막 코멘트 평문. 없거나 못 읽으면 null. */
 export async function getLastCommentText(issueKey) {
-  const res = await jira(route`/rest/api/3/issue/${issueKey}/comment?orderBy=-created&maxResults=1`);
+  const res = await jira(
+    route`/rest/api/3/issue/${issueKey}/comment?orderBy=-created&maxResults=1`,
+  );
   if (!res.ok) return null;
   const body = await res.json();
   const comment = (body.comments ?? [])[0];
@@ -237,7 +255,7 @@ export async function getLastCommentText(issueKey) {
 export async function searchIssuesByLabel(projectKey, label, limit = 50) {
   const jql = `project = ${jqlValue(projectKey)} AND labels = ${jqlValue(label)}`;
   const found = await searchJql(jql, ['labels', 'status'], limit);
-  if (found.error) return { error: `기존 데모 이력을 확인하지 못했습니다 (${found.error})` };
+  if (found.error) return { error: t('jira.seedSearchFailed', { detail: found.error }) };
   return {
     items: found.issues.map((issue) => ({
       key: issue.key,
@@ -281,7 +299,11 @@ export async function findRelatesLinkType() {
 export async function linkIssues(typeName, inwardKey, outwardKey) {
   const res = await jira(route`/rest/api/3/issueLink`, {
     method: 'POST',
-    ...jsonBody({ type: { name: typeName }, inwardIssue: { key: inwardKey }, outwardIssue: { key: outwardKey } }),
+    ...jsonBody({
+      type: { name: typeName },
+      inwardIssue: { key: inwardKey },
+      outwardIssue: { key: outwardKey },
+    }),
   });
   return res.ok ? { ok: true } : { error: await errorText(res) };
 }

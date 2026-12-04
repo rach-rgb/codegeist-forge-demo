@@ -1,3 +1,5 @@
+import { t } from '../i18n';
+
 /**
  * HDMI 연결 단계 판정.
  * HPD → EDID → 링크(FRL 또는 TMDS) → HDCP → VIDEO 순서로 각 단계의 상태를 정합니다.
@@ -10,13 +12,13 @@
  *   missing   도달하지 못함
  */
 
-export const STAGES = [
-  { id: 'hpd', label: 'HPD' },
-  { id: 'edid', label: 'EDID' },
-  { id: 'link', label: '링크 (FRL/TMDS)' },
-  { id: 'hdcp', label: 'HDCP' },
-  { id: 'video', label: 'VIDEO' },
-];
+export const STAGE_IDS = ['hpd', 'edid', 'link', 'hdcp', 'video'];
+
+/** 단계 이름 (현재 요청 언어) */
+export const stageLabel = (id) => (STAGE_IDS.includes(id) ? t(`stage.${id}`) : id);
+
+/** [{ id, label }] (현재 요청 언어) */
+export const stageList = () => STAGE_IDS.map((id) => ({ id, label: stageLabel(id) }));
 
 const upper = (value) => String(value ?? '').toUpperCase();
 export const isOk = (event) => upper(event.attrs.result) === 'OK';
@@ -71,7 +73,7 @@ export function evaluateStages(events, { hpdStorm = false } = {}) {
     video: videoOn ? 'ok' : 'missing',
   };
 
-  const stages = STAGES.map((stage) => ({ ...stage, status: status[stage.id] }));
+  const stages = stageList().map((stage) => ({ ...stage, status: status[stage.id] }));
   const passed = (s) => ['ok', 'degraded', 'skipped'].includes(s.status);
 
   let lastOk = null;

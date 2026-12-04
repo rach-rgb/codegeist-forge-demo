@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { DECISION_KEYS } from './recommend';
 
 /**
@@ -6,17 +7,18 @@ import { DECISION_KEYS } from './recommend';
  * 이슈 속성 값 한도(32KB) 안에 들도록 각 목록은 최근 MAX_ENTRIES 건만 남깁니다.
  */
 
-export const OUTCOMES = {
-  confirmed: 'Confirmed (재현됨, 원인 맞음)',
-  rejected: 'Rejected (원인 아님)',
-  'needs-more-data': 'Needs more data',
-};
+export const OUTCOME_KEYS = ['confirmed', 'rejected', 'needs-more-data'];
+
+/** 재현 결과 이름 { confirmed, rejected, needs-more-data } (현재 요청 언어) */
+export const outcomeLabels = () =>
+  Object.fromEntries(OUTCOME_KEYS.map((key) => [key, t(`outcome.${key}`)]));
 export const MAX_ENTRIES = 50;
 
 export const emptyVerdict = () => ({ version: 1, records: [], outcomes: [] });
 
 const pick = (value, allowed, fallback = null) => (allowed.includes(value) ? value : fallback);
-const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 1000) / 1000 : null);
+const num = (v) =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 1000) / 1000 : null;
 
 /**
  * 화면이 보낸 판정 정보를 기록용으로 정리합니다. 화면 값은 믿지 않고 형식만 남깁니다.
@@ -40,7 +42,14 @@ export function sanitizeGateInput(gate = {}) {
   };
 }
 
-export function buildRecord({ decision, gate, ruleDecision, analysis, accountId, at = new Date().toISOString() }) {
+export function buildRecord({
+  decision,
+  gate,
+  ruleDecision,
+  analysis,
+  accountId,
+  at = new Date().toISOString(),
+}) {
   const clean = sanitizeGateInput(gate);
   return {
     at,
@@ -75,4 +84,5 @@ export function appendOutcome(value, outcome) {
 }
 
 /** 이 이슈에 근거가 몇 번 쌓였는지 (새 티켓 1 + 근거 추가 횟수) */
-export const reproCount = (value) => normalize(value).records.filter((r) => r.decision === 'new' || r.decision === 'add').length;
+export const reproCount = (value) =>
+  normalize(value).records.filter((r) => r.decision === 'new' || r.decision === 'add').length;
