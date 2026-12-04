@@ -34,7 +34,7 @@ HDMI 연결 로그를 붙여넣으면 규칙으로 어느 단계(HPD → EDID �
 | `addEvidence` | 페이지 | 코멘트, `hdmi-verdict` | 같은 프로젝트 이슈에만. 근거 코멘트 + 재현 횟수 +1 |
 | `getIssueAnalysis` | 패널 | 없음 | 이슈 속성 두 개를 읽음 |
 | `recordOutcome` | 패널 | `hdmi-verdict`, 코멘트 | Confirmed / Rejected / Needs more data |
-| `loadDemoHistory` | 페이지 | 이슈·코멘트·전환·링크 | [demo-history.md](demo-history.md) |
+| `loadDemoHistory` | 페이지 | 이슈·코멘트·전환·링크 | 데모용 가상 과거 티켓 11건 생성 (`src/demo/`, 이미 있는 항목은 건너뜀) |
 
 리졸버는 성공 시 결과 객체, 실패 시 `{ error: '<사람이 읽을 문장>' }` 을 돌려줍니다(예외를 던지지 않음). 부분 실패는 `warnings: string[]` 로 함께 돌려줍니다. 서비스 함수(`src/services/*`)도 같은 `{ error }` 모양을 씁니다.
 
@@ -75,7 +75,7 @@ HDMI 연결 로그를 붙여넣으면 규칙으로 어느 단계(HPD → EDID �
 `read:jira-work`, `write:jira-work`, `read:graph:project:jira`, `read:graph:issue:jira`, `read:graph:team:atlassian`, `read:graph:user:atlassian`.
 
 - Teamwork Graph scope 가 빠지면 오류 없이 빈 결과가 오고 JQL 폴백으로 진행합니다.
-- scope 나 egress 를 바꾸면 메이저 버전 업그레이드가 되어 설치 사이트에서 재동의가 필요합니다 ([deployment.md](deployment.md)).
+- scope 나 egress 를 바꾸면 메이저 버전 업그레이드가 되어 설치 사이트에서 재동의가 필요합니다. 배포 명령에 `--approve MAJOR_VERSION_RULE` 을 붙이고 각 사이트에서 `forge install --upgrade` 를 실행합니다.
 - Jev 용 egress(`api.typesafe.ai`)는 `manifest.yml` 에 주석으로만 있습니다. 풀면 Runs on Atlassian 자격을 잃습니다.
 
 ## 폴더 구조와 레이어
@@ -96,4 +96,4 @@ test/                   Jest 단위 테스트. @forge/api 는 test/forgeApiMock.
 - `@forge/api` 를 가져오는 곳은 `services/` 와 `demo/loader.js` 뿐입니다.
 - Teamwork Graph 쿼리 이름·필드는 `services/teamworkGraph.js` 에만 둡니다(Preview 라 바뀌면 여기만 고침).
 
-진행 중인 리팩터링 PR이 이 구조를 바꿉니다. 바뀔 부분은 [roadmap.md](roadmap.md) 에 있습니다.
+진행 중인 리팩터링 PR이 이 구조를 바꿉니다: 판정 게이트를 `src/gate/runGate.js` 로 분리, 화면 문구를 `src/i18n/{en,ko}.js` 카탈로그로 분리, `hdmi-analysis` 저장 형식 v2(타임라인·근거 검증 결과). 병합되면 이 문서를 갱신합니다.

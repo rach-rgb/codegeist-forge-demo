@@ -37,4 +37,4 @@ HDMI Display Evidence Agent: an Atlassian Forge app (Jira project page + issue p
 - Lint: `npm run lint` (ESLint 9 flat config; stay on 9 because `eslint-plugin-react` does not support 10). `npm run lint:fix` to fix.
 - CI runs `npm ci`, `npm run lint`, `npm test` on every PR; both must pass.
 - Test pure modules directly. For services and resolvers, `jest.mock('@forge/api', () => require('./forgeApiMock'))` and assert on `mocks.requestJira` / `mocks.requestTeamworkGraph` / `mocks.fetch`.
-- `forge` CLI commands (deploy, install, tunnel, logs) need the user's Atlassian login and run on the user's PC in PowerShell, not in a cloud session. See [docs/deployment.md](docs/deployment.md).
+- `forge` CLI commands (deploy, install, tunnel, logs) need the user's Atlassian login and run on the user's PC in PowerShell, not in a cloud session.
