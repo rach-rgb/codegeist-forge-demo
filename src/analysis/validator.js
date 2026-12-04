@@ -1,6 +1,6 @@
 /**
- * Validator: Jira 에 쓰기 직전에 근거 줄이 실제 로그에 있는지 확인합니다 (순수 함수).
- * 줄 번호가 로그 범위를 벗어나거나 그 줄의 내용이 다르면 그 근거를 뺍니다.
+ * Validator: right before writing to Jira, checks that every evidence line really exists in the log (pure function).
+ * Evidence whose line number is out of range, or whose text differs from that line, is dropped.
  * @returns {{ hits, dropped: number }}
  */
 export function validateEvidence(hits = [], text = '') {

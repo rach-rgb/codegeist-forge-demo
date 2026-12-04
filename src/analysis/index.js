@@ -3,13 +3,13 @@ import { evaluateStages, STAGES } from './stages';
 import { evaluateRules } from './rules';
 
 /**
- * 로그 텍스트 하나를 분석합니다. 순수 함수이고 저장하지 않습니다.
+ * Analyzes one log text. Pure function; stores nothing.
  *
  * verdict
- *   issue     규칙이 하나 이상 걸림 → 티켓 발행 가능
- *   normal    규칙 없이 VIDEO ON 도달 → 티켓 불필요
- *   unknown   규칙도 없고 VIDEO ON 도 없음 → 로그가 부족함
- *   empty     인식한 이벤트가 없음
+ *   issue     at least one rule matched → a ticket can be filed
+ *   normal    no rule matched and VIDEO ON was reached → no ticket needed
+ *   unknown   no rule matched and no VIDEO ON → the log is not enough
+ *   empty     no recognized events
  */
 export function analyzeLog(text) {
   const { header, events, unknownLines } = parseLog(text);

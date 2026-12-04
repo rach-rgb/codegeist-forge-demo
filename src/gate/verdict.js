@@ -1,14 +1,14 @@
 import { DECISION_KEYS } from './recommend';
 
 /**
- * 판정 기록(이슈 속성 hdmi-verdict) 다루기. 순수 함수입니다.
- * { version, records: [판정], outcomes: [재현 결과] } 를 이슈마다 하나 둡니다.
- * 이슈 속성 값 한도(32KB) 안에 들도록 각 목록은 최근 MAX_ENTRIES 건만 남깁니다.
+ * Decision records (issue property hdmi-verdict). Pure functions.
+ * Each issue holds one { version, records: [decisions], outcomes: [reproduction outcomes] }.
+ * To stay within the issue property size limit (32KB), each list keeps only the latest MAX_ENTRIES entries.
  */
 
 export const OUTCOMES = {
-  confirmed: 'Confirmed (재현됨, 원인 맞음)',
-  rejected: 'Rejected (원인 아님)',
+  confirmed: 'Confirmed (reproduced, cause is right)',
+  rejected: 'Rejected (not the cause)',
   'needs-more-data': 'Needs more data',
 };
 export const MAX_ENTRIES = 50;
@@ -19,8 +19,8 @@ const pick = (value, allowed, fallback = null) => (allowed.includes(value) ? val
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 1000) / 1000 : null);
 
 /**
- * 화면이 보낸 판정 정보를 기록용으로 정리합니다. 화면 값은 믿지 않고 형식만 남깁니다.
- * (규칙 추천은 서버가 다시 계산한 값을 씁니다.)
+ * Cleans the gate info sent by the UI for the record. UI values are not trusted; only their shape is kept.
+ * (The rule recommendation uses the value recomputed on the server.)
  */
 export function sanitizeGateInput(gate = {}) {
   const answers = {};
@@ -74,5 +74,5 @@ export function appendOutcome(value, outcome) {
   return { ...v, outcomes: [...v.outcomes, outcome].slice(-MAX_ENTRIES) };
 }
 
-/** 이 이슈에 근거가 몇 번 쌓였는지 (새 티켓 1 + 근거 추가 횟수) */
+/** How many times evidence was recorded on this issue (1 for the new ticket + each added evidence) */
 export const reproCount = (value) => normalize(value).records.filter((r) => r.decision === 'new' || r.decision === 'add').length;

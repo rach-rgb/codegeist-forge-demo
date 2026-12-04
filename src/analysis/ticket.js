@@ -1,26 +1,26 @@
 import { PRIORITY_ORDER } from './rules';
 
-/** 분석 결과로 Jira 티켓 초안(요약, 우선순위, 라벨, ADF 설명)을 만듭니다. 순수 함수입니다. */
+/** Builds a Jira ticket draft (summary, priority, labels, ADF description) from an analysis. Pure functions. */
 
 export const STATUS_TEXT = {
-  ok: '성공',
-  degraded: '성공 (품질 저하)',
-  fail: '실패',
-  skipped: '없음 (건너뜀)',
-  missing: '도달 못 함',
+  ok: 'Passed',
+  degraded: 'Passed (degraded)',
+  fail: 'Failed',
+  skipped: 'Not in log (skipped)',
+  missing: 'Not reached',
 };
 
 export const BASE_LABELS = ['hdmi', 'display-evidence'];
 const SUMMARY_MAX = 255;
 const HEADER_LABELS = {
-  source: '소스',
+  source: 'Source',
   gpu: 'GPU',
-  sink: '싱크',
-  port: '포트',
-  cable: '케이블',
-  fw: '펌웨어',
-  source_fw: '소스 펌웨어',
-  sink_fw: '싱크 펌웨어',
+  sink: 'Sink',
+  port: 'Port',
+  cable: 'Cable',
+  fw: 'Firmware',
+  source_fw: 'Source firmware',
+  sink_fw: 'Sink firmware',
 };
 
 const text = (value, marks) => ({ type: 'text', text: String(value), ...(marks ? { marks } : {}) });
@@ -36,7 +36,7 @@ const codeBlock = (value) => ({
   content: [text(value)],
 });
 
-/** 머리줄 정보를 "키: 값" 줄로 바꿉니다 (symptom 은 증상 절에서 따로 씁니다). */
+/** Turns header info into "Key: value" lines (symptom goes into its own section). */
 export function environmentLines(header = {}) {
   return Object.entries(header)
     .filter(([key]) => key !== 'symptom')
@@ -71,20 +71,20 @@ export function buildLabels(analysis) {
 export function buildDescription(analysis) {
   const content = [];
 
-  content.push(heading('증상'));
-  content.push(paragraph(text(analysis.header.symptom ?? '로그 머리줄에 symptom 이 없습니다.')));
+  content.push(heading('Symptom'));
+  content.push(paragraph(text(analysis.header.symptom ?? 'The log header has no symptom.')));
 
-  content.push(heading('단계 진행'));
+  content.push(heading('Stage progress'));
   content.push(
     bulletList(analysis.stages.map((s) => `${s.label}: ${STATUS_TEXT[s.status] ?? s.status}`))
   );
 
-  content.push(heading('원인 후보'));
+  content.push(heading('Candidate causes'));
   analysis.hits.forEach((hit) => {
     content.push(
       paragraph(
         text(`${hit.id} ${hit.title}`, [{ type: 'strong' }]),
-        text(` · 제안 우선순위 ${hit.priority} · 조건: ${hit.condition}`)
+        text(` · Suggested priority ${hit.priority} · Condition: ${hit.condition}`)
       )
     );
     content.push(bulletList(hit.causes));
@@ -93,28 +93,29 @@ export function buildDescription(analysis) {
 
   const env = environmentLines(analysis.header);
   if (env.length) {
-    content.push(heading('환경'));
+    content.push(heading('Environment'));
     content.push(bulletList(env));
   }
 
   const repro = [...new Set(analysis.hits.flatMap((hit) => hit.repro))];
   if (repro.length) {
-    content.push(heading('재현 제안'));
+    content.push(heading('Suggested reproduction'));
     content.push(bulletList(repro));
   }
 
   content.push(
     paragraph(
-      text('HDMI Log Analyzer 가 만든 티켓입니다. 분석 결과는 제목 옆 앱 메뉴의 HDMI Analysis 패널에서 볼 수 있습니다 (처음 한 번 눌러 열기).', [
-        { type: 'em' },
-      ])
+      text(
+        'Created by HDMI Log Analyzer. Open the HDMI Analysis panel from the app menu next to the issue title to see the analysis (click it once the first time).',
+        [{ type: 'em' }]
+      )
     )
   );
 
   return { type: 'doc', version: 1, content };
 }
 
-/** 티켓 초안. 이슈가 아니면 null. */
+/** Ticket draft. null when the analysis is not an issue. */
 export function buildTicketDraft(analysis) {
   if (analysis.verdict !== 'issue') return null;
   return {
@@ -128,28 +129,28 @@ export function buildTicketDraft(analysis) {
 export { PRIORITY_ORDER };
 
 /**
- * 기존 티켓에 다는 "근거 추가" 코멘트(ADF). 같은 증상이 다시 나왔다는 사실과 근거 줄만 담습니다.
+ * "Add evidence" comment (ADF) for an existing ticket. Only states that the same symptom came in again, plus the evidence lines.
  */
 export function buildEvidenceComment(analysis, { reproCount = null } = {}) {
   const primary = analysis.hits[0];
   const content = [
     paragraph(
-      text('HDMI Log Analyzer: 같은 증상의 로그가 다시 들어왔습니다', [{ type: 'strong' }]),
-      text(reproCount ? ` (이 이슈의 근거 ${reproCount}번째)` : '')
+      text('HDMI Log Analyzer: a log with the same symptom came in again', [{ type: 'strong' }]),
+      text(reproCount ? ` (evidence #${reproCount} for this issue)` : '')
     ),
   ];
-  if (analysis.header?.symptom) content.push(paragraph(text(`증상: ${analysis.header.symptom}`)));
+  if (analysis.header?.symptom) content.push(paragraph(text(`Symptom: ${analysis.header.symptom}`)));
   const env = environmentLines(analysis.header);
   if (env.length) content.push(bulletList(env));
   analysis.hits.forEach((hit) => {
-    content.push(paragraph(text(`${hit.id} ${hit.title}`, [{ type: 'strong' }]), text(` · 근거 ${hit.evidence.length}줄`)));
+    content.push(paragraph(text(`${hit.id} ${hit.title}`, [{ type: 'strong' }]), text(` · ${hit.evidence.length} evidence lines`)));
     content.push(codeBlock(hit.evidence.map((e) => `L${e.line}  ${e.raw}`).join('\n')));
   });
-  if (!primary) content.push(paragraph(text('걸린 규칙이 없습니다.')));
+  if (!primary) content.push(paragraph(text('No rule matched.')));
   return { type: 'doc', version: 1, content };
 }
 
-/** 이슈 패널에서 고른 재현 결과를 남기는 짧은 코멘트 */
+/** Short comment recording the reproduction outcome picked in the issue panel */
 export function buildOutcomeComment(label) {
-  return { type: 'doc', version: 1, content: [paragraph(text('재현 결과: ', [{ type: 'strong' }]), text(label))] };
+  return { type: 'doc', version: 1, content: [paragraph(text('Reproduction outcome: ', [{ type: 'strong' }]), text(label))] };
 }

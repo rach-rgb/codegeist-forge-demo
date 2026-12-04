@@ -1,19 +1,19 @@
 import api from '@forge/api';
 
 /**
- * Teamwork Graph 큐레이티드 쿼리 (Preview). 판정 게이트에 팀 맥락을 넣습니다.
+ * Teamwork Graph curated queries (Preview). Adds team context to the decision gate.
  *
- * - 새 앱은 raw cypherQuery 를 쓸 수 없어 큐레이티드 필드만 씁니다. 모든 필드는 first ≤ 25.
- * - 항상 사용자 권한(asUser)으로 호출하고, 결과는 보는 사람 권한으로 걸러집니다.
- * - scope 가 빠지면 오류 없이 빈 결과가 옵니다. 필요한 scope:
+ * - New apps cannot use raw cypherQuery, so only curated fields are used. Every field takes first ≤ 25.
+ * - Always called with the user's permissions (asUser); results are filtered by what the viewer can see.
+ * - A missing scope returns an empty result without an error. Required scopes:
  *   read:graph:project:jira, read:graph:issue:jira, read:graph:team:atlassian, read:graph:user:atlassian
- * - Rovo action 안에서는 "User is not permitted" 오류 보고가 있어 프로젝트 페이지 리졸버에서만 부릅니다.
- * - 쿼리 이름·필드는 이 파일에만 둡니다. Preview 라 바뀌면 여기만 고칩니다.
+ * - "User is not permitted" errors have been reported inside Rovo actions, so this is only called from the project page resolver.
+ * - Query names and fields live only in this file. The API is in Preview, so if it changes only this file changes.
  */
 
 export const PAGE_SIZE = 25;
 export const MAX_MEMBERS = 5;
-/** 팀원까지 읽는 팀 수 (팀마다 팀원·담당 수 조회가 붙어 호출이 늘어납니다) */
+/** How many teams also load their members (each team adds member and workload queries) */
 export const MAX_TEAMS = 3;
 
 export const SPACE_WORK_ITEMS_QUERY = `
@@ -45,7 +45,7 @@ query hdmiDemo_assignedWork($userId: ID!) {
 }`;
 
 export const toUserAri = (accountId) => `ari:cloud:identity::user/${accountId}`;
-/** Jira 프로젝트(Teamwork Graph 의 JiraSpace) ARI */
+/** ARI of a Jira project (a JiraSpace in Teamwork Graph) */
 export const toSpaceAri = (cloudId, projectId) => `ari:cloud:jira:${cloudId}:project/${projectId}`;
 
 const nodesOf = (body, field, typename) =>
@@ -56,7 +56,7 @@ const nodesOf = (body, field, typename) =>
 export const toWorkItems = (body, field) =>
   nodesOf(body, field, 'JiraWorkItem').map((node) => ({
     key: node.key ?? null,
-    summary: node.summary ?? '(제목 없음)',
+    summary: node.summary ?? '(no summary)',
     url: node.webUrl ?? null,
     status: node.status?.name ?? null,
   }));
@@ -64,7 +64,7 @@ export const toWorkItems = (body, field) =>
 export const toTeams = (body) =>
   nodesOf(body, 'atlassianTeamsBySpace', 'AtlassianTeam').map((node) => ({
     id: node.id,
-    name: node.displayName ?? '(이름 없는 팀)',
+    name: node.displayName ?? '(unnamed team)',
     description: node.description ?? null,
     url: node.profileUrl ?? null,
   }));
@@ -72,21 +72,21 @@ export const toTeams = (body) =>
 export const toMembers = (body) =>
   nodesOf(body, 'atlassianTeamMembers', 'AtlassianUser').map((node) => ({
     accountId: node.accountId ?? null,
-    name: node.name ?? '(이름 없음)',
+    name: node.name ?? '(no name)',
   }));
 
 const queryName = (query) => query.match(/query\s+(\w+)/)?.[1] ?? 'query';
 
 /**
- * GraphQL 호출 하나. 실패는 throw 하지 않고 { error } 로 돌려줍니다.
- * 오류와 부분 오류(데이터와 함께 온 errors)는 `forge logs` 에서 볼 수 있게 남깁니다.
+ * One GraphQL call. Failures are returned as { error } instead of thrown.
+ * Errors and partial errors (errors that came with data) are logged so they show up in `forge logs`.
  */
 export async function queryGraph(query, variables) {
   const name = queryName(query);
   try {
     const response = await api.asUser().requestTeamworkGraph(query, variables);
     if (!response.ok) {
-      const error = `Teamwork Graph 오류 (HTTP ${response.status})`;
+      const error = `Teamwork Graph error (HTTP ${response.status})`;
       console.warn(`[teamworkGraph] ${name}: ${error}`);
       return { error };
     }
@@ -96,16 +96,16 @@ export async function queryGraph(query, variables) {
       console.warn(`[teamworkGraph] ${name}: ${messages.join('; ')}`);
       return { error: messages.join('; ') };
     }
-    if (messages.length) console.warn(`[teamworkGraph] ${name} (부분 오류): ${messages.join('; ')}`);
+    if (messages.length) console.warn(`[teamworkGraph] ${name} (partial error): ${messages.join('; ')}`);
     return { body, warnings: messages };
   } catch (err) {
-    const error = `Teamwork Graph 호출 실패 (${err.message})`;
+    const error = `Teamwork Graph call failed (${err.message})`;
     console.warn(`[teamworkGraph] ${name}: ${error}`);
     return { error };
   }
 }
 
-/** 사람마다 이미 맡고 있는 HDMI 티켓 수 */
+/** Number of HDMI tickets each person already owns */
 async function hdmiLoad(accountId) {
   if (!accountId) return null;
   const { body, error } = await queryGraph(ASSIGNED_WORK_QUERY, { userId: toUserAri(accountId) });
@@ -114,11 +114,11 @@ async function hdmiLoad(accountId) {
 }
 
 /**
- * 판정 게이트용 팀 맥락: 프로젝트의 최근 작업 항목(최대 25건), 연결된 팀, 팀(최대 3개)별 팀원과 HDMI 담당 수.
- * @returns {Promise<{ items, teams, error? }>} items 가 null 이면 작업 항목 조회 자체가 실패한 것입니다.
+ * Team context for the decision gate: the project's recent work items (up to 25), linked teams, and members and HDMI workload per team (up to 3 teams).
+ * @returns {Promise<{ items, teams, error? }>} items is null when the work item query itself failed.
  */
 export async function getTeamContext({ cloudId, projectId, includeItems = true }) {
-  if (!cloudId || !projectId) return { items: null, teams: [], error: '사이트·프로젝트 정보가 없어 Teamwork Graph 를 건너뜁니다.' };
+  if (!cloudId || !projectId) return { items: null, teams: [], error: 'No site or project info, so Teamwork Graph was skipped.' };
   const spaceAri = toSpaceAri(cloudId, projectId);
 
   const [work, teamsResult] = await Promise.all([
@@ -140,7 +140,7 @@ export async function getTeamContext({ cloudId, projectId, includeItems = true }
 
   const warnings = [...(work.warnings ?? []), ...(teamsResult.warnings ?? [])];
   console.info(
-    `[teamworkGraph] 작업 항목 ${items === null ? '실패' : `${items.length}건`}, 팀 ${teams.length}개${warnings.length ? `, 부분 오류 ${warnings.length}건` : ''}`
+    `[teamworkGraph] work items ${items === null ? 'failed' : items.length}, teams ${teams.length}${warnings.length ? `, partial errors ${warnings.length}` : ''}`
   );
   return { items, teams, error: work.error ?? teamsResult.error ?? (warnings.length ? warnings.join('; ') : undefined) };
 }

@@ -10,7 +10,7 @@ const edges = (nodes) => ({ edges: nodes.map((node) => ({ node })) });
 
 const demoLog = SAMPLES.find((s) => s.id === 'frl-fallback').text;
 const normalLog = SAMPLES.find((s) => s.id === 'normal').text;
-const prefix = '[HDMI] 링크 (FRL/TMDS): FRL 학습 실패 후 TMDS 폴백';
+const prefix = '[HDMI] Link (FRL/TMDS): TMDS Fallback After FRL Failure';
 const projectContext = {
   context: { cloudId: 'c1', accountId: 'acc-1', extension: { project: { key: 'NQ', id: '10001' } } },
 };
@@ -23,8 +23,8 @@ const twgRoutes = (handlers) =>
   });
 
 /**
- * JQL 검색을 내용으로 나눠 답합니다: 해결 이력(statusCategory = Done) / 중복 후보(열린 이슈) / 그 밖의 호출.
- * 해결 이력 검색과 Teamwork Graph 가 병렬로 돌아 호출 순서에 기대지 않습니다.
+ * Answers JQL searches by their content: resolution history (statusCategory = Done) / duplicate candidates (open issues) / other calls.
+ * The history search and Teamwork Graph run in parallel, so this does not rely on call order.
  */
 const jiraRoutes = ({ history = ok({ issues: [] }), open = ok({ issues: [] }), comments = {} } = {}) =>
   requestJira.mockImplementation(async (path, options) => {
@@ -47,19 +47,19 @@ beforeEach(() => {
 });
 
 describe('getDecision', () => {
-  it('프로젝트 컨텍스트·로그가 없으면 오류', async () => {
-    expect((await getDecision({ payload: { text: demoLog }, context: {} })).error).toMatch('프로젝트 정보');
-    expect((await getDecision({ payload: { text: ' ' }, ...projectContext })).error).toMatch('로그를 입력');
+  it('errors without a project context or a log', async () => {
+    expect((await getDecision({ payload: { text: demoLog }, context: {} })).error).toMatch('Could not find the project');
+    expect((await getDecision({ payload: { text: ' ' }, ...projectContext })).error).toMatch('Paste a log');
   });
 
-  it('정상 로그는 팀 맥락·Jev 없이 normal', async () => {
+  it('normal log is normal without team context or Jev', async () => {
     const { gate } = await getDecision({ payload: { text: normalLog }, ...projectContext });
     expect(gate.recommendation.decision).toBe('normal');
     expect(gate.judge.provider).toBe('skipped');
     expect(requestTeamworkGraph).not.toHaveBeenCalled();
   });
 
-  it('Teamwork Graph 에서 같은 단계 티켓을 찾으면 근거 추가를 추천하고, Jev 는 건너뛴다', async () => {
+  it('recommends add evidence when Teamwork Graph finds a same-stage ticket, and skips Jev', async () => {
     twgRoutes({
       spaceWorkItems: () =>
         graph({
@@ -80,17 +80,17 @@ describe('getDecision', () => {
     expect(gate.judge).toMatchObject({ provider: 'none', status: 'off' });
     expect(gate.teams[0].name).toBe('Display');
     expect(fetch).not.toHaveBeenCalled();
-    // Jira 는 해결 이력 검색만 (중복 후보 JQL 폴백은 부르지 않음)
+    // Jira is only used for the history search (the duplicate JQL fallback is not called)
     expect(searchCalls('statusCategory != Done')).toHaveLength(0);
   });
 
-  it('Teamwork Graph 가 실패하면 JQL 로 중복 후보를 찾는다', async () => {
+  it('finds duplicate candidates with JQL when Teamwork Graph fails', async () => {
     requestTeamworkGraph.mockResolvedValue({ ok: false, status: 403, json: async () => ({}) });
     jiraRoutes();
 
     const { gate } = await getDecision({ payload: { text: demoLog }, ...projectContext });
     expect(gate.duplicates.source).toBe('jql');
-    expect(gate.duplicates.note).toMatch('Teamwork Graph 를 쓸 수 없어');
+    expect(gate.duplicates.note).toMatch('Teamwork Graph is unavailable');
     expect(gate.recommendation.decision).toBe('new');
     expect(gate.teams).toEqual([]);
     const [[, options]] = searchCalls('statusCategory != Done');
@@ -99,7 +99,7 @@ describe('getDecision', () => {
     );
   });
 
-  it('JQL 도 실패하면 중복 후보 없이 진행한다', async () => {
+  it('continues without duplicate candidates when JQL also fails', async () => {
     requestTeamworkGraph.mockResolvedValue(graph({}));
     jiraRoutes({ open: { ok: false, status: 400, json: async () => ({ errorMessages: ['bad jql'] }) } });
     const { gate } = await getDecision({ payload: { text: demoLog }, ...projectContext });
@@ -108,7 +108,7 @@ describe('getDecision', () => {
     expect(gate.recommendation.decision).toBe('new');
   });
 
-  it('TYPESAFE_API_KEY 가 있으면 Jev 답 중 확신도 높은 것을 반영한다', async () => {
+  it('applies confident Jev answers when TYPESAFE_API_KEY is set', async () => {
     process.env.TYPESAFE_API_KEY = 'secret';
     requestTeamworkGraph.mockResolvedValue(graph({}));
     jiraRoutes();
@@ -130,7 +130,7 @@ describe('getDecision', () => {
     expect(gate.recommendation.lowConfidence).toEqual(['severity']);
   });
 
-  it('Jev 를 켰는데 egress 가 막히면 규칙 기준으로 진행한다', async () => {
+  it('continues on the rules when Jev is on but egress is blocked', async () => {
     process.env.TYPESAFE_API_KEY = 'secret';
     requestTeamworkGraph.mockResolvedValue(graph({}));
     jiraRoutes();
@@ -138,19 +138,19 @@ describe('getDecision', () => {
 
     const { gate } = await getDecision({ payload: { text: demoLog }, ...projectContext });
     expect(gate.judge.status).toBe('error');
-    expect(gate.judge.error).toMatch('Jev 호출 실패');
+    expect(gate.judge.error).toMatch('Jev call failed');
     expect(gate.recommendation).toMatchObject({ decision: 'new' });
     expect(gate.recommendation.source.decision).toBe('rule');
   });
 });
 
-describe('getDecision 해결 이력', () => {
+describe('getDecision resolution history', () => {
   const resolved = (key, labels, accountId, name) => ({
     key,
     fields: { summary: `${prefix} ${key}`, labels, assignee: accountId ? { accountId, displayName: name } : null, resolutiondate: '2026-11-01T00:00:00.000+0900' },
   });
 
-  it('같은 단계의 해결된 티켓을 같은 규칙 먼저 보여주고, 해결자가 있는 팀을 담당 팀으로 추천한다', async () => {
+  it('shows resolved same-stage tickets with the same rule first, and recommends the team of the resolver', async () => {
     requestTeamworkGraph.mockImplementation(async (query, variables) => {
       const name = query.match(/hdmiDemo_(\w+)/)[1];
       if (name === 'spaceTeams')
@@ -174,12 +174,12 @@ describe('getDecision 해결 이력', () => {
           resolved('NQ-2', ['stage-link', 'rule-r4'], null),
         ],
       }),
-      comments: { 'NQ-1': { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: '조치: 펌웨어 1.09' }] }] } },
+      comments: { 'NQ-1': { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Action: firmware 1.09' }] }] } },
     });
 
     const { gate } = await getDecision({ payload: { text: demoLog }, ...projectContext });
     expect(gate.history.items.map((i) => i.key)).toEqual(['NQ-1', 'NQ-2', 'NQ-3']);
-    expect(gate.history.items[0]).toMatchObject({ sameRule: true, note: '조치: 펌웨어 1.09', url: 'https://x.atlassian.net/browse/NQ-1' });
+    expect(gate.history.items[0]).toMatchObject({ sameRule: true, note: 'Action: firmware 1.09', url: 'https://x.atlassian.net/browse/NQ-1' });
     expect(gate.history.resolvers).toEqual([{ accountId: 'a', name: 'Ann', count: 2 }]);
     expect(gate.teams.map((t) => t.id)).toEqual(['team-link', 'team-fw']);
     expect(gate.teams[0].members[0]).toMatchObject({ name: 'Ann', solved: 2 });
@@ -190,7 +190,7 @@ describe('getDecision 해결 이력', () => {
     );
   });
 
-  it('해결 이력 검색이 실패해도 판정 게이트는 계속한다', async () => {
+  it('continues the decision gate when the history search fails', async () => {
     requestTeamworkGraph.mockResolvedValue(graph({}));
     jiraRoutes({ history: { ok: false, status: 400, json: async () => ({ errorMessages: ['no'] }) } });
     const { gate } = await getDecision({ payload: { text: demoLog }, ...projectContext });
@@ -201,17 +201,17 @@ describe('getDecision 해결 이력', () => {
 });
 
 describe('addEvidence', () => {
-  it('다른 프로젝트나 이상한 키는 거절한다', async () => {
+  it('rejects other projects and malformed keys', async () => {
     expect((await addEvidence({ payload: { text: demoLog, issueKey: 'XY-1' }, ...projectContext })).error).toMatch('NQ');
     expect((await addEvidence({ payload: { text: demoLog, issueKey: 'NQ-1/../x' }, ...projectContext })).error).toMatch('NQ');
     expect(requestJira).not.toHaveBeenCalled();
   });
 
-  it('정상 로그면 쓰지 않는다', async () => {
-    expect((await addEvidence({ payload: { text: normalLog, issueKey: 'NQ-7' }, ...projectContext })).error).toMatch('문제를 찾지 못해');
+  it('writes nothing for a normal log', async () => {
+    expect((await addEvidence({ payload: { text: normalLog, issueKey: 'NQ-7' }, ...projectContext })).error).toMatch('No problem was found');
   });
 
-  it('코멘트를 달고 판정 기록을 덧붙인다', async () => {
+  it('comments and appends to the decision record', async () => {
     requestJira
       .mockResolvedValueOnce(ok({ value: { version: 1, records: [{ at: 't0', decision: 'new' }], outcomes: [] } }))
       .mockResolvedValueOnce(ok({ id: '100' }, 201))
@@ -226,7 +226,7 @@ describe('addEvidence', () => {
 
     const [commentPath, commentOptions] = requestJira.mock.calls[1];
     expect(commentPath).toBe('/rest/api/3/issue/NQ-7/comment');
-    expect(JSON.stringify(JSON.parse(commentOptions.body).body)).toMatch('근거 2번째');
+    expect(JSON.stringify(JSON.parse(commentOptions.body).body)).toMatch('evidence #2');
 
     const [propPath, propOptions] = requestJira.mock.calls[2];
     expect(propPath).toBe('/rest/api/3/issue/NQ-7/properties/hdmi-verdict');
@@ -235,7 +235,7 @@ describe('addEvidence', () => {
     expect(verdict.records[1]).toMatchObject({ followedRecommendation: true, actor: 'acc-1' });
   });
 
-  it('코멘트가 실패하면 기록하지 않는다', async () => {
+  it('records nothing when the comment fails', async () => {
     requestJira
       .mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({}) })
       .mockResolvedValueOnce({ ok: false, status: 403, json: async () => ({ errorMessages: ['no permission'] }) });
@@ -246,12 +246,12 @@ describe('addEvidence', () => {
 });
 
 describe('recordOutcome', () => {
-  it('모르는 결과는 거절', async () => {
-    expect((await recordOutcome({ payload: { outcome: 'maybe' }, ...issueContext })).error).toMatch('재현 결과');
-    expect((await recordOutcome({ payload: { outcome: 'confirmed' }, context: {} })).error).toMatch('이슈 컨텍스트');
+  it('rejects unknown outcomes', async () => {
+    expect((await recordOutcome({ payload: { outcome: 'maybe' }, ...issueContext })).error).toMatch('reproduction outcome');
+    expect((await recordOutcome({ payload: { outcome: 'confirmed' }, context: {} })).error).toMatch('issue context');
   });
 
-  it('결과를 덧붙이고 코멘트를 단다', async () => {
+  it('appends the outcome and comments', async () => {
     requestJira
       .mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({}) })
       .mockResolvedValueOnce(ok({}))

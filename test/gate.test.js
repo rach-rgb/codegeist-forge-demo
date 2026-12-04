@@ -12,25 +12,25 @@ import { SAMPLES } from '../src/samples';
 
 const sample = (id) => SAMPLES.find((s) => s.id === id).text;
 const demo = analyzeLog(sample('frl-fallback'));
-const prefix = '[HDMI] 링크 (FRL/TMDS): FRL 학습 실패 후 TMDS 폴백';
+const prefix = '[HDMI] Link (FRL/TMDS): TMDS Fallback After FRL Failure';
 
 describe('duplicatePrefix / matchDuplicates', () => {
-  it('티켓 요약과 같은 접두어를 만든다', () => {
+  it('builds the same prefix as the ticket summary', () => {
     expect(duplicatePrefix(demo)).toBe(prefix);
     expect(duplicatePrefix(analyzeLog(sample('normal')))).toBeNull();
   });
 
-  it('같은 단계·규칙 요약만 키 기준으로 한 번씩 남긴다', () => {
+  it('keeps only summaries of the same stage and rule, once per key', () => {
     const items = [
       { key: 'NQ-1', summary: `${prefix} (HDMI1, 4K120)` },
       { key: 'NQ-1', summary: `${prefix} (HDMI1, 4K120)` },
-      { key: 'NQ-2', summary: '[HDMI] EDID: EDID 읽기 실패' },
+      { key: 'NQ-2', summary: '[HDMI] EDID: EDID Read Failure' },
       { key: null, summary: prefix },
     ];
     expect(matchDuplicates(demo, items).map((i) => i.key)).toEqual(['NQ-1']);
   });
 
-  it('포트·모드까지 같은 티켓을 앞에 둔다 (나머지는 원래 순서)', () => {
+  it('puts tickets that also match port and mode first (the rest keep their order)', () => {
     const items = [
       { key: 'NQ-5', summary: `${prefix} (HDMI2, 4K144)` },
       { key: 'NQ-6', summary: prefix },
@@ -41,30 +41,30 @@ describe('duplicatePrefix / matchDuplicates', () => {
 });
 
 describe('ruleRecommendation', () => {
-  it('중복이 없으면 새 티켓', () => {
+  it('new ticket when there is no duplicate', () => {
     expect(ruleRecommendation(demo, [])).toMatchObject({ decision: 'new', priority: 'Medium', duplicateKey: null });
   });
 
-  it('중복이 있으면 근거 추가', () => {
+  it('add evidence when there is a duplicate', () => {
     expect(ruleRecommendation(demo, [{ key: 'NQ-7', summary: prefix }])).toMatchObject({
       decision: 'add',
       duplicateKey: 'NQ-7',
     });
   });
 
-  it('정상 로그는 normal, 규칙 없고 VIDEO 도 없으면 hold', () => {
+  it('normal for a normal log, hold when there is no rule and no VIDEO', () => {
     expect(ruleRecommendation(analyzeLog(sample('normal'))).decision).toBe('normal');
     expect(ruleRecommendation(analyzeLog('09:00:00 SNK HPD state=HIGH\n09:00:00.100 SNK EDID_READ result=OK')).decision).toBe('hold');
   });
 
-  it('근거 줄이 기준보다 적으면 hold', () => {
+  it('hold when there are fewer evidence lines than the minimum', () => {
     const thin = { ...demo, hits: [{ ...demo.hits[0], evidence: demo.hits[0].evidence.slice(0, 2) }] };
     expect(ruleRecommendation(thin).decision).toBe('hold');
   });
 
-  it('보류 안내는 빈 목록이 아니다', () => {
+  it('hold hints are never empty', () => {
     expect(holdHints(demo).length).toBeGreaterThan(0);
-    expect(holdHints(analyzeLog('09:00:00 SNK HPD state=HIGH')).join(' ')).toMatch('로그에 없는 단계');
+    expect(holdHints(analyzeLog('09:00:00 SNK HPD state=HIGH')).join(' ')).toMatch('Stages not in the log');
   });
 });
 
@@ -75,13 +75,13 @@ describe('mergeJudgement', () => {
     { id: 'team-b', name: 'Firmware' },
   ];
 
-  it('판단이 없으면 규칙 값 그대로', () => {
+  it('keeps the rule values without a judgement', () => {
     const merged = mergeJudgement(ruleRecommendation(demo, dup), { provider: 'none' }, { duplicates: dup, teams });
     expect(merged).toMatchObject({ decision: 'add', duplicateKey: 'NQ-7', teamId: 'team-a', lowConfidence: [] });
     expect(merged.source.decision).toBe('rule');
   });
 
-  it('확신도가 기준 이상인 답만 덮어쓴다', () => {
+  it('only overrides with answers at or above the threshold', () => {
     const merged = mergeJudgement(
       ruleRecommendation(demo, dup),
       {
@@ -100,7 +100,7 @@ describe('mergeJudgement', () => {
     expect(merged.lowConfidence).toEqual(['severity']);
   });
 
-  it('목록에 없는 값은 받지 않는다', () => {
+  it('rejects values that are not in the candidate lists', () => {
     const merged = mergeJudgement(
       ruleRecommendation(demo, dup),
       { provider: 'jev', answers: { duplicate_of: { value: 'XX-1', confidence: 0.99 }, owner_team: { value: 'nope', confidence: 0.99 } } },
@@ -111,7 +111,7 @@ describe('mergeJudgement', () => {
     expect(merged.lowConfidence).toEqual(['duplicate_of', 'owner_team']);
   });
 
-  it('근거 추가인데 대상이 없으면 새 티켓으로 되돌린다', () => {
+  it('falls back to a new ticket when add evidence has no target', () => {
     const merged = mergeJudgement(ruleRecommendation(demo, []), {
       provider: 'jev',
       answers: { decision: { value: 'add', confidence: 0.95 } },
@@ -119,7 +119,7 @@ describe('mergeJudgement', () => {
     expect(merged.decision).toBe('new');
   });
 
-  it('Jev 가 근거 부족이라고 확신하면 Null 가설을 표시한다', () => {
+  it('flags the null hypothesis when Jev is confident the evidence is insufficient', () => {
     const merged = mergeJudgement(ruleRecommendation(demo, []), {
       provider: 'jev',
       answers: { evidence_sufficient: { value: false, confidence: 0.9 } },
@@ -131,25 +131,25 @@ describe('mergeJudgement', () => {
 describe('validateEvidence', () => {
   const text = sample('frl-fallback');
 
-  it('로그에 있는 근거는 그대로 둔다', () => {
+  it('keeps evidence that is in the log', () => {
     expect(validateEvidence(demo.hits, text)).toEqual({ hits: demo.hits, dropped: 0 });
   });
 
-  it('없는 줄이나 내용이 다른 근거는 뺀다', () => {
+  it('drops evidence on missing lines or with different text', () => {
     const forged = [{ ...demo.hits[0], evidence: [...demo.hits[0].evidence, { line: 999, raw: 'x' }, { line: 1, raw: 'fake' }] }];
     const result = validateEvidence(forged, text);
     expect(result.dropped).toBe(2);
     expect(result.hits[0].evidence).toEqual(demo.hits[0].evidence);
   });
 
-  it('근거가 모두 빠진 규칙은 목록에서 뺀다', () => {
+  it('drops rules whose evidence was all removed', () => {
     const forged = [{ ...demo.hits[0], evidence: [{ line: 2, raw: 'nope' }] }];
     expect(validateEvidence(forged, text).hits).toEqual([]);
   });
 });
 
-describe('verdict 기록', () => {
-  it('화면 값을 정리해 기록을 만든다', () => {
+describe('verdict record', () => {
+  it('builds a record from cleaned UI values', () => {
     const record = buildRecord({
       decision: 'add',
       gate: { recommended: 'new', provider: 'jev', jevModel: 'jev-1.13.0', jevAnswers: { decision: { value: 'new', confidence: 0.912345 } } },
@@ -169,7 +169,7 @@ describe('verdict 기록', () => {
     });
   });
 
-  it('모르는 값은 버린다', () => {
+  it('drops unknown values', () => {
     expect(sanitizeGateInput({ recommended: 'delete-all', provider: 'gpt' })).toMatchObject({
       recommended: null,
       provider: 'none',
@@ -177,7 +177,7 @@ describe('verdict 기록', () => {
     });
   });
 
-  it('기록을 덧붙이고 최근 항목만 남긴다', () => {
+  it('appends records and keeps only the latest entries', () => {
     let value = null;
     for (let i = 0; i < MAX_ENTRIES + 5; i += 1) value = appendRecord(value, { at: String(i), decision: i ? 'add' : 'new' });
     expect(value.records).toHaveLength(MAX_ENTRIES);

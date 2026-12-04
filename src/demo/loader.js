@@ -13,7 +13,7 @@ import {
 import { getTeamContext } from '../services/teamworkGraph';
 import { planAssignees, SEED_ISSUES, SEED_LABEL } from './seed';
 
-/** 한 번에 만드는 이슈 수. 리졸버 시간 제한 안에 끝나도록 나눠서 병렬로 만듭니다. */
+/** Issues created at once. Creation is split into parallel batches so it finishes within the resolver time limit. */
 const CONCURRENCY = 4;
 
 async function inBatches(items, size, fn) {
@@ -27,8 +27,8 @@ async function inBatches(items, size, fn) {
 const shortError = (error) => (String(error).length > 160 ? `${String(error).slice(0, 159)}…` : String(error));
 
 /**
- * 완료 전환은 한 건씩 차례로 합니다. 같은 프로젝트에서 동시에 전환하면 Jira 가 클러스터 잠금 오류를 낼 수 있어
- * (실제 사이트에서 확인) 실패하면 한 번 더 시도합니다.
+ * Done transitions run one at a time. Concurrent transitions in the same project can make Jira return a cluster lock error
+ * (seen on a real site), so a failed transition is retried once.
  * @returns {Promise<{ resolved: number, failed: string[], noTransition: boolean }>}
  */
 async function resolveSequentially(issueKeys) {
@@ -47,7 +47,7 @@ async function resolveSequentially(issueKeys) {
   return result;
 }
 
-/** 이미 만든 데모 이력: seed id → 이슈 키 */
+/** Demo history already created: seed id → issue key */
 export function existingSeedKeys(items = []) {
   const keys = {};
   for (const item of items) {
@@ -58,11 +58,11 @@ export function existingSeedKeys(items = []) {
 }
 
 /**
- * 데모 이력(가상 과거 티켓)을 프로젝트에 만듭니다. 누를 때만 실행하고, 이미 있는 항목은 건너뜁니다.
- * - 담당자: 프로젝트에 연결된 팀(Teamwork Graph)의 팀원을 단계별로 돌아가며. 팀원이 없으면 누른 사람.
- * - 해결된 항목: 원인·조치 코멘트를 달고, 다 만든 뒤 한 건씩 완료 상태로 전환합니다 (지난번에 못 바꾼 것도 다시 시도).
- * - relates 항목끼리 "Relates" 링크를 겁니다.
- * 중간에 시간 제한 등으로 끊겨도 다시 누르면 남은 항목만 만듭니다.
+ * Creates the demo history (simulated past tickets) in the project. Runs only when clicked and skips items that already exist.
+ * - Assignee: members of the team linked to the project (Teamwork Graph), per stage in turn. Without members, the person who clicked.
+ * - Resolved items get a cause/action comment and, after everything is created, are moved to done one at a time (including ones that failed last time).
+ * - Items listed in relates are linked with "Relates".
+ * If it is cut off midway (e.g. by the time limit), clicking again creates only the remaining items.
  */
 export async function loadDemoHistory({ projectKey, cloudId, projectId, accountId }) {
   const existing = await searchIssuesByLabel(projectKey, SEED_LABEL);
@@ -76,14 +76,14 @@ export async function loadDemoHistory({ projectKey, cloudId, projectId, accountI
     if (!warnings.includes(message)) warnings.push(message);
   };
 
-  /** 해결돼야 하는데 아직 완료가 아닌 이력을 차례로 완료 처리합니다 (지난번에 실패한 것도 다시). */
+  /** Moves history that should be resolved but is not done yet to done, one at a time (including ones that failed last time). */
   const resolvePending = async () => {
     const pending = SEED_ISSUES.filter((i) => i.resolved && keys[i.id] && !doneKeys.has(keys[i.id])).map((i) => keys[i.id]);
     const outcome = await resolveSequentially(pending);
     if (outcome.noTransition) {
-      warnOnce('완료 상태로 가는 전환을 찾지 못해 해결된 항목도 열린 상태로 남았습니다. 직접 완료 처리해 주세요.');
+      warnOnce('No transition into a done status was found, so resolved items were left open. Please move them to done by hand.');
     } else if (outcome.failed.length) {
-      warnOnce(`완료로 바꾸지 못한 항목 ${outcome.failed.join(', ')} (${shortError(outcome.error)}). 다시 누르면 다시 시도합니다.`);
+      warnOnce(`Could not move ${outcome.failed.join(', ')} to done (${shortError(outcome.error)}). Click again to retry.`);
     }
     return outcome.resolved;
   };
@@ -96,7 +96,7 @@ export async function loadDemoHistory({ projectKey, cloudId, projectId, accountI
   const meta = await getCreateMeta(projectKey);
   if (meta.error) return meta;
   if (!meta.support.labels) {
-    return { error: '이 프로젝트는 라벨을 지원하지 않아 데모 이력을 만들 수 없습니다 (중복 후보·해결 이력이 라벨로 찾습니다).' };
+    return { error: 'This project does not support labels, so the demo history cannot be created (duplicates and history are found by label).' };
   }
 
   const twg = await getTeamContext({ cloudId, projectId, includeItems: false });
@@ -118,17 +118,17 @@ export async function loadDemoHistory({ projectKey, cloudId, projectId, accountI
     let created = await createIssueRaw(fields);
     if (created.error && fields.assignee) {
       delete fields.assignee;
-      warnOnce('일부 이슈는 담당자를 지정할 수 없어 담당자 없이 만들었습니다 (팀원에게 이 프로젝트의 담당 권한이 있는지 확인하세요).');
+      warnOnce('Some issues could not be assigned and were created without an assignee (check that team members can be assigned in this project).');
       created = await createIssueRaw(fields);
     }
     if (created.error) {
-      warnOnce(`이슈를 만들지 못한 항목이 있습니다 (${shortError(created.error)}). 다시 누르면 남은 항목만 만듭니다.`);
+      warnOnce(`Some items could not be created (${shortError(created.error)}). Click again to create only the remaining items.`);
       return null;
     }
 
     if (issue.resolved) {
       const comment = await addComment(created.key, issue.resolutionComment);
-      if (comment.error) warnOnce(`해결 코멘트를 달지 못한 항목이 있습니다 (${shortError(comment.error)}).`);
+      if (comment.error) warnOnce(`Some resolution comments could not be added (${shortError(comment.error)}).`);
     }
     keys[issue.id] = created.key;
     return { id: issue.id, key: created.key, summary: issue.summary, resolved: issue.resolved };
@@ -142,11 +142,11 @@ export async function loadDemoHistory({ projectKey, cloudId, projectId, accountI
   });
   if (links.length) {
     const linkType = await findRelatesLinkType();
-    if (!linkType) warnOnce('이슈 링크 유형을 읽지 못해 관련 티켓 링크를 걸지 않았습니다.');
+    if (!linkType) warnOnce('Could not read the issue link types, so related tickets were not linked.');
     else {
       const results = await Promise.all(links.map(([a, b]) => linkIssues(linkType.name, a, b)));
       const failed = results.find((r) => r.error);
-      if (failed) warnOnce(`관련 티켓 링크 일부를 걸지 못했습니다 (${shortError(failed.error)}).`);
+      if (failed) warnOnce(`Some related-ticket links could not be created (${shortError(failed.error)}).`);
     }
   }
 

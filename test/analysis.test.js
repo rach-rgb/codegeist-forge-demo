@@ -7,7 +7,7 @@ const statusOf = (analysis) => Object.fromEntries(analysis.stages.map((s) => [s.
 const hitIds = (analysis) => analysis.hits.map((h) => h.id);
 
 describe('parseAttrs', () => {
-  it('따옴표 값과 일반 값을 읽는다', () => {
+  it('reads quoted and plain values', () => {
     expect(parseAttrs('a=1 Cable="HDMI 2.1 (x)" b=OK')).toEqual({
       a: '1',
       cable: 'HDMI 2.1 (x)',
@@ -17,7 +17,7 @@ describe('parseAttrs', () => {
 });
 
 describe('parseLog', () => {
-  it('머리줄, 이벤트, 인식 못 한 줄을 나눈다', () => {
+  it('splits header lines, events and unrecognized lines', () => {
     const { header, events, unknownLines } = parseLog(
       '# sink=M port=HDMI1\n\n09:00:00.5 SNK HPD state=HIGH\nhello\n09:00:01 SNK FOO x=1'
     );
@@ -28,20 +28,20 @@ describe('parseLog', () => {
   });
 });
 
-describe('parseLog 머리줄', () => {
-  it('소스·싱크 펌웨어를 따로 저장한다', () => {
+describe('parseLog header', () => {
+  it('stores source and sink firmware separately', () => {
     const { header } = parseLog(SAMPLES.find((s) => s.id === 'frl-fallback').text);
     expect(header).toMatchObject({ source: 'Laptop-X14', source_fw: '31.0.101', sink: 'Monitor-M27Q', sink_fw: '1.08', port: 'HDMI1' });
     expect(header.fw).toBeUndefined();
   });
 
-  it('역할 없는 머리줄의 fw 는 그대로 둔다', () => {
+  it('keeps fw as is in a header line without a role', () => {
     expect(parseLog('# fw=1.0').header).toEqual({ fw: '1.0' });
   });
 });
 
-describe('analyzeLog: 내장 샘플', () => {
-  it('FRL 실패 후 폴백 → R4, 링크 품질 저하', () => {
+describe('analyzeLog: built-in samples', () => {
+  it('FRL failure then fallback → R4, link degraded', () => {
     const a = analyzeLog(sample('frl-fallback'));
     expect(a.verdict).toBe('issue');
     expect(hitIds(a)).toEqual(['R4']);
@@ -50,7 +50,7 @@ describe('analyzeLog: 내장 샘플', () => {
     expect(a.requestedMode).toBe('3840x2160@120');
   });
 
-  it('FRL 실패 후 화면 없음 → R3, 링크 실패', () => {
+  it('FRL failure with no video → R3, link failed', () => {
     const a = analyzeLog(sample('frl-black'));
     expect(hitIds(a)).toEqual(['R3']);
     expect(a.hits[0].priority).toBe('Highest');
@@ -58,21 +58,21 @@ describe('analyzeLog: 내장 샘플', () => {
     expect(a.firstFail).toBe('link');
   });
 
-  it('EDID 오류 → R2', () => {
+  it('EDID error → R2', () => {
     const a = analyzeLog(sample('edid-fail'));
     expect(hitIds(a)).toEqual(['R2']);
     expect(a.firstFail).toBe('edid');
     expect(a.hits[0].evidence).toHaveLength(3);
   });
 
-  it('HPD 스톰 → R1 (R6 은 같이 걸리지 않음)', () => {
+  it('HPD storm → R1 (R6 does not match as well)', () => {
     const a = analyzeLog(sample('hpd-storm'));
     expect(hitIds(a)).toEqual(['R1']);
     expect(a.firstFail).toBe('hpd');
     expect(a.hits[0].evidence.length).toBeGreaterThanOrEqual(6);
   });
 
-  it('정상 복귀 → 규칙 없음, normal', () => {
+  it('normal resume → no rule, normal', () => {
     const a = analyzeLog(sample('normal'));
     expect(a.verdict).toBe('normal');
     expect(a.hits).toEqual([]);
@@ -81,8 +81,8 @@ describe('analyzeLog: 내장 샘플', () => {
   });
 });
 
-describe('analyzeLog: 그 밖의 규칙과 판정', () => {
-  it('HDCP 실패 → R5', () => {
+describe('analyzeLog: other rules and verdicts', () => {
+  it('HDCP failure → R5', () => {
     const a = analyzeLog(
       [
         '10:00:00.000 SNK HPD state=HIGH',
@@ -95,12 +95,12 @@ describe('analyzeLog: 그 밖의 규칙과 판정', () => {
     expect(statusOf(a)).toMatchObject({ link: 'ok', hdcp: 'fail', video: 'missing' });
   });
 
-  it('HPD 뒤 EDID 없음 → R6', () => {
+  it('no EDID after HPD → R6', () => {
     const a = analyzeLog('10:00:00.000 SNK HPD state=HIGH\n10:00:05.000 SNK ERROR code=NO_SIGNAL');
     expect(hitIds(a)).toEqual(['R6']);
   });
 
-  it('여러 규칙이 걸리면 우선순위 높은 순서', () => {
+  it('orders multiple matched rules by priority', () => {
     const a = analyzeLog(
       [
         '10:00:00.000 SNK HPD state=HIGH',
@@ -112,14 +112,14 @@ describe('analyzeLog: 그 밖의 규칙과 판정', () => {
     expect(hitIds(a)).toEqual(['R3', 'R5']);
   });
 
-  it('규칙도 VIDEO ON 도 없으면 unknown', () => {
+  it('unknown when there is no rule and no VIDEO ON', () => {
     expect(analyzeLog('10:00:00.000 SNK HPD state=HIGH\n10:00:00.100 SNK EDID_READ result=OK').verdict).toBe(
       'unknown'
     );
   });
 
-  it('이벤트가 없으면 empty', () => {
-    const a = analyzeLog('그냥 텍스트');
+  it('empty when there are no events', () => {
+    const a = analyzeLog('just some text');
     expect(a.verdict).toBe('empty');
     expect(a.unknownLines).toEqual([1]);
   });

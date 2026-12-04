@@ -1,11 +1,12 @@
 import api, { route } from '@forge/api';
 
-/** Jira REST 호출. 모두 사용자 권한(asUser)으로 실행합니다. */
+/** Jira REST calls. All run with the user's permissions (asUser). */
 
 export const ANALYSIS_PROPERTY = 'hdmi-analysis';
-/** 판정 기록(결정·판단 제공자·Verdict). 같은 이슈에 계속 덧붙입니다. */
+/** Decision record (decisions, judgement provider, verdicts). Appended to on the same issue. */
 export const VERDICT_PROPERTY = 'hdmi-verdict';
 export const DUPLICATE_SEARCH_LIMIT = 25;
+/** Includes localized names, because Jira returns issue type names in the site language (e.g. Korean sites). */
 const PREFERRED_ISSUE_TYPES = ['Bug', '버그', 'Task', '작업'];
 
 const jira = (path, options) => api.asUser().requestJira(path, options);
@@ -20,12 +21,12 @@ async function errorText(response) {
     const messages = [...(body.errorMessages ?? []), ...Object.values(body.errors ?? {})];
     if (messages.length) return messages.join('; ');
   } catch {
-    // 본문이 JSON 이 아니면 상태 코드만 씁니다.
+    // Not a JSON body: use the status code only.
   }
   return `HTTP ${response.status}`;
 }
 
-/** 프로젝트에서 만들 수 있는 이슈 유형 중 Bug → Task → 첫 번째(하위 작업 제외) 순으로 고릅니다. */
+/** Picks an issue type the project can create: Bug → Task → the first one (sub-tasks excluded). */
 export function pickIssueType(issueTypes = []) {
   const candidates = issueTypes.filter((t) => !t.subtask);
   for (const name of PREFERRED_ISSUE_TYPES) {
@@ -35,7 +36,7 @@ export function pickIssueType(issueTypes = []) {
   return candidates[0] ?? null;
 }
 
-/** 이슈 유형의 필드 목록에서 priority·labels 지원 여부와 우선순위 값을 찾습니다. */
+/** Reads priority and labels support, and the priority values, from an issue type's field list. */
 export function readFieldSupport(fields = []) {
   const byId = Object.fromEntries(fields.map((f) => [f.fieldId ?? f.key, f]));
   return {
@@ -47,12 +48,12 @@ export function readFieldSupport(fields = []) {
 export async function getCreateMeta(projectKey) {
   const typesRes = await jira(route`/rest/api/3/issue/createmeta/${projectKey}/issuetypes`);
   if (!typesRes.ok) {
-    return { error: `이슈 유형을 읽지 못했습니다 (${await errorText(typesRes)})` };
+    return { error: `Could not read issue types (${await errorText(typesRes)})` };
   }
   const typesBody = await typesRes.json();
   const issueType = pickIssueType(typesBody.issueTypes ?? typesBody.values ?? []);
   if (!issueType) {
-    return { error: '이 프로젝트에서 만들 수 있는 이슈 유형이 없습니다.' };
+    return { error: 'This project has no issue type you can create.' };
   }
 
   const fieldsRes = await jira(
@@ -67,15 +68,15 @@ export async function getCreateMeta(projectKey) {
 }
 
 /**
- * 사이트 주소(https://site.atlassian.net)로 /browse 링크를 만듭니다.
- * Forge 에서 받은 REST 응답의 self 는 api.atlassian.com 주소라 쓰지 않습니다.
+ * Builds a /browse link from the site address (https://site.atlassian.net).
+ * The self field of REST responses inside Forge points at api.atlassian.com, so it is not used.
  */
 export function issueUrl(baseUrl, key) {
   const match = String(baseUrl ?? '').match(/^(https?:\/\/[^/]+)/);
   return match ? `${match[1]}/browse/${key}` : `/browse/${key}`;
 }
 
-/** 사이트 주소. 못 읽으면 null (그러면 상대 링크를 씁니다). */
+/** Site address. null if it cannot be read (relative links are used then). */
 export async function getSiteUrl() {
   try {
     const res = await jira(route`/rest/api/3/serverInfo`);
@@ -87,7 +88,7 @@ export async function getSiteUrl() {
 }
 
 /**
- * 이슈를 만듭니다. 프로젝트가 priority·labels 를 지원하지 않으면 해당 필드는 빼고 경고로 알립니다.
+ * Creates an issue. If the project does not support priority or labels, those fields are left out with a warning.
  * @returns {Promise<{ key, url, issueType, warnings } | { error }>}
  */
 export async function createIssue({ projectKey, summary, description, priority, labels }) {
@@ -103,15 +104,15 @@ export async function createIssue({ projectKey, summary, description, priority, 
   };
 
   if (meta.support.labels) fields.labels = labels;
-  else warnings.push('이 프로젝트는 라벨을 지원하지 않아 라벨 없이 만들었습니다.');
+  else warnings.push('This project does not support labels, so the issue was created without labels.');
 
   const priorities = meta.support.priorities;
   if (priority && priorities?.includes(priority)) fields.priority = { name: priority };
-  else if (priority) warnings.push(`우선순위 "${priority}" 를 쓸 수 없어 기본값으로 만들었습니다.`);
+  else if (priority) warnings.push(`Priority "${priority}" is not available, so the default was used.`);
 
   const res = await jira(route`/rest/api/3/issue`, { method: 'POST', ...jsonBody({ fields }) });
   if (!res.ok) {
-    return { error: `이슈를 만들지 못했습니다 (${await errorText(res)})` };
+    return { error: `Could not create the issue (${await errorText(res)})` };
   }
   const created = await res.json();
   const siteUrl = await getSiteUrl();
@@ -128,24 +129,24 @@ export async function setIssueProperty(issueKey, value, propertyKey = ANALYSIS_P
     method: 'PUT',
     ...jsonBody(value),
   });
-  if (!res.ok) return { error: `분석 결과를 저장하지 못했습니다 (${await errorText(res)})` };
+  if (!res.ok) return { error: `Could not save the analysis (${await errorText(res)})` };
   return { ok: true };
 }
 
-/** 이슈 속성을 읽습니다. 없으면 { value: null }. */
+/** Reads an issue property. { value: null } when it does not exist. */
 export async function getIssueProperty(issueKey, propertyKey = ANALYSIS_PROPERTY) {
   const res = await jira(route`/rest/api/3/issue/${issueKey}/properties/${propertyKey}`);
   if (res.status === 404) return { value: null };
-  if (!res.ok) return { error: `분석 결과를 읽지 못했습니다 (${await errorText(res)})` };
+  if (!res.ok) return { error: `Could not read the analysis (${await errorText(res)})` };
   const body = await res.json();
   return { value: body.value ?? null };
 }
 
-/** JQL 문자열 값 따옴표 처리 */
+/** Quotes a JQL string value */
 const jqlValue = (value) => `"${String(value).replace(/["\\]/g, '\\$&')}"`;
 
 /**
- * Teamwork Graph 를 못 쓸 때의 중복 후보 검색: 같은 라벨(단계·규칙)의 열린 이슈, 최근 업데이트 순.
+ * Duplicate search when Teamwork Graph is unavailable: open issues with the same labels (stage, rule), most recently updated first.
  * @returns {Promise<{ items } | { error }>}
  */
 export async function searchOpenIssuesByLabels(projectKey, labels = []) {
@@ -155,7 +156,7 @@ export async function searchOpenIssuesByLabels(projectKey, labels = []) {
     method: 'POST',
     ...jsonBody({ jql, fields: ['summary', 'status'], maxResults: DUPLICATE_SEARCH_LIMIT }),
   });
-  if (!res.ok) return { error: `중복 후보를 검색하지 못했습니다 (${await errorText(res)})` };
+  if (!res.ok) return { error: `Could not search for duplicate candidates (${await errorText(res)})` };
   const body = await res.json();
   return {
     jql,
@@ -168,18 +169,18 @@ export async function searchOpenIssuesByLabels(projectKey, labels = []) {
   };
 }
 
-/** 이슈에 코멘트(ADF)를 답니다. */
+/** Adds a comment (ADF) to an issue. */
 export async function addComment(issueKey, body) {
   const res = await jira(route`/rest/api/3/issue/${issueKey}/comment`, {
     method: 'POST',
     ...jsonBody({ body }),
   });
-  if (!res.ok) return { error: `코멘트를 달지 못했습니다 (${await errorText(res)})` };
+  if (!res.ok) return { error: `Could not add the comment (${await errorText(res)})` };
   const created = await res.json();
   return { id: created.id };
 }
 
-/** JQL 검색 (POST /search/jql). */
+/** JQL search (POST /search/jql). */
 async function searchJql(jql, fields, maxResults) {
   const res = await jira(route`/rest/api/3/search/jql`, {
     method: 'POST',
@@ -193,14 +194,14 @@ async function searchJql(jql, fields, maxResults) {
 export const HISTORY_SEARCH_LIMIT = 10;
 
 /**
- * 해결 이력: 같은 단계 라벨의 완료된 이슈, 최근 해결 순.
+ * Resolution history: done issues with the same stage label, most recently resolved first.
  * @returns {Promise<{ jql, items } | { error }>} items: { key, summary, labels, assignee, resolvedAt }
  */
 export async function searchResolvedIssuesByLabels(projectKey, labels = [], limit = HISTORY_SEARCH_LIMIT) {
   const clauses = [`project = ${jqlValue(projectKey)}`, ...labels.map((l) => `labels = ${jqlValue(l)}`)];
   const jql = `${clauses.join(' AND ')} AND statusCategory = Done ORDER BY resolutiondate DESC`;
   const found = await searchJql(jql, ['summary', 'labels', 'assignee', 'resolutiondate'], limit);
-  if (found.error) return { error: `해결 이력을 검색하지 못했습니다 (${found.error})` };
+  if (found.error) return { error: `Could not search the resolution history (${found.error})` };
   return {
     jql,
     items: found.issues.map((issue) => ({
@@ -208,14 +209,14 @@ export async function searchResolvedIssuesByLabels(projectKey, labels = [], limi
       summary: issue.fields?.summary ?? '',
       labels: issue.fields?.labels ?? [],
       assignee: issue.fields?.assignee
-        ? { accountId: issue.fields.assignee.accountId ?? null, name: issue.fields.assignee.displayName ?? '(이름 없음)' }
+        ? { accountId: issue.fields.assignee.accountId ?? null, name: issue.fields.assignee.displayName ?? '(no name)' }
         : null,
       resolvedAt: issue.fields?.resolutiondate ?? null,
     })),
   };
 }
 
-/** ADF 를 평문으로 (단락은 줄바꿈). */
+/** ADF to plain text (paragraphs become line breaks). */
 export function adfToText(node) {
   if (!node) return '';
   if (node.type === 'text') return node.text ?? '';
@@ -223,7 +224,7 @@ export function adfToText(node) {
   return ['paragraph', 'heading', 'listItem', 'codeBlock'].includes(node.type) ? `${inner}\n` : inner;
 }
 
-/** 이슈의 마지막 코멘트 평문. 없거나 못 읽으면 null. */
+/** Plain text of the issue's last comment. null if there is none or it cannot be read. */
 export async function getLastCommentText(issueKey) {
   const res = await jira(route`/rest/api/3/issue/${issueKey}/comment?orderBy=-created&maxResults=1`);
   if (!res.ok) return null;
@@ -233,11 +234,11 @@ export async function getLastCommentText(issueKey) {
   return value || null;
 }
 
-/** 라벨이 붙은 이슈들의 키·라벨·완료 여부 (데모 이력 중복 생성 방지와 완료 재시도용). */
+/** Keys, labels and done state of issues with a label (prevents duplicate demo history and retries the done transition). */
 export async function searchIssuesByLabel(projectKey, label, limit = 50) {
   const jql = `project = ${jqlValue(projectKey)} AND labels = ${jqlValue(label)}`;
   const found = await searchJql(jql, ['labels', 'status'], limit);
-  if (found.error) return { error: `기존 데모 이력을 확인하지 못했습니다 (${found.error})` };
+  if (found.error) return { error: `Could not check the existing demo history (${found.error})` };
   return {
     items: found.issues.map((issue) => ({
       key: issue.key,
@@ -247,14 +248,14 @@ export async function searchIssuesByLabel(projectKey, label, limit = 50) {
   };
 }
 
-/** 필드를 그대로 받아 이슈를 만듭니다. @returns {{ key } | { error }} */
+/** Creates an issue from raw fields. @returns {{ key } | { error }} */
 export async function createIssueRaw(fields) {
   const res = await jira(route`/rest/api/3/issue`, { method: 'POST', ...jsonBody({ fields }) });
   if (!res.ok) return { error: await errorText(res) };
   return { key: (await res.json()).key };
 }
 
-/** 완료(statusCategory done)로 가는 전환 id. 없으면 null. */
+/** Id of a transition into done (statusCategory done). null if there is none. */
 export async function findDoneTransition(issueKey) {
   const res = await jira(route`/rest/api/3/issue/${issueKey}/transitions`);
   if (!res.ok) return null;
@@ -270,7 +271,7 @@ export async function transitionIssue(issueKey, transitionId) {
   return res.ok ? { ok: true } : { error: await errorText(res) };
 }
 
-/** "Relates" 링크 유형 (없으면 첫 번째). 못 읽으면 null. */
+/** The "Relates" link type (or the first one). null if it cannot be read. Includes the localized name used on Korean sites. */
 export async function findRelatesLinkType() {
   const res = await jira(route`/rest/api/3/issueLinkType`);
   if (!res.ok) return null;

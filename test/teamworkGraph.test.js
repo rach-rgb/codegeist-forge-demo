@@ -20,12 +20,12 @@ const route = (handlers) =>
   });
 
 describe('getTeamContext', () => {
-  it('ARI 형식', () => {
+  it('ARI format', () => {
     expect(toSpaceAri('c1', '10001')).toBe('ari:cloud:jira:c1:project/10001');
     expect(toUserAri('u1')).toBe('ari:cloud:identity::user/u1');
   });
 
-  it('작업 항목, 팀, 첫 팀의 팀원과 HDMI 담당 수를 모은다', async () => {
+  it('collects work items, teams, and the first team members with their HDMI workload', async () => {
     route({
       spaceWorkItems: ({ spaceAri }) => {
         expect(spaceAri).toBe('ari:cloud:jira:c1:project/10001');
@@ -46,13 +46,13 @@ describe('getTeamContext', () => {
     expect(result.error).toBeUndefined();
   });
 
-  it('실패하면 items 는 null, 팀은 빈 목록', async () => {
+  it('items is null and teams is empty on failure', async () => {
     requestTeamworkGraph.mockResolvedValue({ ok: false, status: 403, json: async () => ({}) });
     const result = await getTeamContext({ cloudId: 'c1', projectId: '1' });
-    expect(result).toMatchObject({ items: null, teams: [], error: 'Teamwork Graph 오류 (HTTP 403)' });
+    expect(result).toMatchObject({ items: null, teams: [], error: 'Teamwork Graph error (HTTP 403)' });
   });
 
-  it('GraphQL 오류·예외도 error 로', async () => {
+  it('turns GraphQL errors and exceptions into error', async () => {
     requestTeamworkGraph
       .mockResolvedValueOnce({ ok: true, json: async () => ({ errors: [{ message: 'bad field' }] }) })
       .mockRejectedValueOnce(new Error('boom'));
@@ -61,7 +61,7 @@ describe('getTeamContext', () => {
     expect(result.error).toBe('bad field');
   });
 
-  it('데이터와 함께 온 부분 오류는 결과를 쓰고 error 와 로그에 남긴다', async () => {
+  it('uses the data with partial errors and keeps the errors in error and the log', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     jest.spyOn(console, 'info').mockImplementation(() => {});
     route({
@@ -70,10 +70,10 @@ describe('getTeamContext', () => {
     });
     const result = await getTeamContext({ cloudId: 'c1', projectId: '1' });
     expect(result).toMatchObject({ items: [], teams: [], error: 'Cannot query field "x"' });
-    expect(warn.mock.calls[0][0]).toMatch('hdmiDemo_spaceWorkItems (부분 오류)');
+    expect(warn.mock.calls[0][0]).toMatch('hdmiDemo_spaceWorkItems (partial error)');
   });
 
-  it('사이트 정보가 없으면 부르지 않는다', async () => {
+  it('does not call without site info', async () => {
     const result = await getTeamContext({});
     expect(result.items).toBeNull();
     expect(requestTeamworkGraph).not.toHaveBeenCalled();

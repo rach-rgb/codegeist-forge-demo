@@ -1,4 +1,4 @@
-// @forge/api 공용 목. 테스트 파일에서 jest.mock('@forge/api', () => require('./forgeApiMock')) 로 사용합니다.
+// Shared @forge/api mock. Use it in test files with jest.mock('@forge/api', () => require('./forgeApiMock')).
 const requestJira = jest.fn();
 const requestTeamworkGraph = jest.fn();
 const fetch = jest.fn();

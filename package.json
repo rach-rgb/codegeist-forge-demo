@@ -2,7 +2,7 @@
   "name": "codegeist-forge-demo",
   "version": "0.1.0",
   "private": true,
-  "description": "Atlassian Forge 기반 생산성 향상 도구 (Codegeist)",
+  "description": "HDMI Log Analyzer: an Atlassian Forge app that turns HDMI connection logs into evidence-backed Jira tickets (Codegeist 2026)",
   "license": "MIT",
   "scripts": {
     "lint": "eslint .",

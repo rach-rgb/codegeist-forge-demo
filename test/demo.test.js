@@ -11,37 +11,37 @@ const ok = (body, status = 200) => ({ ok: true, status, json: async () => body }
 const graph = (data) => ok({ data });
 const edges = (nodes) => ({ edges: nodes.map((node) => ({ node })) });
 
-describe('데모 이력 데이터', () => {
-  it('11건, id 가 겹치지 않고 relates 는 있는 id 만 가리킨다', () => {
+describe('demo history data', () => {
+  it('has 11 items with unique ids, and relates only points at existing ids', () => {
     const ids = SEED_ISSUES.map((i) => i.id);
     expect(ids).toHaveLength(11);
     expect(new Set(ids).size).toBe(ids.length);
     SEED_ISSUES.forEach((i) => i.relates.forEach((r) => expect(ids).toContain(r)));
   });
 
-  it('요약·라벨이 앱이 만드는 티켓 형식과 같다', () => {
+  it('uses the same summary and label format as tickets the app creates', () => {
     const issue = SEED_ISSUES.find((i) => i.id === 'seed-01');
-    expect(issue.summary).toBe('[HDMI] 링크 (FRL/TMDS): FRL 학습 실패 후 TMDS 폴백 (HDMI1, 4K120)');
+    expect(issue.summary).toBe('[HDMI] Link (FRL/TMDS): TMDS Fallback After FRL Failure (HDMI1, 4K120)');
     expect(issue.labels).toEqual(['hdmi', 'display-evidence', 'stage-link', 'rule-r4', SEED_LABEL, 'seed-01']);
     expect(issue.team).toBe('link');
   });
 
-  it('기본 데모 샘플은 열린 데모 이력 하나(seed-05)와 중복으로 잡힌다', () => {
+  it('matches the default demo sample with exactly one open demo history item (seed-05)', () => {
     const analysis = runAnalysis(SAMPLES.find((s) => s.id === 'frl-fallback').text);
     const open = SEED_ISSUES.filter((i) => !i.resolved).map((i) => ({ key: i.id, summary: i.summary }));
     expect(matchDuplicates(analysis, open).map((i) => i.key)).toEqual(['seed-05']);
   });
 
-  it('팀 이름으로 링크·펌웨어 팀을 고르고, 없으면 순서대로', () => {
+  it('picks the link and firmware teams by name, otherwise in order', () => {
     const fw = { id: 'f', name: 'Display Firmware Team' };
-    const link = { id: 'l', name: 'HDMI 링크팀' };
+    const link = { id: 'l', name: 'HDMI Link Squad' };
     expect(matchSeedTeams([fw, link])).toEqual({ link, firmware: fw });
-    const only = { id: 'x', name: 'HDMI 디스플레이팀' };
+    const only = { id: 'x', name: 'HDMI Display Squad' };
     expect(matchSeedTeams([only])).toEqual({ link: only, firmware: only });
     expect(matchSeedTeams([])).toEqual({ link: null, firmware: null });
   });
 
-  it('담당자는 팀원을 돌아가며, 팀원이 없으면 누른 사람', () => {
+  it('rotates through team members as assignees, or the person who clicked if there are none', () => {
     const teams = [
       { id: 'l', name: 'Link', members: [{ accountId: 'a' }, { accountId: 'b' }] },
       { id: 'f', name: 'Firmware', members: [] },
@@ -52,7 +52,7 @@ describe('데모 이력 데이터', () => {
     SEED_ISSUES.filter((i) => i.team === 'firmware').forEach((i) => expect(plan[i.id]).toBe('me'));
   });
 
-  it('existingSeedKeys 는 seed-XX 라벨로 키를 찾는다', () => {
+  it('existingSeedKeys finds keys by the seed-XX label', () => {
     expect(existingSeedKeys([{ key: 'NQ-1', labels: ['hdmi', 'seed-03'] }, { key: 'NQ-2', labels: ['hdmi'] }])).toEqual({ 'seed-03': 'NQ-1' });
   });
 });
@@ -104,7 +104,7 @@ describe('loadDemoHistory', () => {
   const callsTo = (pattern, method) =>
     requestJira.mock.calls.filter(([path, o]) => pattern.test(path) && (o?.method ?? 'GET') === method);
 
-  it('전부 만들고, 해결된 항목은 코멘트·완료 전환, relates 는 링크를 건다', async () => {
+  it('creates everything, comments on and transitions resolved items, and links relates', async () => {
     routes();
     const result = await loadDemoHistory(ctx);
     expect(result.created).toHaveLength(11);
@@ -112,22 +112,22 @@ describe('loadDemoHistory', () => {
     expect(result.assignedBy).toBe('you');
     expect(result.warnings).toEqual([]);
     expect(created.every((c) => c.fields.assignee.accountId === 'me')).toBe(true);
-    expect(created.find((c) => c.fields.labels.includes('rule-r3')).fields.priority).toBeUndefined(); // Highest 는 프로젝트에 없음
+    expect(created.find((c) => c.fields.labels.includes('rule-r3')).fields.priority).toBeUndefined(); // Highest is not available in the project
     const resolvedCount = SEED_ISSUES.filter((i) => i.resolved).length;
     expect(callsTo(/\/comment$/, 'POST')).toHaveLength(resolvedCount);
     expect(callsTo(/\/transitions$/, 'POST')).toHaveLength(resolvedCount);
-    expect(callsTo(/\/transitions$/, 'GET')).toHaveLength(1); // 전환 id 는 한 번만 찾음
+    expect(callsTo(/\/transitions$/, 'GET')).toHaveLength(1); // the transition id is looked up once
     const links = callsTo(/issueLink$/, 'POST').map(([, o]) => JSON.parse(o.body));
     expect(links).toHaveLength(SEED_ISSUES.reduce((n, i) => n + i.relates.length, 0));
     expect(links[0].type).toEqual({ name: 'Relates' });
   });
 
-  it('이미 있는 항목은 건너뛰고, 다 있으면 아무것도 만들지 않는다', async () => {
+  it('skips existing items, and creates nothing when all exist', async () => {
     routes({ existing: [{ key: 'NQ-1', labels: [SEED_LABEL, 'seed-01'] }, { key: 'NQ-2', labels: [SEED_LABEL, 'seed-02'] }] });
     const result = await loadDemoHistory(ctx);
     expect(result.created).toHaveLength(9);
     expect(result.existing).toBe(2);
-    // seed-05 → seed-01, seed-02 는 기존 키로 링크
+    // seed-05 → seed-01 and seed-02 are linked by their existing keys
     const links = callsTo(/issueLink$/, 'POST').map(([, o]) => JSON.parse(o.body));
     expect(links.some((l) => l.outwardIssue.key === 'NQ-1')).toBe(true);
 
@@ -139,9 +139,9 @@ describe('loadDemoHistory', () => {
     expect(callsTo(/\/transitions$/, 'POST')).toHaveLength(0);
   });
 
-  it('완료 전환은 한 건씩, 실패하면 한 번 더 시도하고, 다시 누르면 남은 것만 완료 처리한다', async () => {
+  it('transitions one at a time, retries once on failure, and only finishes the remaining ones when clicked again', async () => {
     let calls = 0;
-    // 첫 시도는 실패, 재시도는 성공 (Jira 클러스터 잠금 오류 흉내)
+    // the first attempt fails and the retry succeeds (mimics a Jira cluster lock error)
     routes({ failTransition: () => (calls += 1) % 2 === 1 });
     const first = await loadDemoHistory(ctx);
     const resolvedCount = SEED_ISSUES.filter((i) => i.resolved).length;
@@ -149,7 +149,7 @@ describe('loadDemoHistory', () => {
     expect(first.warnings).toEqual([]);
     expect(callsTo(/\/transitions$/, 'POST')).toHaveLength(resolvedCount * 2);
 
-    // 지난번에 완료로 못 바꾼 이력(seed-02 는 열림, seed-01 은 완료)이 있으면 그것만 다시
+    // history that was not moved to done last time (seed-02 open, seed-01 done) is retried alone
     jest.resetAllMocks();
     routes({
       existing: SEED_ISSUES.map((i, n) => ({ key: `NQ-${n + 1}`, labels: [SEED_LABEL, i.id], done: i.id !== 'seed-02' && i.resolved })),
@@ -159,7 +159,7 @@ describe('loadDemoHistory', () => {
     expect(callsTo(/\/transitions$/, 'POST').map(([path]) => path)).toEqual(['/rest/api/3/issue/NQ-2/transitions']);
   });
 
-  it('재시도도 실패하면 어떤 이슈인지 경고한다', async () => {
+  it('warns with the issue key when the retry also fails', async () => {
     routes({ failTransition: (path) => path.includes('NQ-102') });
     const result = await loadDemoHistory(ctx);
     expect(result.warnings).toHaveLength(1);
@@ -167,7 +167,7 @@ describe('loadDemoHistory', () => {
     expect(result.warnings[0]).toMatch('PSQLException');
   });
 
-  it('팀원이 있으면 팀원에게 나눠 맡긴다', async () => {
+  it('splits the work between team members when there are members', async () => {
     routes();
     requestTeamworkGraph.mockImplementation(async (query, variables) => {
       if (query.includes('hdmiDemo_spaceTeams'))
@@ -182,25 +182,25 @@ describe('loadDemoHistory', () => {
     expect(created.every((c) => c.fields.assignee.accountId === 'ann')).toBe(true);
   });
 
-  it('담당자를 못 정하면 담당자 없이 다시 만들고 경고한다', async () => {
+  it('creates without an assignee and warns when assigning fails', async () => {
     routes({ failAssignee: true });
     const result = await loadDemoHistory(ctx);
     expect(result.created).toHaveLength(11);
     expect(created.every((c) => !c.fields.assignee)).toBe(true);
     expect(result.warnings).toHaveLength(1);
-    expect(result.warnings[0]).toMatch('담당자');
+    expect(result.warnings[0]).toMatch('assignee');
   });
 
-  it('완료 전환이 없으면 경고만 하고 계속한다', async () => {
+  it('only warns and continues when there is no done transition', async () => {
     routes({ transitions: [] });
     const result = await loadDemoHistory(ctx);
     expect(result.created).toHaveLength(11);
-    expect(result.warnings[0]).toMatch('완료 상태로 가는 전환');
+    expect(result.warnings[0]).toMatch('No transition into a done status');
   });
 
-  it('라벨을 못 쓰는 프로젝트면 만들지 않는다', async () => {
+  it('creates nothing in a project without labels', async () => {
     routes({ labels: false });
-    expect((await loadDemoHistory(ctx)).error).toMatch('라벨');
+    expect((await loadDemoHistory(ctx)).error).toMatch('labels');
     expect(created).toHaveLength(0);
   });
 });

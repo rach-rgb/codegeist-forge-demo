@@ -32,25 +32,25 @@ const mockCreateFlow = () => {
 
 beforeEach(() => {
   jest.resetAllMocks();
-  // 순서대로 준비한 응답 뒤의 호출(판정 기록 저장 등)은 성공으로 봅니다.
+  // Calls after the prepared responses (such as saving the decision record) succeed.
   requestJira.mockResolvedValue(ok({}));
 });
 
 describe('getSamples', () => {
-  it('샘플 5종을 돌려준다', async () => {
+  it('returns the 5 samples', async () => {
     const { samples } = await getSamples();
     expect(samples.map((s) => s.id)).toEqual(['frl-fallback', 'frl-black', 'edid-fail', 'hpd-storm', 'normal']);
   });
 });
 
 describe('analyzeLog', () => {
-  it('빈 입력이면 오류', async () => {
+  it('errors on empty input', async () => {
     await expect(analyzeLog({ payload: { text: '  ' } })).resolves.toEqual({
-      error: '로그를 입력하거나 샘플을 고르세요.',
+      error: 'Paste a log or pick a sample.',
     });
   });
 
-  it('분석 결과와 티켓 초안을 돌려주고 Jira 는 부르지 않는다', async () => {
+  it('returns the analysis and ticket draft without calling Jira', async () => {
     const result = await analyzeLog({ payload: { text: demoLog } });
     expect(result.analysis.verdict).toBe('issue');
     expect(result.draft.priority).toBe('Medium');
@@ -60,28 +60,28 @@ describe('analyzeLog', () => {
 });
 
 describe('createTicket', () => {
-  it('프로젝트 컨텍스트가 없으면 오류', async () => {
+  it('errors without a project context', async () => {
     const result = await createTicket({ payload: { text: demoLog }, context: {} });
-    expect(result.error).toMatch('프로젝트 정보');
+    expect(result.error).toMatch('Could not find the project');
   });
 
-  it('정상 로그면 만들지 않는다', async () => {
+  it('creates nothing for a normal log', async () => {
     const result = await createTicket({ payload: { text: normalLog }, ...projectContext });
-    expect(result.error).toMatch('문제를 찾지 못해');
+    expect(result.error).toMatch('No problem was found');
     expect(requestJira).not.toHaveBeenCalled();
   });
 
-  it('화면에서 고친 요약·우선순위로 이슈를 만들고 분석 결과를 저장한다', async () => {
+  it('creates the issue with the edited summary and priority and stores the analysis', async () => {
     mockCreateFlow();
 
     const result = await createTicket({
-      payload: { text: demoLog, summary: '  고친 요약  ', priority: 'High' },
+      payload: { text: demoLog, summary: '  Edited summary  ', priority: 'High' },
       ...projectContext,
     });
 
     expect(result).toMatchObject({ key: 'NQ-9', url: 'https://x.atlassian.net/browse/NQ-9', warnings: [] });
     const fields = JSON.parse(requestJira.mock.calls[2][1].body).fields;
-    expect(fields.summary).toBe('고친 요약');
+    expect(fields.summary).toBe('Edited summary');
     expect(fields.priority).toEqual({ name: 'High' });
     expect(fields.labels).toContain('rule-r4');
 
@@ -98,7 +98,7 @@ describe('createTicket', () => {
     expect(verdict.records[0]).toMatchObject({ decision: 'new', ruleRecommended: 'new', provider: 'none', rules: ['R4'] });
   });
 
-  it('모르는 우선순위는 초안 값으로 바꾼다', async () => {
+  it('replaces an unknown priority with the draft value', async () => {
     mockCreateFlow();
     await createTicket({ payload: { text: demoLog, priority: 'Urgent!' }, ...projectContext });
     const fields = JSON.parse(requestJira.mock.calls[2][1].body).fields;
@@ -106,7 +106,7 @@ describe('createTicket', () => {
     expect(fields.summary).toMatch('[HDMI]');
   });
 
-  it('속성 저장이 실패해도 이슈는 돌려주고 경고를 붙인다', async () => {
+  it('still returns the issue with a warning when saving the property fails', async () => {
     requestJira
       .mockResolvedValueOnce(ok({ issueTypes: [{ id: '1', name: 'Bug' }] }))
       .mockResolvedValueOnce(ok({ fields: [] }))
@@ -116,12 +116,12 @@ describe('createTicket', () => {
 
     const result = await createTicket({ payload: { text: demoLog }, ...projectContext });
     expect(result.key).toBe('NQ-10');
-    expect(result.warnings.at(-1)).toMatch('분석 결과를 저장하지 못했습니다');
+    expect(result.warnings.at(-1)).toMatch('Could not save the analysis');
   });
 });
 
 describe('toStoredAnalysis', () => {
-  it('긴 로그는 잘라서 저장하고 32KB 안에 든다', () => {
+  it('truncates long logs and stays within 32KB', () => {
     const long = `${demoLog}\n${'x'.repeat(50000)}`;
     const stored = toStoredAnalysis(runAnalysis(long), long);
     expect(stored.log).toHaveLength(STORED_LOG_CHARS);
@@ -131,13 +131,13 @@ describe('toStoredAnalysis', () => {
 });
 
 describe('getIssueAnalysis', () => {
-  it('이슈 컨텍스트가 없으면 오류', async () => {
+  it('errors without an issue context', async () => {
     await expect(getIssueAnalysis({ context: {} })).resolves.toEqual({
-      error: '이슈 컨텍스트를 찾을 수 없습니다.',
+      error: 'Could not find the issue context.',
     });
   });
 
-  it('저장된 분석 결과가 없으면 null', async () => {
+  it('returns null when there is no stored analysis', async () => {
     requestJira.mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({}) });
     requestJira.mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({}) });
     const result = await getIssueAnalysis(issueContext);
