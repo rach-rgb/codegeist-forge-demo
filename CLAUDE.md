@@ -26,12 +26,16 @@ HDMI Display Evidence Agent: an Atlassian Forge app (Jira project page + issue p
 - Declare constants (limits, thresholds, property keys) at the top of the file and export them when tests or other modules need them.
 - Define each magic string (decision keys, outcomes, property keys, label prefixes, priority order, stage and rule ids) in exactly one place and import it everywhere else.
 - User-facing text lives in `src/i18n/messages/{en,ko}.js` under one key, never inline. Server code uses `t()` from `src/i18n`; screens use `t` and `call` from `useI18n()` instead of raw `invoke`. Keep `src/i18n/catalog.js` free of Node-only modules.
-- Split files by responsibility. Pure logic has no `@forge/api` or I/O; anything touching `@forge/api` goes in `services/`; flows that combine them (`flows/`, `demo/loader.js`) take plain values; resolvers only read `context` and orchestrate.
+- Layers import downward only: `frontend → resolvers → flows → services`, and `core/` (plus `i18n/`) is shared by all of them. `core/` never imports `flows`, `services`, `resolvers` or `frontend`; avoid folder-level cycles.
+- Place code by what it does. No `@forge/api` and no I/O: `core/`. Calls an external system: `services/`, as a thin client with no business judgment or user-facing text. Combines services to finish one business task: `flows/`; it takes plain values (project key, log text), never the Forge `context`, so resolvers and future Rovo actions can share it. Reads `context` and orchestrates: `resolvers/`.
+- Add a folder only when it enforces a layer boundary (like `flows/` keeping `core/` pure) or holds one removable feature (like `demo/`). Do not create folders for one or two files otherwise. Static input values go in `data/`.
+- Name Forge entry points after the Forge concept (`resolvers/`; a future Rovo action or trigger gets its own folder, not `resolvers/`). Name UI entry files after the module they serve (`ProjectPage.jsx`, `IssuePanel.jsx`) and keep `manifest.yml` resource keys in step (`project-page`, `issue-panel`). Avoid generic names such as `page.jsx` or `index.jsx` except for required entry files (`src/index.js`) and re-exports.
 - Read project, issue, user and cloud ids from the Forge `context`, never from the payload. Write resolvers re-analyze the log on the server instead of trusting analysis sent by the UI.
 - Resolvers and services return `{ error: '<human-readable message>' }` instead of throwing, and partial failures as `warnings: string[]`. Log fallbacks with `console.warn('[resolverName] …')` so they show in `forge logs`.
 - Use `route` template literals for Jira REST paths and the existing `jqlValue` helper for JQL values.
 - UI Kit components only (`@forge/react`, `render: native`). Keep state and invoke logic out of render components; consider splitting a component past ~150 lines.
-- Refactors keep behavior unchanged: update tests to mirror moved code, fix path mentions in `docs/` and `README.md`, then run lint and tests.
+- Refactors keep behavior unchanged: update tests to mirror moved code, fix path mentions in `docs/`, `README.md` and the layout above, then run `npm run verify`.
+- Docs describe only what is implemented and settled. Keep `docs/architecture.md` to stack, modules, resolvers and layout, and do not write unfinalized specifics (for example the current HDMI recognition rules) into `CLAUDE.md` or `docs/` as fact.
 
 ## Testing & formatting
 
