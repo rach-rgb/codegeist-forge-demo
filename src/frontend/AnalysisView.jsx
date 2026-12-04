@@ -1,27 +1,30 @@
 import React from 'react';
 import { CodeBlock, Heading, Inline, Lozenge, Stack, Text } from '@forge/react';
 
-/** 분석 결과(단계 진행 + 원인 후보)를 그리는 공용 컴포넌트. 프로젝트 페이지와 이슈 패널이 같이 씁니다. */
+/**
+ * 분석 결과(단계 진행 + 원인 후보)를 그리는 공용 컴포넌트. 프로젝트 페이지와 이슈 패널이 같이 씁니다.
+ * t 는 useI18n() 의 번역 함수입니다.
+ */
 
-export const STATUS_VIEW = {
-  ok: { appearance: 'success', text: '성공' },
-  degraded: { appearance: 'moved', text: '품질 저하' },
-  fail: { appearance: 'removed', text: '실패' },
-  skipped: { appearance: 'default', text: '건너뜀' },
-  missing: { appearance: 'default', text: '도달 못 함' },
+export const STATUS_APPEARANCE = {
+  ok: 'success',
+  degraded: 'moved',
+  fail: 'removed',
+  skipped: 'default',
+  missing: 'default',
 };
 
 const PRIORITY_APPEARANCE = { Highest: 'removed', High: 'removed', Medium: 'moved' };
 
-export const StageRow = ({ stages }) => (
+export const StageRow = ({ stages, t }) => (
   <Inline space="space.100" alignBlock="center" shouldWrap>
     {stages.map((stage, index) => {
-      const view = STATUS_VIEW[stage.status] ?? STATUS_VIEW.missing;
+      const status = STATUS_APPEARANCE[stage.status] ? stage.status : 'missing';
       return (
         <Inline key={stage.id} space="space.050" alignBlock="center">
           <Text>{stage.label}</Text>
-          <Lozenge appearance={view.appearance} isBold={stage.status === 'fail'}>
-            {view.text}
+          <Lozenge appearance={STATUS_APPEARANCE[status]} isBold={status === 'fail'}>
+            {t(`statusShort.${status}`)}
           </Lozenge>
           {index < stages.length - 1 && <Text>→</Text>}
         </Inline>
@@ -30,7 +33,7 @@ export const StageRow = ({ stages }) => (
   </Inline>
 );
 
-export const HitCard = ({ hit }) => (
+export const HitCard = ({ hit, t }) => (
   <Stack space="space.050">
     <Inline space="space.100" alignBlock="center">
       <Lozenge appearance={PRIORITY_APPEARANCE[hit.priority] ?? 'default'}>{hit.priority}</Lozenge>
@@ -38,8 +41,8 @@ export const HitCard = ({ hit }) => (
         {hit.id} {hit.title}
       </Text>
     </Inline>
-    <Text>조건: {hit.condition}</Text>
-    <Text>원인 후보: {hit.causes.join(', ')}</Text>
+    <Text>{t('ui.analysis.condition', { condition: hit.condition })}</Text>
+    <Text>{t('ui.analysis.causes', { causes: hit.causes.join(', ') })}</Text>
     <CodeBlock
       language="text"
       showLineNumbers={false}
@@ -48,21 +51,27 @@ export const HitCard = ({ hit }) => (
   </Stack>
 );
 
-export const AnalysisView = ({ analysis }) => (
+export const AnalysisView = ({ analysis, t }) => (
   <Stack space="space.200">
     <Stack space="space.050">
-      <Heading as="h4">단계 진행</Heading>
-      <StageRow stages={analysis.stages} />
+      <Heading as="h4">{t('ui.analysis.stages')}</Heading>
+      <StageRow stages={analysis.stages} t={t} />
       <Text>
-        인식한 이벤트 {analysis.eventCount}개
-        {analysis.unknownLines?.length ? ` · 인식 못 한 줄 ${analysis.unknownLines.length}개` : ''}
+        {t('ui.analysis.eventCount', { count: analysis.eventCount })}
+        {analysis.unknownLines?.length ? t('ui.analysis.unknownLines', { count: analysis.unknownLines.length }) : ''}
       </Text>
+      {analysis.validation?.checked > 0 && (
+        <Text>
+          {t('ui.analysis.validation', { verified: analysis.validation.verified, checked: analysis.validation.checked })}
+          {analysis.validation.dropped.length ? t('ui.analysis.validationDropped', { count: analysis.validation.dropped.length }) : ''}
+        </Text>
+      )}
     </Stack>
     {analysis.hits.length > 0 && (
       <Stack space="space.150">
-        <Heading as="h4">원인 후보 {analysis.hits.length}개</Heading>
+        <Heading as="h4">{t('ui.analysis.hits', { count: analysis.hits.length })}</Heading>
         {analysis.hits.map((hit) => (
-          <HitCard key={hit.id} hit={hit} />
+          <HitCard key={hit.id} hit={hit} t={t} />
         ))}
       </Stack>
     )}

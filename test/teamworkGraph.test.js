@@ -70,7 +70,7 @@ describe('getTeamContext', () => {
     });
     const result = await getTeamContext({ cloudId: 'c1', projectId: '1' });
     expect(result).toMatchObject({ items: [], teams: [], error: 'Cannot query field "x"' });
-    expect(warn.mock.calls[0][0]).toMatch('hdmiDemo_spaceWorkItems (부분 오류)');
+    expect(warn.mock.calls[0][0]).toMatch('hdmiDemo_spaceWorkItems (partial errors)');
   });
 
   it('사이트 정보가 없으면 부르지 않는다', async () => {

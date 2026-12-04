@@ -1,13 +1,13 @@
 import { analyzeLog } from '../src/analysis';
 import { buildTicketDraft, environmentLines } from '../src/analysis/ticket';
-import { SAMPLES } from '../src/samples';
+import { sampleText } from '../src/samples';
 
-const sample = (id) => SAMPLES.find((s) => s.id === id).text;
+const sample = (id) => sampleText(id);
 
 describe('buildTicketDraft', () => {
   it('기본 데모 샘플로 요약·우선순위·라벨을 만든다', () => {
     const draft = buildTicketDraft(analyzeLog(sample('frl-fallback')));
-    expect(draft.summary).toBe('[HDMI] 링크 (FRL/TMDS): FRL 학습 실패 후 TMDS 폴백 (HDMI1, 4K120)');
+    expect(draft.summary).toBe('[HDMI R4] 링크 (FRL/TMDS): FRL 학습 실패 후 TMDS 폴백 (HDMI1, 4K120)');
     expect(draft.priority).toBe('Medium');
     expect(draft.labels).toEqual(['hdmi', 'display-evidence', 'stage-link', 'rule-r4']);
   });

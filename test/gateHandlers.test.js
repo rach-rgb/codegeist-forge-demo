@@ -1,5 +1,5 @@
 import { addEvidence, getDecision, recordOutcome } from '../src/resolvers/handlers';
-import { SAMPLES } from '../src/samples';
+import { sampleText } from '../src/samples';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
 
@@ -8,8 +8,8 @@ const ok = (body, status = 200) => ({ ok: true, status, json: async () => body }
 const graph = (data) => ok({ data });
 const edges = (nodes) => ({ edges: nodes.map((node) => ({ node })) });
 
-const demoLog = SAMPLES.find((s) => s.id === 'frl-fallback').text;
-const normalLog = SAMPLES.find((s) => s.id === 'normal').text;
+const demoLog = sampleText('frl-fallback');
+const normalLog = sampleText('normal');
 const prefix = '[HDMI] 링크 (FRL/TMDS): FRL 학습 실패 후 TMDS 폴백';
 const projectContext = {
   context: { cloudId: 'c1', accountId: 'acc-1', extension: { project: { key: 'NQ', id: '10001' } } },

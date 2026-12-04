@@ -34,7 +34,10 @@
           ]
         }
       ]
-    }
+    },
+    "setupFiles": [
+      "<rootDir>/test/setupLocale.js"
+    ]
   },
   "dependencies": {
     "@forge/api": "^8.5.1",
