@@ -45,6 +45,8 @@ text ─ parseLog ─▶ { header, events, unknownLines }
 
 ## 규칙 (`rules.js`)
 
+> 인식 규칙은 아직 확정되지 않았습니다. 아래는 현재 코드에 들어 있는 임시 규칙입니다.
+
 각 규칙의 `match(ctx)` 는 걸리면 근거 이벤트 배열, 아니면 `null` 을 돌려줍니다. 걸린 규칙은 제안 우선순위(`PRIORITY_ORDER`: Highest → Lowest) 순, 같으면 정의 순으로 정렬되고 첫 번째가 **1순위 규칙**입니다. 근거는 규칙당 최대 20줄입니다.
 
 | ID | 조건 | 단계 | 제안 우선순위 |
