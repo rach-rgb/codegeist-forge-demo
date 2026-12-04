@@ -123,31 +123,100 @@ test/                      Jest 단위 테스트 (@forge/api 목: test/forgeApiM
 - `createTicket`·`addEvidence` 는 화면이 보낸 분석 결과를 믿지 않고 서버에서 로그를 다시 분석합니다. 화면에서는 요약·우선순위·대상 이슈 키와 기록용 판정 정보만 받습니다. `addEvidence` 는 같은 프로젝트의 이슈에만 씁니다.
 - 런타임: `nodejs22.x`
 
-## 개발 환경
+## 환경 설정과 배포
 
-- Node.js 22 이상
-- Forge CLI: `npm install -g @forge/cli`
+Forge CLI 명령은 Atlassian 계정 인증이 필요하므로 **본인 PC 터미널에서 직접 실행**합니다. 아래 옵션은 Forge CLI 16.0.0 의 `--help` 기준입니다.
+
+### 1. 준비물
+
+| 항목              | 내용                                                                                                                               |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Node.js           | **22.x** (앱 런타임이 `nodejs22.x`, CI 도 Node 22). `node -v` 로 확인                                                              |
+| Forge CLI         | `npm install -g @forge/cli` 후 `forge --version`                                                                                   |
+| Atlassian 계정    | [API 토큰](https://id.atlassian.com/manage-profile/security/api-tokens) 을 미리 만들어 둡니다 (`forge login` 비밀번호 자리에 넣음) |
+| Jira Cloud 사이트 | 설치할 `<your-site>.atlassian.net` 와 프로젝트 하나. Teamwork Graph 를 쓰려면 조직 관리자 권한이 필요할 수 있습니다                |
+| Developer Space   | 앱을 소유하는 개발자 공간. `forge developer-spaces` 로 확인                                                                        |
+
+> **Windows**: forge 명령은 **PowerShell** 에서 실행하세요. Git Bash 에서 실행하면 저장된 로그인 정보가 지워져 `Not logged in` 이 됩니다. `npm` 명령은 어느 셸이든 괜찮습니다.
+
+### 2. 의존성 설치
 
 ```bash
 npm install
-npm run lint   # ESLint
-npm test       # Jest
 ```
 
-## 배포 (직접 실행 필요)
+`prepare` 스크립트가 Husky 를 설정해 **pre-push 훅**(`npm run verify`)이 함께 설치됩니다. 훅을 건너뛰는 `git push --no-verify` 는 쓰지 마세요.
 
-Atlassian 계정 인증이 필요하므로 **본인 터미널에서 직접 실행**해야 합니다.
+### 3. 로그인
 
-```bash
-forge login
-forge lint
-forge deploy
-# 최초 설치
-forge install --product jira --site <your-site>.atlassian.net
-# scope 가 바뀐 뒤 기존 설치 업그레이드 (재동의 필요)
-forge install --upgrade --product jira --site <your-site>.atlassian.net
+```powershell
+forge login            # 이메일과 API 토큰 입력
+forge whoami           # 로그인한 계정 확인
 ```
 
-Jira 프로젝트 사이드바의 **HDMI Log Analyzer** 에서 샘플을 고르고 **분석** → **Jira 티켓 만들기** 를 누르면 됩니다. 만들어진 이슈를 열고 제목 옆 앱 메뉴에서 **HDMI Analysis** 를 한 번 누르면 패널이 열립니다 (새 이슈마다 처음 한 번).
+### 4. 앱 ID (처음 받은 저장소라면)
 
-개발 중에는 `forge tunnel` 을 실행하면 다시 배포하지 않고도 코드 변경을 바로 확인할 수 있습니다.
+`manifest.yml` 의 `app.id` 는 원 작성자의 Developer Space 에 등록된 앱입니다. 그 공간의 멤버가 아니면 배포할 수 없으니 자기 앱으로 등록합니다.
+
+```powershell
+forge register         # app.id 를 새 앱으로 바꿈
+```
+
+바뀐 `app.id` 는 개인 환경용이므로 **커밋하지 마세요**.
+
+### 5. 로컬 확인
+
+| 명령                 | 하는 일                                                  |
+| -------------------- | -------------------------------------------------------- |
+| `npm run verify`     | 포맷 확인 → ESLint → Jest (pre-push 훅·CI 와 같음)       |
+| `npm test`           | Jest 단위 테스트만                                       |
+| `npm run lint`       | ESLint (`npm run lint:fix` 로 자동 수정)                 |
+| `npm run format`     | Prettier 로 전체 포맷 (`npm run format:check` 는 확인만) |
+| `npm run forge:lint` | `forge lint`: manifest·scope 검사                        |
+
+커밋 전에 `npm run format` 을 돌리면 push 에서 막히지 않습니다.
+
+### 6. 배포와 설치
+
+```powershell
+forge deploy                                       # 기본: development 환경
+forge install --product jira --site <your-site>.atlassian.net    # 최초 설치
+```
+
+- **scope·egress 를 바꾼 뒤**: 다시 배포하고 기존 설치를 업그레이드해 사이트에서 재동의합니다.
+  ```powershell
+  forge deploy
+  forge install --upgrade --product jira --site <your-site>.atlassian.net
+  ```
+- 권한이 늘어나는 변경은 **메이저 버전**이 올라가며, `forge deploy` 가 검증 규칙 승인을 요구하면 `forge deploy --approve MAJOR_VERSION_RULE` 로 승인합니다.
+- 다른 환경은 `-e` 로 고릅니다 (`forge deploy -e production`). 기본 환경은 `forge settings list` 로 확인합니다.
+- 설치 목록: `forge install list`
+
+### 7. 개발 중 확인
+
+```powershell
+forge tunnel                    # 로컬 코드를 development 설치에 바로 연결 (재배포 불필요)
+forge logs -e development --since 15m   # 최근 로그
+forge logs -n 50 -g             # 최근 50줄을 호출(invocation)별로 묶어 보기
+```
+
+manifest 를 바꾼 경우에는 tunnel 만으로 반영되지 않으니 `forge deploy` 를 다시 실행합니다.
+
+### 8. 사이트에서 써 보기
+
+1. Jira 프로젝트 사이드바의 **HDMI Log Analyzer** 를 엽니다.
+2. (선택) 판정 게이트의 팀 맥락을 보려면 [앱이 만들 수 없는 것](#앱이-만들-수-없는-것-직접-준비) 대로 팀을 만들고 프로젝트에 **기여하는 팀**으로 연결합니다.
+3. 팀 연결 **뒤에** 페이지 맨 위 **데모 이력 불러오기** 를 누릅니다 (중간에 끊기면 다시 누르면 이어서 만듦).
+4. 샘플을 고르고 **분석** → 판정 게이트에서 결정 → **Jira 티켓 만들기** 를 누릅니다.
+5. 만들어진 이슈를 열고 제목 옆 앱 메뉴에서 **HDMI Analysis** 를 한 번 누르면 패널이 열립니다 (새 이슈마다 처음 한 번).
+
+### 9. 제출용 설치 링크 (Codegeist)
+
+심사위원은 자기 사이트에 앱을 설치하므로 **production 환경**을 배포하고 공유용 설치 링크를 만듭니다.
+
+```powershell
+forge deploy -e production
+forge console                   # Developer console 의 앱 페이지 링크
+```
+
+Developer console 의 앱 페이지 **Distribution** 에서 공유(sharing)를 켜면 설치 링크가 나옵니다. 제출 전에 다른 사이트에서 그 링크로 직접 설치해 보고, scope 를 바꿨다면 production 도 다시 배포하세요.
