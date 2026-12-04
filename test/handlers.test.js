@@ -1,8 +1,11 @@
 import {
   analyzeLog,
+  createDemoIssue,
   createTicket,
+  DEMO_ISSUE_LABEL,
   getIssueAnalysis,
   getSamples,
+  loadSampleAnalysis,
   STORED_LOG_CHARS,
   toStoredAnalysis,
 } from '../src/resolvers/handlers';
@@ -117,6 +120,65 @@ describe('createTicket', () => {
     const result = await createTicket({ payload: { text: demoLog }, ...projectContext });
     expect(result.key).toBe('NQ-10');
     expect(result.warnings.at(-1)).toMatch('Could not save the analysis');
+  });
+});
+
+describe('createDemoIssue', () => {
+  it('errors without a project context, and on an unknown sample without calling Jira', async () => {
+    expect((await createDemoIssue({ payload: {}, context: {} })).error).toMatch('Could not find the project');
+    expect((await createDemoIssue({ payload: { sampleId: 'nope' }, ...projectContext })).error).toBe('Unknown sample.');
+    expect(requestJira).not.toHaveBeenCalled();
+  });
+
+  it('creates a ticket from the default sample, marked as a simulated demo', async () => {
+    mockCreateFlow();
+    const result = await createDemoIssue({ payload: undefined, ...projectContext });
+
+    expect(result).toMatchObject({ key: 'NQ-9', warnings: [], sample: { id: 'frl-fallback', kind: 'Simulated' } });
+    const fields = JSON.parse(requestJira.mock.calls[2][1].body).fields;
+    expect(fields.summary).toBe('[HDMI] Link (FRL/TMDS): TMDS Fallback After FRL Failure (HDMI1, 4K120)');
+    expect(fields.labels).toEqual(expect.arrayContaining(['rule-r4', DEMO_ISSUE_LABEL]));
+    expect(fields.description.content[0].content[0].text).toMatch('Demo issue from the built-in sample');
+
+    const stored = JSON.parse(requestJira.mock.calls[4][1].body);
+    expect(stored.sample).toEqual({ id: 'frl-fallback', title: SAMPLES[0].title, kind: 'Simulated' });
+    expect(stored.log).toBe(demoLog);
+    const verdict = JSON.parse(requestJira.mock.calls[5][1].body);
+    expect(verdict.records[0]).toMatchObject({ decision: 'new', ruleRecommended: 'new' });
+  });
+
+  it('does not create a ticket from the normal sample', async () => {
+    expect((await createDemoIssue({ payload: { sampleId: 'normal' }, ...projectContext })).error).toMatch('No problem was found');
+    expect(requestJira).not.toHaveBeenCalled();
+  });
+});
+
+describe('loadSampleAnalysis', () => {
+  const notFound = { ok: false, status: 404, json: async () => ({}) };
+
+  it('errors without an issue context or on an unknown sample', async () => {
+    expect((await loadSampleAnalysis({ payload: {}, context: {} })).error).toBe('Could not find the issue context.');
+    expect((await loadSampleAnalysis({ payload: { sampleId: 'nope' }, ...issueContext })).error).toBe('Unknown sample.');
+    expect(requestJira).not.toHaveBeenCalled();
+  });
+
+  it('never overwrites an existing analysis', async () => {
+    requestJira.mockResolvedValueOnce(ok({ value: { verdict: 'issue' } })).mockResolvedValueOnce(notFound);
+    const result = await loadSampleAnalysis({ payload: {}, ...issueContext });
+    expect(result.error).toMatch('already has an analysis');
+    expect(requestJira.mock.calls.some(([, o]) => o?.method === 'PUT')).toBe(false);
+  });
+
+  it('stores the sample analysis on the current issue and writes nothing else', async () => {
+    requestJira.mockResolvedValueOnce(notFound).mockResolvedValueOnce(notFound).mockResolvedValueOnce(ok({}));
+    const result = await loadSampleAnalysis({ payload: {}, ...issueContext });
+
+    expect(result).toMatchObject({ issueKey: 'NQ-1', verdict: null, analysis: { verdict: 'issue', sample: { id: 'frl-fallback' } } });
+    expect(Object.keys(result.outcomes)).toEqual(['confirmed', 'rejected', 'needs-more-data']);
+    const writes = requestJira.mock.calls.filter(([, o]) => o?.method);
+    expect(writes).toHaveLength(1);
+    expect(writes[0][0]).toBe('/rest/api/3/issue/NQ-1/properties/hdmi-analysis');
+    expect(JSON.parse(writes[0][1].body).hits[0].id).toBe('R4');
   });
 });
 

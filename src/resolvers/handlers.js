@@ -47,9 +47,21 @@ export async function analyzeLog({ payload }) {
   return { analysis, draft: buildTicketDraft(analysis), priorities: PRIORITY_ORDER };
 }
 
+/** Sample used by the one-click demos when none is given */
+export const DEFAULT_SAMPLE_ID = 'frl-fallback';
+/** Label on issues created by the one-click demo, so they are easy to find and clean up */
+export const DEMO_ISSUE_LABEL = 'hdmi-demo-sample';
+
+/** Built-in sample by id (the default sample when none is given). null for an unknown id. */
+const findSample = (sampleId) => SAMPLES.find((s) => s.id === (sampleId ?? DEFAULT_SAMPLE_ID)) ?? null;
+
+/** Marks stored analyses that came from a built-in sample, so the panel can show they are simulated. */
+const sampleInfo = (sample) => ({ id: sample.id, title: sample.title, kind: sample.kind });
+
 /** Just enough of the analysis for the panel to redraw it (stored in an issue property) */
-export function toStoredAnalysis(analysis, text) {
+export function toStoredAnalysis(analysis, text, { sample = null } = {}) {
   return {
+    ...(sample ? { sample: sampleInfo(sample) } : {}),
     version: 1,
     analyzedAt: new Date().toISOString(),
     verdict: analysis.verdict,
@@ -201,41 +213,83 @@ export async function getDecision({ payload, context }) {
 export async function createTicket({ payload, context }) {
   const projectKey = context?.extension?.project?.key;
   if (!projectKey) return fail(NO_PROJECT);
+  return createTicketFromLog({
+    projectKey,
+    text: payload?.text ?? '',
+    summary: payload?.summary,
+    priority: payload?.priority,
+    gate: payload?.gate,
+    accountId: context?.accountId,
+  });
+}
 
-  const text = payload?.text ?? '';
+/** Shared by createTicket and createDemoIssue: analyze, validate, create the issue, store the analysis and the decision record. */
+async function createTicketFromLog({ projectKey, text, summary: wanted, priority: wantedPriority, gate, accountId, sample = null }) {
   const { analysis, dropped } = analyzeAndValidate(text);
   const draft = buildTicketDraft(analysis);
   if (!draft) return fail('No problem was found in this log, so no ticket was created.');
 
-  const summary = String(payload?.summary ?? '').trim().slice(0, SUMMARY_MAX) || draft.summary;
-  const priority = PRIORITY_ORDER.includes(payload?.priority) ? payload.priority : draft.priority;
+  const summary = String(wanted ?? '').trim().slice(0, SUMMARY_MAX) || draft.summary;
+  const priority = PRIORITY_ORDER.includes(wantedPriority) ? wantedPriority : draft.priority;
+  const description = sample
+    ? {
+        ...draft.description,
+        content: [
+          {
+            type: 'paragraph',
+            content: [
+              {
+                type: 'text',
+                text: `Demo issue from the built-in sample "${sample.title}" (${sample.kind}). The log is synthetic and the devices are fictional.`,
+                marks: [{ type: 'em' }],
+              },
+            ],
+          },
+          ...draft.description.content,
+        ],
+      }
+    : draft.description;
 
   const created = await createIssue({
     projectKey,
     summary,
     priority,
-    labels: draft.labels,
-    description: draft.description,
+    labels: sample ? [...draft.labels, DEMO_ISSUE_LABEL] : draft.labels,
+    description,
   });
   if (created.error) return created;
 
   const warnings = [...created.warnings];
   if (dropped) warnings.push(droppedWarning(dropped));
 
-  const saved = await setIssueProperty(created.key, toStoredAnalysis(analysis, text));
+  const saved = await setIssueProperty(created.key, toStoredAnalysis(analysis, text, { sample }));
   if (saved.error) warnings.push(`${saved.error}. The panel will not show the analysis.`);
 
   const record = buildRecord({
     decision: 'new',
-    gate: payload?.gate,
+    gate,
     ruleDecision: ruleRecommendation(analysis).decision,
     analysis,
-    accountId: context?.accountId,
+    accountId,
   });
   const verdictSaved = await setIssueProperty(created.key, appendRecord(null, record), VERDICT_PROPERTY);
   if (verdictSaved.error) warnings.push(`Could not save the decision record (${verdictSaved.error}).`);
 
   return { ...created, warnings };
+}
+
+/**
+ * invoke('createDemoIssue', { sampleId? }): one-click demo on the project page.
+ * Creates a ticket from a built-in sample (default: the FRL fallback sample) with the same flow as createTicket,
+ * skipping the decision gate. The sample is picked on the server; the UI sends only its id.
+ */
+export async function createDemoIssue({ payload, context }) {
+  const projectKey = context?.extension?.project?.key;
+  if (!projectKey) return fail(NO_PROJECT);
+  const sample = findSample(payload?.sampleId);
+  if (!sample) return fail('Unknown sample.');
+  const created = await createTicketFromLog({ projectKey, text: sample.text, accountId: context?.accountId, sample });
+  return created.error ? created : { ...created, sample: sampleInfo(sample) };
 }
 
 /**
@@ -286,6 +340,30 @@ export async function getIssueAnalysis({ context }) {
   ]);
   if (analysis.error) return analysis;
   return { issueKey, analysis: analysis.value, verdict: verdict.error ? null : verdict.value, outcomes: OUTCOMES };
+}
+
+/**
+ * invoke('loadSampleAnalysis', { sampleId? }): one-click demo in an empty issue panel.
+ * Stores the analysis of a built-in sample on the current issue, marked as simulated. Never overwrites an existing analysis,
+ * and writes nothing else (no comment, no decision record). Returns the same shape as getIssueAnalysis.
+ */
+export async function loadSampleAnalysis({ payload, context }) {
+  const issueKey = context?.extension?.issue?.key;
+  if (!issueKey) return fail(NO_ISSUE);
+  const sample = findSample(payload?.sampleId);
+  if (!sample) return fail('Unknown sample.');
+
+  const [existing, verdict] = await Promise.all([
+    getIssueProperty(issueKey),
+    getIssueProperty(issueKey, VERDICT_PROPERTY),
+  ]);
+  if (existing.error) return existing;
+  if (existing.value) return fail('This issue already has an analysis, so the sample was not loaded.');
+
+  const stored = toStoredAnalysis(runAnalysis(sample.text), sample.text, { sample });
+  const saved = await setIssueProperty(issueKey, stored);
+  if (saved.error) return saved;
+  return { issueKey, analysis: stored, verdict: verdict.error ? null : verdict.value, outcomes: OUTCOMES };
 }
 
 /** invoke('recordOutcome', { outcome }): records a reproduction outcome (verdict) from the issue panel. */

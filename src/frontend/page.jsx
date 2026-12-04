@@ -34,6 +34,57 @@ const ErrorMessage = ({ children }) => (
   </SectionMessage>
 );
 
+/** One-click demo for first-time visitors: creates a ticket from the default sample, skipping the decision gate. */
+const QuickDemo = () => {
+  const [busy, setBusy] = useState(false);
+  const [created, setCreated] = useState(null);
+  const [error, setError] = useState(null);
+
+  const create = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await invoke('createDemoIssue');
+      if (result.error) setError(result.error);
+      else setCreated(result);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Stack space="space.100">
+      <Heading as="h3">Quick start</Heading>
+      <Text>
+        Create a ticket from the built-in sample log in one click to see what the app writes to Jira. The full flow below adds the
+        decision gate (duplicates, resolution history and owner team from Teamwork Graph) before anything is written.
+      </Text>
+      <Inline>
+        <LoadingButton appearance="primary" isLoading={busy} onClick={create}>
+          {error ? 'Try again' : 'Create demo issue (1 click)'}
+        </LoadingButton>
+      </Inline>
+      {error && <ErrorMessage>{error}</ErrorMessage>}
+      {created && (
+        <SectionMessage appearance={created.warnings.length ? 'warning' : 'success'} title="Demo issue created">
+          <Text>
+            <Link href={created.url} openNewTab>
+              {created.key}
+            </Link>{' '}
+            from the sample {`"${created.sample.title}"`} ({created.sample.kind}). Open it and click {'"HDMI Analysis"'} once in the
+            app menu next to the title to see the analysis panel.
+          </Text>
+          {created.warnings.map((warning) => (
+            <Text key={warning}>{warning}</Text>
+          ))}
+        </SectionMessage>
+      )}
+    </Stack>
+  );
+};
+
 const TicketPreview = ({ text, draft, priorities, gate, onCreated }) => {
   const [summary, setSummary] = useState(draft.summary);
   const [priority, setPriority] = useState(gate?.recommendation.priority ?? draft.priority);
@@ -179,6 +230,7 @@ const App = () => {
 
   return (
     <Stack space="space.300">
+      <QuickDemo />
       <DemoHistory />
       <Stack space="space.100">
         <Heading as="h3">1. Log input</Heading>
