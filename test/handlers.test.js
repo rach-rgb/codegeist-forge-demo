@@ -44,6 +44,11 @@ describe('getSamples', () => {
     const { samples } = await getSamples();
     expect(samples.map((s) => s.id)).toEqual(['frl-fallback', 'frl-black', 'edid-fail', 'hpd-storm', 'normal']);
   });
+
+  it('turns on the temporary image spike only when SPIKE_IMAGE is 1', async () => {
+    expect((await getSamples(undefined, {})).spikeImage).toBe(false);
+    expect((await getSamples(undefined, { SPIKE_IMAGE: '1' })).spikeImage).toBe(true);
+  });
 });
 
 describe('analyzeLog', () => {

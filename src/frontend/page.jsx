@@ -19,6 +19,7 @@ import { invoke } from '@forge/bridge';
 import { AnalysisView } from './AnalysisView';
 import { DecisionGate, gateRecord } from './DecisionGate';
 import { DemoHistory } from './DemoHistory';
+import { ImageSpike } from './ImageSpike';
 
 /** Project page: log input → analysis → decision gate → new ticket / add evidence to an existing ticket / hold */
 
@@ -152,6 +153,7 @@ const TicketPreview = ({ text, draft, priorities, gate, onCreated }) => {
 
 const App = () => {
   const [samples, setSamples] = useState([]);
+  const [spikeImage, setSpikeImage] = useState(false);
   const [sampleId, setSampleId] = useState(null);
   const [text, setText] = useState('');
   const [result, setResult] = useState(null);
@@ -166,7 +168,10 @@ const App = () => {
 
   useEffect(() => {
     invoke('getSamples')
-      .then((data) => setSamples(data.samples ?? []))
+      .then((data) => {
+        setSamples(data.samples ?? []);
+        setSpikeImage(Boolean(data.spikeImage));
+      })
       .catch(() => setSamples([]));
   }, []);
 
@@ -339,6 +344,8 @@ const App = () => {
           ))}
         </SectionMessage>
       )}
+
+      {spikeImage && <ImageSpike />}
     </Stack>
   );
 };

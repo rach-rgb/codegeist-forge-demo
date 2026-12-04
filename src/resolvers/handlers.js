@@ -34,9 +34,12 @@ const NO_LOG = 'Paste a log or pick a sample.';
 
 const fail = (error) => ({ error });
 
-/** invoke('getSamples'): built-in sample logs */
-export async function getSamples() {
-  return { samples: SAMPLES };
+/**
+ * invoke('getSamples'): built-in sample logs.
+ * spikeImage: TEMPORARY. true only when the Forge variable SPIKE_IMAGE is 1, to show the SVG image check on the project page.
+ */
+export async function getSamples(_request, env = process.env) {
+  return { samples: SAMPLES, spikeImage: env.SPIKE_IMAGE === '1' };
 }
 
 /** invoke('analyzeLog', { text }): returns the analysis and the ticket draft without storing anything. */
