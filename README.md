@@ -99,11 +99,11 @@ Jev 에는 원본 로그 대신 분석 요약(단계, 규칙, 근거 줄, 후보
 ```
 manifest.yml               Forge 앱 정의 (project page + issue panel)
 src/index.js               Forge function 진입점
-src/analysis/              순수 함수: parser, stages(단계 판정), rules(규칙 6개), timeline(이벤트 흐름), ticket(티켓 초안·ADF), validator(근거 줄 확인)
+src/core/analysis/         순수 함수: parser, stages(단계 판정), rules(규칙 6개), timeline(이벤트 흐름), ticket(티켓 초안·ADF), validator(근거 줄 확인)
 src/i18n/                  문구 카탈로그(messages/en.js, ko.js), catalog(순수, 화면도 사용), index(요청별 언어 withLocale)
-src/gate/                  recommend(추천·Jev 답 합치기), history(해결 이력 정렬·해결자·팀 순위), verdict(판정 기록) 순수 함수와
-                           runGate(판정 게이트 실행, context 없이 값만 받음 → Rovo action 에서도 재사용), record(판정 기록 저장)
-src/samples/               내장 샘플 로그 5종 (Simulated)
+src/core/gate/             순수 함수: recommend(추천·Jev 답 합치기), history(해결 이력 정렬·해결자·팀 순위), verdict(판정 기록)
+src/flows/                 runGate(판정 게이트 실행, context 없이 값만 받음 → Rovo action 에서도 재사용), record(판정 기록 저장)
+src/data/samples.js        내장 샘플 로그 5종 (Simulated)
 src/demo/                  데모 이력: history.json(가상 과거 티켓 11건), seed(이슈 필드·담당자 계획), loader(만들기·완료·링크)
 src/resolvers/             getSamples, analyzeLog, getDecision, createTicket, addEvidence, getIssueAnalysis, recordOutcome, loadDemoHistory
 src/services/jira.js       Jira REST (createmeta, 이슈 생성, 이슈 속성, JQL 검색, 코멘트, 전환, 이슈 링크)

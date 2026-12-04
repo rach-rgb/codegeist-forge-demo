@@ -2,9 +2,9 @@ import fs from 'fs';
 import path from 'path';
 import { MESSAGES, resolveLocale, translate } from '../src/i18n/catalog';
 import { currentLocale, t, withLocale } from '../src/i18n';
-import { analyzeLog } from '../src/analysis';
-import { buildSummary } from '../src/analysis/ticket';
-import { sampleText } from '../src/samples';
+import { analyzeLog } from '../src/core/analysis';
+import { buildSummary } from '../src/core/analysis/ticket';
+import { sampleText } from '../src/data/samples';
 
 /** src 에서 t('키') / fail('키') 로 쓰는 고정 키 */
 function usedKeys() {

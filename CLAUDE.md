@@ -8,12 +8,12 @@ HDMI Display Evidence Agent: an Atlassian Forge app (Jira project page + issue p
 
 - `manifest.yml` — Forge modules (`jira:projectPage`, `jira:issuePanel`), one resolver function, scopes.
 - `src/index.js` → `src/resolvers/` — `index.js` registers invoke names, `handlers.js` holds resolvers. The only layer that reads Forge `context`.
-- `src/analysis/` — pure log analysis: parser, stages, rules, timeline, ticket draft (ADF), validator; `analyzeAndValidate` is the entry point for every resolver.
-- `src/gate/` — decision gate. Pure: `recommend`, `history`, `verdict`. Flows that call services: `runGate.js` (takes plain values, no Forge context, so resolvers and future Rovo actions share it) and `record.js` (verdict property read/write).
+- `src/core/` — pure functions only (no `@forge/api`, no I/O). `analysis/`: parser, stages, rules, timeline, ticket draft (ADF), validator; `analyzeAndValidate` is the entry point for every resolver. `gate/`: `recommend`, `history`, `verdict`.
+- `src/flows/` — one business task each, built by calling `services/`: `runGate.js` (decision gate) and `record.js` (verdict property read/write). They take plain values, never the Forge context, so resolvers and future Rovo actions share them.
 - `src/i18n/` — message catalog: `messages/{en,ko}.js`, `catalog.js` (pure, also bundled into the UI), `index.js` (per-request server locale via `withLocale` / `t()`).
 - `src/services/` — external calls: Jira REST (`jira.js`), Teamwork Graph (`teamworkGraph.js`), judge provider hook (`judge.js`, `jev.js`).
-- `src/demo/` — demo history seed data (`history.json`), pure conversion (`seed.js`), Jira writes (`loader.js`).
-- `src/samples/` — built-in Simulated sample logs.
+- `src/demo/` — the demo-history feature as one unit: seed data (`history.json`), pure conversion (`seed.js`), Jira writes (`loader.js`).
+- `src/data/` — static input values: `samples.js` (built-in Simulated sample logs).
 - `src/frontend/` — UI Kit screens: `ProjectPage.jsx` (`jira:projectPage`), `IssuePanel.jsx` (`jira:issuePanel`), shared components, `i18n.js` (`useI18n()`: translations + `call()` that adds `locale` to `invoke`).
 - `test/` — Jest tests, one file per area; `test/forgeApiMock.js` mocks `@forge/api`, `test/setupLocale.js` sets the fallback locale to `ko`.
 - `docs/` — design documents (Korean).
@@ -26,7 +26,7 @@ HDMI Display Evidence Agent: an Atlassian Forge app (Jira project page + issue p
 - Declare constants (limits, thresholds, property keys) at the top of the file and export them when tests or other modules need them.
 - Define each magic string (decision keys, outcomes, property keys, label prefixes, priority order, stage and rule ids) in exactly one place and import it everywhere else.
 - User-facing text lives in `src/i18n/messages/{en,ko}.js` under one key, never inline. Server code uses `t()` from `src/i18n`; screens use `t` and `call` from `useI18n()` instead of raw `invoke`. Keep `src/i18n/catalog.js` free of Node-only modules.
-- Split files by responsibility. Pure logic has no `@forge/api` or I/O; anything touching `@forge/api` goes in `services/`; flows that combine them (`gate/runGate.js`, `gate/record.js`, `demo/loader.js`) take plain values; resolvers only read `context` and orchestrate.
+- Split files by responsibility. Pure logic has no `@forge/api` or I/O; anything touching `@forge/api` goes in `services/`; flows that combine them (`flows/`, `demo/loader.js`) take plain values; resolvers only read `context` and orchestrate.
 - Read project, issue, user and cloud ids from the Forge `context`, never from the payload. Write resolvers re-analyze the log on the server instead of trusting analysis sent by the UI.
 - Resolvers and services return `{ error: '<human-readable message>' }` instead of throwing, and partial failures as `warnings: string[]`. Log fallbacks with `console.warn('[resolverName] …')` so they show in `forge logs`.
 - Use `route` template literals for Jira REST paths and the existing `jqlValue` helper for JQL values.

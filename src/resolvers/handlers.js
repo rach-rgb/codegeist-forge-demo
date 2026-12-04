@@ -1,16 +1,16 @@
-import { analyzeAndValidate } from '../analysis';
-import { trimTimeline } from '../analysis/timeline';
+import { analyzeAndValidate } from '../core/analysis';
+import { trimTimeline } from '../core/analysis/timeline';
 import {
   buildEvidenceComment,
   buildOutcomeComment,
   buildTicketDraft,
   PRIORITY_ORDER,
-} from '../analysis/ticket';
-import { appendOutcome, OUTCOME_KEYS, outcomeLabels, reproCount } from '../gate/verdict';
+} from '../core/analysis/ticket';
+import { appendOutcome, OUTCOME_KEYS, outcomeLabels, reproCount } from '../core/gate/verdict';
 import { t } from '../i18n';
-import { readVerdict, recordDecision } from '../gate/record';
-import { runGate } from '../gate/runGate';
-import { sampleList } from '../samples';
+import { readVerdict, recordDecision } from '../flows/record';
+import { runGate } from '../flows/runGate';
+import { sampleList } from '../data/samples';
 import { loadDemoHistory as runLoadDemoHistory } from '../demo/loader';
 import {
   addComment,
@@ -104,7 +104,7 @@ function analyzeChecked(text) {
 }
 
 /**
- * invoke('getDecision', { text }): 판정 게이트. 흐름은 gate/runGate 에 있고 여기서는 context 만 읽습니다.
+ * invoke('getDecision', { text }): 판정 게이트. 흐름은 flows/runGate 에 있고 여기서는 context 만 읽습니다.
  */
 export async function getDecision({ payload, context }) {
   const project = projectOf(context);

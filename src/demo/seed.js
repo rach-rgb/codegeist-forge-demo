@@ -1,8 +1,8 @@
 import HISTORY from './history.json';
 import { currentLocale, t } from '../i18n';
-import { ruleById, ruleText } from '../analysis/rules';
-import { stageLabel } from '../analysis/stages';
-import { BASE_LABELS, summaryTag } from '../analysis/ticket';
+import { ruleById, ruleText } from '../core/analysis/rules';
+import { stageLabel } from '../core/analysis/stages';
+import { BASE_LABELS, summaryTag } from '../core/analysis/ticket';
 
 /**
  * 데모 이력(가상 과거 티켓)을 Jira 이슈 필드로 바꾸는 순수 함수들.

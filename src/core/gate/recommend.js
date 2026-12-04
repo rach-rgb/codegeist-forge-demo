@@ -1,4 +1,4 @@
-import { t, translate } from '../i18n';
+import { t, translate } from '../../i18n';
 import { PRIORITY_ORDER } from '../analysis/rules';
 import { buildSummary, summarySuffix, summaryTag } from '../analysis/ticket';
 

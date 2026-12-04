@@ -1,5 +1,5 @@
 import { addEvidence, getDecision, recordOutcome } from '../src/resolvers/handlers';
-import { sampleText } from '../src/samples';
+import { sampleText } from '../src/data/samples';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
 

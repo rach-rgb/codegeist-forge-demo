@@ -2,7 +2,7 @@ import { t } from '../i18n';
 
 /**
  * 앱에 내장한 샘플 로그. 모두 합성(Simulated) 데이터입니다.
- * 형식은 src/analysis/parser.js 주석을 참고하세요.
+ * 형식은 src/core/analysis/parser.js 주석을 참고하세요.
  */
 
 const frlFallback = `# source=Laptop-X14 gpu=iGPU fw=31.0.101

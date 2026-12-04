@@ -1,6 +1,6 @@
-import { analyzeLog } from '../src/analysis';
-import { parseLog, parseAttrs } from '../src/analysis/parser';
-import { sampleText } from '../src/samples';
+import { analyzeLog } from '../src/core/analysis';
+import { parseLog, parseAttrs } from '../src/core/analysis/parser';
+import { sampleText } from '../src/data/samples';
 
 const sample = (id) => sampleText(id);
 const statusOf = (analysis) => Object.fromEntries(analysis.stages.map((s) => [s.id, s.status]));

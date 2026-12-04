@@ -1,4 +1,4 @@
-import { analyzeLog } from '../src/analysis';
+import { analyzeLog } from '../src/core/analysis';
 import {
   buildJevQuestions,
   buildJevState,
@@ -10,7 +10,7 @@ import {
   readScore,
 } from '../src/services/jev';
 import { judge, judgeConfig } from '../src/services/judge';
-import { sampleText } from '../src/samples';
+import { sampleText } from '../src/data/samples';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
 

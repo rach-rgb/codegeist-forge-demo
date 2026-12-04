@@ -1,8 +1,8 @@
 import { existingSeedKeys, loadDemoHistory } from '../src/demo/loader';
 import { matchSeedTeams, planAssignees, seedIssues, SEED_LABEL } from '../src/demo/seed';
-import { matchDuplicates } from '../src/gate/recommend';
-import { analyzeLog as runAnalysis } from '../src/analysis';
-import { sampleText } from '../src/samples';
+import { matchDuplicates } from '../src/core/gate/recommend';
+import { analyzeLog as runAnalysis } from '../src/core/analysis';
+import { sampleText } from '../src/data/samples';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
 
