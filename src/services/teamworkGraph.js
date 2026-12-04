@@ -13,6 +13,8 @@ import api from '@forge/api';
 
 export const PAGE_SIZE = 25;
 export const MAX_MEMBERS = 5;
+/** 팀원까지 읽는 팀 수 (팀마다 팀원·담당 수 조회가 붙어 호출이 늘어납니다) */
+export const MAX_TEAMS = 3;
 
 export const SPACE_WORK_ITEMS_QUERY = `
 query hdmiDemo_spaceWorkItems($spaceAri: ID!) {
@@ -112,27 +114,29 @@ async function hdmiLoad(accountId) {
 }
 
 /**
- * 판정 게이트용 팀 맥락: 프로젝트의 최근 작업 항목(최대 25건), 연결된 팀, 첫 팀의 팀원과 HDMI 담당 수.
+ * 판정 게이트용 팀 맥락: 프로젝트의 최근 작업 항목(최대 25건), 연결된 팀, 팀(최대 3개)별 팀원과 HDMI 담당 수.
  * @returns {Promise<{ items, teams, error? }>} items 가 null 이면 작업 항목 조회 자체가 실패한 것입니다.
  */
-export async function getTeamContext({ cloudId, projectId }) {
+export async function getTeamContext({ cloudId, projectId, includeItems = true }) {
   if (!cloudId || !projectId) return { items: null, teams: [], error: '사이트·프로젝트 정보가 없어 Teamwork Graph 를 건너뜁니다.' };
   const spaceAri = toSpaceAri(cloudId, projectId);
 
   const [work, teamsResult] = await Promise.all([
-    queryGraph(SPACE_WORK_ITEMS_QUERY, { spaceAri }),
+    includeItems ? queryGraph(SPACE_WORK_ITEMS_QUERY, { spaceAri }) : { body: null },
     queryGraph(SPACE_TEAMS_QUERY, { spaceAri }),
   ]);
 
-  const items = work.error ? null : toWorkItems(work.body, 'jiraSpaceWorkItems');
+  const items = work.error || !includeItems ? null : toWorkItems(work.body, 'jiraSpaceWorkItems');
   const teams = teamsResult.error ? [] : toTeams(teamsResult.body);
 
-  if (teams.length) {
-    const membersResult = await queryGraph(TEAM_MEMBERS_QUERY, { teamAri: teams[0].id });
-    const members = membersResult.error ? [] : toMembers(membersResult.body).slice(0, MAX_MEMBERS);
-    const loads = await Promise.all(members.map((m) => hdmiLoad(m.accountId)));
-    teams[0].members = members.map((m, i) => ({ name: m.name, hdmiLoad: loads[i] }));
-  }
+  await Promise.all(
+    teams.slice(0, MAX_TEAMS).map(async (team) => {
+      const membersResult = await queryGraph(TEAM_MEMBERS_QUERY, { teamAri: team.id });
+      const members = membersResult.error ? [] : toMembers(membersResult.body).slice(0, MAX_MEMBERS);
+      const loads = await Promise.all(members.map((m) => hdmiLoad(m.accountId)));
+      team.members = members.map((m, i) => ({ accountId: m.accountId, name: m.name, hdmiLoad: loads[i] }));
+    })
+  );
 
   const warnings = [...(work.warnings ?? []), ...(teamsResult.warnings ?? [])];
   console.info(

@@ -178,3 +178,110 @@ export async function addComment(issueKey, body) {
   const created = await res.json();
   return { id: created.id };
 }
+
+/** JQL 검색 (POST /search/jql). */
+async function searchJql(jql, fields, maxResults) {
+  const res = await jira(route`/rest/api/3/search/jql`, {
+    method: 'POST',
+    ...jsonBody({ jql, fields, maxResults }),
+  });
+  if (!res.ok) return { error: await errorText(res) };
+  const body = await res.json();
+  return { issues: body.issues ?? [] };
+}
+
+export const HISTORY_SEARCH_LIMIT = 10;
+
+/**
+ * 해결 이력: 같은 단계 라벨의 완료된 이슈, 최근 해결 순.
+ * @returns {Promise<{ jql, items } | { error }>} items: { key, summary, labels, assignee, resolvedAt }
+ */
+export async function searchResolvedIssuesByLabels(projectKey, labels = [], limit = HISTORY_SEARCH_LIMIT) {
+  const clauses = [`project = ${jqlValue(projectKey)}`, ...labels.map((l) => `labels = ${jqlValue(l)}`)];
+  const jql = `${clauses.join(' AND ')} AND statusCategory = Done ORDER BY resolutiondate DESC`;
+  const found = await searchJql(jql, ['summary', 'labels', 'assignee', 'resolutiondate'], limit);
+  if (found.error) return { error: `해결 이력을 검색하지 못했습니다 (${found.error})` };
+  return {
+    jql,
+    items: found.issues.map((issue) => ({
+      key: issue.key,
+      summary: issue.fields?.summary ?? '',
+      labels: issue.fields?.labels ?? [],
+      assignee: issue.fields?.assignee
+        ? { accountId: issue.fields.assignee.accountId ?? null, name: issue.fields.assignee.displayName ?? '(이름 없음)' }
+        : null,
+      resolvedAt: issue.fields?.resolutiondate ?? null,
+    })),
+  };
+}
+
+/** ADF 를 평문으로 (단락은 줄바꿈). */
+export function adfToText(node) {
+  if (!node) return '';
+  if (node.type === 'text') return node.text ?? '';
+  const inner = (node.content ?? []).map(adfToText).join('');
+  return ['paragraph', 'heading', 'listItem', 'codeBlock'].includes(node.type) ? `${inner}\n` : inner;
+}
+
+/** 이슈의 마지막 코멘트 평문. 없거나 못 읽으면 null. */
+export async function getLastCommentText(issueKey) {
+  const res = await jira(route`/rest/api/3/issue/${issueKey}/comment?orderBy=-created&maxResults=1`);
+  if (!res.ok) return null;
+  const body = await res.json();
+  const comment = (body.comments ?? [])[0];
+  const value = comment ? adfToText(comment.body).trim() : '';
+  return value || null;
+}
+
+/** 라벨이 붙은 이슈들의 키·라벨·완료 여부 (데모 이력 중복 생성 방지와 완료 재시도용). */
+export async function searchIssuesByLabel(projectKey, label, limit = 50) {
+  const jql = `project = ${jqlValue(projectKey)} AND labels = ${jqlValue(label)}`;
+  const found = await searchJql(jql, ['labels', 'status'], limit);
+  if (found.error) return { error: `기존 데모 이력을 확인하지 못했습니다 (${found.error})` };
+  return {
+    items: found.issues.map((issue) => ({
+      key: issue.key,
+      labels: issue.fields?.labels ?? [],
+      done: issue.fields?.status?.statusCategory?.key === 'done',
+    })),
+  };
+}
+
+/** 필드를 그대로 받아 이슈를 만듭니다. @returns {{ key } | { error }} */
+export async function createIssueRaw(fields) {
+  const res = await jira(route`/rest/api/3/issue`, { method: 'POST', ...jsonBody({ fields }) });
+  if (!res.ok) return { error: await errorText(res) };
+  return { key: (await res.json()).key };
+}
+
+/** 완료(statusCategory done)로 가는 전환 id. 없으면 null. */
+export async function findDoneTransition(issueKey) {
+  const res = await jira(route`/rest/api/3/issue/${issueKey}/transitions`);
+  if (!res.ok) return null;
+  const body = await res.json();
+  return (body.transitions ?? []).find((t) => t.to?.statusCategory?.key === 'done')?.id ?? null;
+}
+
+export async function transitionIssue(issueKey, transitionId) {
+  const res = await jira(route`/rest/api/3/issue/${issueKey}/transitions`, {
+    method: 'POST',
+    ...jsonBody({ transition: { id: transitionId } }),
+  });
+  return res.ok ? { ok: true } : { error: await errorText(res) };
+}
+
+/** "Relates" 링크 유형 (없으면 첫 번째). 못 읽으면 null. */
+export async function findRelatesLinkType() {
+  const res = await jira(route`/rest/api/3/issueLinkType`);
+  if (!res.ok) return null;
+  const types = (await res.json()).issueLinkTypes ?? [];
+  return types.find((t) => /relate|관련/i.test(t.name ?? '')) ?? types[0] ?? null;
+}
+
+export async function linkIssues(typeName, inwardKey, outwardKey) {
+  const res = await jira(route`/rest/api/3/issueLink`, {
+    method: 'POST',
+    ...jsonBody({ type: { name: typeName }, inwardIssue: { key: inwardKey }, outwardIssue: { key: outwardKey } }),
+  });
+  return res.ok ? { ok: true } : { error: await errorText(res) };
+}

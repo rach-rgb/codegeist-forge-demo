@@ -43,41 +43,88 @@ const JevSection = ({ judge }) => {
   );
 };
 
+const issueLink = (item) =>
+  item.url ? (
+    <Link href={item.url} openNewTab>
+      {item.key}
+    </Link>
+  ) : (
+    item.key
+  );
+
 const DuplicateList = ({ duplicates }) => (
   <Stack space="space.050">
     <Text weight="bold">이미 열린 같은 단계·규칙 티켓 {duplicates.items.length}건</Text>
     {duplicates.note && <Text>{duplicates.note}</Text>}
     {duplicates.items.map((item) => (
       <Text key={item.key}>
-        {item.url ? (
-          <Link href={item.url} openNewTab>
-            {item.key}
-          </Link>
-        ) : (
-          item.key
-        )}{' '}
-        {item.summary}
+        {issueLink(item)} {item.summary}
         {item.status ? ` · ${item.status}` : ''}
       </Text>
     ))}
   </Stack>
 );
 
+const HistoryList = ({ history }) => {
+  if (!history) return null;
+  if (!history.items.length) {
+    return (
+      <Text>
+        같은 단계의 해결된 티켓이 없습니다{history.note ? ` (${history.note})` : ''}. 맨 위 {'"데모 이력 불러오기"'} 로
+        가상 이력을 만들 수 있습니다.
+      </Text>
+    );
+  }
+  return (
+    <Stack space="space.050">
+      <Text weight="bold">
+        같은 단계의 해결 이력 {history.total}건{history.total > history.items.length ? ` (최근 ${history.items.length}건 표시)` : ''}
+      </Text>
+      {history.note && <Text>{history.note}</Text>}
+      {history.items.map((item) => (
+        <Stack key={item.key} space="space.050">
+          <Text>
+            {issueLink(item)} {item.summary}
+            {item.sameRule ? ' · 같은 규칙' : ''}
+            {item.assignee ? ` · 해결: ${item.assignee.name}` : ''}
+            {item.resolvedAt ? ` · ${item.resolvedAt.slice(0, 10)}` : ''}
+          </Text>
+          {item.note && <Text>마지막 코멘트: {item.note}</Text>}
+        </Stack>
+      ))}
+      {history.resolvers.length > 0 && (
+        <Text>해결 경험: {history.resolvers.map((r) => `${r.name} ${r.count}건`).join(', ')}</Text>
+      )}
+    </Stack>
+  );
+};
+
 const TeamList = ({ teams, teamId }) => {
   const team = teams.find((t) => t.id === teamId) ?? teams[0];
   if (!team) return <Text>이 프로젝트에 연결된 팀을 찾지 못했습니다 (Teamwork Graph).</Text>;
   return (
     <Stack space="space.050">
-      <Text weight="bold">담당 팀 추천: {team.name}</Text>
+      <Text weight="bold">
+        담당 팀 추천: {team.name}
+        {team.solved ? ` (팀원이 같은 단계 ${team.solved}건 해결)` : ''}
+      </Text>
       {(team.members ?? []).map((m) => (
-        <Text key={m.name}>
+        <Text key={m.accountId ?? m.name}>
           {m.name}
+          {m.solved ? ` · 같은 단계 ${m.solved}건 해결` : ''}
           {typeof m.hdmiLoad === 'number' ? ` · HDMI 티켓 ${m.hdmiLoad}건 담당 중` : ''}
         </Text>
       ))}
     </Stack>
   );
 };
+
+const NoTeamHint = () => (
+  <Text>
+    담당 팀: 이 프로젝트에 연결된 팀을 Teamwork Graph 에서 찾지 못했습니다. Atlassian Home 의 Teams 에서 팀을 만들고 이 프로젝트에 기여하는 팀으로
+    연결하면, 해결 경험이 있는 팀을 추천합니다.
+  </Text>
+);
 
 /** 기록용으로 서버에 보내는 판정 정보 */
 export const gateRecord = (gate) => {
@@ -153,7 +200,8 @@ export const DecisionGate = ({ text, gate, decision, onDecisionChange, onEvidenc
       </SectionMessage>
       <JevSection judge={gate.judge} />
       <DuplicateList duplicates={gate.duplicates} />
-      {gate.teams.length > 0 ? <TeamList teams={gate.teams} teamId={rec.teamId} /> : <Text>담당 팀: Teamwork Graph 에서 찾지 못해 표시하지 않습니다.</Text>}
+      <HistoryList history={gate.history} />
+      {gate.teams.length > 0 ? <TeamList teams={gate.teams} teamId={rec.teamId} /> : <NoTeamHint />}
       <Stack space="space.050">
         <Text weight="bold">결정</Text>
         <Select

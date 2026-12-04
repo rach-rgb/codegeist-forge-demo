@@ -2,15 +2,19 @@ import { analyzeLog as runAnalysis } from '../analysis';
 import { buildEvidenceComment, buildOutcomeComment, buildTicketDraft, PRIORITY_ORDER } from '../analysis/ticket';
 import { validateEvidence } from '../analysis/validator';
 import { DECISIONS, holdHints, matchDuplicates, mergeJudgement, ruleRecommendation } from '../gate/recommend';
+import { countResolvers, HISTORY_SHOWN, HISTORY_WITH_NOTES, historyLabels, rankHistory, rankTeamsByHistory, shortNote } from '../gate/history';
 import { appendOutcome, appendRecord, buildRecord, OUTCOMES, reproCount } from '../gate/verdict';
 import { SAMPLES } from '../samples';
+import { loadDemoHistory as runLoadDemoHistory } from '../demo/loader';
 import {
   addComment,
   createIssue,
   getIssueProperty,
+  getLastCommentText,
   getSiteUrl,
   issueUrl,
   searchOpenIssuesByLabels,
+  searchResolvedIssuesByLabels,
   setIssueProperty,
   VERDICT_PROPERTY,
 } from '../services/jira';
@@ -94,6 +98,32 @@ async function findDuplicates(analysis, projectKey, twg) {
 }
 
 /**
+ * 해결 이력: 같은 단계의 완료된 티켓(같은 규칙 먼저)과 해결자, 앞의 몇 건은 마지막 코멘트(조치)까지.
+ * 실패해도 판정 게이트는 계속합니다.
+ */
+async function findHistory(analysis, projectKey) {
+  const labels = historyLabels(analysis);
+  if (!labels.length) return { items: [], resolvers: [], note: null };
+  const found = await searchResolvedIssuesByLabels(projectKey, labels);
+  if (found.error) {
+    console.warn(`[getDecision] 해결 이력 검색 실패: ${found.error}`);
+    return { items: [], resolvers: [], note: found.error };
+  }
+  const ranked = rankHistory(analysis, found.items);
+  const shown = ranked.slice(0, HISTORY_SHOWN);
+  const [siteUrl, notes] = await Promise.all([
+    getSiteUrl(),
+    Promise.all(shown.slice(0, HISTORY_WITH_NOTES).map((item) => getLastCommentText(item.key))),
+  ]);
+  return {
+    items: shown.map((item, i) => ({ ...item, url: issueUrl(siteUrl, item.key), note: shortNote(notes[i]) })),
+    resolvers: countResolvers(ranked),
+    total: ranked.length,
+    note: `같은 단계(${labels.join(', ')})의 완료된 티켓, 같은 규칙 먼저`,
+  };
+}
+
+/**
  * invoke('getDecision', { text }): 판정 게이트.
  * 규칙 추천 + Teamwork Graph 맥락 + (설정된 경우) Jev 판단을 합쳐 추천 결정을 돌려줍니다. Jira 에 쓰지 않습니다.
  */
@@ -112,15 +142,20 @@ export async function getDecision({ payload, context }) {
         rule,
         judge: { provider: 'skipped' },
         duplicates: { source: null, items: [], note: null },
+        history: { items: [], resolvers: [], note: null },
         teams: [],
         holdHints: [],
       },
     };
   }
 
-  const twg = await getTeamContext({ cloudId: context?.cloudId, projectId: project.id });
+  const [twg, history] = await Promise.all([
+    getTeamContext({ cloudId: context?.cloudId, projectId: project.id }),
+    findHistory(analysis, project.key),
+  ]);
   const duplicates = await findDuplicates(analysis, project.key, twg);
-  const teams = twg.teams ?? [];
+  // 같은 단계를 실제로 해결해 본 팀원이 많은 팀을 앞으로 (teams[0] 이 담당 팀 추천)
+  const teams = rankTeamsByHistory(twg.teams ?? [], history.resolvers);
   const rule = ruleRecommendation(analysis, duplicates.items);
   const judgement = await judge(analysis, { duplicates: duplicates.items, teams });
   const recommendation = mergeJudgement(rule, judgement, {
@@ -142,6 +177,7 @@ export async function getDecision({ payload, context }) {
         answers: judgement.answers ?? null,
       },
       duplicates,
+      history,
       teams,
       teamworkGraphError: twg.error ?? null,
       holdHints: holdHints(analysis),
@@ -264,4 +300,19 @@ export async function recordOutcome({ payload, context }) {
 
   const comment = await addComment(issueKey, buildOutcomeComment(OUTCOMES[outcome]));
   return { verdict, warnings: comment.error ? [comment.error] : [] };
+}
+
+/**
+ * invoke('loadDemoHistory'): 프로젝트 페이지의 "데모 이력 불러오기".
+ * 가상 과거 티켓을 만들고(이미 있으면 건너뜀), 해결된 것은 원인·조치 코멘트와 함께 완료 처리합니다.
+ */
+export async function loadDemoHistory({ context }) {
+  const project = context?.extension?.project;
+  if (!project?.key) return fail('프로젝트 정보를 찾을 수 없습니다. 프로젝트 페이지에서 실행하세요.');
+  return runLoadDemoHistory({
+    projectKey: project.key,
+    cloudId: context?.cloudId,
+    projectId: project.id,
+    accountId: context?.accountId,
+  });
 }

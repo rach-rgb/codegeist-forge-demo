@@ -6,6 +6,7 @@ import {
   getDecision,
   getIssueAnalysis,
   getSamples,
+  loadDemoHistory,
   recordOutcome,
 } from './handlers';
 
@@ -18,5 +19,6 @@ resolver.define('createTicket', createTicket);
 resolver.define('addEvidence', addEvidence);
 resolver.define('getIssueAnalysis', getIssueAnalysis);
 resolver.define('recordOutcome', recordOutcome);
+resolver.define('loadDemoHistory', loadDemoHistory);
 
 export const handler = resolver.getDefinitions();
