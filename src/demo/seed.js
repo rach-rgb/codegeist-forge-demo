@@ -1,7 +1,8 @@
 import HISTORY from './history.json';
-import { RULES } from '../analysis/rules';
-import { STAGES } from '../analysis/stages';
-import { BASE_LABELS } from '../analysis/ticket';
+import { currentLocale, t } from '../i18n';
+import { ruleById, ruleText } from '../analysis/rules';
+import { stageLabel } from '../analysis/stages';
+import { BASE_LABELS, summaryTag } from '../analysis/ticket';
 
 /**
  * 데모 이력(가상 과거 티켓)을 Jira 이슈 필드로 바꾸는 순수 함수들.
@@ -12,8 +13,8 @@ import { BASE_LABELS } from '../analysis/ticket';
 export const SEED_LABEL = 'hdmi-demo-seed';
 export const SEED_TEAMS = HISTORY.teams;
 
-const ruleById = Object.fromEntries(RULES.map((rule) => [rule.id, rule]));
-const stageLabel = (stageId) => STAGES.find((s) => s.id === stageId)?.label ?? stageId;
+/** history.json 의 언어별 문구 { ko, en } 에서 현재 요청 언어 값을 고릅니다 (없으면 영어). */
+const pick = (value) => (value && typeof value === 'object' ? value[currentLocale()] ?? value.en : value);
 
 /** 단계를 맡는 팀 키 (link / firmware) */
 export const teamKeyForStage = (stageId) =>
@@ -25,8 +26,11 @@ const heading = (value) => ({ type: 'heading', attrs: { level: 3 }, content: [te
 
 /** history.json 항목 하나를 이슈 정의로 바꿉니다. */
 export function toSeedIssue(item) {
-  const rule = ruleById[item.rule];
-  if (!rule) throw new Error(`데모 이력 ${item.id}: 알 수 없는 규칙 ${item.rule}`);
+  const rule = ruleById(item.rule);
+  if (!rule) throw new Error(`Demo history ${item.id}: unknown rule ${item.rule}`);
+  const symptom = pick(item.symptom);
+  const cause = pick(item.cause);
+  const fix = pick(item.fix);
   const suffix = item.suffix ? ` (${item.suffix})` : '';
   return {
     id: item.id,
@@ -35,18 +39,18 @@ export function toSeedIssue(item) {
     team: teamKeyForStage(rule.stage),
     resolved: Boolean(item.resolved),
     relates: item.relates ?? [],
-    summary: `[HDMI] ${stageLabel(rule.stage)}: ${rule.title}${suffix}`,
+    summary: `${summaryTag(rule.id)} ${stageLabel(rule.stage)}: ${ruleText(rule).title}${suffix}`,
     priority: rule.priority,
     labels: [...BASE_LABELS, `stage-${rule.stage}`, `rule-${rule.id.toLowerCase()}`, SEED_LABEL, item.id],
     description: {
       type: 'doc',
       version: 1,
       content: [
-        paragraph(text('데모 이력 (Simulated): HDMI Log Analyzer 의 "데모 이력 불러오기" 로 만든 가상 과거 티켓입니다.', [{ type: 'em' }])),
-        heading('증상'),
-        paragraph(text(item.symptom)),
-        heading('원인'),
-        paragraph(text(item.cause)),
+        paragraph(text(t('seed.intro'), [{ type: 'em' }])),
+        heading(t('ticket.h.symptom')),
+        paragraph(text(symptom)),
+        heading(t('seed.h.cause')),
+        paragraph(text(cause)),
       ],
     },
     /** 해결 코멘트. 판정 게이트의 해결 이력에 "조치" 로 보입니다. */
@@ -54,14 +58,15 @@ export function toSeedIssue(item) {
       type: 'doc',
       version: 1,
       content: [
-        paragraph(text('원인: ', [{ type: 'strong' }]), text(item.cause)),
-        paragraph(text('조치: ', [{ type: 'strong' }]), text(item.fix)),
+        paragraph(text(t('seed.cause'), [{ type: 'strong' }]), text(cause)),
+        paragraph(text(t('seed.fix'), [{ type: 'strong' }]), text(fix)),
       ],
     },
   };
 }
 
-export const SEED_ISSUES = HISTORY.items.map(toSeedIssue);
+/** 데모 이력 이슈 정의 (현재 요청 언어) */
+export const seedIssues = () => HISTORY.items.map(toSeedIssue);
 
 /** 팀 이름이 history.json 의 match 패턴과 맞는 팀을 고르고, 없으면 순서대로 씁니다. */
 export function matchSeedTeams(teams = []) {

@@ -7,7 +7,7 @@ import {
   toStoredAnalysis,
 } from '../src/resolvers/handlers';
 import { analyzeLog as runAnalysis } from '../src/analysis';
-import { SAMPLES } from '../src/samples';
+import { sampleText } from '../src/samples';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
 
@@ -16,8 +16,8 @@ const ok = (body, status = 200) => ({ ok: true, status, json: async () => body }
 
 const projectContext = { context: { extension: { project: { key: 'NQ' } } } };
 const issueContext = { context: { extension: { issue: { key: 'NQ-1' } } } };
-const demoLog = SAMPLES.find((s) => s.id === 'frl-fallback').text;
-const normalLog = SAMPLES.find((s) => s.id === 'normal').text;
+const demoLog = sampleText('frl-fallback');
+const normalLog = sampleText('normal');
 
 const mockCreateFlow = () => {
   requestJira
@@ -103,7 +103,7 @@ describe('createTicket', () => {
     await createTicket({ payload: { text: demoLog, priority: 'Urgent!' }, ...projectContext });
     const fields = JSON.parse(requestJira.mock.calls[2][1].body).fields;
     expect(fields.priority).toEqual({ name: 'Medium' });
-    expect(fields.summary).toMatch('[HDMI]');
+    expect(fields.summary).toMatch('[HDMI R4]');
   });
 
   it('속성 저장이 실패해도 이슈는 돌려주고 경고를 붙인다', async () => {

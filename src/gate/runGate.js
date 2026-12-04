@@ -1,5 +1,6 @@
 import { analyzeLog as runAnalysis } from '../analysis';
-import { DECISIONS, holdHints, matchDuplicates, mergeJudgement, ruleRecommendation } from './recommend';
+import { t } from '../i18n';
+import { decisionLabels, holdHints, matchDuplicates, mergeJudgement, ruleRecommendation } from './recommend';
 import { countResolvers, HISTORY_SHOWN, HISTORY_WITH_NOTES, historyLabels, rankHistory, rankTeamsByHistory, shortNote } from './history';
 import { getLastCommentText, getSiteUrl, issueUrl, searchOpenIssuesByLabels, searchResolvedIssuesByLabels } from '../services/jira';
 import { judge } from '../services/judge';
@@ -23,15 +24,15 @@ const duplicateLabels = (analysis) => {
 export async function findDuplicates(analysis, projectKey, twg) {
   if (twg.items?.length) {
     const items = matchDuplicates(analysis, twg.items).filter((i) => !CLOSED_STATUS.test(i.status ?? ''));
-    return { source: 'twg', items, note: `Teamwork Graph · 이 프로젝트의 최근 업데이트 ${PAGE_SIZE}건 중` };
+    return { source: 'twg', items, note: t('gate.dup.twg', { count: PAGE_SIZE }) };
   }
-  const reason = twg.error ? `Teamwork Graph 를 쓸 수 없어 (${twg.error})` : 'Teamwork Graph 결과가 비어';
+  const reason = twg.error ? t('gate.dup.twgError', { error: twg.error }) : t('gate.dup.twgEmpty');
   const jql = await searchOpenIssuesByLabels(projectKey, duplicateLabels(analysis));
   if (jql.error) {
-    console.warn(`[getDecision] JQL 폴백 실패: ${jql.error}`);
-    return { source: null, items: [], note: `${reason} JQL 로 찾으려 했지만 실패했습니다: ${jql.error}` };
+    console.warn(`[getDecision] JQL fallback failed: ${jql.error}`);
+    return { source: null, items: [], note: t('gate.dup.jqlFailed', { reason, error: jql.error }) };
   }
-  return { source: 'jql', items: jql.items, note: `${reason} JQL(같은 단계·규칙 라벨의 열린 이슈)로 찾았습니다` };
+  return { source: 'jql', items: jql.items, note: t('gate.dup.jql', { reason }) };
 }
 
 /**
@@ -43,7 +44,7 @@ export async function findHistory(analysis, projectKey) {
   if (!labels.length) return { items: [], resolvers: [], note: null };
   const found = await searchResolvedIssuesByLabels(projectKey, labels);
   if (found.error) {
-    console.warn(`[getDecision] 해결 이력 검색 실패: ${found.error}`);
+    console.warn(`[getDecision] history search failed: ${found.error}`);
     return { items: [], resolvers: [], note: found.error };
   }
   const ranked = rankHistory(analysis, found.items);
@@ -56,7 +57,7 @@ export async function findHistory(analysis, projectKey) {
     items: shown.map((item, i) => ({ ...item, url: issueUrl(siteUrl, item.key), note: shortNote(notes[i]) })),
     resolvers: countResolvers(ranked),
     total: ranked.length,
-    note: `같은 단계(${labels.join(', ')})의 완료된 티켓, 같은 규칙 먼저`,
+    note: t('gate.history.note', { labels: labels.join(', ') }),
   };
 }
 
@@ -114,7 +115,7 @@ export async function runGate({ text, projectKey, projectId, cloudId, analysis =
       teams,
       teamworkGraphError: twg.error ?? null,
       holdHints: holdHints(analysis),
-      decisions: DECISIONS,
+      decisions: decisionLabels(),
     },
   };
 }

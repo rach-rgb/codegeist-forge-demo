@@ -1,8 +1,8 @@
 import { analyzeLog } from '../src/analysis';
 import { parseLog, parseAttrs } from '../src/analysis/parser';
-import { SAMPLES } from '../src/samples';
+import { sampleText } from '../src/samples';
 
-const sample = (id) => SAMPLES.find((s) => s.id === id).text;
+const sample = (id) => sampleText(id);
 const statusOf = (analysis) => Object.fromEntries(analysis.stages.map((s) => [s.id, s.status]));
 const hitIds = (analysis) => analysis.hits.map((h) => h.id);
 
@@ -30,7 +30,7 @@ describe('parseLog', () => {
 
 describe('parseLog 머리줄', () => {
   it('소스·싱크 펌웨어를 따로 저장한다', () => {
-    const { header } = parseLog(SAMPLES.find((s) => s.id === 'frl-fallback').text);
+    const { header } = parseLog(sampleText('frl-fallback'));
     expect(header).toMatchObject({ source: 'Laptop-X14', source_fw: '31.0.101', sink: 'Monitor-M27Q', sink_fw: '1.08', port: 'HDMI1' });
     expect(header.fw).toBeUndefined();
   });

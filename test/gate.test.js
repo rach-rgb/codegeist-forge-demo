@@ -3,21 +3,34 @@ import { validateEvidence } from '../src/analysis/validator';
 import {
   duplicatePrefix,
   holdHints,
+  legacyDuplicatePrefix,
   matchDuplicates,
   mergeJudgement,
   ruleRecommendation,
 } from '../src/gate/recommend';
 import { appendOutcome, appendRecord, buildRecord, MAX_ENTRIES, reproCount, sanitizeGateInput } from '../src/gate/verdict';
-import { SAMPLES } from '../src/samples';
+import { sampleText } from '../src/samples';
 
-const sample = (id) => SAMPLES.find((s) => s.id === id).text;
+const sample = (id) => sampleText(id);
 const demo = analyzeLog(sample('frl-fallback'));
-const prefix = '[HDMI] 링크 (FRL/TMDS): FRL 학습 실패 후 TMDS 폴백';
+const prefix = '[HDMI R4] 링크 (FRL/TMDS): FRL 학습 실패 후 TMDS 폴백';
+const legacy = '[HDMI] 링크 (FRL/TMDS): FRL 학습 실패 후 TMDS 폴백';
 
 describe('duplicatePrefix / matchDuplicates', () => {
-  it('티켓 요약과 같은 접두어를 만든다', () => {
-    expect(duplicatePrefix(demo)).toBe(prefix);
+  it('언어와 무관한 규칙 ID 표식을 접두어로 쓴다', () => {
+    expect(duplicatePrefix(demo)).toBe('[HDMI R4]');
+    expect(legacyDuplicatePrefix(demo)).toBe(legacy);
     expect(duplicatePrefix(analyzeLog(sample('normal')))).toBeNull();
+  });
+
+  it('영어 요약, 한국어 요약, 이전 형식(PR #4 까지) 요약을 모두 같은 규칙으로 찾는다', () => {
+    const items = [
+      { key: 'NQ-1', summary: '[HDMI R4] Link (FRL/TMDS): TMDS fallback after FRL training failure (HDMI2, 4K144)' },
+      { key: 'NQ-2', summary: `${prefix} (HDMI2, 4K144)` },
+      { key: 'NQ-3', summary: `${legacy} (HDMI1, 4K120)` },
+      { key: 'NQ-4', summary: '[HDMI R3] Link (FRL/TMDS): No picture after FRL training failure' },
+    ];
+    expect(matchDuplicates(demo, items).map((i) => i.key)).toEqual(['NQ-3', 'NQ-1', 'NQ-2']);
   });
 
   it('같은 단계·규칙 요약만 키 기준으로 한 번씩 남긴다', () => {

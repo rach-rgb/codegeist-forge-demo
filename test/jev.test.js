@@ -10,11 +10,11 @@ import {
   readScore,
 } from '../src/services/jev';
 import { judge, judgeConfig } from '../src/services/judge';
-import { SAMPLES } from '../src/samples';
+import { sampleText } from '../src/samples';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
 
-const demo = analyzeLog(SAMPLES.find((s) => s.id === 'frl-fallback').text);
+const demo = analyzeLog(sampleText('frl-fallback'));
 const dup = [{ key: 'NQ-7', summary: '[HDMI] 링크 (FRL/TMDS): FRL 학습 실패 후 TMDS 폴백' }];
 const teams = [
   { id: 'ari:team/a', name: 'Display' },

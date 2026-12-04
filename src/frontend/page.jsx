@@ -15,18 +15,15 @@ import ForgeReconciler, {
   TextArea,
   Textfield,
 } from '@forge/react';
-import { invoke } from '@forge/bridge';
 import { AnalysisView } from './AnalysisView';
 import { DecisionGate, gateRecord } from './DecisionGate';
 import { DemoHistory } from './DemoHistory';
+import { useI18n } from './i18n';
 
-/** 프로젝트 페이지: 로그 입력 → 분석 → 판정 게이트 → 새 티켓 / 기존 티켓에 근거 추가 / 보류 */
+/** 프로젝트 페이지 (문구는 i18n 카탈로그의 ui.*): 로그 입력 → 분석 → 판정 게이트 → 새 티켓 / 기존 티켓에 근거 추가 / 보류 */
 
-const VERDICT_MESSAGE = {
-  normal: { appearance: 'success', text: '정상 연결입니다 (VIDEO ON 도달, 걸린 규칙 없음). 티켓이 필요 없습니다.' },
-  unknown: { appearance: 'warning', text: '걸린 규칙은 없지만 VIDEO ON 도 없습니다. 로그가 충분한지 확인하세요.' },
-  empty: { appearance: 'warning', text: '인식한 이벤트가 없습니다. 로그 형식을 확인하세요.' },
-};
+/** 이슈가 아닌 판정의 안내 (문구는 ui.verdict.<판정>) */
+const VERDICT_APPEARANCE = { normal: 'success', unknown: 'warning', empty: 'warning' };
 
 const ErrorMessage = ({ children }) => (
   <SectionMessage appearance="error">
@@ -34,7 +31,7 @@ const ErrorMessage = ({ children }) => (
   </SectionMessage>
 );
 
-const TicketPreview = ({ text, draft, priorities, gate, onCreated }) => {
+const TicketPreview = ({ text, draft, priorities, gate, onCreated, t, call }) => {
   const [summary, setSummary] = useState(draft.summary);
   const [priority, setPriority] = useState(gate?.recommendation.priority ?? draft.priority);
   const [creating, setCreating] = useState(false);
@@ -44,7 +41,7 @@ const TicketPreview = ({ text, draft, priorities, gate, onCreated }) => {
     setCreating(true);
     setError(null);
     try {
-      const result = await invoke('createTicket', {
+      const result = await call('createTicket', {
         text,
         summary,
         priority,
@@ -61,9 +58,9 @@ const TicketPreview = ({ text, draft, priorities, gate, onCreated }) => {
 
   return (
     <Stack space="space.150">
-      <Heading as="h3">4. 티켓 미리보기</Heading>
+      <Heading as="h3">{t('ui.ticket.heading')}</Heading>
       <Stack space="space.050">
-        <Label labelFor="ticket-summary">요약</Label>
+        <Label labelFor="ticket-summary">{t('ui.ticket.summary')}</Label>
         <Textfield
           id="ticket-summary"
           value={summary}
@@ -72,7 +69,7 @@ const TicketPreview = ({ text, draft, priorities, gate, onCreated }) => {
         />
       </Stack>
       <Stack space="space.050">
-        <Label labelFor="ticket-priority">우선순위</Label>
+        <Label labelFor="ticket-priority">{t('ui.ticket.priority')}</Label>
         <Select
           inputId="ticket-priority"
           options={priorities.map((p) => ({ label: p, value: p }))}
@@ -81,18 +78,18 @@ const TicketPreview = ({ text, draft, priorities, gate, onCreated }) => {
         />
       </Stack>
       <Stack space="space.050">
-        <Text>라벨</Text>
+        <Text>{t('ui.ticket.labels')}</Text>
         <TagGroup>
           {draft.labels.map((label) => (
             <Tag key={label} text={label} />
           ))}
         </TagGroup>
       </Stack>
-      <Text>설명에는 증상, 단계 진행, 원인 후보와 근거 줄, 환경, 재현 제안이 들어갑니다.</Text>
+      <Text>{t('ui.ticket.descriptionHelp')}</Text>
       {error && <ErrorMessage>{error}</ErrorMessage>}
       <Inline>
         <LoadingButton appearance="primary" isLoading={creating} onClick={create}>
-          {error ? '다시 시도' : 'Jira 티켓 만들기'}
+          {error ? t('ui.common.retry') : t('ui.ticket.create')}
         </LoadingButton>
       </Inline>
     </Stack>
@@ -100,6 +97,7 @@ const TicketPreview = ({ text, draft, priorities, gate, onCreated }) => {
 };
 
 const App = () => {
+  const { t, call, ready } = useI18n();
   const [samples, setSamples] = useState([]);
   const [sampleId, setSampleId] = useState(null);
   const [text, setText] = useState('');
@@ -114,10 +112,11 @@ const App = () => {
   const [evidenceAdded, setEvidenceAdded] = useState(null);
 
   useEffect(() => {
-    invoke('getSamples')
+    if (!ready) return;
+    call('getSamples')
       .then((data) => setSamples(data.samples ?? []))
       .catch(() => setSamples([]));
-  }, []);
+  }, [ready, call]);
 
   const reset = () => {
     setResult(null);
@@ -133,7 +132,7 @@ const App = () => {
   const loadGate = async () => {
     setGateLoading(true);
     try {
-      const data = await invoke('getDecision', { text });
+      const data = await call('getDecision', { text });
       if (data.error) {
         setGateError(data.error);
         setDecision('new');
@@ -161,7 +160,7 @@ const App = () => {
     setAnalyzing(true);
     reset();
     try {
-      const data = await invoke('analyzeLog', { text });
+      const data = await call('analyzeLog', { text });
       if (data.error) setError(data.error);
       else {
         setResult(data);
@@ -175,16 +174,19 @@ const App = () => {
   };
 
   const sampleOptions = samples.map((s) => ({ label: `${s.title} · ${s.kind}`, value: s.id }));
-  const message = result && VERDICT_MESSAGE[result.analysis.verdict];
+  const verdict = result?.analysis.verdict;
+  const message = VERDICT_APPEARANCE[verdict] ? { appearance: VERDICT_APPEARANCE[verdict], text: t(`ui.verdict.${verdict}`) } : null;
+
+  if (!ready) return <Spinner />;
 
   return (
     <Stack space="space.300">
-      <DemoHistory />
+      <DemoHistory t={t} call={call} />
       <Stack space="space.100">
-        <Heading as="h3">1. 로그 입력</Heading>
-        <Text>HDMI 로그를 붙여넣거나 샘플을 고르세요. 한 줄 형식은 {'"시각 SRC|SNK 이벤트 key=value"'}, 기기 정보 머리줄은 {'"# key=value"'} 입니다.</Text>
+        <Heading as="h3">{t('ui.input.heading')}</Heading>
+        <Text>{t('ui.input.help')}</Text>
         <Select
-          placeholder="샘플 로그 고르기"
+          placeholder={t('ui.input.pickSample')}
           options={sampleOptions}
           value={sampleOptions.find((o) => o.value === sampleId) ?? null}
           onChange={pickSample}
@@ -207,7 +209,7 @@ const App = () => {
             isDisabled={!text.trim()}
             onClick={analyze}
           >
-            분석
+            {t('ui.input.analyze')}
           </LoadingButton>
         </Inline>
         {error && <ErrorMessage>{error}</ErrorMessage>}
@@ -215,8 +217,8 @@ const App = () => {
 
       {result && (
         <Stack space="space.100">
-          <Heading as="h3">2. 분석 결과</Heading>
-          <AnalysisView analysis={result.analysis} />
+          <Heading as="h3">{t('ui.analysis.heading')}</Heading>
+          <AnalysisView analysis={result.analysis} t={t} />
           {message && (
             <SectionMessage appearance={message.appearance}>
               <Text>{message.text}</Text>
@@ -225,10 +227,10 @@ const App = () => {
         </Stack>
       )}
 
-      {gateLoading && <Spinner label="판정 게이트 준비 중 (Teamwork Graph 확인)" />}
+      {gateLoading && <Spinner label={t('ui.gate.loading')} />}
       {gateError && (
         <SectionMessage appearance="warning">
-          <Text>판정 게이트를 불러오지 못해 규칙 기준으로 진행합니다 ({gateError}).</Text>
+          <Text>{t('ui.gate.loadFailed', { error: gateError })}</Text>
         </SectionMessage>
       )}
       {gate && !created && !evidenceAdded && (
@@ -238,6 +240,8 @@ const App = () => {
           decision={decision}
           onDecisionChange={setDecision}
           onEvidenceAdded={setEvidenceAdded}
+          t={t}
+          call={call}
         />
       )}
 
@@ -249,19 +253,21 @@ const App = () => {
           priorities={result.priorities}
           gate={gate}
           onCreated={setCreated}
+          t={t}
+          call={call}
         />
       )}
       {result && !result.draft && decision === 'new' && (
-        <Text>이 로그에서는 걸린 규칙이 없어 새 티켓을 만들 수 없습니다. 보류를 고르세요.</Text>
+        <Text>{t('ui.ticket.noRule')}</Text>
       )}
 
       {evidenceAdded && (
-        <SectionMessage appearance="success" title="기존 티켓에 근거를 추가했습니다">
+        <SectionMessage appearance="success" title={t('ui.evidence.addedTitle')}>
           <Text>
             <Link href={evidenceAdded.url} openNewTab>
               {evidenceAdded.key}
             </Link>{' '}
-            에 코멘트를 달았습니다. 이 이슈의 근거는 이제 {evidenceAdded.reproCount}건입니다.
+            {t('ui.evidence.added', { count: evidenceAdded.reproCount })}
           </Text>
           {evidenceAdded.warnings.map((warning) => (
             <Text key={warning}>{warning}</Text>
@@ -270,12 +276,12 @@ const App = () => {
       )}
 
       {created && (
-        <SectionMessage appearance="success" title="티켓을 만들었습니다">
+        <SectionMessage appearance="success" title={t('ui.created.title')}>
           <Text>
             <Link href={created.url} openNewTab>
               {created.key}
             </Link>{' '}
-            ({created.issueType}). 이슈를 열고 제목 옆 앱 메뉴에서 {'"HDMI Analysis"'} 를 한 번 누르면 분석 결과와 판정 기록 패널이 열립니다.
+            {t('ui.created.body', { issueType: created.issueType })}
           </Text>
           {created.warnings.map((warning) => (
             <Text key={warning}>{warning}</Text>

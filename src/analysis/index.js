@@ -1,5 +1,5 @@
 import { parseLog } from './parser';
-import { evaluateStages, STAGES } from './stages';
+import { evaluateStages, stageList, STAGE_IDS } from './stages';
 import { evaluateRules } from './rules';
 
 /**
@@ -19,7 +19,7 @@ export function analyzeLog(text) {
       header,
       eventCount: 0,
       unknownLines,
-      stages: STAGES.map((s) => ({ ...s, status: 'missing' })),
+      stages: stageList().map((s) => ({ ...s, status: 'missing' })),
       lastOk: null,
       firstFail: null,
       hits: [],
@@ -48,4 +48,4 @@ export function analyzeLog(text) {
   };
 }
 
-export { STAGES };
+export { STAGE_IDS };

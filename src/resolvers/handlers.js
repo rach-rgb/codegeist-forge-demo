@@ -1,10 +1,11 @@
 import { analyzeLog as runAnalysis } from '../analysis';
 import { buildEvidenceComment, buildOutcomeComment, buildTicketDraft, PRIORITY_ORDER } from '../analysis/ticket';
 import { validateEvidence } from '../analysis/validator';
-import { appendOutcome, OUTCOMES, reproCount } from '../gate/verdict';
+import { appendOutcome, OUTCOME_KEYS, outcomeLabels, reproCount } from '../gate/verdict';
+import { t } from '../i18n';
 import { readVerdict, recordDecision } from '../gate/record';
 import { runGate } from '../gate/runGate';
-import { SAMPLES } from '../samples';
+import { sampleList } from '../samples';
 import { loadDemoHistory as runLoadDemoHistory } from '../demo/loader';
 import {
   addComment,
@@ -21,17 +22,18 @@ export const STORED_LOG_CHARS = 12000;
 const SUMMARY_MAX = 255;
 const ISSUE_KEY = /^[A-Z][A-Z0-9_]*-\d+$/;
 
-const fail = (error) => ({ error });
-const NO_PROJECT = '프로젝트 정보를 찾을 수 없습니다. 프로젝트 페이지에서 실행하세요.';
-const NO_LOG = '로그를 입력하거나 샘플을 고르세요.';
-const NO_ISSUE = '이슈 컨텍스트를 찾을 수 없습니다.';
+/** 오류 응답. 문구는 카탈로그 키로 받아 요청 언어로 바꿉니다. */
+const fail = (key, params) => ({ error: t(key, params) });
+const NO_PROJECT = 'err.noProject';
+const NO_LOG = 'err.noLog';
+const NO_ISSUE = 'err.noIssue';
 /** 프로젝트 페이지 context 의 프로젝트 ({ key, id }), 없으면 null */
 const projectOf = (context) => (context?.extension?.project?.key ? context.extension.project : null);
 const issueKeyOf = (context) => context?.extension?.issue?.key ?? null;
 
 /** invoke('getSamples'): 내장 샘플 로그 목록 */
 export async function getSamples() {
-  return { samples: SAMPLES };
+  return { samples: sampleList() };
 }
 
 /** invoke('analyzeLog', { text }): 저장 없이 분석 결과와 티켓 초안만 돌려줍니다. */
@@ -99,7 +101,7 @@ export async function createTicket({ payload, context }) {
   const text = payload?.text ?? '';
   const { analysis, dropped } = analyzeAndValidate(text);
   const draft = buildTicketDraft(analysis);
-  if (!draft) return fail('이 로그에서는 문제를 찾지 못해 티켓을 만들지 않았습니다.');
+  if (!draft) return fail('err.noTicketNeeded');
 
   const summary = String(payload?.summary ?? '').trim().slice(0, SUMMARY_MAX) || draft.summary;
   const priority = PRIORITY_ORDER.includes(payload?.priority) ? payload.priority : draft.priority;
@@ -114,10 +116,10 @@ export async function createTicket({ payload, context }) {
   if (created.error) return created;
 
   const warnings = [...created.warnings];
-  if (dropped) warnings.push(`Validator 가 로그에 없는 근거 줄 ${dropped}개를 뺐습니다.`);
+  if (dropped) warnings.push(t('warn.validatorDropped', { count: dropped }));
 
   const saved = await setIssueProperty(created.key, toStoredAnalysis(analysis, text));
-  if (saved.error) warnings.push(`${saved.error}. 패널에는 분석 결과가 보이지 않습니다.`);
+  if (saved.error) warnings.push(t('warn.panelMissing', { error: saved.error }));
 
   const verdictSaved = await recordDecision({
     issueKey: created.key,
@@ -126,7 +128,7 @@ export async function createTicket({ payload, context }) {
     gate: payload?.gate,
     accountId: context?.accountId,
   });
-  if (verdictSaved.error) warnings.push(`판정 기록을 저장하지 못했습니다 (${verdictSaved.error}).`);
+  if (verdictSaved.error) warnings.push(t('warn.verdictNotSaved', { error: verdictSaved.error }));
 
   return { ...created, warnings };
 }
@@ -140,11 +142,11 @@ export async function addEvidence({ payload, context }) {
   if (!projectKey) return fail(NO_PROJECT);
   const issueKey = String(payload?.issueKey ?? '').trim().toUpperCase();
   if (!ISSUE_KEY.test(issueKey) || !issueKey.startsWith(`${projectKey}-`)) {
-    return fail(`이 프로젝트(${projectKey})의 이슈 키를 골라 주세요.`);
+    return fail('err.pickIssueKey', { projectKey });
   }
 
   const { analysis, dropped } = analyzeAndValidate(payload?.text ?? '');
-  if (analysis.verdict !== 'issue') return fail('이 로그에서는 문제를 찾지 못해 근거를 추가하지 않았습니다.');
+  if (analysis.verdict !== 'issue') return fail('err.noEvidenceNeeded');
 
   const existing = await readVerdict(issueKey);
   if (existing.error) return existing;
@@ -154,7 +156,7 @@ export async function addEvidence({ payload, context }) {
   if (comment.error) return comment;
 
   const warnings = [];
-  if (dropped) warnings.push(`Validator 가 로그에 없는 근거 줄 ${dropped}개를 뺐습니다.`);
+  if (dropped) warnings.push(t('warn.validatorDropped', { count: dropped }));
   const saved = await recordDecision({
     issueKey,
     decision: 'add',
@@ -163,7 +165,7 @@ export async function addEvidence({ payload, context }) {
     accountId: context?.accountId,
     existing: existing.value,
   });
-  if (saved.error) warnings.push(`판정 기록을 저장하지 못했습니다 (${saved.error}).`);
+  if (saved.error) warnings.push(t('warn.verdictNotSaved', { error: saved.error }));
 
   const siteUrl = await getSiteUrl();
   return { key: issueKey, url: issueUrl(siteUrl, issueKey), reproCount: count, warnings };
@@ -178,7 +180,7 @@ export async function getIssueAnalysis({ context }) {
     readVerdict(issueKey),
   ]);
   if (analysis.error) return analysis;
-  return { issueKey, analysis: analysis.value, verdict: verdict.error ? null : verdict.value, outcomes: OUTCOMES };
+  return { issueKey, analysis: analysis.value, verdict: verdict.error ? null : verdict.value, outcomes: outcomeLabels() };
 }
 
 /** invoke('recordOutcome', { outcome }): 이슈 패널에서 재현 결과(Verdict)를 남깁니다. */
@@ -186,7 +188,7 @@ export async function recordOutcome({ payload, context }) {
   const issueKey = issueKeyOf(context);
   if (!issueKey) return fail(NO_ISSUE);
   const outcome = payload?.outcome;
-  if (!OUTCOMES[outcome]) return fail('재현 결과를 골라 주세요.');
+  if (!OUTCOME_KEYS.includes(outcome)) return fail('err.pickOutcome');
 
   const existing = await readVerdict(issueKey);
   if (existing.error) return existing;
@@ -198,7 +200,7 @@ export async function recordOutcome({ payload, context }) {
   const saved = await setIssueProperty(issueKey, verdict, VERDICT_PROPERTY);
   if (saved.error) return saved;
 
-  const comment = await addComment(issueKey, buildOutcomeComment(OUTCOMES[outcome]));
+  const comment = await addComment(issueKey, buildOutcomeComment(outcomeLabels()[outcome]));
   return { verdict, warnings: comment.error ? [comment.error] : [] };
 }
 

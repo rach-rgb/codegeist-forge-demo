@@ -1,5 +1,6 @@
+import { t, translate } from '../i18n';
 import { PRIORITY_ORDER } from '../analysis/rules';
-import { buildSummary } from '../analysis/ticket';
+import { buildSummary, summarySuffix, summaryTag } from '../analysis/ticket';
 
 /**
  * 판정 게이트 (순수 함수).
@@ -7,60 +8,65 @@ import { buildSummary } from '../analysis/ticket';
  * 판단 제공자(Jev)의 답이 있으면 확신도가 기준 이상인 답만 덮어씁니다.
  */
 
-export const DECISIONS = {
-  new: '새 티켓 발행',
-  add: '기존 티켓에 근거 추가',
-  hold: '보류 (추가 로그 요청)',
-  normal: '정상 (티켓 불필요)',
-};
-export const DECISION_KEYS = Object.keys(DECISIONS);
+export const DECISION_KEYS = ['new', 'add', 'hold', 'normal'];
+
+/** 결정 이름 { new, add, hold, normal } (현재 요청 언어) */
+export const decisionLabels = () => Object.fromEntries(DECISION_KEYS.map((key) => [key, t(`decision.${key}`)]));
 
 /** 1순위 규칙의 근거 줄이 이보다 적으면 "로그만으로 판단하기 어렵다"고 보고 보류를 추천합니다. */
 export const MIN_EVIDENCE_LINES = 3;
 export const DEFAULT_THRESHOLD = 0.8;
 
 const primaryOf = (analysis) => analysis?.hits?.[0] ?? null;
-const stageLabel = (analysis, stageId) =>
-  analysis.stages.find((s) => s.id === stageId)?.label ?? stageId;
-
 /**
- * 같은 단계·같은 규칙 티켓의 요약 접두어. buildSummary 가 만드는 "[HDMI] <단계>: <규칙 제목>" 과 같습니다.
+ * 같은 규칙 티켓의 요약 접두어. buildSummary 가 만드는 "[HDMI R4] ..." 의 앞부분이라 언어와 무관합니다.
  * Teamwork Graph 의 JiraWorkItem 에는 라벨이 없어 이 접두어로 중복을 찾습니다.
  */
 export function duplicatePrefix(analysis) {
   const primary = primaryOf(analysis);
-  if (!primary) return null;
-  return `[HDMI] ${stageLabel(analysis, primary.stage)}: ${primary.title}`;
+  return primary ? summaryTag(primary.id) : null;
 }
 
 /**
- * 작업 항목 목록에서 같은 접두어의 티켓만 남깁니다 (키 기준 중복 제거).
- * 포트·모드까지 같은 요약(앱이 만들 요약과 똑같은 것)을 앞에 둡니다. 추천 대상은 첫 번째 후보입니다.
+ * 규칙 ID 표식을 넣기 전(PR #4 까지)의 요약 접두어 "[HDMI] <한국어 단계>: <한국어 규칙 제목>".
+ * 그때 만든 티켓(데모 이력 포함)도 중복 후보로 찾도록 남겨 둡니다.
+ */
+export function legacyDuplicatePrefix(analysis) {
+  const primary = primaryOf(analysis);
+  if (!primary) return null;
+  return `[HDMI] ${translate('ko', `stage.${primary.stage}`)}: ${translate('ko', `rule.${primary.id}.title`)}`;
+}
+
+/**
+ * 작업 항목 목록에서 같은 규칙의 티켓만 남깁니다 (키 기준 중복 제거).
+ * 포트·모드까지 같은 요약을 앞에 둡니다. 추천 대상은 첫 번째 후보입니다.
  */
 export function matchDuplicates(analysis, items = []) {
-  const prefix = duplicatePrefix(analysis);
-  if (!prefix) return [];
-  const exact = buildSummary(analysis);
+  const prefixes = [duplicatePrefix(analysis), legacyDuplicatePrefix(analysis)].filter(Boolean);
+  if (!prefixes.length) return [];
+  const suffix = summarySuffix(analysis);
+  const summary = buildSummary(analysis);
+  const exact = (item) => (suffix ? item.summary.endsWith(suffix) : item.summary === summary);
   const seen = new Set();
   return items
     .filter((item) => {
       if (!item?.key || seen.has(item.key)) return false;
-      if (!String(item.summary ?? '').startsWith(prefix)) return false;
+      if (!prefixes.some((p) => String(item.summary ?? '').startsWith(p))) return false;
       seen.add(item.key);
       return true;
     })
-    .sort((a, b) => Number(b.summary === exact) - Number(a.summary === exact));
+    .sort((a, b) => Number(exact(b)) - Number(exact(a)));
 }
 
 /** 보류일 때 화면에 보여줄 "더 필요한 로그" 안내 */
 export function holdHints(analysis) {
   const hints = [];
   const missing = analysis.stages.filter((s) => s.status === 'missing').map((s) => s.label);
-  if (missing.length) hints.push(`로그에 없는 단계: ${missing.join(', ')}. 해당 구간 로그를 더 받아 주세요.`);
-  if (!analysis.header?.symptom) hints.push('머리줄에 symptom (사용자가 본 증상)을 적어 주세요.');
-  if (!analysis.requestedMode) hints.push('소스가 요청한 모드(MODE_REQUEST) 줄이 없습니다.');
-  if (analysis.unknownLines?.length) hints.push(`인식 못 한 줄 ${analysis.unknownLines.length}개를 형식에 맞게 고쳐 주세요.`);
-  if (!hints.length) hints.push('같은 증상을 2~3회 더 재현해 로그를 모아 주세요.');
+  if (missing.length) hints.push(t('hint.missingStages', { stages: missing.join(', ') }));
+  if (!analysis.header?.symptom) hints.push(t('hint.noSymptom'));
+  if (!analysis.requestedMode) hints.push(t('hint.noModeRequest'));
+  if (analysis.unknownLines?.length) hints.push(t('hint.unknownLines', { count: analysis.unknownLines.length }));
+  if (!hints.length) hints.push(t('hint.reproduce'));
   return hints;
 }
 
@@ -70,13 +76,13 @@ export function holdHints(analysis) {
  */
 export function ruleRecommendation(analysis, duplicates = []) {
   if (analysis.verdict === 'normal') {
-    return { decision: 'normal', reasons: ['걸린 규칙이 없고 VIDEO ON 까지 갔습니다.'], duplicateKey: null, priority: null };
+    return { decision: 'normal', reasons: [t('reason.normal')], duplicateKey: null, priority: null };
   }
   const primary = primaryOf(analysis);
   if (!primary) {
     return {
       decision: 'hold',
-      reasons: ['걸린 규칙이 없는데 VIDEO ON 도 없습니다. 로그가 부족합니다.'],
+      reasons: [t('reason.noVideo')],
       duplicateKey: null,
       priority: null,
     };
@@ -84,7 +90,7 @@ export function ruleRecommendation(analysis, duplicates = []) {
   if (primary.evidence.length < MIN_EVIDENCE_LINES) {
     return {
       decision: 'hold',
-      reasons: [`1순위 규칙 ${primary.id} 의 근거 줄이 ${primary.evidence.length}줄뿐입니다 (기준 ${MIN_EVIDENCE_LINES}줄).`],
+      reasons: [t('reason.thinEvidence', { rule: primary.id, count: primary.evidence.length, min: MIN_EVIDENCE_LINES })],
       duplicateKey: null,
       priority: primary.priority,
     };
@@ -92,14 +98,14 @@ export function ruleRecommendation(analysis, duplicates = []) {
   if (duplicates.length) {
     return {
       decision: 'add',
-      reasons: [`같은 단계·같은 규칙(${primary.id})의 티켓 ${duplicates[0].key} 이(가) 이미 있습니다.`],
+      reasons: [t('reason.duplicate', { rule: primary.id, key: duplicates[0].key })],
       duplicateKey: duplicates[0].key,
       priority: primary.priority,
     };
   }
   return {
     decision: 'new',
-    reasons: [`${primary.id} ${primary.title} · 근거 ${primary.evidence.length}줄 · 같은 단계의 열린 티켓 없음`],
+    reasons: [t('reason.new', { rule: primary.id, title: primary.title, count: primary.evidence.length })],
     duplicateKey: null,
     priority: primary.priority,
   };
