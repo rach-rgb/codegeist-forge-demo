@@ -11,36 +11,41 @@ HDMI 연결 로그를 붙여넣으면 규칙으로 어느 단계(HPD → EDID �
 - 백엔드: `@forge/resolver` 함수 하나(`resolver`, 진입점 `src/index.js` → `src/resolvers/index.js`)
 - 외부 API: Jira REST v3, Teamwork Graph(GraphQL, Preview). 모두 `api.asUser()` (사용자 권한)
 - 선택: Jev (TypeSafe AI 판단 전용 모델). 기본 꺼짐, egress 선언 없음
+- 문구: `src/i18n/` 카탈로그(en/ko). 서버는 요청한 사람의 locale(화면이 보낸 `payload.locale`, 없으면 Forge `context.locale`, 모르면 영어)로 오류·추천 사유·티켓 본문을 만들고, 화면은 `useI18n()` (`src/frontend/i18n.js`)으로 같은 카탈로그를 씁니다
 - 도구: ESLint 9 (flat config, `eslint-plugin-react` 가 10 을 지원하지 않아 9 고정), Jest 30 + babel-jest (babel 설정은 `package.json` 안에 인라인. 루트 babel 설정 파일은 Forge 번들링에 영향을 줄 수 있어 두지 않음)
-- CI: GitHub Actions `npm ci → npm run lint → npm test` (Node 22)
+- 포맷: Prettier (`.prettierrc.json`: 작은따옴표, trailing comma, 100자, LF)
+- CI: GitHub Actions `npm ci → npm run verify` (Node 22). Husky `pre-push` 훅도 `npm run verify` (포맷 검사 + lint + 테스트)를 돌립니다
 
 ## Forge 모듈 (`manifest.yml`)
 
-| 모듈 | key | 화면 | 하는 일 |
-| --- | --- | --- | --- |
-| `jira:projectPage` | `hdmi-log-analyzer-page` | `src/frontend/page.jsx` | 데모 이력 불러오기, 로그 입력(샘플 5종) → 분석 → 판정 게이트 → 새 티켓 / 근거 추가 / 보류 |
-| `jira:issuePanel` | `hdmi-analysis-panel` | `src/frontend/index.jsx` | 저장된 분석 결과, 원본 로그, 판정 기록, 재현 결과(Verdict) 버튼 |
+| 모듈               | key                      | 화면                           | 하는 일                                                                                   |
+| ------------------ | ------------------------ | ------------------------------ | ----------------------------------------------------------------------------------------- |
+| `jira:projectPage` | `hdmi-log-analyzer-page` | `src/frontend/ProjectPage.jsx` | 데모 이력 불러오기, 로그 입력(샘플 5종) → 분석 → 판정 게이트 → 새 티켓 / 근거 추가 / 보류 |
+| `jira:issuePanel`  | `hdmi-analysis-panel`    | `src/frontend/IssuePanel.jsx`  | 저장된 분석 결과, 원본 로그, 판정 기록, 재현 결과(Verdict) 버튼                           |
+
+`manifest.yml` 에서 모듈의 `resource` 값(`project-page`, `issue-panel`)이 `resources` 의 key 를 가리키고, 그 key 의 `path` 가 화면 파일입니다. 두 화면 모듈은 같은 `resolver` 함수를 씁니다.
 
 새 이슈에서는 이슈 패널이 자동으로 열리지 않습니다. 이슈 제목 옆 앱 메뉴에서 **HDMI Analysis** 를 한 번 눌러야 합니다.
 
 ## 리졸버 (`src/resolvers/handlers.js`)
 
-| 이름 | 호출 화면 | 쓰기 | 설명 |
-| --- | --- | --- | --- |
-| `getSamples` | 페이지 | 없음 | 내장 샘플 로그 (`src/samples/`) |
-| `analyzeLog` | 페이지 | 없음 | 분석 결과 + 티켓 초안 + 우선순위 목록 |
-| `getDecision` | 페이지 | 없음 | 판정 게이트: 규칙 추천 + TWG/JQL 맥락 + 해결 이력 + (선택) Jev |
-| `createTicket` | 페이지 | 이슈 생성, 속성 2개 | 서버에서 재분석·Validator 후 이슈 생성, `hdmi-analysis`·`hdmi-verdict` 저장 |
-| `addEvidence` | 페이지 | 코멘트, `hdmi-verdict` | 같은 프로젝트 이슈에만. 근거 코멘트 + 재현 횟수 +1 |
-| `getIssueAnalysis` | 패널 | 없음 | 이슈 속성 두 개를 읽음 |
-| `recordOutcome` | 패널 | `hdmi-verdict`, 코멘트 | Confirmed / Rejected / Needs more data |
-| `loadDemoHistory` | 페이지 | 이슈·코멘트·전환·링크 | 데모용 가상 과거 티켓 11건 생성 (`src/demo/`, 이미 있는 항목은 건너뜀) |
+| 이름               | 호출 화면 | 쓰기                   | 설명                                                                        |
+| ------------------ | --------- | ---------------------- | --------------------------------------------------------------------------- |
+| `getSamples`       | 페이지    | 없음                   | 내장 샘플 로그 (`src/samples/`)                                             |
+| `analyzeLog`       | 페이지    | 없음                   | 분석 결과 + 티켓 초안 + 우선순위 목록                                       |
+| `getDecision`      | 페이지    | 없음                   | 판정 게이트: 규칙 추천 + TWG/JQL 맥락 + 해결 이력 + (선택) Jev              |
+| `createTicket`     | 페이지    | 이슈 생성, 속성 2개    | 서버에서 재분석·Validator 후 이슈 생성, `hdmi-analysis`·`hdmi-verdict` 저장 |
+| `addEvidence`      | 페이지    | 코멘트, `hdmi-verdict` | 같은 프로젝트 이슈에만. 근거 코멘트 + 재현 횟수 +1                          |
+| `getIssueAnalysis` | 패널      | 없음                   | 이슈 속성 두 개를 읽음                                                      |
+| `recordOutcome`    | 패널      | `hdmi-verdict`, 코멘트 | Confirmed / Rejected / Needs more data                                      |
+| `loadDemoHistory`  | 페이지    | 이슈·코멘트·전환·링크  | 데모용 가상 과거 티켓 11건 생성 (`src/demo/`, 이미 있는 항목은 건너뜀)      |
 
 리졸버는 성공 시 결과 객체, 실패 시 `{ error: '<사람이 읽을 문장>' }` 을 돌려줍니다(예외를 던지지 않음). 부분 실패는 `warnings: string[]` 로 함께 돌려줍니다. 서비스 함수(`src/services/*`)도 같은 `{ error }` 모양을 씁니다.
 
 ### 신뢰 경계
 
-- `createTicket`·`addEvidence` 는 화면이 보낸 분석 결과를 믿지 않습니다. 로그 원문을 받아 서버에서 다시 분석하고, Validator 로 근거 줄이 실제 로그에 있는지 확인한 뒤 씁니다.
+- 모든 리졸버는 `resolvers/index.js` 에서 `withLocale` 로 감싸 요청한 사람의 언어로 실행됩니다.
+- `createTicket`·`addEvidence` 는 화면이 보낸 분석 결과를 믿지 않습니다. 로그 원문을 받아 서버에서 다시 분석(`analyzeAndValidate`)하고, 근거 줄이 실제 로그에 있는지 확인한 뒤 씁니다. 미리보기(`analyzeLog`)도 같은 함수를 써서 화면과 티켓의 근거가 같습니다.
 - 화면에서 받는 값은 요약(255자 자름), 우선순위(`PRIORITY_ORDER` 안의 값만), 대상 이슈 키(같은 프로젝트 키 접두어만), 기록용 판정 정보(`sanitizeGateInput` 으로 형식·길이만 남김)뿐입니다.
 - 프로젝트·이슈·사용자 정보는 payload 가 아니라 Forge `context` (`extension.project`, `extension.issue`, `accountId`, `cloudId`) 에서 읽습니다.
 
@@ -48,11 +53,11 @@ HDMI 연결 로그를 붙여넣으면 규칙으로 어느 단계(HPD → EDID �
 
 ```
 [프로젝트 페이지]
-  로그 입력 ─ invoke('analyzeLog') ─▶ analysis/ (parse → stages → rules) ─▶ 분석 결과 + 티켓 초안
-           ─ invoke('getDecision') ─▶ gate/ + services/teamworkGraph + services/jira(JQL) + services/judge
+  로그 입력 ─ invoke('analyzeLog') ─▶ analysis/ (parse → stages → rules → timeline → validator) ─▶ 분석 결과 + 티켓 초안
+           ─ invoke('getDecision') ─▶ gate/runGate (services/teamworkGraph + services/jira(JQL) + services/judge)
                                         ─▶ 추천 결정, 중복 후보, 해결 이력, 담당 팀
   사람이 결정 확인/변경
-           ─ invoke('createTicket' | 'addEvidence') ─▶ 재분석 + Validator ─▶ Jira 이슈/코멘트 + 이슈 속성
+           ─ invoke('createTicket' | 'addEvidence') ─▶ 재분석·검증 ─▶ Jira 이슈/코멘트 + 이슈 속성 (gate/record)
            (보류는 쓰기 없음, 더 받을 로그 안내만)
 [이슈 패널]
   invoke('getIssueAnalysis') ─▶ 이슈 속성 읽기 ─▶ 결과 표시
@@ -63,10 +68,10 @@ HDMI 연결 로그를 붙여넣으면 규칙으로 어느 단계(HPD → EDID �
 
 커스텀 필드와 Forge 저장소(KVS)는 쓰지 않습니다. Jira 표준 필드 + 이슈 속성만 씁니다. 이슈 속성 값 한도는 32KB 입니다.
 
-| 이슈 속성 | 만드는 곳 | 모양 |
-| --- | --- | --- |
-| `hdmi-analysis` | `toStoredAnalysis` (handlers.js) | `version: 1`, 분석 시각, verdict, 머리줄, 단계, 규칙(근거 포함), 원본 로그 앞 12,000자(`STORED_LOG_CHARS`) + 잘림 여부 |
-| `hdmi-verdict` | `src/gate/verdict.js` | `{ version: 1, records: [판정], outcomes: [재현 결과] }`, 각 목록 최근 50건(`MAX_ENTRIES`) |
+| 이슈 속성       | 만드는 곳                                          | 모양                                                                                                                                                                                                                               |
+| --------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hdmi-analysis` | `toStoredAnalysis` (handlers.js)                   | `version: 2`: 분석 시각, verdict, 머리줄, 단계, 규칙(근거마다 `verified`), `validation` 요약, `timeline` (최대 120 이벤트, 30KB 안에 들 때까지 줄임), 원본 로그 앞 12,000자(`STORED_LOG_CHARS`) + 잘림 여부. 패널은 v1 도 읽습니다 |
+| `hdmi-verdict`  | `src/gate/verdict.js`, 쓰기는 `src/gate/record.js` | `{ version: 1, records: [판정], outcomes: [재현 결과] }`, 각 목록 최근 50건(`MAX_ENTRIES`)                                                                                                                                         |
 
 판정 기록 한 건: 시각, 결정, 규칙 추천, 화면 추천, 추천을 따랐는지, 판단 제공자(`none`/`jev`)와 Jev 답, 담당 팀 이름, 걸린 규칙 ID, 결정한 사람 accountId.
 
@@ -83,17 +88,22 @@ HDMI 연결 로그를 붙여넣으면 규칙으로 어느 단계(HPD → EDID �
 ```
 src/index.js            Forge function 진입점 (resolvers 의 handler 재노출)
 src/resolvers/          invoke 이름 등록(index.js)과 핸들러(handlers.js). Forge context 를 읽는 유일한 레이어
-src/analysis/           순수 함수: parser, stages, rules, ticket(초안·ADF), validator, index(analyzeLog)
-src/gate/               순수 함수: recommend(추천·Jev 합치기·중복 매칭), history(해결 이력·팀 순위), verdict(판정 기록)
+src/analysis/           순수 함수: parser, stages, rules, timeline, ticket(초안·ADF), validator, index(analyzeLog, analyzeAndValidate)
+src/gate/               순수: recommend(추천·Jev 합치기·중복 매칭), history(해결 이력·팀 순위), verdict(판정 기록 모양)
+                        서비스: runGate(판정 게이트 흐름, context 를 모르고 값만 받음), record(판정 기록 읽기·쓰기)
+src/i18n/               문구 카탈로그: messages/en.js, messages/ko.js, catalog.js(순수, 화면과 같이 씀), index.js(서버 요청별 locale, t())
 src/services/           외부 호출: jira.js(REST), teamworkGraph.js(GraphQL), judge.js(판단 제공자 연결 지점), jev.js(Jev 클라이언트)
 src/demo/               데모 이력: history.json(데이터), seed.js(순수: 이슈 필드·담당자 계획), loader.js(Jira 쓰기)
 src/samples/            내장 샘플 로그 5종 (Simulated)
-src/frontend/           UI Kit 화면: page.jsx, index.jsx(패널), AnalysisView, DecisionGate, DemoHistory
-test/                   Jest 단위 테스트. @forge/api 는 test/forgeApiMock.js 로 목
+src/frontend/           UI Kit 화면: ProjectPage.jsx, IssuePanel.jsx, 공용 AnalysisView, DecisionGate, DemoHistory, i18n.js(useI18n 훅)
+test/                   Jest 단위 테스트. @forge/api 는 test/forgeApiMock.js 로 목, 기본 언어는 test/setupLocale.js (ko)
 ```
 
-- `analysis/`·`gate/`·`demo/seed.js` 는 `@forge/api` 를 가져오지 않는 순수 함수입니다. 테스트는 여기에 가장 많이 둡니다.
-- `@forge/api` 를 가져오는 곳은 `services/` 와 `demo/loader.js` 뿐입니다.
+- `analysis/`, `gate/` 의 recommend·history·verdict, `demo/seed.js`, `i18n/catalog.js` 는 `@forge/api` 를 가져오지 않는 순수 함수입니다. 테스트는 여기에 가장 많이 둡니다.
+- 외부 호출은 `services/` 에만 있고, 이를 부르는 흐름은 `gate/runGate.js`, `gate/record.js`, `demo/loader.js` 입니다. `runGate` 는 Forge context 를 모르므로 리졸버와 (앞으로의) Rovo action 이 같이 부를 수 있습니다.
+- `i18n/catalog.js` 는 화면 번들에도 들어가므로 Node 전용 모듈을 가져오지 않습니다 (`AsyncLocalStorage` 는 `i18n/index.js` 에만).
 - Teamwork Graph 쿼리 이름·필드는 `services/teamworkGraph.js` 에만 둡니다(Preview 라 바뀌면 여기만 고침).
 
-진행 중인 리팩터링 PR이 이 구조를 바꿉니다: 판정 게이트를 `src/gate/runGate.js` 로 분리, 화면 문구를 `src/i18n/{en,ko}.js` 카탈로그로 분리, `hdmi-analysis` 저장 형식 v2(타임라인·근거 검증 결과). 병합되면 이 문서를 갱신합니다.
+## 중복 매칭
+
+앱이 만드는 요약은 `[HDMI R4] <단계>: <규칙 제목> (<포트>, <모드>)` 형식입니다. 맨 앞의 `[HDMI <규칙 ID>]` 표식은 언어와 무관해서, Teamwork Graph 결과(라벨 없음)에서 이 접두어로 같은 규칙의 티켓을 찾습니다. 표식이 없던 PR #4 까지의 티켓(`[HDMI] <한국어 단계>: <한국어 제목>`)도 `legacyDuplicatePrefix` 로 함께 찾습니다. JQL 폴백과 해결 이력은 `stage-*`·`rule-*` 라벨로 찾습니다.
