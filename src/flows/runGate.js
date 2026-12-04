@@ -1,4 +1,4 @@
-import { analyzeAndValidate } from '../analysis';
+import { analyzeAndValidate } from '../core/analysis';
 import { t } from '../i18n';
 import {
   decisionLabels,
@@ -6,7 +6,7 @@ import {
   matchDuplicates,
   mergeJudgement,
   ruleRecommendation,
-} from './recommend';
+} from '../core/gate/recommend';
 import {
   countResolvers,
   HISTORY_SHOWN,
@@ -15,7 +15,7 @@ import {
   rankHistory,
   rankTeamsByHistory,
   shortNote,
-} from './history';
+} from '../core/gate/history';
 import {
   getLastCommentText,
   getSiteUrl,

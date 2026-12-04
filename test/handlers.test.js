@@ -7,8 +7,8 @@ import {
   STORED_VERSION,
   toStoredAnalysis,
 } from '../src/resolvers/handlers';
-import { analyzeAndValidate, analyzeLog as runAnalysis } from '../src/analysis';
-import { sampleText } from '../src/samples';
+import { analyzeAndValidate, analyzeLog as runAnalysis } from '../src/core/analysis';
+import { sampleText } from '../src/data/samples';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
 

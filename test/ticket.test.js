@@ -1,6 +1,6 @@
-import { analyzeLog } from '../src/analysis';
-import { buildTicketDraft, environmentLines } from '../src/analysis/ticket';
-import { sampleText } from '../src/samples';
+import { analyzeLog } from '../src/core/analysis';
+import { buildTicketDraft, environmentLines } from '../src/core/analysis/ticket';
+import { sampleText } from '../src/data/samples';
 
 const sample = (id) => sampleText(id);
 

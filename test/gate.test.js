@@ -1,5 +1,5 @@
-import { analyzeLog } from '../src/analysis';
-import { validateEvidence } from '../src/analysis/validator';
+import { analyzeLog } from '../src/core/analysis';
+import { validateEvidence } from '../src/core/analysis/validator';
 import {
   duplicatePrefix,
   holdHints,
@@ -7,7 +7,7 @@ import {
   matchDuplicates,
   mergeJudgement,
   ruleRecommendation,
-} from '../src/gate/recommend';
+} from '../src/core/gate/recommend';
 import {
   appendOutcome,
   appendRecord,
@@ -15,8 +15,8 @@ import {
   MAX_ENTRIES,
   reproCount,
   sanitizeGateInput,
-} from '../src/gate/verdict';
-import { sampleText } from '../src/samples';
+} from '../src/core/gate/verdict';
+import { sampleText } from '../src/data/samples';
 
 const sample = (id) => sampleText(id);
 const demo = analyzeLog(sample('frl-fallback'));

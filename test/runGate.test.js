@@ -1,5 +1,5 @@
-import { runGate } from '../src/gate/runGate';
-import { sampleText } from '../src/samples';
+import { runGate } from '../src/flows/runGate';
+import { sampleText } from '../src/data/samples';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
 

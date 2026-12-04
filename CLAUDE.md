@@ -1,0 +1,47 @@
+# CLAUDE.md
+
+Guidance for Claude Code (claude.ai/code) when working in this repository.
+
+HDMI Display Evidence Agent: an Atlassian Forge app (Jira project page + issue panel, UI Kit) for Codegeist 2026 that analyzes HDMI connection logs and turns them into Jira tickets through a human-confirmed decision gate. Design documents: [docs/README.md](docs/README.md).
+
+## Repository layout
+
+- `manifest.yml` — Forge modules (`jira:projectPage`, `jira:issuePanel`), one resolver function, scopes.
+- `src/index.js` → `src/resolvers/` — `index.js` registers invoke names, `handlers.js` holds resolvers. The only layer that reads Forge `context`.
+- `src/core/` — pure functions only (no `@forge/api`, no I/O). `analysis/`: parser, stages, rules, timeline, ticket draft (ADF), validator; `analyzeAndValidate` is the entry point for every resolver. `gate/`: `recommend`, `history`, `verdict`.
+- `src/flows/` — one business task each, built by calling `services/`: `runGate.js` (decision gate) and `record.js` (verdict property read/write). They take plain values, never the Forge context, so resolvers and future Rovo actions share them.
+- `src/i18n/` — message catalog: `messages/{en,ko}.js`, `catalog.js` (pure, also bundled into the UI), `index.js` (per-request server locale via `withLocale` / `t()`).
+- `src/services/` — external calls: Jira REST (`jira.js`), Teamwork Graph (`teamworkGraph.js`), judge provider hook (`judge.js`, `jev.js`).
+- `src/demo/` — the demo-history feature as one unit: seed data (`history.json`), pure conversion (`seed.js`), Jira writes (`loader.js`).
+- `src/data/` — static input values: `samples.js` (built-in Simulated sample logs).
+- `src/frontend/` — UI Kit screens: `ProjectPage.jsx` (`jira:projectPage`), `IssuePanel.jsx` (`jira:issuePanel`), shared components, `i18n.js` (`useI18n()`: translations + `call()` that adds `locale` to `invoke`).
+- `test/` — Jest tests, one file per area; `test/forgeApiMock.js` mocks `@forge/api`, `test/setupLocale.js` sets the fallback locale to `ko`.
+- `docs/` — design documents (Korean).
+
+## Coding rules
+
+- Place `import` statements at the top of the file, ordered: external packages (`@forge/*`, `react`), then internal modules.
+- Do not keep legacy code alive with conditional branches or re-exports; migrate callers and remove the old path. Exception: stored issue-property formats carry a `version` field, and readers keep accepting versions already saved on sites.
+- Do not add shallow abstractions in anticipation of future extension.
+- Declare constants (limits, thresholds, property keys) at the top of the file and export them when tests or other modules need them.
+- Define each magic string (decision keys, outcomes, property keys, label prefixes, priority order, stage and rule ids) in exactly one place and import it everywhere else.
+- User-facing text lives in `src/i18n/messages/{en,ko}.js` under one key, never inline. Server code uses `t()` from `src/i18n`; screens use `t` and `call` from `useI18n()` instead of raw `invoke`. Keep `src/i18n/catalog.js` free of Node-only modules.
+- Layers import downward only: `frontend → resolvers → flows → services`, and `core/` (plus `i18n/`) is shared by all of them. `core/` never imports `flows`, `services`, `resolvers` or `frontend`; avoid folder-level cycles.
+- Place code by what it does. No `@forge/api` and no I/O: `core/`. Calls an external system: `services/`, as a thin client with no business judgment or user-facing text. Combines services to finish one business task: `flows/`; it takes plain values (project key, log text), never the Forge `context`, so resolvers and future Rovo actions can share it. Reads `context` and orchestrates: `resolvers/`.
+- Add a folder only when it enforces a layer boundary (like `flows/` keeping `core/` pure) or holds one removable feature (like `demo/`). Do not create folders for one or two files otherwise. Static input values go in `data/`.
+- Name Forge entry points after the Forge concept (`resolvers/`; a future Rovo action or trigger gets its own folder, not `resolvers/`). Name UI entry files after the module they serve (`ProjectPage.jsx`, `IssuePanel.jsx`) and keep `manifest.yml` resource keys in step (`project-page`, `issue-panel`). Avoid generic names such as `page.jsx` or `index.jsx` except for required entry files (`src/index.js`) and re-exports.
+- Read project, issue, user and cloud ids from the Forge `context`, never from the payload. Write resolvers re-analyze the log on the server instead of trusting analysis sent by the UI.
+- Resolvers and services return `{ error: '<human-readable message>' }` instead of throwing, and partial failures as `warnings: string[]`. Log fallbacks with `console.warn('[resolverName] …')` so they show in `forge logs`.
+- Use `route` template literals for Jira REST paths and the existing `jqlValue` helper for JQL values.
+- UI Kit components only (`@forge/react`, `render: native`). Keep state and invoke logic out of render components; consider splitting a component past ~150 lines.
+- Refactors keep behavior unchanged: update tests to mirror moved code, fix path mentions in `docs/`, `README.md` and the layout above, then run `npm run verify`.
+- Docs describe only what is implemented and settled. Keep `docs/architecture.md` to stack, modules, resolvers and layout, and do not write unfinalized specifics (for example the current HDMI recognition rules) into `CLAUDE.md` or `docs/` as fact.
+
+## Testing & formatting
+
+- Before pushing: `npm run verify` (Prettier check + lint + tests). The Husky `pre-push` hook runs it and CI runs it too; do not bypass it with `--no-verify`.
+- Formatting: `npm run format` to fix, `npm run format:check` to verify (`.prettierrc.json`).
+- Tests: `npm test` (Jest, Babel config inline in `package.json`; do not add a root Babel config file, it can affect Forge bundling).
+- Lint: `npm run lint` (ESLint 9 flat config; stay on 9 because `eslint-plugin-react` does not support 10). `npm run lint:fix` to fix.
+- Test pure modules directly. For services and resolvers, `jest.mock('@forge/api', () => require('./forgeApiMock'))` and assert on `mocks.requestJira` / `mocks.requestTeamworkGraph` / `mocks.fetch`.
+- `forge` CLI commands (deploy, install, tunnel, logs) need the user's Atlassian login and run on the user's PC in PowerShell, not in a cloud session.

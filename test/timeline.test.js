@@ -1,7 +1,7 @@
-import { analyzeAndValidate, analyzeLog } from '../src/analysis';
-import { buildTimeline, trimTimeline } from '../src/analysis/timeline';
-import { parseLog } from '../src/analysis/parser';
-import { sampleText } from '../src/samples';
+import { analyzeAndValidate, analyzeLog } from '../src/core/analysis';
+import { buildTimeline, trimTimeline } from '../src/core/analysis/timeline';
+import { parseLog } from '../src/core/analysis/parser';
+import { sampleText } from '../src/data/samples';
 
 describe('타임라인', () => {
   const analysis = analyzeLog(sampleText('frl-fallback'));

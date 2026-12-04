@@ -1,5 +1,5 @@
 import { buildJevQuestions, buildJevState, callJev, DEFAULT_MODEL } from './jev';
-import { DEFAULT_THRESHOLD } from '../gate/recommend';
+import { DEFAULT_THRESHOLD } from '../core/gate/recommend';
 
 /**
  * 판정 게이트의 판단 제공자 연결 지점.

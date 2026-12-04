@@ -1,5 +1,5 @@
-import { ruleRecommendation } from './recommend';
-import { appendRecord, buildRecord } from './verdict';
+import { ruleRecommendation } from '../core/gate/recommend';
+import { appendRecord, buildRecord } from '../core/gate/verdict';
 import { getIssueProperty, setIssueProperty, VERDICT_PROPERTY } from '../services/jira';
 
 /**
