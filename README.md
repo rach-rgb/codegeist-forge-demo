@@ -110,8 +110,8 @@ src/services/jira.js       Jira REST (createmeta, 이슈 생성, 이슈 속성, 
 src/services/teamworkGraph.js  Teamwork Graph 큐레이티드 쿼리 (asUser)
 src/services/judge.js      판단 제공자 연결 지점 (기본: 판단 없음)
 src/services/jev.js        Jev 클라이언트 (TYPESAFE_API_KEY 가 있을 때만)
-src/frontend/page.jsx      프로젝트 페이지 (UI Kit)
-src/frontend/index.jsx     이슈 패널 (UI Kit)
+src/frontend/ProjectPage.jsx  프로젝트 페이지 (UI Kit)
+src/frontend/IssuePanel.jsx   이슈 패널 (UI Kit)
 src/frontend/AnalysisView.jsx  두 화면이 같이 쓰는 분석 결과 컴포넌트
 src/frontend/DecisionGate.jsx  판정 게이트 카드 (중복 후보, 해결 이력, 담당 팀)
 src/frontend/DemoHistory.jsx   데모 이력 불러오기와 팀·Confluence 준비 안내
