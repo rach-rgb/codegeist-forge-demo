@@ -14,10 +14,10 @@
 
 ## Forge 모듈 (`manifest.yml`)
 
-| 모듈               | key                      | 화면                           | 하는 일                                                                                   |
-| ------------------ | ------------------------ | ------------------------------ | ----------------------------------------------------------------------------------------- |
-| `jira:projectPage` | `hdmi-log-analyzer-page` | `src/frontend/ProjectPage.jsx` | 데모 이력 불러오기, 로그 입력(샘플 5종) → 분석 → 판정 게이트 → 새 티켓 / 근거 추가 / 보류 |
-| `jira:issuePanel`  | `hdmi-analysis-panel`    | `src/frontend/IssuePanel.jsx`  | 저장된 분석 결과, 원본 로그, 판정 기록, 재현 결과(Verdict) 버튼                           |
+| 모듈               | key                      | 화면                           | 하는 일                                                                                                     |
+| ------------------ | ------------------------ | ------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `jira:projectPage` | `hdmi-log-analyzer-page` | `src/frontend/ProjectPage.jsx` | 원클릭 데모 이슈, 데모 이력 불러오기, 로그 입력(샘플 5종) → 분석 → 판정 게이트 → 새 티켓 / 근거 추가 / 보류 |
+| `jira:issuePanel`  | `hdmi-analysis-panel`    | `src/frontend/IssuePanel.jsx`  | 빈 이슈에 샘플 분석 불러오기, 저장된 분석 결과, 원본 로그, 판정 기록, 재현 결과(Verdict) 버튼               |
 
 `manifest.yml` 에서 모듈의 `resource` 값(`project-page`, `issue-panel`)이 `resources` 의 key 를 가리키고, 그 key 의 `path` 가 화면 파일입니다. 두 화면 모듈은 같은 `resolver` 함수를 씁니다.
 
@@ -25,16 +25,18 @@
 
 ## 리졸버 (`src/resolvers/handlers.js`)
 
-| 이름               | 호출 화면 | 쓰기                   | 설명                                                                        |
-| ------------------ | --------- | ---------------------- | --------------------------------------------------------------------------- |
-| `getSamples`       | 페이지    | 없음                   | 내장 샘플 로그 (`src/data/samples.js`)                                      |
-| `analyzeLog`       | 페이지    | 없음                   | 분석 결과 + 티켓 초안 + 우선순위 목록                                       |
-| `getDecision`      | 페이지    | 없음                   | 판정 게이트: 규칙 추천 + TWG/JQL 맥락 + 해결 이력 + (선택) Jev              |
-| `createTicket`     | 페이지    | 이슈 생성, 속성 2개    | 서버에서 재분석·Validator 후 이슈 생성, `hdmi-analysis`·`hdmi-verdict` 저장 |
-| `addEvidence`      | 페이지    | 코멘트, `hdmi-verdict` | 같은 프로젝트 이슈에만. 근거 코멘트 + 재현 횟수 +1                          |
-| `getIssueAnalysis` | 패널      | 없음                   | 이슈 속성 두 개를 읽음                                                      |
-| `recordOutcome`    | 패널      | `hdmi-verdict`, 코멘트 | Confirmed / Rejected / Needs more data                                      |
-| `loadDemoHistory`  | 페이지    | 이슈·코멘트·전환·링크  | 데모용 가상 과거 티켓 11건 생성 (`src/demo/`, 이미 있는 항목은 건너뜀)      |
+| 이름                 | 호출 화면 | 쓰기                   | 설명                                                                                                                                  |
+| -------------------- | --------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `getSamples`         | 페이지    | 없음                   | 내장 샘플 로그 (`src/data/samples.js`)                                                                                                |
+| `analyzeLog`         | 페이지    | 없음                   | 분석 결과 + 티켓 초안 + 우선순위 목록                                                                                                 |
+| `getDecision`        | 페이지    | 없음                   | 판정 게이트: 규칙 추천 + TWG/JQL 맥락 + 해결 이력 + (선택) Jev                                                                        |
+| `createTicket`       | 페이지    | 이슈 생성, 속성 2개    | 서버에서 재분석·Validator 후 이슈 생성, `hdmi-analysis`·`hdmi-verdict` 저장                                                           |
+| `createDemoIssue`    | 페이지    | 이슈 생성, 속성 2개    | 원클릭 데모: 내장 샘플(기본 `frl-fallback`)로 `createTicket` 과 같은 흐름, 판정 게이트 없음. `hdmi-demo-sample` 라벨과 Simulated 안내 |
+| `addEvidence`        | 페이지    | 코멘트, `hdmi-verdict` | 같은 프로젝트 이슈에만. 근거 코멘트 + 재현 횟수 +1                                                                                    |
+| `getIssueAnalysis`   | 패널      | 없음                   | 이슈 속성 두 개를 읽음                                                                                                                |
+| `loadSampleAnalysis` | 패널      | `hdmi-analysis`        | 원클릭 데모: 분석이 없는 이슈에만 샘플 분석을 Simulated 표시와 함께 저장. 그 밖에는 쓰지 않음                                         |
+| `recordOutcome`      | 패널      | `hdmi-verdict`, 코멘트 | Confirmed / Rejected / Needs more data                                                                                                |
+| `loadDemoHistory`    | 페이지    | 이슈·코멘트·전환·링크  | 데모용 가상 과거 티켓 11건 생성 (`src/demo/`, 이미 있는 항목은 건너뜀)                                                                |
 
 리졸버는 성공 시 결과 객체, 실패 시 `{ error: '<사람이 읽을 문장>' }` 을 돌려줍니다(예외를 던지지 않음). 부분 실패는 `warnings: string[]` 로 함께 돌려줍니다. 서비스 함수(`src/services/*`)도 같은 `{ error }` 모양을 씁니다.
 
@@ -49,7 +51,7 @@ src/flows/              서비스를 불러 한 업무를 끝내는 흐름: runG
 src/services/           외부 호출: jira.js(REST), teamworkGraph.js(GraphQL), judge.js(판단 제공자 연결 지점), jev.js(Jev 클라이언트)
 src/demo/               데모 이력: history.json(데이터), seed.js(순수: 이슈 필드·담당자 계획), loader.js(Jira 쓰기)
 src/data/samples.js     내장 샘플 로그 5종 (Simulated)
-src/frontend/           UI Kit 화면: ProjectPage.jsx, IssuePanel.jsx, 공용 AnalysisView, DecisionGate, DemoHistory
+src/frontend/           UI Kit 화면: ProjectPage.jsx, IssuePanel.jsx, 공용 AnalysisView, DecisionGate, DemoHistory, QuickDemo, EmptyPanel
 test/                   Jest 단위 테스트. @forge/api 는 test/forgeApiMock.js 로 목
 ```
 

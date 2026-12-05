@@ -29,6 +29,12 @@ Jev 는 TypeSafe AI 의 판단 전용 모델입니다. 켜려면 둘 다 필요�
 
 Jev 에는 원본 로그 대신 분석 요약(단계, 규칙, 근거 줄, 후보 티켓 키·요약, 팀 이름)만 보내고 사람 이름·accountId 는 보내지 않습니다. 오류·시간 초과(기본 3초)면 그 판정만 규칙 기준으로 진행합니다. 응답의 choice·score 필드 모양은 공개 문서에 예시가 없어 여러 모양을 받아들이도록 읽습니다(`src/services/jev.js`).
 
+## 원클릭 데모
+
+- 프로젝트 페이지 **Quick start → Create demo issue (1 click)**: 기본 샘플(FRL 폴백)로 판정 게이트 없이 티켓을 만듭니다. `hdmi-demo-sample` 라벨과 설명 맨 위의 Simulated 안내가 붙습니다.
+- 분석이 없는 이슈 패널의 **Load sample analysis into this issue**: 샘플 분석을 지금 이슈에 저장합니다. 이미 분석이 있으면 덮어쓰지 않고, 코멘트·판정 기록은 쓰지 않습니다.
+- 두 경우 모두 저장된 분석에 `sample` 표시가 들어가 패널에 Simulated 배지가 보입니다.
+
 ## 데모 이력 (심사·시연용)
 
 빈 사이트에서도 판정 게이트의 팀 맥락이 보이도록, 프로젝트 페이지 맨 위 **데모 이력 불러오기** 가 가상 과거 티켓(Simulated) 11건을 만듭니다. 데이터는 `src/demo/history.json` 입니다.
@@ -36,7 +42,7 @@ Jev 에는 원본 로그 대신 분석 요약(단계, 규칙, 근거 줄, 후보
 - 링크(FRL) 5건(해결 4, 열림 1), EDID 3건, HPD 2건, HDCP 1건. 기본 데모 샘플(FRL 폴백)은 열린 이력 티켓과 중복으로 잡혀 "근거 추가" 가 추천되고, 해결된 이력에서 "펌웨어 1.09 로 해결" 같은 조치가 보입니다.
 - 요약·라벨은 앱이 만드는 티켓과 같은 형식이고, `hdmi-demo-seed-v2` 와 `seed-01`… 라벨이 붙습니다. 이미 있는 항목은 건너뛰므로 여러 번 눌러도 중복되지 않고, 중간에 끊기면 다시 눌러 이어서 만듭니다.
 - 해결된 항목은 원인·조치 코멘트를 달고 완료 상태로 전환합니다(완료 전환을 못 찾으면 경고만 남김). `relates` 항목끼리는 Relates 링크를 겁니다.
-- 담당자: 프로젝트에 연결된 팀 중 이름에 Link/링크, Firmware/펌웨어 가 들어간 팀의 팀원에게 단계별로 돌아가며 맡깁니다(링크·HDCP → Link 팀, EDID·HPD → Firmware 팀). 팀원이 없으면 누른 사람에게 맡깁니다.
+- 담당자: 프로젝트에 연결된 팀 중 이름에 Link, Firmware, Source/Platform 이 들어간 팀의 팀원에게 돌아가며 맡깁니다(링크·HDCP → Link 팀, EDID·HPD → Firmware 팀, 소스 측 원인인 seed-08 → Source Platform 팀). 맞는 팀이 없으면 순서대로, 팀원이 없으면 누른 사람에게 맡깁니다.
 - 기존 scope(`write:jira-work`)만 씁니다. 지우려면 JQL `labels in (hdmi-demo-seed-v2, hdmi-demo-seed)` 로 (예전 이력 포함) 찾아 삭제하세요.
 
 ### 앱이 만들 수 없는 것 (직접 준비)
@@ -104,7 +110,7 @@ src/core/gate/             순수 함수: recommend(추천·Jev 답 합치기), 
 src/flows/                 runGate(판정 게이트 실행, context 없이 값만 받음 → Rovo action 에서도 재사용), record(판정 기록 저장)
 src/data/samples.js        내장 샘플 로그 5종 (Simulated)
 src/demo/                  데모 이력: history.json(가상 과거 티켓 11건), seed(이슈 필드·담당자 계획), loader(만들기·완료·링크)
-src/resolvers/             getSamples, analyzeLog, getDecision, createTicket, addEvidence, getIssueAnalysis, recordOutcome, loadDemoHistory
+src/resolvers/             getSamples, analyzeLog, getDecision, createTicket, addEvidence, getIssueAnalysis, recordOutcome, loadDemoHistory, createDemoIssue, loadSampleAnalysis
 src/services/jira.js       Jira REST (createmeta, 이슈 생성, 이슈 속성, JQL 검색, 코멘트, 전환, 이슈 링크)
 src/services/teamworkGraph.js  Teamwork Graph 큐레이티드 쿼리 (asUser)
 src/services/judge.js      판단 제공자 연결 지점 (기본: 판단 없음)
@@ -114,6 +120,8 @@ src/frontend/IssuePanel.jsx   이슈 패널 (UI Kit)
 src/frontend/AnalysisView.jsx  두 화면이 같이 쓰는 분석 결과 컴포넌트
 src/frontend/DecisionGate.jsx  판정 게이트 카드 (중복 후보, 해결 이력, 담당 팀)
 src/frontend/DemoHistory.jsx   데모 이력 불러오기와 팀·Confluence 준비 안내
+src/frontend/QuickDemo.jsx     원클릭 데모 이슈 만들기 (판정 게이트 없이 기본 샘플로)
+src/frontend/EmptyPanel.jsx    분석이 없는 이슈 패널: 샘플 분석 불러오기
 test/                      Jest 단위 테스트 (@forge/api 목: test/forgeApiMock.js)
 ```
 

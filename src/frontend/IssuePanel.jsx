@@ -4,6 +4,8 @@ import ForgeReconciler, {
   ButtonGroup,
   CodeBlock,
   Heading,
+  Inline,
+  Lozenge,
   SectionMessage,
   Spinner,
   Stack,
@@ -12,6 +14,7 @@ import ForgeReconciler, {
 import { invoke } from '@forge/bridge';
 import { headerLabel } from '../core/analysis/ticket';
 import { AnalysisView } from './AnalysisView';
+import { EmptyPanel } from './EmptyPanel';
 
 /**
  * 이슈 패널: createTicket 이 이슈 속성(hdmi-analysis)에 저장한 분석 결과와
@@ -101,12 +104,7 @@ const App = () => {
     );
   }
   if (!data.analysis) {
-    return (
-      <Text>
-        This issue has no analysis. Tickets created from the project&apos;s HDMI Log Analyzer page
-        show their analysis here.
-      </Text>
-    );
+    return <EmptyPanel onLoaded={setData} />;
   }
 
   const { analysis } = data;
@@ -118,6 +116,15 @@ const App = () => {
 
   return (
     <Stack space="space.200">
+      {analysis.sample && (
+        <Inline space="space.100" alignBlock="center">
+          <Lozenge appearance="new">{analysis.sample.kind ?? 'Simulated'}</Lozenge>
+          <Text>
+            From the built-in sample &quot;{analysis.sample.title}&quot;: synthetic log, fictional
+            devices.
+          </Text>
+        </Inline>
+      )}
       {header.length > 0 && (
         <Stack space="space.025">
           {header.map(([key, value]) => (

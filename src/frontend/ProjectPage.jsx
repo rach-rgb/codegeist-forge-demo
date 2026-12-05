@@ -19,6 +19,7 @@ import { invoke } from '@forge/bridge';
 import { AnalysisView } from './AnalysisView';
 import { DecisionGate, gateRecord } from './DecisionGate';
 import { DemoHistory } from './DemoHistory';
+import { QuickDemo } from './QuickDemo';
 
 /** 프로젝트 페이지: 로그 입력 → 분석 → 판정 게이트 → 새 티켓 / 기존 티켓에 근거 추가 / 보류 */
 
@@ -189,6 +190,7 @@ const App = () => {
 
   return (
     <Stack space="space.300">
+      <QuickDemo />
       <DemoHistory />
       <Stack space="space.100">
         <Heading as="h3">1. Log input</Heading>
