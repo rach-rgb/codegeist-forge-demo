@@ -7,6 +7,7 @@ import {
   WRITE_SWITCH,
 } from '../src/rovo/actions';
 import { ACTION_KEYS, SAMPLE_IDS } from '../src/rovo/solution';
+import { synthesizeEdidHex } from '../src/core/analysis/edid';
 import { restoreLineBreaks } from '../src/core/analysis/parser';
 import { gateRecordOf } from '../src/core/gate/verdict';
 import { sampleText } from '../src/data/samples';
@@ -201,6 +202,51 @@ describe('analyze-hdmi-log', () => {
 
   it('입력 오류는 howToFix 와 함께 돌려준다', async () => {
     expect((await analyzeHdmiLog({ sampleId: 'x' })).howToFix.validSampleIds).toEqual(SAMPLE_IDS);
+  });
+});
+
+describe('analyze-hdmi-log with edidHex', () => {
+  it('EDID 만 받으면 EDID 해석과 모드별 가능 여부를 돌려주고 Jira 를 부르지 않는다', async () => {
+    const edidHex = synthesizeEdidHex({
+      modelName: 'Kite27-UHD120',
+      maxFrl: '12G×4',
+      hdr10: true,
+      vrrRange: { minHz: 48, maxHz: 120 },
+    });
+    const result = await analyzeHdmiLog({ edidHex });
+
+    expect(result.source).toEqual({ kind: 'edidHex', bytes: 256 });
+    expect(result.edidSummary).toMatchObject({
+      modelName: 'Kite27-UHD120',
+      maxFrl: '12G×4',
+      checksumOk: true,
+      extensionBlocks: [{ index: 1, kind: 'CTA-861', checksumOk: true }],
+      missingExtensionBlocks: 0,
+    });
+    expect(result.capability.sinkCapability.label).toMatch('HDMI 2.1');
+    const fourK120 = result.capability.modes.find((m) => m.mode === '3840x2160@120');
+    expect(fourK120.fits8bpc).toBe(true);
+    expect(result.diagnosis).toBeUndefined();
+    expect(result.guardrails.instructions[0]).toMatch('cannot tell why a connection failed');
+    expect(result.nextRecommendedAction.tool).toBeNull();
+    expect(requestJira).not.toHaveBeenCalled();
+  });
+
+  it('EDID 와 로그 입력을 같이 주면 고쳐 부르라고 한다', async () => {
+    const result = await analyzeHdmiLog({
+      edidHex: synthesizeEdidHex(),
+      sampleId: 'frl-fallback',
+    });
+    expect(result.error).toMatch('not both');
+    expect(result.howToFix.examples).toEqual(
+      expect.arrayContaining([expect.objectContaining({ edidHex: expect.any(String) })]),
+    );
+  });
+
+  it('EDID 가 아닌 값은 howToFix 와 함께 돌려준다', async () => {
+    const result = await analyzeHdmiLog({ edidHex: '00ff12' });
+    expect(result.error).toMatch('not an EDID');
+    expect(result.howToFix).toBeDefined();
   });
 });
 

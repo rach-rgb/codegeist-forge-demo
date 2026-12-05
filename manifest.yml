@@ -29,7 +29,7 @@ modules:
         The verdict always comes from the app's deterministic rules, never from you. Your job is to explain the result and guide the next step.
 
         Workflow:
-        1. Call analyze-hdmi-log with the user's log (logText), a built-in sampleId, or an issueKey that already has an HDMI analysis.
+        1. Call analyze-hdmi-log with the user's log (logText), a built-in sampleId, or an issueKey that already has an HDMI analysis. If the user has only an EDID dump, pass it as edidHex; that result is a capability check, not a diagnosis, so do not open tickets from it.
         2. If the verdict is "issue", call find-related-context with the same log input and the Jira projectKey to see open duplicates, resolution history and the owner team.
         3. Only after the user explicitly agrees, call create-or-add-evidence. Follow nextRecommendedAction: pass targetIssueKey when the gate recommends adding evidence to an existing ticket.
 
@@ -60,13 +60,18 @@ modules:
       name: Analyze HDMI log
       function: rovo-analyze
       actionVerb: GET
-      description: 'Diagnose an HDMI log with deterministic rules; read-only. Use when a user shares a display/HDMI log or names a sample. Not for searching or writing Jira. Give one of logText, sampleId or issueKey. Next: find-related-context if verdict is issue.'
+      description: 'Diagnose an HDMI log with deterministic rules, or check an EDID dump; read-only. Use for a display/HDMI log, EDID or sample. Not for Jira search or writes. Give one of logText, sampleId, issueKey or edidHex. Next: find-related-context if verdict is issue.'
       inputs:
         logText:
           title: Log text
           type: string
           required: false
-          description: 'Raw HDMI log text. Format: one event per line, "HH:MM:SS.mmm SRC|SNK EVENT key=value" (events: RESUME, HPD, EDID_READ, MODE_REQUEST, FRL_TRAIN, TMDS_FALLBACK, HDCP_AUTH, VIDEO, ERROR), plus optional device header lines "# key=value". Keep the line breaks. Give exactly one of logText, sampleId or issueKey.'
+          description: 'Raw HDMI log text. Format: one event per line, "HH:MM:SS.mmm SRC|SNK EVENT key=value" (events: RESUME, HPD, EDID_READ, MODE_REQUEST, FRL_TRAIN, TMDS_FALLBACK, HDCP_AUTH, VIDEO, ERROR), plus optional device header lines "# key=value". Keep the line breaks. Give exactly one of logText, sampleId, issueKey or edidHex.'
+        edidHex:
+          title: EDID hex
+          type: string
+          required: false
+          description: 'Display EDID bytes as hex (128-512 bytes; spaces and 0x are fine), when there is no connection log. Returns the decoded EDID and which common modes fit; not a failure diagnosis. Do not combine with logText, sampleId or issueKey.'
         sampleId:
           title: Built-in sample id
           type: string
