@@ -14,14 +14,20 @@ const ASSIGNED_TEXT = {
   none: 'Created without assignees.',
 };
 
-export const DemoHistory = () => {
+/** onChanged: 데모 티켓을 지웠거나 만든 뒤 부릅니다 (열린 판정 게이트 새로 고침). */
+export const DemoHistory = ({ onChanged }) => {
   const [result, setResult] = useState(null);
 
   return (
     <Stack space="space.100">
       <Heading as="h3">Demo history</Heading>
       <Text>Create simulated past tickets so the decision gate has history to show.</Text>
-      <DemoActionButton label="Load demo history" action="loadDemoHistory" onResult={setResult} />
+      <DemoActionButton
+        label="Load demo history"
+        action="loadDemoHistory"
+        onResult={setResult}
+        onDataChanged={onChanged}
+      />
       {result && (
         <SectionMessage
           appearance={result.warnings.length ? 'warning' : 'success'}

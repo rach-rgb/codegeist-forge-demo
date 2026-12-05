@@ -213,6 +213,7 @@ export async function findRelatedContext(payload) {
         key: d.key,
         summary: d.summary,
         status: d.status ?? null,
+        url: d.url ?? null,
       })),
       duplicateSearch: gate.duplicates.note,
       ownerTeams: gate.teams.slice(0, 3).map((t) => ({

@@ -37,24 +37,36 @@ const duplicateLabels = (analysis) => {
   return primary ? [`stage-${primary.stage}`, `rule-${primary.id.toLowerCase()}`] : [];
 };
 
+/** Teamwork Graph 결과를 JQL 로 보완하는 이유 (화면 안내 앞부분) */
+function fallbackReason(twg) {
+  if (twg.error) return `Teamwork Graph is unavailable (${twg.error}), so`;
+  if (twg.items?.length)
+    return `No match among the ${PAGE_SIZE} most recently updated items in Teamwork Graph (new tickets can take a while to appear there), so`;
+  return 'Teamwork Graph returned nothing, so';
+}
+
 /**
- * 중복 후보 찾기: Teamwork Graph(프로젝트 최근 작업 항목 25건 중 같은 요약 접두어) → 실패하거나 비면 JQL(같은 라벨의 열린 이슈).
+ * 중복 후보 찾기: Teamwork Graph(프로젝트 최근 작업 항목 25건 중 같은 요약 접두어)에서 찾으면 그것을 쓰고,
+ * 실패하거나 일치가 없으면 JQL(같은 라벨의 열린 이슈)로 확인합니다.
+ * 방금 만든 티켓은 Teamwork Graph 에 늦게 나타나고, 오래된 열린 티켓은 최근 25건 밖에 있을 수 있기 때문입니다.
  */
 export async function findDuplicates(analysis, projectKey, twg) {
   if (twg.items?.length) {
     const items = matchDuplicates(analysis, twg.items).filter(
       (i) => !CLOSED_STATUS.test(i.status ?? ''),
     );
-    return {
-      source: 'twg',
-      items,
-      note: `Teamwork Graph · among the ${PAGE_SIZE} most recently updated items in this project`,
-    };
+    if (items.length)
+      return {
+        source: 'twg',
+        items,
+        note: `Teamwork Graph · among the ${PAGE_SIZE} most recently updated items in this project`,
+      };
   }
-  const reason = twg.error
-    ? `Teamwork Graph is unavailable (${twg.error}), so`
-    : 'Teamwork Graph returned nothing, so';
-  const jql = await searchOpenIssuesByLabels(projectKey, duplicateLabels(analysis));
+  const reason = fallbackReason(twg);
+  const [jql, siteUrl] = await Promise.all([
+    searchOpenIssuesByLabels(projectKey, duplicateLabels(analysis)),
+    getSiteUrl(),
+  ]);
   if (jql.error) {
     console.warn(`[getDecision] JQL fallback failed: ${jql.error}`);
     return {
@@ -65,7 +77,7 @@ export async function findDuplicates(analysis, projectKey, twg) {
   }
   return {
     source: 'jql',
-    items: jql.items,
+    items: jql.items.map((item) => ({ ...item, url: issueUrl(siteUrl, item.key) })),
     note: `${reason} found with JQL (open issues with the same stage and rule labels)`,
   };
 }
