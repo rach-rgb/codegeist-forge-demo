@@ -30,10 +30,12 @@ jest.mock('@forge/bridge', () => ({
 }));
 
 import { analyzeLog } from '../src/core/analysis';
+import { ADAPTER_ID, ADAPTER_KINDS } from '../src/core/constant/adapters';
+import { STATUS_CATEGORY } from '../src/core/constant/cases';
 import { extractEdidFromEvents, synthesizeEdidHex } from '../src/core/analysis/edid';
 import { parseLog } from '../src/core/analysis/parser';
 import {
-  ADAPTER_KINDS,
+  adapterKindOf,
   applyHardwareContextOverrides,
   derivePinAndSignalCheck,
   deriveTopologyAndCable,
@@ -100,6 +102,16 @@ describe('deriveTopologyAndCable', () => {
     expect(topologyWith('hdmi-to-dp').connectionPath).toBe('HDMI-to-DP Active Converter');
     expect(topologyWith('pcon').connectionPath).toBe('USB-C / DP-to-HDMI Active Adapter (PCON)');
     expect(topologyWith('repeater').connectionPath).toBe('AVR / Soundbar / HDMI Splitter Repeater');
+  });
+
+  it('still reads an adapter label saved by older logs as the same kind', () => {
+    const { header, events } = parseLog(
+      `# adapter="${ADAPTER_KINDS[2].label}"\n09:00:00.000 SNK HPD state=HIGH`,
+    );
+    expect(adapterKindOf(header.adapter).id).toBe(ADAPTER_ID.HDMI_TO_DP);
+    expect(deriveTopologyAndCable(header, events, null, {}).connectionPath).toBe(
+      ADAPTER_KINDS[2].label,
+    );
   });
 
   it('labels an HDMI-to-DP converter named in the log with hyphens or underscores', () => {
@@ -178,7 +190,7 @@ describe('applyHardwareContextOverrides', () => {
     expect(updated.split('\n')).toHaveLength(origLineCount);
     const { header } = parseLog(updated);
     expect(header.cable).toBe('Long Copper HDMI (>= 3m)');
-    expect(header.adapter).toBe(ADAPTER_KINDS.find((k) => k.id === 'hdmi-to-dp').label);
+    expect(header.adapter).toBe(ADAPTER_ID.HDMI_TO_DP);
     expect(header.frequency).toBe('Intermittent (1 in 5–10 attempts)');
   });
 
@@ -229,6 +241,16 @@ describe('CaseTracker & CaseConfirmation', () => {
       done: false,
     });
     expect(unresolved.find((s) => s.id === 'resolved').state).toBe('pending');
+
+    // "In progress" comes from Jira's status category, not from the status name.
+    const byCategory = computeCaseTrackingStages({
+      key: 'NQ-8',
+      status: 'Working on it',
+      statusCategory: STATUS_CATEGORY.IN_PROGRESS,
+    });
+    expect(byCategory.find((s) => s.id === 'investigation').detail).toBe('In progress');
+    const byName = computeCaseTrackingStages({ key: 'NQ-9', status: 'In Progress' });
+    expect(byName.find((s) => s.id === 'investigation').state).toBe('pending');
 
     const closedStages = computeCaseTrackingStages({
       key: 'NQ-6',

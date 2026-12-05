@@ -1,24 +1,15 @@
+import { DEFAULT_MODE, FRL_GBPS, FRL_MAX_GBPS, HDMI_ID, TMDS_LIMIT } from '../constant/hdmi';
+import { RULE_ID } from '../constant/rules';
+
+const LIM14 = TMDS_LIMIT.HDMI_1_4;
+const LIM20 = TMDS_LIMIT.HDMI_2_0;
+
 /**
  * HDMI 1.4 / 2.0 / 2.1 Pixel Clock & Bandwidth Calculator,
  * 5-Path Compatibility & Side-Effect Matrix, Trigger Detector, and Lab Reproduction Recipe.
  *
  * Pure functions only (no @forge/api or I/O).
  */
-
-export const HDMI_STANDARDS = [
-  { id: 'hdmi-1.4', label: 'HDMI 1.4 (High Speed)', maxClockMhz: 340, maxGbps: 10.2 },
-  { id: 'hdmi-2.0', label: 'HDMI 2.0 (Premium High Speed)', maxClockMhz: 600, maxGbps: 18.0 },
-  { id: 'hdmi-2.1', label: 'HDMI 2.1 (Ultra High Speed)', maxClockMhz: null, maxGbps: 48.0 },
-];
-
-const FRL_GBPS = {
-  '3G×3': 9.0,
-  '6G×3': 18.0,
-  '6G×4': 24.0,
-  '8G×4': 32.0,
-  '10G×4': 40.0,
-  '12G×4': 48.0,
-};
 
 const CHROMA_FACTOR = {
   RGB: 1.0,
@@ -41,11 +32,7 @@ export function parseModeString(mode = '') {
  * Calculates required pixel clock (MHz) and link bandwidth (Gbps, TMDS 8b/10b equivalent)
  * using CTA-861 / CVT-RB blanking totals.
  */
-export function calculateModeBandwidth({
-  mode = '3840x2160@60',
-  bpc = 8,
-  colorFormat = 'RGB',
-} = {}) {
+export function calculateModeBandwidth({ mode = DEFAULT_MODE, bpc = 8, colorFormat = 'RGB' } = {}) {
   const parsed = parseModeString(mode);
   if (!parsed) return null;
 
@@ -70,8 +57,8 @@ export function calculateModeBandwidth({
   const tmdsGbps = Number((payloadGbps * 1.25).toFixed(2));
 
   let requiredSpec = 'HDMI 2.1 (FRL)';
-  if (pixelClockMhz <= 340 && tmdsGbps <= 10.2) requiredSpec = 'HDMI 1.4';
-  else if (pixelClockMhz <= 600 && tmdsGbps <= 18.0) requiredSpec = 'HDMI 2.0';
+  if (pixelClockMhz <= LIM14.clockMhz && tmdsGbps <= LIM14.gbps) requiredSpec = 'HDMI 1.4';
+  else if (pixelClockMhz <= LIM20.clockMhz && tmdsGbps <= LIM20.gbps) requiredSpec = 'HDMI 2.0';
 
   return {
     mode: `${width}x${height}@${hz}`,
@@ -89,11 +76,11 @@ export function calculateModeBandwidth({
 
 function inferSinkSpec(edid, events = []) {
   if (edid?.maxFrl) {
-    const maxGbps = FRL_GBPS[edid.maxFrl] ?? 48.0;
+    const maxGbps = FRL_GBPS[edid.maxFrl] ?? FRL_MAX_GBPS;
     return {
-      id: 'hdmi-2.1',
+      id: HDMI_ID.V2_1,
       label: `HDMI 2.1 FRL (${edid.maxFrl}, ${maxGbps} Gbps)`,
-      maxClockMhz: edid.maxTmdsClockMhz ?? 600,
+      maxClockMhz: edid.maxTmdsClockMhz ?? LIM20.clockMhz,
       maxGbps,
       fromEdid: true,
     };
@@ -101,36 +88,36 @@ function inferSinkSpec(edid, events = []) {
   const maxFrlAttr = events.find((e) => e.attrs?.max_frl)?.attrs.max_frl;
   if (maxFrlAttr) {
     const rate = `${String(maxFrlAttr).toUpperCase()}×4`;
-    const maxGbps = FRL_GBPS[rate] ?? 48.0;
+    const maxGbps = FRL_GBPS[rate] ?? FRL_MAX_GBPS;
     return {
-      id: 'hdmi-2.1',
+      id: HDMI_ID.V2_1,
       label: `HDMI 2.1 FRL (${rate}, ${maxGbps} Gbps)`,
-      maxClockMhz: 600,
+      maxClockMhz: LIM20.clockMhz,
       maxGbps,
       fromEdid: false,
     };
   }
   if (edid?.maxTmdsClockMhz >= 590) {
     return {
-      id: 'hdmi-2.0',
-      label: `HDMI 2.0 (${edid.maxTmdsClockMhz} MHz / 18.0 Gbps)`,
+      id: HDMI_ID.V2_0,
+      label: `HDMI 2.0 (${edid.maxTmdsClockMhz} MHz / ${LIM20.gbps} Gbps)`,
       maxClockMhz: edid.maxTmdsClockMhz,
-      maxGbps: 18.0,
+      maxGbps: LIM20.gbps,
       fromEdid: true,
     };
   }
   if (edid?.present || edid?.hdmiVsdbPresent || edid?.maxTmdsClockMhz) {
-    const clk = edid?.maxTmdsClockMhz ?? 340;
+    const clk = edid?.maxTmdsClockMhz ?? LIM14.clockMhz;
     return {
-      id: 'hdmi-1.4',
-      label: `HDMI 1.4 (${clk} MHz / 10.2 Gbps)`,
+      id: HDMI_ID.V1_4,
+      label: `HDMI 1.4 (${clk} MHz / ${LIM14.gbps} Gbps)`,
       maxClockMhz: clk,
-      maxGbps: 10.2,
+      maxGbps: LIM14.gbps,
       fromEdid: true,
     };
   }
   return {
-    id: 'unknown',
+    id: HDMI_ID.UNKNOWN,
     label: 'Unknown (no valid EDID cap read)',
     maxClockMhz: null,
     maxGbps: null,
@@ -151,7 +138,7 @@ export function evaluateBandwidthAndCompatibility({
     analysis.requestedMode ||
     (edid?.preferredTiming
       ? `${edid.preferredTiming.width}x${edid.preferredTiming.height}@60`
-      : '3840x2160@60');
+      : DEFAULT_MODE);
 
   const hdrActive = Boolean(edid?.hdr?.hdr10 || edid?.hdr?.hlg);
   const vrrActive = Boolean(edid?.vrr);
@@ -165,26 +152,25 @@ export function evaluateBandwidthAndCompatibility({
   const deepColorOffSuspect =
     Boolean(edid?.checksumOk) &&
     !edid?.hfVsdbPresent &&
-    (edid?.preferredTiming?.width >= 3840 || (req8 && req8.tmdsGbps > 10.2)) &&
-    sinkSpec.id === 'hdmi-1.4';
+    (edid?.preferredTiming?.width >= 3840 || (req8 && req8.tmdsGbps > LIM14.gbps)) &&
+    sinkSpec.id === HDMI_ID.V1_4;
 
   let verdictHeadline = 'Mode fits within detected link specification.';
   let actionAdvice = 'No bandwidth downgrade required.';
 
   if (req8) {
-    if (sinkSpec.id === 'hdmi-1.4' && req8.tmdsGbps > 10.2) {
+    if (sinkSpec.id === HDMI_ID.V1_4 && req8.tmdsGbps > LIM14.gbps) {
       verdictHeadline = `Requested ${req8.mode} (${req8.pixelClockMhz} MHz, ${req8.tmdsGbps} Gbps) exceeds sink port EDID limit (${sinkSpec.label}).`;
       actionAdvice = deepColorOffSuspect
         ? 'Before replacing cables, enable "HDMI Ultra HD Deep Color / Input Signal Plus" in the display OSD menu, or switch to an HDMI 2.0/2.1 port.'
         : 'Replacing the cable will NOT enable this mode on an HDMI 1.4-capped port. Move to an HDMI 2.0/2.1 input or lower resolution/refresh rate.';
-    } else if (sinkSpec.id === 'hdmi-2.0' && req8.tmdsGbps > 18.0) {
-      verdictHeadline = `Requested ${req8.mode} (${req8.pixelClockMhz} MHz, ${req8.tmdsGbps} Gbps) exceeds sink HDMI 2.0 limit (18.0 Gbps).`;
-      actionAdvice =
-        'Cable swap alone cannot exceed the sink port 18.0 Gbps cap. Use DisplayPort or step down to 4K@60Hz 8bpc (17.82 Gbps).';
+    } else if (sinkSpec.id === HDMI_ID.V2_0 && req8.tmdsGbps > LIM20.gbps) {
+      verdictHeadline = `Requested ${req8.mode} (${req8.pixelClockMhz} MHz, ${req8.tmdsGbps} Gbps) exceeds sink HDMI 2.0 limit (${LIM20.gbps} Gbps).`;
+      actionAdvice = `Cable swap alone cannot exceed the sink port ${LIM20.gbps} Gbps cap. Use DisplayPort or step down to 4K@60Hz 8bpc (17.82 Gbps).`;
     } else if (
-      (hitIds.includes('R3') || hitIds.includes('R4')) &&
-      sinkSpec.id === 'hdmi-2.1' &&
-      req8.tmdsGbps > 18.0
+      (hitIds.includes(RULE_ID.NO_VIDEO_AFTER_FRL) || hitIds.includes(RULE_ID.TMDS_FALLBACK)) &&
+      sinkSpec.id === HDMI_ID.V2_1 &&
+      req8.tmdsGbps > LIM20.gbps
     ) {
       verdictHeadline = `Requested ${req8.mode} (${req8.pixelClockMhz} MHz, ${req8.tmdsGbps} Gbps) requires HDMI 2.1 (>18 Gbps). Sink supports ${sinkSpec.label}, but link failed at FRL training.`;
       actionAdvice =
@@ -192,11 +178,11 @@ export function evaluateBandwidthAndCompatibility({
     } else if (
       hdrActive &&
       req10 &&
-      req10.tmdsGbps > 18.0 &&
-      req8.tmdsGbps <= 18.0 &&
-      sinkSpec.id === 'hdmi-2.0'
+      req10.tmdsGbps > LIM20.gbps &&
+      req8.tmdsGbps <= LIM20.gbps &&
+      sinkSpec.id === HDMI_ID.V2_0
     ) {
-      verdictHeadline = `8bpc fits HDMI 2.0 (${req8.tmdsGbps} Gbps), but 10bpc HDR pushes demand to ${req10.tmdsGbps} Gbps (>18.0 Gbps).`;
+      verdictHeadline = `8bpc fits HDMI 2.0 (${req8.tmdsGbps} Gbps), but 10bpc HDR pushes demand to ${req10.tmdsGbps} Gbps (>${LIM20.gbps} Gbps).`;
       actionAdvice = 'Disable HDR (stay 8bpc) or use YCbCr 4:2:0 to remain stable over HDMI 2.0.';
     }
   }
@@ -205,30 +191,30 @@ export function evaluateBandwidthAndCompatibility({
     {
       id: 'hdmi-21-cable',
       path: 'Certified HDMI 2.1 Cable (48 Gbps)',
-      status: sinkSpec.id === 'hdmi-2.1' ? 'ok' : sinkSpec.id === 'unknown' ? 'warn' : 'fail',
+      status: sinkSpec.id === HDMI_ID.V2_1 ? 'ok' : sinkSpec.id === 'unknown' ? 'warn' : 'fail',
       badge:
-        sinkSpec.id === 'hdmi-2.1'
+        sinkSpec.id === HDMI_ID.V2_1
           ? 'Recommended Fix'
           : sinkSpec.id === 'unknown'
             ? 'Verify Sink Port'
             : 'Port Capped (No Gain)',
       impact:
-        sinkSpec.id === 'hdmi-2.1'
+        sinkSpec.id === HDMI_ID.V2_1
           ? `Sustains ${req8?.mode ?? '4K120'}${hdrActive ? ' + HDR10' : ''}${vrrActive ? ` + VRR (${edid.vrr.minHz}–${edid.vrr.maxHz} Hz)` : ''}${dscSupported ? ' + DSC 1.2a' : ''} with zero feature loss.`
           : `Sink EDID caps at ${sinkSpec.label}; a 48 Gbps cable will not unlock higher FRL modes on this port.`,
     },
     {
       id: 'hdmi-20-downgrade',
-      path: 'Step Down to HDMI 2.0 (18.0 Gbps / 600 MHz)',
-      status: sinkSpec.id === 'hdmi-1.4' ? 'fail' : 'warn',
-      badge: sinkSpec.id === 'hdmi-1.4' ? 'Exceeds Sink Port' : 'Stable w/ Trade-offs',
+      path: `Step Down to HDMI 2.0 (${LIM20.gbps} Gbps / ${LIM20.clockMhz} MHz)`,
+      status: sinkSpec.id === HDMI_ID.V1_4 ? 'fail' : 'warn',
+      badge: sinkSpec.id === HDMI_ID.V1_4 ? 'Exceeds Sink Port' : 'Stable w/ Trade-offs',
       impact:
         `Fixes FRL flicker/noise at 4K@60Hz 8bpc RGB (17.82 Gbps). Side-effects: caps refresh at 60Hz (no 4K120)` +
         `${hdrActive ? '; 10bpc HDR (22.28 Gbps) overflows 18G unless YCbCr 4:2:0 is used' : ''}.`,
     },
     {
       id: 'hdmi-14-downgrade',
-      path: 'Step Down to HDMI 1.4 (10.2 Gbps / 340 MHz)',
+      path: `Step Down to HDMI 1.4 (${LIM14.gbps} Gbps / ${LIM14.clockMhz} MHz)`,
       status: 'warn',
       badge: 'Safe Fallback',
       impact:

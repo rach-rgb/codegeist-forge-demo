@@ -1,3 +1,5 @@
+import { STAGE } from '../constant/stages';
+
 /**
  * 이벤트 타임라인 (순수 함수). 화면에서 단계별 시간 흐름을 그릴 수 있게 이벤트를 짧게 줄여 둡니다.
  * 원문(raw)은 넣지 않습니다. 근거 줄 원문은 hits[].evidence 에 있습니다.
@@ -5,13 +7,13 @@
 
 /** 이벤트 종류 → 단계. RESUME·ERROR 처럼 단계가 없는 이벤트는 null */
 export const EVENT_STAGE = {
-  HPD: 'hpd',
-  EDID_READ: 'edid',
-  MODE_REQUEST: 'link',
-  FRL_TRAIN: 'link',
-  TMDS_FALLBACK: 'link',
-  HDCP_AUTH: 'hdcp',
-  VIDEO: 'video',
+  HPD: STAGE.HPD,
+  EDID_READ: STAGE.EDID,
+  MODE_REQUEST: STAGE.LINK,
+  FRL_TRAIN: STAGE.LINK,
+  TMDS_FALLBACK: STAGE.LINK,
+  HDCP_AUTH: STAGE.HDCP,
+  VIDEO: STAGE.VIDEO,
 };
 
 /** 분석 결과에 담는 최대 이벤트 수 (넘으면 앞부분만, truncated 표시) */

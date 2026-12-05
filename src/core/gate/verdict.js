@@ -1,3 +1,4 @@
+import { OUTCOME_LABELS } from '../constant/outcomes';
 import { DECISION_KEYS } from './recommend';
 
 /**
@@ -6,13 +7,6 @@ import { DECISION_KEYS } from './recommend';
  * 이슈 속성 값 한도(32KB) 안에 들도록 각 목록은 최근 MAX_ENTRIES 건만 남깁니다.
  */
 
-/** 재현 결과 키 → 이름 */
-export const OUTCOME_LABELS = {
-  confirmed: 'Confirmed (reproduced, cause is right)',
-  rejected: 'Rejected (not the cause)',
-  'needs-more-data': 'Needs more data',
-};
-export const OUTCOME_KEYS = Object.keys(OUTCOME_LABELS);
 export const MAX_ENTRIES = 50;
 
 export const emptyVerdict = () => ({ version: 1, records: [], outcomes: [] });

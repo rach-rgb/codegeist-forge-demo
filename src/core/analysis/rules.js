@@ -1,16 +1,18 @@
+import {
+  EDID_WAIT_MS,
+  HPD_STORM_TOGGLES,
+  HPD_STORM_WINDOW_MS,
+  MAX_EVIDENCE_LINES,
+  PRIORITY_ORDER,
+  RULE_ID,
+} from '../constant/rules';
+import { STAGE } from '../constant/stages';
 import { isFail, isHpdHigh, isVideoOn } from './stages';
 
 /**
  * 분석 규칙 6개. 각 규칙의 match(ctx) 는 걸리면 근거 이벤트 배열을, 아니면 null 을 돌려줍니다.
  * ctx = { events, header }
  */
-
-export const PRIORITY_ORDER = ['Highest', 'High', 'Medium', 'Low', 'Lowest'];
-
-const HPD_STORM_WINDOW_MS = 2000;
-const HPD_STORM_TOGGLES = 6;
-const EDID_WAIT_MS = 2000;
-const MAX_EVIDENCE_LINES = 20;
 
 const ofType = (events, type) => events.filter((e) => e.type === type);
 const firstIndex = (events, predicate) => events.findIndex(predicate);
@@ -93,8 +95,8 @@ function matchNoEdid({ events }) {
 /** 규칙 정의: 단계, 우선순위, 제목·조건·설명(가설 요약)·원인 후보·재현 제안 문구, 검사 함수. */
 export const RULES = [
   {
-    id: 'R1',
-    stage: 'hpd',
+    id: RULE_ID.HPD_STORM,
+    stage: STAGE.HPD,
     priority: 'High',
     title: 'HPD Storm',
     condition: `HPD state changes ${HPD_STORM_TOGGLES} or more times within ${HPD_STORM_WINDOW_MS / 1000}s`,
@@ -108,8 +110,8 @@ export const RULES = [
     match: matchHpdStorm,
   },
   {
-    id: 'R2',
-    stage: 'edid',
+    id: RULE_ID.EDID_FAIL,
+    stage: STAGE.EDID,
     priority: 'High',
     title: 'EDID Read Failure',
     condition: 'No EDID_READ result is OK (CHECKSUM_FAIL, TIMEOUT, ...)',
@@ -123,8 +125,8 @@ export const RULES = [
     match: matchEdidFail,
   },
   {
-    id: 'R3',
-    stage: 'link',
+    id: RULE_ID.NO_VIDEO_AFTER_FRL,
+    stage: STAGE.LINK,
     priority: 'Highest',
     title: 'No Video After FRL Training Failure',
     condition: 'FRL_TRAIN failed and no VIDEO ON followed',
@@ -142,8 +144,8 @@ export const RULES = [
     match: matchFrlBlack,
   },
   {
-    id: 'R4',
-    stage: 'link',
+    id: RULE_ID.TMDS_FALLBACK,
+    stage: STAGE.LINK,
     priority: 'Medium',
     title: 'TMDS Fallback After FRL Failure',
     condition: 'FRL_TRAIN failed → TMDS_FALLBACK → VIDEO ON in a lower mode',
@@ -160,8 +162,8 @@ export const RULES = [
     match: matchFrlFallback,
   },
   {
-    id: 'R5',
-    stage: 'hdcp',
+    id: RULE_ID.HDCP_FAIL,
+    stage: STAGE.HDCP,
     priority: 'High',
     title: 'HDCP Authentication Failure',
     condition: 'HDCP_AUTH result is not OK',
@@ -175,8 +177,8 @@ export const RULES = [
     match: matchHdcpFail,
   },
   {
-    id: 'R6',
-    stage: 'edid',
+    id: RULE_ID.NO_EDID_AFTER_HPD,
+    stage: STAGE.EDID,
     priority: 'Medium',
     title: 'No EDID Read After HPD',
     condition: `No EDID_READ within ${EDID_WAIT_MS / 1000}s after HPD HIGH`,

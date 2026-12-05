@@ -1,3 +1,5 @@
+import { RULE_ID } from '../constant/rules';
+import { STAGE } from '../constant/stages';
 import { parseLog } from './parser';
 import { ruleById } from './rules';
 
@@ -26,7 +28,7 @@ export function assessSourceCoverage(events = [], analysis = {}) {
   const srcEvents = resolved.filter((e) => e.source === 'SRC');
   const snkEvents = resolved.filter((e) => e.source === 'SNK');
   const srcLines = srcEvents.map((e) => e.line).filter(Number.isInteger);
-  const hasR6 = (analysis.hits ?? []).some((h) => h.id === 'R6');
+  const hasR6 = (analysis.hits ?? []).some((h) => h.id === RULE_ID.NO_EDID_AFTER_HPD);
 
   const meaningfulSrc = srcEvents.filter((e) => e.type !== 'RESUME');
   const hasSourceBlindSpot =
@@ -78,10 +80,10 @@ function buildRuleHypotheses(analysis) {
 }
 
 function buildPcHypothesis(analysis, coverage) {
-  const hasR6 = (analysis.hits ?? []).some((h) => h.id === 'R6');
+  const hasR6 = (analysis.hits ?? []).some((h) => h.id === RULE_ID.NO_EDID_AFTER_HPD);
 
   if (hasR6) {
-    const r6 = analysis.hits.find((h) => h.id === 'R6');
+    const r6 = analysis.hits.find((h) => h.id === RULE_ID.NO_EDID_AFTER_HPD);
     return {
       id: 'H-PC-BLINDSPOT',
       kind: 'pc-blindspot',
@@ -145,7 +147,7 @@ function buildNullHypothesis(analysis) {
 
   const primary = analysis.hits?.[0] ?? null;
   const evidenceLines = (primary?.evidence ?? []).map((e) => e.line).filter(Number.isInteger);
-  const linkStage = (analysis.stages ?? []).find((s) => s.id === 'link');
+  const linkStage = (analysis.stages ?? []).find((s) => s.id === STAGE.LINK);
 
   if (!primary || evidenceLines.length < MIN_CONFIDENT_EVIDENCE) {
     return {
@@ -160,7 +162,7 @@ function buildNullHypothesis(analysis) {
     };
   }
 
-  if (linkStage?.status === 'degraded' || primary.id === 'R4') {
+  if (linkStage?.status === 'degraded' || primary.id === RULE_ID.TMDS_FALLBACK) {
     return {
       id: 'H-NULL-CHECK',
       kind: 'null-check',

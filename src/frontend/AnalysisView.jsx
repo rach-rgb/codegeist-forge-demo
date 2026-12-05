@@ -22,12 +22,16 @@ import { parseLog } from '../core/analysis/parser';
 import { derivePinAndSignalCheck, deriveTopologyAndCable } from '../core/analysis/signalTelemetry';
 import { ErrorMessage } from './ErrorMessage';
 import { StageDiagram } from './StageDiagram';
+import {
+  CABLE_APPEARANCE,
+  MATRIX_APPEARANCE,
+  PRIORITY_APPEARANCE,
+  STATUS_APPEARANCE,
+} from './constant/appearance';
 
 /**
  * Shared analysis presenter used by both the Project Page and the Issue Panel.
  */
-
-const PRIORITY_APPEARANCE = { Highest: 'removed', High: 'removed', Medium: 'moved' };
 
 const HYPOTHESIS_BADGE = (h) => {
   if (h.kind === 'rule') return { appearance: 'moved', text: 'Rule candidate' };
@@ -55,12 +59,7 @@ export const HitCard = ({ hit }) => (
 
 const TopologySection = ({ topology }) => {
   if (!topology) return null;
-  const cableAppearance =
-    topology.cable.status === 'verified'
-      ? 'success'
-      : topology.cable.status === 'suspect'
-        ? 'moved'
-        : 'default';
+  const cableAppearance = CABLE_APPEARANCE[topology.cable.status] ?? 'default';
 
   return (
     <Stack space="space.075">
@@ -84,14 +83,6 @@ const TopologySection = ({ topology }) => {
   );
 };
 
-const PIN_STATUS_APPEARANCE = {
-  ok: 'success',
-  degraded: 'moved',
-  fail: 'removed',
-  skipped: 'default',
-  missing: 'default',
-};
-
 const PinSignalSection = ({ pinChecks = [] }) => {
   if (!pinChecks.length) return null;
   return (
@@ -104,7 +95,7 @@ const PinSignalSection = ({ pinChecks = [] }) => {
           <Stack key={item.id} space="space.025">
             <Inline space="space.100" alignBlock="center" shouldWrap>
               <Lozenge
-                appearance={PIN_STATUS_APPEARANCE[item.status] ?? 'default'}
+                appearance={STATUS_APPEARANCE[item.status] ?? 'default'}
                 isBold={item.status === 'fail'}
               >
                 {item.level}
@@ -154,12 +145,6 @@ const EdidSection = ({ edid }) => {
       </Text>
     </Stack>
   );
-};
-
-const MATRIX_APPEARANCE = {
-  ok: 'success',
-  warn: 'moved',
-  fail: 'removed',
 };
 
 const BandwidthCompatibilitySection = ({ bandwidth }) => {

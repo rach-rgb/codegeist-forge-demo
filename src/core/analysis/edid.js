@@ -1,3 +1,4 @@
+import { CODE_BY_FRL_RATE, DEFAULT_CEC_ADDRESS, FRL_RATE_BY_CODE } from '../constant/hdmi';
 /**
  * VESA E-EDID 1.4 (128B Base Block) + CTA-861 / HDMI 2.1 HF-VSDB (256B) parser & synthesizer.
  *
@@ -12,20 +13,6 @@
  */
 
 const EDID_HEADER = [0x00, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x00];
-
-/** HDMI 2.1 HF-VSDB Max_FRL_Rate code (1..6) -> per-lane rate × lane count */
-export const FRL_RATE_BY_CODE = {
-  1: '3G×3',
-  2: '6G×3',
-  3: '6G×4',
-  4: '8G×4',
-  5: '10G×4',
-  6: '12G×4',
-};
-
-export const CODE_BY_FRL_RATE = Object.fromEntries(
-  Object.entries(FRL_RATE_BY_CODE).map(([code, label]) => [label, Number(code)]),
-);
 
 function hexToBytes(hex = '') {
   const cleaned = String(hex ?? '')
@@ -317,7 +304,7 @@ export function synthesizeEdidHex({
   hlg = false,
   vrrRange = null,
   dsc1p2 = false,
-  cecAddress = '1.0.0.0',
+  cecAddress = DEFAULT_CEC_ADDRESS,
   basicAudio = true,
   corruptBaseChecksum = false,
   corruptExtensionChecksum = false,

@@ -20,7 +20,7 @@ jest.mock('@forge/react', () => {
 });
 
 import { buildStageDiagramSvg, toSvgDataUri } from '../src/core/analysis/diagramSvg';
-import { STATUS_TEXT } from '../src/core/analysis/ticket';
+import { STAGE_STATUS, STATUS_TEXT } from '../src/core/constant/stages';
 import { StageDiagram } from '../src/frontend/StageDiagram';
 
 const sampleStages = [
@@ -37,7 +37,7 @@ describe('buildStageDiagramSvg & toSvgDataUri', () => {
     expect(svg.startsWith('<svg ')).toBe(true);
     expect(svg.endsWith('</svg>')).toBe(true);
     expect(svg).toContain('Link (FRL/TMDS)');
-    expect(svg).toContain(STATUS_TEXT.fail);
+    expect(svg).toContain(STATUS_TEXT[STAGE_STATUS.FAIL]);
     expect(svg).toContain('stroke-width="2.5"');
   });
 

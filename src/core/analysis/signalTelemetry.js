@@ -1,22 +1,14 @@
+import { ADAPTER_KINDS, CHAIN_KIND } from '../constant/adapters';
+import { DEFAULT_CEC_ADDRESS } from '../constant/hdmi';
+import { AUTO, CABLE_STATUS } from '../constant/hardware';
+import { RULE_ID } from '../constant/rules';
+import { STAGE_STATUS } from '../constant/stages';
 import { findHpdStorm, hpdToggles } from './rules';
 
 /**
  * HDMI Signal, Pin Logic-Level, Topology & Cable Analyzer.
  * Pure functions only (no @forge/api or I/O).
  */
-
-/**
- * Connection devices the user can pick on the project page. The label is written into the log's
- * `# adapter="…"` header, and deriveTopologyAndCable maps it back to its kind by exact match.
- * chain: the kind of hop it adds to the connection path (null = no hop).
- */
-export const ADAPTER_KINDS = [
-  { id: 'none', label: 'Direct HDMI-to-HDMI (No adapter)', chain: null },
-  { id: 'pcon', label: 'USB-C / DP-to-HDMI Active Adapter (PCON)', chain: 'adapter' },
-  { id: 'hdmi-to-dp', label: 'HDMI-to-DP Active Converter', chain: 'adapter' },
-  { id: 'repeater', label: 'AVR / Soundbar / HDMI Splitter Repeater', chain: 'repeater' },
-  { id: 'cec-blocker', label: 'CEC-Blocking Adapter (Pin 13 Open)', chain: 'cec-blocker' },
-];
 
 /** pwr_5v values that mean the +5V rail dropped */
 const PWR_5V_FAULTS = ['LOW', 'DROOP', 'FAULT'];
@@ -37,7 +29,11 @@ function inferDeviceKind(name = '', role = 'sink', edid = null) {
   if (s.includes('avr') || s.includes('soundbar') || s.includes('bar')) return 'AVR / Soundbar';
   if (s.includes('capture') || s.includes('cap')) return 'Capture Device';
   if (s.includes('monitor') || s.includes('display') || s.includes('panel')) return 'Monitor';
-  if (edid?.basicAudio && edid?.cecPhysicalAddress && edid.cecPhysicalAddress !== '1.0.0.0') {
+  if (
+    edid?.basicAudio &&
+    edid?.cecPhysicalAddress &&
+    edid.cecPhysicalAddress !== DEFAULT_CEC_ADDRESS
+  ) {
     return 'TV / Audio Sink (via Repeater)';
   }
   return edid?.basicAudio ? 'HDMI Display / TV' : 'HDMI Sink';
@@ -47,6 +43,28 @@ function isRepeaterCecAddress(cecAddr) {
   if (!cecAddr) return false;
   const parts = String(cecAddr).split('.').map(Number);
   return parts.length === 4 && parts[0] > 0 && (parts[1] > 0 || parts[2] > 0 || parts[3] > 0);
+}
+
+/**
+ * 어댑터 판정은 이 두 함수에서만 합니다.
+ * 헤더 `adapter=` 에는 ADAPTER_KINDS 의 id 를 적습니다. 이전 형식으로 저장된 로그는 라벨 문자열을
+ * 적었으므로, 라벨도 같은 종류로 읽습니다.
+ */
+export const adapterKindOf = (value) =>
+  ADAPTER_KINDS.find((kind) => kind.id === value || kind.label === value) ?? null;
+
+/** 로그의 `pcon=` 힌트 문자열(예: USB-C_DP_TO_HDMI)을 PCON / HDMI→DP 변환기로 구분하고 라벨을 만듭니다. */
+function adapterStepFromHint(hint) {
+  const normalized = upper(hint).replace(/[-\s]/g, '_');
+  if (normalized.includes('HDMI_TO_DP')) {
+    return { kind: CHAIN_KIND.ADAPTER, label: `HDMI-to-DP Converter (${hint})` };
+  }
+  const isPcon =
+    normalized.includes('DP') || normalized.includes('USBC') || normalized.includes('USB_C');
+  return {
+    kind: CHAIN_KIND.ADAPTER,
+    label: isPcon ? `USB-C / DP-to-HDMI PCON (${hint})` : String(hint),
+  };
 }
 
 /**
@@ -81,20 +99,12 @@ export function deriveTopologyAndCable(header = {}, events = [], edid = null, an
   const cecVal = upper(cecEvent?.attrs?.cec ?? cecEvent?.attrs?.cec_state ?? header.cec);
 
   const pathChain = [];
-  const chosen = ADAPTER_KINDS.find((k) => k.label === header.adapter);
+  const chosen = adapterKindOf(header.adapter);
   if (chosen) {
     // The user picked the connection explicitly, so it replaces what the log suggests.
     if (chosen.chain) pathChain.push({ kind: chosen.chain, label: chosen.label });
   } else {
-    if (pconAttr) {
-      const kind = upper(pconAttr).replace(/[-\s]/g, '_');
-      const label = kind.includes('HDMI_TO_DP')
-        ? `HDMI-to-DP Converter (${pconAttr})`
-        : kind.includes('DP') || kind.includes('USBC') || kind.includes('USB_C')
-          ? `USB-C / DP-to-HDMI PCON (${pconAttr})`
-          : String(pconAttr);
-      pathChain.push({ kind: 'adapter', label });
-    }
+    if (pconAttr) pathChain.push(adapterStepFromHint(pconAttr));
     if (
       repeaterEvent ||
       cecViaRepeater ||
@@ -103,10 +113,10 @@ export function deriveTopologyAndCable(header = {}, events = [], edid = null, an
         .includes('splitter')
     ) {
       const addr = edid?.cecPhysicalAddress ? `CEC ${edid.cecPhysicalAddress}` : 'HDCP Repeater';
-      pathChain.push({ kind: 'repeater', label: `AVR / Splitter Repeater (${addr})` });
+      pathChain.push({ kind: CHAIN_KIND.REPEATER, label: `AVR / Splitter Repeater (${addr})` });
     }
     if (cecVal === 'BLOCKED' || cecVal === 'OPEN' || cecVal === 'PIN13_OPEN') {
-      pathChain.push({ kind: 'cec-blocker', label: 'CEC-Blocking Gender / Pin 13 Open' });
+      pathChain.push({ kind: CHAIN_KIND.CEC_BLOCKER, label: 'CEC-Blocking Gender / Pin 13 Open' });
     }
   }
 
@@ -119,30 +129,30 @@ export function deriveTopologyAndCable(header = {}, events = [], edid = null, an
   const hitIds = (analysis.hits ?? []).map((h) => h.id);
   const frlFailedWith12G =
     (edid?.maxFrl || events.some((e) => e.attrs?.max_frl)) &&
-    (hitIds.includes('R3') || hitIds.includes('R4'));
+    (hitIds.includes(RULE_ID.NO_VIDEO_AFTER_FRL) || hitIds.includes(RULE_ID.TMDS_FALLBACK));
 
   let cableAssessment;
   if (cableIdAttr && upper(cableIdAttr) !== 'NONE') {
     cableAssessment = {
-      status: 'verified',
+      status: CABLE_STATUS.VERIFIED,
       badge: 'Cable ID Read',
       summary: `Active / E-Marked Cable ID: ${cableIdAttr}${declaredCable ? ` (${declaredCable})` : ''}`,
     };
   } else if (frlFailedWith12G) {
     cableAssessment = {
-      status: 'suspect',
+      status: CABLE_STATUS.SUSPECT,
       badge: 'Suspected Bandwidth Limit',
       summary: `${declaredCable ? `Declared: ${declaredCable} · ` : ''}Passive cable (no digital Cable ID); sink advertises FRL capability, but high-rate link training failed—uncertified or degraded cable suspected.`,
     };
-  } else if (hitIds.includes('R1') || hitIds.includes('R2')) {
+  } else if (hitIds.includes(RULE_ID.HPD_STORM) || hitIds.includes(RULE_ID.EDID_FAIL)) {
     cableAssessment = {
-      status: 'suspect',
+      status: CABLE_STATUS.SUSPECT,
       badge: 'Check Physical Cable / Gender',
       summary: `${declaredCable ? `Declared: ${declaredCable} · ` : ''}Passive cable (no digital Cable ID); HPD/DDC instability often stems from long (>3m) cable attenuation, loose connector, or unpowered dongle.`,
     };
   } else {
     cableAssessment = {
-      status: 'ok',
+      status: CABLE_STATUS.OK,
       badge: declaredCable ? 'Declared' : 'Passive (No Fault)',
       summary: declaredCable
         ? `${declaredCable} (passive copper cables do not report electronic serials; link is stable)`
@@ -187,7 +197,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       pin: 'Pin 18 (+5V_PWR)',
       level: 'LOW / DROOP',
       voltageBand: '< 4.7V fault threshold (spec: 4.7V–5.3V)',
-      status: 'fail',
+      status: STAGE_STATUS.FAIL,
       detail:
         'Source +5V power rail dropped below sink minimum threshold (common on unpowered USB-C dongles or splitters).',
     };
@@ -197,7 +207,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       pin: 'Pin 18 (+5V_PWR)',
       level: 'HIGH',
       voltageBand: '4.7V–5.3V nominal spec band',
-      status: 'ok',
+      status: STAGE_STATUS.OK,
       detail:
         pwrAttr === 'HIGH'
           ? '5V power-good asserted in telemetry.'
@@ -209,7 +219,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       pin: 'Pin 18 (+5V_PWR)',
       level: 'NOT OBSERVED',
       voltageBand: 'Spec: 4.7V–5.3V',
-      status: 'missing',
+      status: STAGE_STATUS.MISSING,
       detail: 'No +5V or downstream handshake events recorded.',
     };
   }
@@ -230,7 +240,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       pin: 'Pin 19 (HPD)',
       level: `TOGGLING (${storm.length}x)`,
       voltageBand: 'Chattering across 0.4V LOW / 2.4V HIGH thresholds',
-      status: 'fail',
+      status: STAGE_STATUS.FAIL,
       detail: `Unstable HPD transitions${minPulseMs !== null ? ` (shortest interval ${minPulseMs} ms)` : ''}; check connector seating, adapter power, or sink HPD pull-up.`,
     };
   } else if (hasHpdHigh) {
@@ -239,7 +249,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       pin: 'Pin 19 (HPD)',
       level: toggles.length > 1 ? `HIGH (${toggles.length} transitions)` : 'HIGH (Stable)',
       voltageBand: '2.4V–5.3V HIGH threshold band',
-      status: 'ok',
+      status: STAGE_STATUS.OK,
       detail: 'Hot-Plug Detect asserted HIGH cleanly.',
     };
   } else if (hpdEvents.length > 0) {
@@ -248,7 +258,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       pin: 'Pin 19 (HPD)',
       level: 'LOW',
       voltageBand: '0.0V–0.4V LOW threshold band',
-      status: 'fail',
+      status: STAGE_STATUS.FAIL,
       detail: 'Sink held HPD LOW; display appears disconnected or in deep power-off.',
     };
   } else {
@@ -257,7 +267,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       pin: 'Pin 19 (HPD)',
       level: 'NOT OBSERVED',
       voltageBand: 'Spec HIGH: 2.4V–5.3V',
-      status: 'missing',
+      status: STAGE_STATUS.MISSING,
       detail: 'No HPD line transitions captured.',
     };
   }
@@ -284,7 +294,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       pin: 'Pin 15/16 (DDC SCL/SDA)',
       level: 'LOW GLITCH / ERR',
       voltageBand: '3.3V–5.0V I2C bus (capacitance / pull-up margin)',
-      status: 'fail',
+      status: STAGE_STATUS.FAIL,
       detail: `DDC 0x50 read failed (${reasons}); inspect cable capacitance, adapter DDC buffer, or sink EEPROM.`,
     };
   } else {
@@ -293,7 +303,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       pin: 'Pin 15/16 (DDC SCL/SDA)',
       level: 'HIGH (ACK OK)',
       voltageBand: '3.3V–5.0V I2C pull-up nominal',
-      status: 'ok',
+      status: STAGE_STATUS.OK,
       detail: `EDID read succeeded${edid ? ` (${edid.rawBytes}B verified)` : ''}.`,
     };
   }
@@ -314,7 +324,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       pin: 'Pin 1–12 (CLK / FRL Lanes)',
       level: laneLockAttr || 'ALL LANES HIGH (LOCKED)',
       voltageBand: 'Differential CML swing (SCDC lock HIGH)',
-      status: 'ok',
+      status: STAGE_STATUS.OK,
       detail: `FRL link training locked${cedErrAttr ? ` · CED errors: ${cedErrAttr}` : ''}.`,
     };
   } else if (frlFail) {
@@ -337,7 +347,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       pin: 'Pin 1–12 (TMDS Clock & Data)',
       level: 'CLK_DET HIGH',
       voltageBand: 'Differential TMDS clock locked',
-      status: 'ok',
+      status: STAGE_STATUS.OK,
       detail: 'TMDS clock detected and active video locked.',
     };
   } else {
@@ -346,7 +356,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       pin: 'Pin 1–12 (CLK / FRL Lanes)',
       level: clkDetAttr === 'LOW' ? 'CLK_DET LOW' : 'NOT LOCKED',
       voltageBand: 'SCDC 0x40 status',
-      status: 'missing',
+      status: STAGE_STATUS.MISSING,
       detail: 'High-speed link did not reach active clock/lane lock.',
     };
   }
@@ -364,7 +374,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       pin: 'Pin 13 (CEC Bus)',
       level: cecRaw === 'LOW_STUCK' ? 'LOW STUCK' : 'STANDBY EVENT',
       voltageBand: 'Spec: 2.5V–3.6V idle pull-up',
-      status: 'degraded',
+      status: STAGE_STATUS.DEGRADED,
       detail:
         cecRaw === 'LOW_STUCK'
           ? 'CEC bus pulled LOW continuously; faulty device on HDMI chain may block bus.'
@@ -376,7 +386,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       pin: 'Pin 13 (CEC Bus)',
       level: 'OPEN / NO ACK',
       voltageBand: 'Pin 13 isolated or CEC disabled',
-      status: 'ok',
+      status: STAGE_STATUS.OK,
       detail:
         'No CEC response (CEC disabled in sink menu or CEC-blocking gender fitted on Pin 13).',
     };
@@ -386,7 +396,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       pin: 'Pin 13 (CEC Bus)',
       level: 'HIGH (IDLE)',
       voltageBand: '2.5V–3.6V nominal idle band',
-      status: 'ok',
+      status: STAGE_STATUS.OK,
       detail: edid?.cecPhysicalAddress
         ? `CEC physical address ${edid.cecPhysicalAddress} assigned; no spurious power commands.`
         : 'CEC bus idle HIGH.',
@@ -397,7 +407,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       pin: 'Pin 13 (CEC Bus)',
       level: 'NOT POLLED',
       voltageBand: 'Spec: 2.5V–3.6V idle',
-      status: 'skipped',
+      status: STAGE_STATUS.SKIPPED,
       detail: 'CEC bus was not polled in this capture (normal for PC monitors without CEC).',
     };
   }
@@ -410,21 +420,17 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
  * Existing lines are never moved, so evidence line numbers stay the same as in the log the user
  * analyzed: values go into an existing header line, or into a new header line after the last line.
  * @param {{ cable?: string, adapter?: string, frequency?: string }} picks
- *   cable and frequency are free text ('auto' = no change); adapter is an ADAPTER_KINDS id.
+ *   cable and frequency are header text (AUTO = no change); adapter is an ADAPTER_KINDS id and is written as that id.
  */
 export function applyHardwareContextOverrides(
   rawText = '',
-  { cable = 'auto', adapter = 'auto', frequency = 'auto' } = {},
+  { cable = AUTO, adapter = AUTO, frequency = AUTO } = {},
 ) {
-  const adapterLabel = ADAPTER_KINDS.find((k) => k.id === adapter)?.label ?? null;
+  const adapterId = ADAPTER_KINDS.some((kind) => kind.id === adapter) ? adapter : null;
   const picks = [
-    ['cable', cable && cable !== 'auto' ? cable : null, /\bcable=("[^"]*"|\S+)/i],
-    ['adapter', adapterLabel, /\b(?:adapter|pcon)=("[^"]*"|\S+)/i],
-    [
-      'frequency',
-      frequency && frequency !== 'auto' ? frequency : null,
-      /\bfrequency=("[^"]*"|\S+)/i,
-    ],
+    ['cable', cable && cable !== AUTO ? cable : null, /\bcable=("[^"]*"|\S+)/i],
+    ['adapter', adapterId, /\b(?:adapter|pcon)=("[^"]*"|\S+)/i],
+    ['frequency', frequency && frequency !== AUTO ? frequency : null, /\bfrequency=("[^"]*"|\S+)/i],
   ].filter(([, value]) => value);
   if (!picks.length) return rawText;
 

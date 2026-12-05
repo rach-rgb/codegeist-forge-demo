@@ -69,6 +69,7 @@ Only a standard Jira Software project with issue-creation permission is required
 ```text
 manifest.yml                     Forge app manifest (project page, issue panel, rovo:agent, rovo:mcp, actions)
 src/index.js                     Forge function entrypoint
+src/core/constant/               Shared constants (stage / rule / outcome ids, HDMI limits, adapter kinds, header labels)
 src/core/analysis/               Pure functions: parser, stages, rules, edid, bandwidthMatrix, signalTelemetry, hypotheses, causalValidator, logGenerator, diagramSvg, timeline, ticket, validator
 src/core/gate/                   Pure functions: recommend, history, verdict
 src/flows/                       Orchestration flows: runGate, tickets, tracking, record

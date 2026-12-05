@@ -13,6 +13,7 @@ import ForgeReconciler, {
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { headerLabel } from '../core/analysis/ticket';
+import { HEADER_LABELS } from '../core/constant/headers';
 import { AnalysisView } from './AnalysisView';
 import { EmptyPanel } from './EmptyPanel';
 import { ErrorMessage } from './ErrorMessage';
@@ -81,7 +82,8 @@ const VerdictSection = ({ verdict, outcomes, onRecorded }) => {
   );
 };
 
-const HEADER_ORDER = ['symptom', 'source', 'gpu', 'source_fw', 'sink', 'sink_fw', 'port', 'cable'];
+/** 머리줄 표시 순서는 HEADER_LABELS 의 키 순서입니다. */
+const HEADER_ORDER = Object.keys(HEADER_LABELS);
 
 const App = () => {
   const [data, setData] = useState(null);

@@ -1,4 +1,5 @@
 import api, { route } from '@forge/api';
+import { STATUS_CATEGORY } from '../core/constant/cases';
 
 /** Jira REST 호출. 모두 사용자 권한(asUser)으로 실행합니다. */
 
@@ -297,7 +298,7 @@ export async function searchIssuesByLabel(projectKey, label, limit = 50) {
     items: found.issues.map((issue) => ({
       key: issue.key,
       labels: issue.fields?.labels ?? [],
-      done: issue.fields?.status?.statusCategory?.key === 'done',
+      done: issue.fields?.status?.statusCategory?.key === STATUS_CATEGORY.DONE,
     })),
   };
 }
@@ -314,7 +315,10 @@ export async function findDoneTransition(issueKey) {
   const res = await jira(route`/rest/api/3/issue/${issueKey}/transitions`);
   if (!res.ok) return null;
   const body = await res.json();
-  return (body.transitions ?? []).find((t) => t.to?.statusCategory?.key === 'done')?.id ?? null;
+  return (
+    (body.transitions ?? []).find((t) => t.to?.statusCategory?.key === STATUS_CATEGORY.DONE)?.id ??
+    null
+  );
 }
 
 export async function transitionIssue(issueKey, transitionId) {

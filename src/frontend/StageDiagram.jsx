@@ -1,7 +1,7 @@
 import React from 'react';
 import { Image, Stack, Text } from '@forge/react';
 import { buildStageDiagramSvg, toSvgDataUri } from '../core/analysis/diagramSvg';
-import { STAGE_LABELS } from '../core/analysis/stages';
+import { STAGE_LABELS } from '../core/constant/stages';
 
 /** Protocol stage state-machine presenter: renders `buildStageDiagramSvg` inside the UI Kit `<Image>`. */
 

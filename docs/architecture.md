@@ -45,6 +45,7 @@
 ```
 src/index.js            Forge function 진입점 (resolvers 의 handler 재노출)
 src/resolvers/          invoke 이름 등록(index.js)과 핸들러(handlers.js). Forge context 를 읽는 유일한 레이어
+src/core/constant/      순수: 둘 이상의 파일이 쓰는 상수(단계, 규칙 id, 재현 결과, HDMI 한도·FRL 표, 어댑터, 하드웨어 선택값, 머리줄 이름, 케이스 상태, 단계 그림 색)
 src/core/analysis/      순수: parser, stages, rules, timeline, ticket(초안·ADF), validator, index(analyzeLog, analyzeAndValidate)
 src/core/gate/          순수: recommend(추천·Jev 합치기·중복 매칭), history(해결 이력·팀 순위), verdict(판정 기록 모양)
 src/flows/              서비스를 불러 한 업무를 끝내는 흐름: runGate(판정 게이트), record(판정 기록 읽기·쓰기)
@@ -52,6 +53,7 @@ src/services/           외부 호출: jira.js(REST), teamworkGraph.js(GraphQL),
 src/demo/               데모 이력: history.json(데이터), seed.js(순수: 이슈 필드·담당자 계획), loader.js(Jira 쓰기)
 src/data/samples.js     내장 샘플 로그 5종 (Simulated)
 src/frontend/           UI Kit 화면 (파일별 역할은 아래 "프런트엔드 화면" 절)
+src/frontend/constant/  화면 전용 상수: 상태·우선순위 → Lozenge 색 (appearance.js)
 test/                   Jest 단위 테스트. @forge/api 는 test/forgeApiMock.js 로 목
 ```
 
@@ -70,6 +72,25 @@ test/                   Jest 단위 테스트. @forge/api 는 test/forgeApiMock.
 - 이슈 패널은 머리줄 이름(`headerLabel`)을 `core/analysis/ticket.js` 에서 가져오므로, `core/` 는 화면 번들에도 들어갈 수 있게 Node 전용 모듈을 가져오지 않습니다.
 - Teamwork Graph 쿼리 이름·필드는 `services/teamworkGraph.js` 에만 둡니다(Preview 라 바뀌면 여기만 고침).
 
+## 상수 (`src/core/constant/`, `src/frontend/constant/`)
+
+둘 이상의 파일이 쓰는 값은 로직 파일 안에 두지 않고 상수 파일 한 곳에서만 정의합니다. 한 파일에서만 쓰는 값은 그 파일 맨 위에 둡니다.
+
+| 파일                              | 담는 값                                                                     |
+| --------------------------------- | --------------------------------------------------------------------------- |
+| `core/constant/stages.js`         | 단계 id(`STAGE`), 이름, 상태 값(`STAGE_STATUS`), 상태 문구(`STATUS_TEXT`)   |
+| `core/constant/rules.js`          | 규칙 id(`RULE_ID`), 우선순위 순서, HPD 폭주·EDID 대기 기준값                |
+| `core/constant/outcomes.js`       | 재현 결과 키(`OUTCOME`)와 이름                                              |
+| `core/constant/hdmi.js`           | HDMI 1.4/2.0 한도, FRL 표(코드·이름·Gbps 한 목록), 기본 모드, 기본 CEC 주소 |
+| `core/constant/adapters.js`       | 어댑터 종류(`ADAPTER_KINDS`)와 id. 로그 헤더 `adapter=` 에는 id 를 적음     |
+| `core/constant/hardware.js`       | 케이블·발생 빈도 선택값, 선택 안 함(`AUTO`), 케이블 판정 상태               |
+| `core/constant/headers.js`        | 머리줄 키 이름. 키 순서가 곧 화면 표시 순서                                 |
+| `core/constant/cases.js`          | Jira 상태 카테고리 키, 상태 이름을 모를 때의 문구                           |
+| `core/constant/diagramPalette.js` | 단계 그림(SVG) 색                                                           |
+| `frontend/constant/appearance.js` | 상태·우선순위·케이스 단계 → Lozenge 색                                      |
+
+어댑터 판정은 `core/analysis/signalTelemetry.js` 의 `adapterKindOf`(이전 형식으로 저장된 라벨 문자열도 같은 종류로 읽음)와 `adapterStepFromHint`(로그의 `pcon=` 힌트) 두 곳에서만 합니다. "해결됨" 판정은 `flows/tracking.js` 가 `done` 으로 한 번만 계산하고 화면은 `item.done` 만 읽습니다.
+
 ## 프런트엔드 화면 (`src/frontend/`)
 
 진입 파일은 `ProjectPage.jsx`(`jira:projectPage`)와 `IssuePanel.jsx`(`jira:issuePanel`) 두 개입니다. 둘이 `invoke` 로 리졸버를 부르고 상태를 들고 있으며, 분석 결과를 그리는 화면은 공용 `AnalysisView.jsx` 하나를 같이 씁니다. `AnalysisView` 는 `StageDiagram` 을 렌더하고, 프로젝트 페이지에는 판정 게이트, 하드웨어 선택, EDID 추출 안내, 케이스 트래커가 더 붙습니다. 이슈 패널에는 재현 결과 기록(`VerdictSection`)이 붙습니다. `AnalysisView` 는 화면에서 로그를 `core/analysis` 의 순수 함수로 다시 풀어 연결 구성·핀 점검·대역폭 같은 부가 정보를 계산합니다.
@@ -83,7 +104,7 @@ test/                   Jest 단위 테스트. @forge/api 는 test/forgeApiMock.
 | `AnalysisView.jsx`          | 공용 분석 결과 화면: 연결 구성, 단계 그림, 핀·SCDC 점검, EDID, 대역폭 호환성, 후보 원인(`HitCard`), 재현 레시피, 가설, 인용·인과 검증기. props `analysis`, `rawText`. `deriveEnrichedAnalysis` 를 함께 내보냄 | `validateClaim`                                                                  | `ProjectPage`, `IssuePanel` |
 | `StageDiagram.jsx`          | 프로토콜 단계 SVG 한 장과 마지막 통과·첫 실패 단계 문구. props `stages`, `firstFail`, `lastOk`                                                                                                                | 없음                                                                             | `AnalysisView`              |
 | `DecisionGate.jsx`          | 판정 게이트 카드: 추천 결정, Jev 판단, 중복 티켓, 해결 이력, 담당 팀, 결정 선택, 근거 추가(`AddEvidence`). props `text`, `gate`, `decision`, `onDecisionChange`, `onEvidenceAdded`                            | `addEvidence`                                                                    | `ProjectPage`               |
-| `HardwareContextPicker.jsx` | 케이블·어댑터·발생 빈도 선택. 선택값은 `applyHardwareContextOverrides` 가 로그 머리줄에 덧붙임. props `picks`, `onChange`                                                                                     | 없음                                                                             | `ProjectPage`               |
+| `HardwareContextPicker.jsx` | 케이블·어댑터·발생 빈도 선택. 선택값은 `applyHardwareContextOverrides` 가 로그 머리줄에 덧붙임(어댑터는 id). 선택지는 `core/constant/hardware.js`·`adapters.js`. props `picks`, `onChange`                    | 없음                                                                             | `ProjectPage`               |
 | `RealDeviceHelper.jsx`      | 연결된 디스플레이의 EDID 를 읽는 Windows·Linux 한 줄 명령 안내(접이식). props 없음                                                                                                                            | 없음                                                                             | `ProjectPage`               |
 | `CaseTracker.jsx`           | `LiveCaseTracker`(접수→분류→조사→해결 진행 카드, props `sessionCases`, `refreshKey`)와 `CaseConfirmation`(발행 직후 케이스 확인서, props `confirmation`)                                                      | `getTrackedCases`                                                                | `ProjectPage`               |
 | `QuickDemo.jsx`             | 원클릭 데모 이슈 생성                                                                                                                                                                                         | `createDemoIssue`                                                                | `ProjectPage`               |

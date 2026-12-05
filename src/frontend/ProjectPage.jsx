@@ -19,13 +19,15 @@ import { invoke } from '@forge/bridge';
 import { SCENARIO_CATALOG } from '../core/analysis/logGenerator';
 import { applyHardwareContextOverrides } from '../core/analysis/signalTelemetry';
 import { STORED_LOG_CHARS } from '../core/analysis/ticket';
+import { CASE_STATUS_TEXT } from '../core/constant/cases';
+import { NO_HARDWARE_PICKS } from '../core/constant/hardware';
 import { gateRecordOf } from '../core/gate/verdict';
 import { AnalysisView, deriveEnrichedAnalysis } from './AnalysisView';
 import { CaseConfirmation, LiveCaseTracker } from './CaseTracker';
 import { DecisionGate } from './DecisionGate';
 import { DemoHistory } from './DemoHistory';
 import { ErrorMessage } from './ErrorMessage';
-import { HardwareContextPicker, NO_HARDWARE_PICKS } from './HardwareContextPicker';
+import { HardwareContextPicker } from './HardwareContextPicker';
 import { QuickDemo } from './QuickDemo';
 import { RealDeviceHelper } from './RealDeviceHelper';
 
@@ -348,7 +350,7 @@ const App = () => {
         key: built.key,
         url: built.url,
         summary: built.summary,
-        status: 'Open',
+        status: CASE_STATUS_TEXT.OPEN,
         team: built.team,
         reproCount: built.reproCount,
       },

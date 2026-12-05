@@ -8,12 +8,12 @@ HDMI Display Evidence Agent: an Atlassian Forge app (Jira project page + issue p
 
 - `manifest.yml` — Forge modules (`jira:projectPage`, `jira:issuePanel`), one resolver function, scopes.
 - `src/index.js` → `src/resolvers/` — `index.js` registers invoke names, `handlers.js` holds resolvers. The only layer that reads Forge `context`.
-- `src/core/` — pure functions only (no `@forge/api`, no I/O). `analysis/`: parser, stages, rules, timeline, ticket draft (ADF), validator; `analyzeAndValidate` is the entry point for every resolver. `gate/`: `recommend`, `history`, `verdict`.
+- `src/core/` — pure functions only (no `@forge/api`, no I/O). `constant/` holds values shared by more than one file (stage ids, rule ids, outcome keys, HDMI limits, adapter kinds, header labels). `analysis/`: parser, stages, rules, timeline, ticket draft (ADF), validator; `analyzeAndValidate` is the entry point for every resolver. `gate/`: `recommend`, `history`, `verdict`.
 - `src/flows/` — one business task each, built by calling `services/`: `runGate.js` (decision gate) and `record.js` (verdict property read/write). They take plain values, never the Forge context, so resolvers and future Rovo actions share them.
 - `src/services/` — external calls: Jira REST (`jira.js`), Teamwork Graph (`teamworkGraph.js`), judge provider hook (`judge.js`, `jev.js`).
 - `src/demo/` — the demo-history feature as one unit: seed data (`history.json`), pure conversion (`seed.js`), Jira writes (`loader.js`).
 - `src/data/` — static input values: `samples.js` (built-in Simulated sample logs).
-- `src/frontend/` — UI Kit screens: `ProjectPage.jsx` (`jira:projectPage`), `IssuePanel.jsx` (`jira:issuePanel`), shared components.
+- `src/frontend/` — UI Kit screens (`constant/` holds UI color mappings): `ProjectPage.jsx` (`jira:projectPage`), `IssuePanel.jsx` (`jira:issuePanel`), shared components.
 - `test/` — Jest tests, one file per area; `test/forgeApiMock.js` mocks `@forge/api`.
 - `docs/` — design documents (Korean).
 
@@ -22,7 +22,7 @@ HDMI Display Evidence Agent: an Atlassian Forge app (Jira project page + issue p
 - Place `import` statements at the top of the file, ordered: external packages (`@forge/*`, `react`), then internal modules.
 - Do not keep legacy code alive with conditional branches or re-exports; migrate callers and remove the old path. Exception: stored issue-property formats carry a `version` field, and readers keep accepting versions already saved on sites.
 - Do not add shallow abstractions in anticipation of future extension.
-- Declare constants (limits, thresholds, property keys) at the top of the file and export them when tests or other modules need them.
+- Declare constants (limits, thresholds, property keys) at the top of the file. A value used by more than one file goes in `core/constant/` (or `frontend/constant/` for UI colors) and is imported, not redeclared.
 - Define each magic string (decision keys, outcomes, property keys, label prefixes, priority order, stage and rule ids) in exactly one place and import it everywhere else.
 - The app is English-only: write user-facing text in English, next to the code that uses it. Text tied to a fixed key (stage, status, rule, decision, outcome) lives in that key's map in `core/` (`STAGE_LABELS`, `STATUS_TEXT`, `HEADER_LABELS`, `RULES`, `DECISION_LABELS`, `OUTCOME_LABELS`) and is imported, not repeated. Korean appears only where it matches names on a Korean-language Jira site (preferred issue types, done-status and link-type patterns).
 - Layers import downward only: `frontend → resolvers → flows → services`, and `core/` is shared by all of them. `core/` never imports `flows`, `services`, `resolvers` or `frontend`; avoid folder-level cycles.
