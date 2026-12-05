@@ -16,7 +16,7 @@ import ForgeReconciler, {
   Textfield,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
-import { SCENARIO_CATALOG } from '../core/analysis/logGenerator';
+import { BENCHMARK_COUNT, SCENARIO_CATALOG } from '../core/analysis/logGenerator';
 import { applyHardwareContextOverrides } from '../core/analysis/signalTelemetry';
 import { STORED_LOG_CHARS } from '../core/analysis/ticket';
 import { CASE_STATUS_TEXT } from '../core/constant/cases';
@@ -132,7 +132,7 @@ const SeededGeneratorBar = ({ defaultScenarioId, onGenerated }) => {
           Generate seeded log
         </LoadingButton>
         <LoadingButton isLoading={benchmarking} onClick={runBenchmark}>
-          Run 35-seed noise benchmark
+          {`Run ${BENCHMARK_COUNT}-seed noise benchmark`}
         </LoadingButton>
         {benchmark && (
           <Button appearance="subtle" onClick={() => setBenchmark(null)}>

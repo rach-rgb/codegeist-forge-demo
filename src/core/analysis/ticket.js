@@ -1,4 +1,5 @@
 import { HEADER_LABELS } from '../constant/headers';
+import { adapterKindOf } from './signalTelemetry';
 import { STATUS_TEXT } from '../constant/stages';
 
 /** 분석 결과로 Jira 티켓 초안(요약, 우선순위, 라벨, ADF 설명)을 만듭니다. 순수 함수입니다. */
@@ -11,6 +12,9 @@ export const STORED_LOG_CHARS = 12000;
 const SUMMARY_MAX = 255;
 /** 머리줄 키 이름 (모르는 키는 그대로) */
 export const headerLabel = (key) => HEADER_LABELS[key] ?? key;
+/** 머리줄 값 표시 (어댑터는 id 대신 이름) */
+export const headerValue = (key, value) =>
+  key === 'adapter' ? (adapterKindOf(value)?.label ?? value) : value;
 
 const text = (value, marks) => ({ type: 'text', text: String(value), ...(marks ? { marks } : {}) });
 const paragraph = (...content) => ({ type: 'paragraph', content });
@@ -29,7 +33,7 @@ const codeBlock = (value) => ({
 export function environmentLines(header = {}) {
   return Object.entries(header)
     .filter(([key]) => key !== 'symptom')
-    .map(([key, value]) => `${headerLabel(key)}: ${value}`);
+    .map(([key, value]) => `${headerLabel(key)}: ${headerValue(key, value)}`);
 }
 
 function shortMode(mode) {
