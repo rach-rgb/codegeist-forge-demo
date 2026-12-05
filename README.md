@@ -33,12 +33,12 @@ Only a standard Jira Software project with issue-creation permission is required
 
 ## Screens, Rovo Agent & MCP Tools
 
-| Surface                 | Forge Module                         | Purpose                                                                                                                                                                                                        |
-| ----------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **HDMI Log Analyzer**   | `jira:projectPage` (UI Kit)          | demo history loader, seeded log generator, protocol analysis, Teamwork Graph Decision Gate                                                                                                                     |
-| **HDMI Analysis**       | `jira:issuePanel` (UI Kit)           | SVG stage diagram, pin/SCDC check, EDID binary breakdown, bandwidth compatibility matrix, rule evidence, blind-spot cards, causal validator demo, verdict buttons                                              |
-| **HDMI Evidence Agent** | `rovo:agent` (`hdmi-evidence-agent`) | Conversational triage backed by `analyze-hdmi-log` (`GET`), `find-related-context` (`GET`), and `create-or-add-evidence` (`CREATE`, with gate fallback link)                                                   |
-| **HDMI Evidence MCP**   | `rovo:mcp` (`hdmi-evidence-mcp`)     | Exposes read-only tools (`analyze-hdmi-log`, `find-related-context`) returning structured `diagnosis`, `edidSummary`, `guardrails`, `playbook`, `nextRecommendedAction`, and self-correcting `howToFix` errors |
+| Surface                 | Forge Module                         | Purpose                                                                                                                                                                                                                         |
+| ----------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **HDMI Log Analyzer**   | `jira:projectPage` (UI Kit)          | demo history loader, seeded log generator, protocol analysis, Teamwork Graph Decision Gate                                                                                                                                      |
+| **HDMI Analysis**       | `jira:issuePanel` (UI Kit)           | SVG stage diagram, pin/SCDC check, EDID binary breakdown, bandwidth compatibility matrix, rule evidence, blind-spot cards, causal validator demo, verdict buttons                                                               |
+| **HDMI Evidence Agent** | `rovo:agent` (`hdmi-evidence-agent`) | Conversational triage backed by `analyze-hdmi-log` (`GET`), `find-related-context` (`GET`), and `create-or-add-evidence` (`CREATE`, with gate fallback link)                                                                    |
+| **HDMI Evidence MCP**   | `rovo:mcp` (`hdmi-evidence-mcp`)     | Exposes read-only tools (`analyze-hdmi-log`, `find-related-context`) returning structured `diagnosis`, `edidSummary`, `linkDiagnosis`, `guardrails`, `playbook`, `nextRecommendedAction`, and self-correcting `howToFix` errors |
 
 ---
 

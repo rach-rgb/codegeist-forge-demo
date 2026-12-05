@@ -109,7 +109,7 @@ export async function createTicketFromLog({
   sample = null,
 }) {
   const { analysis, dropped } = analyzeChecked(text);
-  const draft = buildTicketDraft(analysis);
+  const draft = buildTicketDraft(analysis, text);
   if (!draft) return fail('No problem was found in this log, so no ticket was created.');
 
   const summary =

@@ -143,6 +143,7 @@ export async function analyzeHdmiLog(payload) {
   const analysis = analyzeAndValidate(log.text);
   return buildSolution(analysis, {
     source: log.source,
+    logText: log.text,
     nextRecommendedAction: nextAfterAnalyze(analysis, log.logInput),
   });
 }
@@ -164,6 +165,7 @@ export async function findRelatedContext(payload) {
   return {
     ...buildSolution(analysis, {
       source: log.source,
+      logText: log.text,
       history: gate.history,
       nextRecommendedAction: nextAfterContext(gate, {
         logInput: log.logInput,

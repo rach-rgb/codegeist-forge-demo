@@ -51,7 +51,7 @@ export async function analyzeLog({ payload }) {
   const text = payload?.text ?? '';
   if (!text.trim()) return fail(NO_LOG);
   const analysis = analyzeAndValidate(text);
-  return { analysis, draft: buildTicketDraft(analysis), priorities: PRIORITY_ORDER };
+  return { analysis, draft: buildTicketDraft(analysis, text), priorities: PRIORITY_ORDER };
 }
 
 /**

@@ -15,12 +15,13 @@ import ForgeReconciler, {
   Textfield,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
+import { deriveEnrichedAnalysis } from '../core/analysis/enriched';
 import { applyHardwareContextOverrides } from '../core/analysis/signalTelemetry';
 import { STORED_LOG_CHARS } from '../core/analysis/ticket';
 import { NO_HARDWARE_PICKS } from '../core/constant/hardware';
 import { gateRecordOf } from '../core/gate/verdict';
 import { RANDOM_LOG } from './constant/logSource';
-import { AnalysisView, deriveEnrichedAnalysis } from './AnalysisView';
+import { AnalysisView } from './AnalysisView';
 import { CaseConfirmation } from './CaseConfirmation';
 import { DecisionGate } from './DecisionGate';
 import { DemoHistory } from './DemoHistory';
@@ -99,8 +100,8 @@ const TicketPreview = ({ text, draft, priorities, gate, onCreated }) => {
       </Stack>
       <Text>
         The description includes the symptom, stage progress, candidate causes with verified
-        evidence lines, hardware environment, and suggested reproduction steps. Submitting issues a
-        Case Confirmation.
+        evidence lines, the bandwidth and cable assessment, hardware environment, suggested
+        reproduction steps and a lab reproduction recipe. Submitting issues a Case Confirmation.
       </Text>
       {error && <ErrorMessage>{error}</ErrorMessage>}
       <Inline>

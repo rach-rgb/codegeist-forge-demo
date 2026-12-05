@@ -11,15 +11,7 @@ import {
   Text,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
-import {
-  buildLabReproRecipe,
-  evaluateBandwidthAndCompatibility,
-} from '../core/analysis/bandwidthMatrix';
-import { validateReport } from '../core/analysis/causalValidator';
-import { extractEdidFromEvents } from '../core/analysis/edid';
-import { assessSourceCoverage, buildHypotheses } from '../core/analysis/hypotheses';
-import { parseLog } from '../core/analysis/parser';
-import { derivePinAndSignalCheck, deriveTopologyAndCable } from '../core/analysis/signalTelemetry';
+import { deriveEnrichedAnalysis } from '../core/analysis/enriched';
 import { ErrorMessage } from './ErrorMessage';
 import { StageDiagram } from './StageDiagram';
 import {
@@ -283,59 +275,6 @@ const ValidatorSection = ({ logText, baseValidation }) => {
     />
   );
 };
-
-export function deriveEnrichedAnalysis(analysis = {}, rawText = '') {
-  const effectiveLog = rawText || analysis.log || '';
-  const parsed = effectiveLog
-    ? parseLog(effectiveLog)
-    : { header: analysis.header ?? {}, events: [] };
-  const mergedHeader = Object.keys(parsed.header ?? {}).length
-    ? parsed.header
-    : (analysis.header ?? {});
-  const coverage = assessSourceCoverage(parsed.events, analysis);
-
-  const edid = analysis.edid !== undefined ? analysis.edid : extractEdidFromEvents(parsed.events);
-  const topology = deriveTopologyAndCable(mergedHeader, parsed.events, edid, analysis);
-  const pinChecks = derivePinAndSignalCheck(mergedHeader, parsed.events, edid);
-  const bandwidth = evaluateBandwidthAndCompatibility({
-    analysis,
-    events: parsed.events,
-    edid,
-    topology,
-  });
-  const reproRecipe = buildLabReproRecipe({
-    analysis,
-    header: mergedHeader,
-    events: parsed.events,
-    topology,
-    bandwidth,
-    edid,
-  });
-  const hypotheses =
-    Array.isArray(analysis.hypotheses) && analysis.hypotheses.length > 0
-      ? analysis.hypotheses
-      : buildHypotheses(analysis, parsed.events);
-  // Analyses stored as v2 or earlier (still on sites) have no causalValidation, so compute it here.
-  const validation =
-    analysis.causalValidation ??
-    validateReport({
-      hits: analysis.hits ?? [],
-      claims: [],
-      text: effectiveLog,
-      hasSourceBlindSpot: coverage.hasSourceBlindSpot,
-    });
-
-  return {
-    effectiveLog,
-    edid,
-    topology,
-    pinChecks,
-    bandwidth,
-    reproRecipe,
-    hypotheses,
-    validation,
-  };
-}
 
 export const AnalysisView = ({ analysis, rawText = '' }) => {
   const {

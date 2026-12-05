@@ -151,6 +151,34 @@ describe('analyze-hdmi-log', () => {
     expect(requestJira).not.toHaveBeenCalled();
   });
 
+  it('화면과 같은 링크 진단·EDID 기능·재현 레시피를 돌려준다', async () => {
+    const result = await analyzeHdmiLog({ sampleId: 'frl-fallback' });
+
+    expect(result.edidSummary).toMatchObject({
+      modelName: 'Kite27-UHD120',
+      maxFrl: '12G×4',
+      extensionCount: 1,
+    });
+    expect(result.edidSummary).toHaveProperty('maxTmdsClockMhz');
+    expect(result.edidSummary.hdr).toEqual({
+      hdr10: expect.any(Boolean),
+      hlg: expect.any(Boolean),
+    });
+
+    const { linkDiagnosis } = result;
+    expect(linkDiagnosis.requestedMode).toMatchObject({ mode: '3840x2160@120', bpc: 8 });
+    expect(linkDiagnosis.requestedMode.pixelClockMhz).toBeGreaterThan(0);
+    expect(linkDiagnosis.requestedMode.tmdsGbps).toBeGreaterThan(18);
+    expect(linkDiagnosis.sinkCapability.label).toMatch('HDMI 2.1');
+    expect(linkDiagnosis.verdict).toEqual(expect.any(String));
+    expect(linkDiagnosis.recommendation).toEqual(expect.any(String));
+    expect(linkDiagnosis.alternativePaths).toHaveLength(5);
+    expect(linkDiagnosis.topology.cable.badge).toEqual(expect.any(String));
+    expect(linkDiagnosis.pinChecks.length).toBeGreaterThan(0);
+
+    expect(result.playbook.labReproRecipe).toHaveLength(5);
+  });
+
   it('소스(PC) 이벤트가 없으면 블라인드 스팟을 표시하고 PC 면죄 표현을 막는다', async () => {
     const snkOnly = [
       '09:00:00.000 SNK HPD state=HIGH',

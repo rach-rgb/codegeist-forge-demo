@@ -31,9 +31,10 @@ jest.mock('@forge/bridge', () => ({
 
 import { analyzeAndValidate } from '../src/core/analysis';
 import { extractEdidFromEvents } from '../src/core/analysis/edid';
+import { deriveEnrichedAnalysis } from '../src/core/analysis/enriched';
 import { parseLog } from '../src/core/analysis/parser';
 import { SAMPLES } from '../src/data/samples';
-import { AnalysisView, deriveEnrichedAnalysis } from '../src/frontend/AnalysisView';
+import { AnalysisView } from '../src/frontend/AnalysisView';
 
 describe('built-in SAMPLES EDID payloads', () => {
   it('embeds valid 256B HF-VSDB EDID in FRL and normal samples', () => {
