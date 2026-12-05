@@ -9,7 +9,6 @@ import {
   getDecision,
   getIssueAnalysis,
   getSamples,
-  getTrackedCases,
   loadDemoHistory,
   loadSampleAnalysis,
   recordOutcome,
@@ -31,6 +30,5 @@ resolver.define('countDemoTickets', countDemoTickets);
 resolver.define('loadDemoHistory', loadDemoHistory);
 resolver.define('generateScenarioLog', generateScenarioLog);
 resolver.define('validateClaim', validateClaim);
-resolver.define('getTrackedCases', getTrackedCases);
 
 export const handler = resolver.getDefinitions();

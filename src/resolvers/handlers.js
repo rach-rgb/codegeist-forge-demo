@@ -14,7 +14,6 @@ import {
   sampleInfo,
   toStoredAnalysis,
 } from '../flows/tickets';
-import { trackedCases } from '../flows/tracking';
 import { SAMPLES } from '../data/samples';
 import { loadDemoHistory as runLoadDemoHistory } from '../demo/loader';
 import { countDemoTickets as runCountDemoTickets, deleteDemoTickets } from '../demo/reset';
@@ -265,14 +264,4 @@ export async function validateClaim({ payload }) {
   const validation = { ...report };
   delete validation.hits;
   return { injectedClaim: claim, injected: !given, validation };
-}
-
-/**
- * invoke('getTrackedCases'): 프로젝트 페이지의 진행 트래커.
- * 이 앱이 만든 티켓(display-evidence 라벨) 최근 10건의 상태·담당자·근거 횟수·팀·마지막 결정과 재현 결과.
- */
-export async function getTrackedCases({ context }) {
-  const project = projectOf(context);
-  if (!project) return fail(NO_PROJECT);
-  return trackedCases({ projectKey: project.key });
 }

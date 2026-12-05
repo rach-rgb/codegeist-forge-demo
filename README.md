@@ -21,7 +21,7 @@ Only a standard Jira Software project with issue-creation permission is required
 
 ### Key Capabilities & Interactive Checks
 
-- **Live Case Status Tracker & Case Confirmation**: Every new ticket or appended evidence issues a shareable **Case Confirmation** (`Case ID`, connected hardware chain, and a 5-line **Lab Reproduction Recipe** to prevent "No Trouble Found" delays) and registers the case in the **Live Case Status Tracker** (`1. Received → 2. Triaged → 3. Investigation → 4. Resolved`), synced automatically with Jira status, assignees, and issue-panel verdicts.
+- **Case Confirmation**: Every new ticket or appended evidence issues a shareable **Case Confirmation** (`Case ID`, connected hardware chain, and a 5-line **Lab Reproduction Recipe** to prevent "No Trouble Found" delays).
 - **HDMI 1.4 / 2.0 / 2.1 Bandwidth & Switch-Path Verification**: Calculates pixel clock (MHz) and link bandwidth (Gbps) from requested timings, distinguishes **"replace with certified HDMI 2.1 cable"** from **"sink port EDID cap / Deep Color OSD off"**, and runs an automated 5-path compatibility matrix showing HDR 10bpc, VRR, CEC, and DSC side-effects when stepping down to HDMI 2.0/1.4, switching to Direct DisplayPort, or inserting an active DP↔HDMI adapter.
 - **Multi-Device Topology, EDID Feature Decoding & Pin-Level Check**: Works across monitors, TVs, projectors, soundbars/AVRs, splitters, and capture cards. Decodes EDID retail model name (`0xFC`), `Max_TMDS_Clock`, `HDR10/HLG`, `VRR` range, `DSC 1.2a`, and `HF-VSDB Max_FRL_Rate`, while checking all 5 physical/register channels (`Pin 18 +5V_PWR`, `Pin 19 HPD`, `Pin 15/16 DDC`, `Pin 1–12 CLK/FRL Lanes & SCDC CED errors`, `Pin 13 CEC`) using digital `HIGH`/`LOW` levels and official HDMI threshold voltage bands.
 - **Test Your Own Connected HDMI Device in 10 Seconds**: Expand the built-in 1-line read-only Windows PowerShell or Linux `drm` helper under **Log input** to extract the live 128B/256B EDID hex from your own connected monitor/TV/projector and inspect it directly in Jira.
@@ -35,7 +35,7 @@ Only a standard Jira Software project with issue-creation permission is required
 
 | Surface                 | Forge Module                         | Purpose                                                                                                                                                                                                        |
 | ----------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **HDMI Log Analyzer**   | `jira:projectPage` (UI Kit)          | 1-click demo issue, demo history loader, live case status tracker, seeded log generator, protocol analysis, Teamwork Graph Decision Gate                                                                       |
+| **HDMI Log Analyzer**   | `jira:projectPage` (UI Kit)          | 1-click demo issue, demo history loader, seeded log generator, protocol analysis, Teamwork Graph Decision Gate                                                                                                 |
 | **HDMI Analysis**       | `jira:issuePanel` (UI Kit)           | SVG stage diagram, pin/SCDC check, EDID binary breakdown, bandwidth compatibility matrix, rule evidence, blind-spot cards, causal validator demo, verdict buttons                                              |
 | **HDMI Evidence Agent** | `rovo:agent` (`hdmi-evidence-agent`) | Conversational triage backed by `analyze-hdmi-log` (`GET`), `find-related-context` (`GET`), and `create-or-add-evidence` (`CREATE`, with gate fallback link)                                                   |
 | **HDMI Evidence MCP**   | `rovo:mcp` (`hdmi-evidence-mcp`)     | Exposes read-only tools (`analyze-hdmi-log`, `find-related-context`) returning structured `diagnosis`, `edidSummary`, `guardrails`, `playbook`, `nextRecommendedAction`, and self-correcting `howToFix` errors |
@@ -60,7 +60,7 @@ Only a standard Jira Software project with issue-creation permission is required
 - **Zero External Egress (Default)**: Runs entirely on Forge (`nodejs22.x`) with no external network calls. An optional TypeSafe AI (`Jev`) adapter exists in `src/services/jev.js` but remains disabled and commented out in `manifest.yml` to preserve **Runs on Atlassian** eligibility.
 - **Jira Issue Property Limit (32 KB)**: Stored raw logs in `hdmi-analysis` are capped at `12,000` characters (`STORED_LOG_CHARS`), and `hdmi-verdict` retains the latest `50` decision/outcome entries.
 - **Teamwork Graph Preview & Team Seeding**: Teamwork Graph curated queries degrade gracefully to JQL search when unavailable or when no Atlassian Team is linked. Demo tickets are replaced (not duplicated) each time you fill demo values.
-- **Rovo Availability**: Test sites without Rovo enabled still run the complete analysis, Decision Gate, Live Case Status Tracker, and Jira issue panel workflow standalone.
+- **Rovo Availability**: Test sites without Rovo enabled still run the complete analysis, Decision Gate and Jira issue panel workflow standalone.
 
 ---
 
@@ -72,13 +72,13 @@ src/index.js                     Forge function entrypoint
 src/core/constant/               Shared constants (stage / rule / outcome ids, HDMI limits, adapter kinds, header labels)
 src/core/analysis/               Pure functions: parser, stages, rules, edid, bandwidthMatrix, signalTelemetry, hypotheses, causalValidator, logGenerator, diagramSvg, timeline, ticket, validator
 src/core/gate/                   Pure functions: recommend, history, verdict
-src/flows/                       Orchestration flows: runGate, tickets, tracking, record
+src/flows/                       Orchestration flows: runGate, tickets, record
 src/rovo/                        Rovo/MCP actions & Solution-Oriented response builder
 src/demo/                        Demo history seeder (11 synthetic past HDMI tickets) and demo ticket cleanup
 src/data/samples.js              5 built-in synthetic HDMI + SCDC + EDID hex samples
 src/resolvers/                   Forge UI Kit backend resolvers
 src/services/                    Jira REST, Teamwork Graph (asUser), optional judge adapter
-src/frontend/                    Forge UI Kit React components (ProjectPage, IssuePanel, AnalysisView, StageDiagram, CaseTracker, HardwareContextPicker, RealDeviceHelper, DecisionGate, DemoHistory, QuickDemo, EmptyPanel, ErrorMessage)
+src/frontend/                    Forge UI Kit React components (ProjectPage, IssuePanel, AnalysisView, StageDiagram, CaseConfirmation, HardwareContextPicker, RealDeviceHelper, DecisionGate, DemoHistory, QuickDemo, EmptyPanel, ErrorMessage)
 test/                            Jest unit test suites
 ```
 

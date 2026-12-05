@@ -6,7 +6,6 @@ import {
   generateScenarioLog,
   getIssueAnalysis,
   getSamples,
-  getTrackedCases,
   loadSampleAnalysis,
   validateClaim,
 } from '../src/resolvers/handlers';
@@ -424,80 +423,6 @@ describe('validateClaim', () => {
   it('빈 로그면 오류', async () => {
     expect((await validateClaim({ payload: { text: ' ' } })).error).toBe(
       'Paste a log or pick a sample.',
-    );
-  });
-});
-
-describe('getTrackedCases', () => {
-  it('프로젝트 컨텍스트가 없으면 오류', async () => {
-    expect((await getTrackedCases({ context: {} })).error).toMatch('Could not find the project');
-  });
-
-  it('display-evidence 이슈를 판정 기록 요약과 함께 한 번의 검색으로 돌려준다', async () => {
-    requestJira.mockImplementation(async (path) => {
-      if (path.includes('serverInfo')) return ok({ baseUrl: 'https://x.atlassian.net' });
-      return ok({
-        issues: [
-          {
-            key: 'NQ-9',
-            fields: {
-              summary: '[HDMI R4] Link',
-              status: { name: 'In Progress', statusCategory: { key: 'indeterminate' } },
-              assignee: { displayName: 'Dana' },
-              updated: '2026-12-05T10:00:00.000+0000',
-            },
-            properties: {
-              'hdmi-verdict': {
-                records: [
-                  { at: '2026-12-04T01:00:00Z', decision: 'new', team: 'Display Link Team' },
-                  { at: '2026-12-05T01:00:00Z', decision: 'add', team: null },
-                ],
-                outcomes: [{ at: '2026-12-05T02:00:00Z', outcome: 'confirmed' }],
-              },
-            },
-          },
-          {
-            key: 'NQ-3',
-            fields: { summary: 'old', status: { name: 'Done', statusCategory: { key: 'done' } } },
-          },
-        ],
-      });
-    });
-
-    const { items } = await getTrackedCases(projectContext);
-    const search = requestJira.mock.calls.find(([path]) => path.includes('/search/jql'));
-    const body = JSON.parse(search[1].body);
-    expect(body.jql).toBe('project = "NQ" AND labels = "display-evidence" ORDER BY updated DESC');
-    expect(body).toMatchObject({ maxResults: 10, properties: ['hdmi-verdict'] });
-
-    expect(items[0]).toMatchObject({
-      key: 'NQ-9',
-      url: 'https://x.atlassian.net/browse/NQ-9',
-      status: 'In Progress',
-      done: false,
-      assignee: 'Dana',
-      reproCount: 2,
-      team: 'Display Link Team',
-      lastDecision: { decision: 'add' },
-      lastOutcome: { outcome: 'confirmed', label: 'Confirmed (reproduced, cause is right)' },
-    });
-    expect(items[1]).toMatchObject({
-      key: 'NQ-3',
-      done: true,
-      reproCount: 0,
-      team: null,
-      lastOutcome: null,
-    });
-  });
-
-  it('검색이 실패하면 오류 문장을 돌려준다', async () => {
-    requestJira.mockImplementation(async (path) =>
-      path.includes('serverInfo')
-        ? ok({ baseUrl: 'https://x.atlassian.net' })
-        : { ok: false, status: 400, json: async () => ({ errorMessages: ['bad jql'] }) },
-    );
-    expect((await getTrackedCases(projectContext)).error).toMatch(
-      'Could not search the tracked cases',
     );
   });
 });

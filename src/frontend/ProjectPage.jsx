@@ -17,12 +17,11 @@ import ForgeReconciler, {
 import { invoke } from '@forge/bridge';
 import { applyHardwareContextOverrides } from '../core/analysis/signalTelemetry';
 import { STORED_LOG_CHARS } from '../core/analysis/ticket';
-import { CASE_STATUS_TEXT } from '../core/constant/cases';
 import { NO_HARDWARE_PICKS } from '../core/constant/hardware';
 import { gateRecordOf } from '../core/gate/verdict';
 import { RANDOM_LOG } from './constant/logSource';
 import { AnalysisView, deriveEnrichedAnalysis } from './AnalysisView';
-import { CaseConfirmation, LiveCaseTracker } from './CaseTracker';
+import { CaseConfirmation } from './CaseConfirmation';
 import { DecisionGate } from './DecisionGate';
 import { DemoHistory } from './DemoHistory';
 import { ErrorMessage } from './ErrorMessage';
@@ -31,7 +30,7 @@ import { LogSource } from './LogSource';
 import { QuickDemo } from './QuickDemo';
 import { RealDeviceHelper } from './RealDeviceHelper';
 
-/** Project page: 1-click demo, live case tracker, log/EDID input, analysis, decision gate, and case confirmation */
+/** Project page: 1-click demo, log/EDID input, analysis, decision gate, and case confirmation */
 
 const VERDICT_MESSAGE = {
   normal: {
@@ -102,7 +101,7 @@ const TicketPreview = ({ text, draft, priorities, gate, onCreated }) => {
       <Text>
         The description includes the symptom, stage progress, candidate causes with verified
         evidence lines, hardware environment, and suggested reproduction steps. Submitting issues a
-        Case Confirmation and registers the ticket in the Live Case Status Tracker.
+        Case Confirmation.
       </Text>
       {error && <ErrorMessage>{error}</ErrorMessage>}
       <Inline>
@@ -162,8 +161,6 @@ const App = () => {
   const [decision, setDecision] = useState(null);
   const [hardware, setHardware] = useState(NO_HARDWARE_PICKS);
   const [confirmation, setConfirmation] = useState(null);
-  const [sessionCases, setSessionCases] = useState([]);
-  const [submissions, setSubmissions] = useState(0);
 
   useEffect(() => {
     invoke('getSamples')
@@ -244,18 +241,6 @@ const App = () => {
       draftSummary: result?.draft?.summary,
     });
     setConfirmation(built);
-    setSubmissions((n) => n + 1);
-    setSessionCases((prev) => [
-      {
-        key: built.key,
-        url: built.url,
-        summary: built.summary,
-        status: CASE_STATUS_TEXT.OPEN,
-        team: built.team,
-        reproCount: built.reproCount,
-      },
-      ...prev.filter((item) => item.key !== built.key),
-    ]);
   };
 
   const message = VERDICT_MESSAGE[result?.analysis.verdict] ?? null;
@@ -264,7 +249,6 @@ const App = () => {
     <Stack space="space.300">
       <QuickDemo />
       <DemoHistory />
-      <LiveCaseTracker sessionCases={sessionCases} refreshKey={submissions} />
 
       <Stack space="space.100">
         <Heading as="h3">1. Log input</Heading>

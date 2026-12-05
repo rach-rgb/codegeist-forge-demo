@@ -4,7 +4,7 @@ import { STATUS_TEXT } from '../constant/stages';
 
 /** 분석 결과로 Jira 티켓 초안(요약, 우선순위, 라벨, ADF 설명)을 만듭니다. 순수 함수입니다. */
 
-/** 이 앱이 만든 티켓 표시. 진행 트래커(getTrackedCases)가 이 라벨로 찾습니다. */
+/** 이 앱이 만든 티켓 표시. 중복 후보·해결 이력 검색이 이 라벨로 찾습니다. */
 export const TRACKING_LABEL = 'display-evidence';
 export const BASE_LABELS = ['hdmi', TRACKING_LABEL];
 /** 이슈 속성 값 한도(32KB) 안에 들도록 원본 로그는 이 길이까지만 저장합니다. 화면의 길이 경고도 이 값을 씁니다. */

@@ -197,33 +197,6 @@ async function searchJql(jql, fields, maxResults, properties = []) {
   return { issues: body.issues ?? [] };
 }
 
-export const TRACKED_CASES_LIMIT = 10;
-
-/**
- * 진행 트래커: 라벨이 붙은 이슈를 최근 업데이트 순으로, 판정 기록 속성(hdmi-verdict)과 함께 한 번에 읽습니다.
- * @returns {Promise<{ jql, items } | { error }>}
- *   items: { key, summary, status, statusCategory, assignee, updated, verdict }
- */
-export async function searchTrackedIssues(projectKey, label, limit = TRACKED_CASES_LIMIT) {
-  const jql = `project = ${jqlValue(projectKey)} AND labels = ${jqlValue(label)} ORDER BY updated DESC`;
-  const found = await searchJql(jql, ['summary', 'status', 'assignee', 'updated'], limit, [
-    VERDICT_PROPERTY,
-  ]);
-  if (found.error) return { error: `Could not search the tracked cases (${found.error})` };
-  return {
-    jql,
-    items: found.issues.map((issue) => ({
-      key: issue.key,
-      summary: issue.fields?.summary ?? '',
-      status: issue.fields?.status?.name ?? null,
-      statusCategory: issue.fields?.status?.statusCategory?.key ?? null,
-      assignee: issue.fields?.assignee?.displayName ?? null,
-      updated: issue.fields?.updated ?? null,
-      verdict: issue.properties?.[VERDICT_PROPERTY] ?? null,
-    })),
-  };
-}
-
 /** 프로젝트 id (Teamwork Graph 조회용). 못 찾으면 { error } */
 export async function getProjectId(projectKey) {
   const res = await jira(route`/rest/api/3/project/${projectKey}`);
