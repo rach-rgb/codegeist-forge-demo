@@ -1,5 +1,6 @@
-import { existingSeedKeys, loadDemoHistory } from '../src/demo/loader';
-import { matchSeedTeams, planAssignees, seedIssues, SEED_LABEL } from '../src/demo/seed';
+import { loadDemoHistory } from '../src/demo/loader';
+import { matchSeedTeams, planAssignees, seedIssues } from '../src/demo/seed';
+import { SEED_LABEL } from '../src/core/constant/demo';
 import { matchDuplicates } from '../src/core/gate/recommend';
 import { analyzeLog as runAnalysis } from '../src/core/analysis';
 import { buildSummary } from '../src/core/analysis/ticket';
@@ -93,15 +94,6 @@ describe('데모 이력 데이터', () => {
       .filter((i) => i.team === 'firmware')
       .forEach((i) => expect(plan[i.id]).toBe('me'));
   });
-
-  it('existingSeedKeys 는 seed-XX 라벨로 키를 찾는다', () => {
-    expect(
-      existingSeedKeys([
-        { key: 'NQ-1', labels: ['hdmi', 'seed-03'] },
-        { key: 'NQ-2', labels: ['hdmi'] },
-      ]),
-    ).toEqual({ 'seed-03': 'NQ-1' });
-  });
 });
 
 describe('loadDemoHistory', () => {
@@ -174,7 +166,6 @@ describe('loadDemoHistory', () => {
     routes();
     const result = await loadDemoHistory(ctx);
     expect(result.created).toHaveLength(11);
-    expect(result.existing).toBe(0);
     expect(result.assignedBy).toBe('you');
     expect(result.warnings).toEqual([]);
     expect(created.every((c) => c.fields.assignee.accountId === 'me')).toBe(true);
@@ -190,35 +181,7 @@ describe('loadDemoHistory', () => {
     expect(links[0].type).toEqual({ name: 'Relates' });
   });
 
-  it('이미 있는 항목은 건너뛰고, 다 있으면 아무것도 만들지 않는다', async () => {
-    routes({
-      existing: [
-        { key: 'NQ-1', labels: [SEED_LABEL, 'seed-01'] },
-        { key: 'NQ-2', labels: [SEED_LABEL, 'seed-02'] },
-      ],
-    });
-    const result = await loadDemoHistory(ctx);
-    expect(result.created).toHaveLength(9);
-    expect(result.existing).toBe(2);
-    // seed-05 → seed-01, seed-02 는 기존 키로 링크
-    const links = callsTo(/issueLink$/, 'POST').map(([, o]) => JSON.parse(o.body));
-    expect(links.some((l) => l.outwardIssue.key === 'NQ-1')).toBe(true);
-
-    jest.resetAllMocks();
-    routes({
-      existing: seedIssues().map((i, n) => ({
-        key: `NQ-${n + 1}`,
-        labels: [SEED_LABEL, i.id],
-        done: i.resolved,
-      })),
-    });
-    const again = await loadDemoHistory(ctx);
-    expect(again).toMatchObject({ created: [], existing: 11, resolvedNow: 0, warnings: [] });
-    expect(callsTo(/^\/rest\/api\/3\/issue$/, 'POST')).toHaveLength(0);
-    expect(callsTo(/\/transitions$/, 'POST')).toHaveLength(0);
-  });
-
-  it('완료 전환은 한 건씩, 실패하면 한 번 더 시도하고, 다시 누르면 남은 것만 완료 처리한다', async () => {
+  it('완료 전환은 한 건씩, 실패하면 한 번 더 시도한다', async () => {
     let calls = 0;
     // 첫 시도는 실패, 재시도는 성공 (Jira 클러스터 잠금 오류 흉내)
     routes({ failTransition: () => (calls += 1) % 2 === 1 });
@@ -227,21 +190,6 @@ describe('loadDemoHistory', () => {
     expect(first.resolvedNow).toBe(resolvedCount);
     expect(first.warnings).toEqual([]);
     expect(callsTo(/\/transitions$/, 'POST')).toHaveLength(resolvedCount * 2);
-
-    // 지난번에 완료로 못 바꾼 이력(seed-02 는 열림, seed-01 은 완료)이 있으면 그것만 다시
-    jest.resetAllMocks();
-    routes({
-      existing: seedIssues().map((i, n) => ({
-        key: `NQ-${n + 1}`,
-        labels: [SEED_LABEL, i.id],
-        done: i.id !== 'seed-02' && i.resolved,
-      })),
-    });
-    const again = await loadDemoHistory(ctx);
-    expect(again).toMatchObject({ created: [], resolvedNow: 1, warnings: [] });
-    expect(callsTo(/\/transitions$/, 'POST').map(([path]) => path)).toEqual([
-      '/rest/api/3/issue/NQ-2/transitions',
-    ]);
   });
 
   it('재시도도 실패하면 어떤 이슈인지 경고한다', async () => {

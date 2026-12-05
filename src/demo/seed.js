@@ -2,17 +2,13 @@ import HISTORY from './history.json';
 import { ruleById } from '../core/analysis/rules';
 import { stageLabel } from '../core/analysis/stages';
 import { BASE_LABELS, summaryTag } from '../core/analysis/ticket';
+import { SEED_LABEL } from '../core/constant/demo';
 
 /**
  * 데모 이력(가상 과거 티켓)을 Jira 이슈 필드로 바꾸는 순수 함수들.
  * 요약·라벨은 앱이 만드는 티켓과 같은 형식이라, 판정 게이트의 중복 후보·해결 이력 조회에 그대로 걸립니다.
  */
 
-/**
- * 데모 이력 이슈에 공통으로 붙는 라벨. 이미 만든 항목은 seed-XX 라벨로 알아봅니다 (두 번 눌러도 중복 생성 없음).
- * v2: 영어 전용 데모 이력. 예전(한국어 포함) 이력을 불러온 사이트도 다시 누르면 영어 이력을 새로 만듭니다.
- */
-export const SEED_LABEL = 'hdmi-demo-seed-v2';
 export const SEED_TEAMS = HISTORY.teams;
 
 /** 단계를 맡는 팀 키 (link / firmware). source 팀은 맡는 단계가 없고, 항목이 "team" 으로 직접 고릅니다. */

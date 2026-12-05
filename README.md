@@ -16,7 +16,7 @@ Zero external egress is declared by default (**Runs on Atlassian** eligible), an
 Only a standard Jira Software project with issue-creation permission is required:
 
 1. Open your Jira project sidebar and click **HDMI Log Analyzer**.
-2. Click **Create demo issue (1 click)** under **Quick start** to immediately generate a full diagnostic ticket from the built-in synthetic sample—or click **Load demo history** first to seed 11 simulated historical HDMI tickets (resolved + open) so the Decision Gate demonstrates duplicate detection, past resolution notes, and team routing.
+2. Click **Create demo issue (1 click)** under **Quick start** to immediately generate a full diagnostic ticket from the built-in synthetic sample—or click **Load demo history** first to seed 11 simulated historical HDMI tickets (resolved + open). Both buttons first ask for confirmation, then delete the demo tickets this app created earlier in the project (labels `hdmi-demo-seed-v2`, `hdmi-demo-seed`, `hdmi-demo-sample`; tickets you created yourself are never touched) so the Decision Gate demonstrates duplicate detection, past resolution notes, and team routing.
 3. Open the created issue and click **HDMI Analysis** once in the app menu next to the issue title to inspect the **Issue Panel** (SVG stage state-machine diagram, pin-level check, EDID byte inspection, bandwidth compatibility matrix, blind-spot hypotheses, validator guardrails, and reproduction verdict buttons).
 
 ### Key Capabilities & Interactive Checks
@@ -26,7 +26,7 @@ Only a standard Jira Software project with issue-creation permission is required
 - **Multi-Device Topology, EDID Feature Decoding & Pin-Level Check**: Works across monitors, TVs, projectors, soundbars/AVRs, splitters, and capture cards. Decodes EDID retail model name (`0xFC`), `Max_TMDS_Clock`, `HDR10/HLG`, `VRR` range, `DSC 1.2a`, and `HF-VSDB Max_FRL_Rate`, while checking all 5 physical/register channels (`Pin 18 +5V_PWR`, `Pin 19 HPD`, `Pin 15/16 DDC`, `Pin 1–12 CLK/FRL Lanes & SCDC CED errors`, `Pin 13 CEC`) using digital `HIGH`/`LOW` levels and official HDMI threshold voltage bands.
 - **Test Your Own Connected HDMI Device in 10 Seconds**: Expand the built-in 1-line read-only Windows PowerShell or Linux `drm` helper under **Log input** to extract the live 128B/256B EDID hex from your own connected monitor/TV/projector and inspect it directly in Jira.
 - **Empty Issue Panel Fallback**: Opening **HDMI Analysis** on any existing Jira issue with no stored analysis offers a single **Load sample analysis into this issue** button so judges never hit a dead end.
-- **Deterministic Seeded Generator & Noise Benchmark**: Change the PRNG seed or fault scenario on the project page to generate fresh logs (same seed → identical log; different seed → varied timestamps, ports, modes, and synthesized EDID payloads) and run the 35-seed noise/boundary check.
+- **Deterministic Random Logs**: Pick **Random log** in the log list, then choose a problem and a seed to generate a fresh log (same seed → identical log; different seed → varied timestamps, ports, modes, and synthesized EDID payloads).
 - **Causal Guardrail Demo**: Click **Inject unverified causal claim** inside any analysis view to watch the validator catch and block phantom line citations (e.g. `L99`) and premature causal overclaims (`"proves that"`, `"100% confirmed"`, `"rules out all PC"`).
 
 ---
@@ -59,7 +59,7 @@ Only a standard Jira Software project with issue-creation permission is required
 
 - **Zero External Egress (Default)**: Runs entirely on Forge (`nodejs22.x`) with no external network calls. An optional TypeSafe AI (`Jev`) adapter exists in `src/services/jev.js` but remains disabled and commented out in `manifest.yml` to preserve **Runs on Atlassian** eligibility.
 - **Jira Issue Property Limit (32 KB)**: Stored raw logs in `hdmi-analysis` are capped at `12,000` characters (`STORED_LOG_CHARS`), and `hdmi-verdict` retains the latest `50` decision/outcome entries.
-- **Teamwork Graph Preview & Team Seeding**: Teamwork Graph curated queries degrade gracefully to JQL search when unavailable or when no Atlassian Team is linked. To remove seeded demo tickets, search JQL `labels in (hdmi-demo-seed-v2, hdmi-demo-seed)`.
+- **Teamwork Graph Preview & Team Seeding**: Teamwork Graph curated queries degrade gracefully to JQL search when unavailable or when no Atlassian Team is linked. Demo tickets are replaced (not duplicated) each time you fill demo values.
 - **Rovo Availability**: Test sites without Rovo enabled still run the complete analysis, Decision Gate, Live Case Status Tracker, and Jira issue panel workflow standalone.
 
 ---
@@ -74,7 +74,7 @@ src/core/analysis/               Pure functions: parser, stages, rules, edid, ba
 src/core/gate/                   Pure functions: recommend, history, verdict
 src/flows/                       Orchestration flows: runGate, tickets, tracking, record
 src/rovo/                        Rovo/MCP actions & Solution-Oriented response builder
-src/demo/                        Idempotent demo history seeder (11 synthetic past HDMI tickets)
+src/demo/                        Demo history seeder (11 synthetic past HDMI tickets) and demo ticket cleanup
 src/data/samples.js              5 built-in synthetic HDMI + SCDC + EDID hex samples
 src/resolvers/                   Forge UI Kit backend resolvers
 src/services/                    Jira REST, Teamwork Graph (asUser), optional judge adapter

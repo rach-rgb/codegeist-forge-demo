@@ -289,11 +289,11 @@ export async function getLastCommentText(issueKey) {
   return value || null;
 }
 
-/** 라벨이 붙은 이슈들의 키·라벨·완료 여부 (데모 이력 중복 생성 방지와 완료 재시도용). */
-export async function searchIssuesByLabel(projectKey, label, limit = 50) {
-  const jql = `project = ${jqlValue(projectKey)} AND labels = ${jqlValue(label)}`;
+/** 라벨 중 하나라도 붙은 이슈들의 키·라벨·완료 여부 (데모 티켓 찾기용). */
+export async function searchIssuesByLabels(projectKey, labels, limit = 50) {
+  const jql = `project = ${jqlValue(projectKey)} AND labels in (${labels.map(jqlValue).join(', ')})`;
   const found = await searchJql(jql, ['labels', 'status'], limit);
-  if (found.error) return { error: `Could not check the existing demo history (${found.error})` };
+  if (found.error) return { error: `Could not find the demo tickets (${found.error})` };
   return {
     items: found.issues.map((issue) => ({
       key: issue.key,
@@ -301,6 +301,12 @@ export async function searchIssuesByLabel(projectKey, label, limit = 50) {
       done: issue.fields?.status?.statusCategory?.key === STATUS_CATEGORY.DONE,
     })),
   };
+}
+
+/** 이슈를 지웁니다. 이슈 속성도 함께 사라집니다. 사용자의 "이슈 삭제" 권한이 필요합니다. */
+export async function deleteIssue(issueKey) {
+  const res = await jira(route`/rest/api/3/issue/${issueKey}`, { method: 'DELETE' });
+  return res.ok ? { ok: true } : { error: await errorText(res) };
 }
 
 /** 필드를 그대로 받아 이슈를 만듭니다. @returns {{ key } | { error }} */

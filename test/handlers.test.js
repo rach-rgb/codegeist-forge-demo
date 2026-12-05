@@ -1,5 +1,6 @@
 import {
   analyzeLog,
+  countDemoTickets,
   createDemoIssue,
   createTicket,
   generateScenarioLog,
@@ -9,7 +10,8 @@ import {
   loadSampleAnalysis,
   validateClaim,
 } from '../src/resolvers/handlers';
-import { DEMO_ISSUE_LABEL, STORED_VERSION, toStoredAnalysis } from '../src/flows/tickets';
+import { DEMO_ISSUE_LABEL } from '../src/core/constant/demo';
+import { STORED_VERSION, toStoredAnalysis } from '../src/flows/tickets';
 import { STORED_LOG_CHARS } from '../src/core/analysis/ticket';
 import { SCENARIO_CATALOG } from '../src/core/analysis/logGenerator';
 import { analyzeAndValidate, analyzeLog as runAnalysis } from '../src/core/analysis';
@@ -223,6 +225,7 @@ describe('createDemoIssue', () => {
   });
 
   it('기본 샘플로 티켓을 만들고 Simulated 데모로 표시한다', async () => {
+    requestJira.mockResolvedValueOnce(ok({ issues: [] })); // 이전 데모 티켓 검색 (없음)
     mockCreateFlow();
     const result = await createDemoIssue({ payload: undefined, ...projectContext });
 
@@ -231,7 +234,7 @@ describe('createDemoIssue', () => {
       warnings: [],
       sample: { id: 'frl-fallback', kind: 'Simulated' },
     });
-    const fields = JSON.parse(requestJira.mock.calls[2][1].body).fields;
+    const fields = JSON.parse(requestJira.mock.calls[3][1].body).fields;
     expect(fields.summary).toBe(
       '[HDMI R4] Link (FRL/TMDS): TMDS Fallback After FRL Failure (HDMI1, 4K120)',
     );
@@ -257,7 +260,11 @@ describe('createDemoIssue', () => {
     expect(
       (await createDemoIssue({ payload: { sampleId: 'normal' }, ...projectContext })).error,
     ).toMatch('No problem was found');
-    expect(requestJira).not.toHaveBeenCalled();
+    expect(
+      requestJira.mock.calls.some(
+        ([path, o]) => path === '/rest/api/3/issue' && o?.method === 'POST',
+      ),
+    ).toBe(false);
   });
 });
 
@@ -327,22 +334,70 @@ describe('analyzeLog: Wave 2 계약 필드', () => {
   });
 });
 
+describe('데모 값 채우기 전 삭제', () => {
+  const deleted = () =>
+    requestJira.mock.calls.filter(([, o]) => o?.method === 'DELETE').map(([path]) => path);
+
+  it('countDemoTickets 는 데모 라벨 티켓 수만 센다', async () => {
+    requestJira.mockResolvedValueOnce(
+      ok({
+        issues: [
+          { key: 'NQ-1', fields: {} },
+          { key: 'NQ-2', fields: {} },
+        ],
+      }),
+    );
+    expect(await countDemoTickets(projectContext)).toEqual({ count: 2 });
+    const body = JSON.parse(requestJira.mock.calls[0][1].body);
+    expect(body.jql).toBe(
+      'project = "NQ" AND labels in ("hdmi-demo-seed-v2", "hdmi-demo-seed", "hdmi-demo-sample")',
+    );
+    expect((await countDemoTickets({ context: {} })).error).toMatch('Could not find the project');
+  });
+
+  it('createDemoIssue 는 새 티켓을 만들기 전에 데모 티켓을 지운다', async () => {
+    requestJira.mockResolvedValueOnce(
+      ok({
+        issues: [
+          { key: 'NQ-1', fields: {} },
+          { key: 'NQ-2', fields: {} },
+        ],
+      }),
+    );
+    requestJira.mockResolvedValueOnce(ok({}, 204)).mockResolvedValueOnce(ok({}, 204));
+    mockCreateFlow();
+    const result = await createDemoIssue({ payload: undefined, ...projectContext });
+    expect(deleted()).toEqual(['/rest/api/3/issue/NQ-1', '/rest/api/3/issue/NQ-2']);
+    expect(result).toMatchObject({ key: 'NQ-9', removed: 2 });
+  });
+
+  it('하나라도 못 지우면 새로 만들지 않고 오류', async () => {
+    requestJira.mockResolvedValueOnce(ok({ issues: [{ key: 'NQ-1', fields: {} }] }));
+    requestJira.mockResolvedValueOnce({
+      ok: false,
+      status: 403,
+      json: async () => ({ errorMessages: ['No permission to delete'] }),
+    });
+    const result = await createDemoIssue({ payload: undefined, ...projectContext });
+    expect(result.error).toMatch('NQ-1: No permission to delete');
+    expect(
+      requestJira.mock.calls.some(
+        ([path, o]) => path === '/rest/api/3/issue' && o?.method === 'POST',
+      ),
+    ).toBe(false);
+  });
+});
+
 describe('generateScenarioLog', () => {
   it('같은 시드면 같은 로그, 모르는 시나리오는 고를 수 있는 목록과 함께 오류', async () => {
     const a = await generateScenarioLog({ payload: { scenarioId: 'frl-black', seed: '7' } });
     const b = await generateScenarioLog({ payload: { scenarioId: 'frl-black', seed: 7 } });
     expect(a.text).toBe(b.text);
-    expect(a).toMatchObject({ scenarioId: 'frl-black', seed: 7, benchmark: null });
+    expect(a).toMatchObject({ scenarioId: 'frl-black', seed: 7 });
     expect(a.scenarios).toBe(SCENARIO_CATALOG);
     expect((await generateScenarioLog({ payload: { scenarioId: 'nope' } })).error).toMatch(
       'frl-fallback',
     );
-  });
-
-  it('includeBenchmark 이면 실제 측정 요약을 붙인다', async () => {
-    const result = await generateScenarioLog({ payload: { includeBenchmark: true } });
-    expect(result.benchmark.total).toBeGreaterThan(0);
-    expect(result.benchmark.summary).toMatch(/seeded runs/);
   });
 });
 

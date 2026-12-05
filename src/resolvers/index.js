@@ -1,6 +1,7 @@
 import Resolver from '@forge/resolver';
 import {
   addEvidence,
+  countDemoTickets,
   analyzeLog,
   createDemoIssue,
   createTicket,
@@ -26,6 +27,7 @@ resolver.define('addEvidence', addEvidence);
 resolver.define('getIssueAnalysis', getIssueAnalysis);
 resolver.define('loadSampleAnalysis', loadSampleAnalysis);
 resolver.define('recordOutcome', recordOutcome);
+resolver.define('countDemoTickets', countDemoTickets);
 resolver.define('loadDemoHistory', loadDemoHistory);
 resolver.define('generateScenarioLog', generateScenarioLog);
 resolver.define('validateClaim', validateClaim);

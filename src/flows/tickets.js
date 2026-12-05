@@ -1,6 +1,7 @@
 import { analyzeAndValidate } from '../core/analysis';
 import { trimTimeline } from '../core/analysis/timeline';
 import { buildEvidenceComment, buildTicketDraft, STORED_LOG_CHARS } from '../core/analysis/ticket';
+import { DEMO_ISSUE_LABEL } from '../core/constant/demo';
 import { PRIORITY_ORDER } from '../core/constant/rules';
 import { reproCount } from '../core/gate/verdict';
 import { addComment, createIssue, getSiteUrl, issueUrl, setIssueProperty } from '../services/jira';
@@ -17,8 +18,6 @@ export const STORED_TIMELINE_EVENTS = 120;
 const STORED_BUDGET_BYTES = 30 * 1024;
 export const STORED_VERSION = 3;
 const SUMMARY_MAX = 255;
-/** 원클릭 데모로 만든 이슈의 라벨 (찾아서 지우기 쉽게) */
-export const DEMO_ISSUE_LABEL = 'hdmi-demo-sample';
 export const ISSUE_KEY = /^[A-Z][A-Z0-9_]*-\d+$/;
 
 const fail = (error) => ({ error });

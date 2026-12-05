@@ -1,10 +1,6 @@
 import { analyzeAndValidate } from '../core/analysis';
 import { buildInjectedBadClaim, validateReport } from '../core/analysis/causalValidator';
-import {
-  generateSeededLog,
-  runSeedBenchmark,
-  SCENARIO_CATALOG,
-} from '../core/analysis/logGenerator';
+import { generateSeededLog, SCENARIO_CATALOG } from '../core/analysis/logGenerator';
 import { buildOutcomeComment, buildTicketDraft } from '../core/analysis/ticket';
 import { OUTCOME_KEYS, OUTCOME_LABELS } from '../core/constant/outcomes';
 import { PRIORITY_ORDER } from '../core/constant/rules';
@@ -21,6 +17,7 @@ import {
 import { trackedCases } from '../flows/tracking';
 import { SAMPLES } from '../data/samples';
 import { loadDemoHistory as runLoadDemoHistory } from '../demo/loader';
+import { countDemoTickets as runCountDemoTickets, deleteDemoTickets } from '../demo/reset';
 import { addComment, getIssueProperty, setIssueProperty, VERDICT_PROPERTY } from '../services/jira';
 
 /** 원클릭 데모가 쓰는 기본 샘플 */
@@ -93,7 +90,8 @@ export async function createTicket({ payload, context }) {
 
 /**
  * invoke('createDemoIssue', { sampleId? }): 프로젝트 페이지의 원클릭 데모.
- * 내장 샘플(기본: FRL 폴백)로 createTicket 과 같은 흐름을 돌리되 판정 게이트는 건너뜁니다.
+ * 먼저 이전 데모 티켓을 지우고(deleteDemoTickets), 내장 샘플(기본: FRL 폴백)로 createTicket 과 같은 흐름을
+ * 돌리되 판정 게이트는 건너뜁니다.
  * 샘플은 서버에서 고르고 화면은 id 만 보냅니다.
  */
 export async function createDemoIssue({ payload, context }) {
@@ -101,13 +99,17 @@ export async function createDemoIssue({ payload, context }) {
   if (!projectKey) return fail(NO_PROJECT);
   const sample = findSample(payload?.sampleId);
   if (!sample) return fail('Unknown sample.');
+  const cleared = await deleteDemoTickets(projectKey);
+  if (cleared.error) return cleared;
   const created = await createTicketFromLog({
     projectKey,
     text: sample.text,
     accountId: context?.accountId,
     sample,
   });
-  return created.error ? created : { ...created, sample: sampleInfo(sample) };
+  return created.error
+    ? created
+    : { ...created, sample: sampleInfo(sample), removed: cleared.removed };
 }
 
 /**
@@ -196,25 +198,34 @@ export async function recordOutcome({ payload, context }) {
   return { verdict, warnings: comment.error ? [comment.error] : [] };
 }
 
+/** invoke('countDemoTickets'): 데모 값을 채우기 전에 지워질 데모 티켓 수 (확인 문구용, 쓰기 없음). */
+export async function countDemoTickets({ context }) {
+  const project = projectOf(context);
+  if (!project) return fail(NO_PROJECT);
+  return runCountDemoTickets(project.key);
+}
+
 /**
  * invoke('loadDemoHistory'): 프로젝트 페이지의 "데모 이력 불러오기".
- * 가상 과거 티켓을 만들고(이미 있으면 건너뜀), 해결된 것은 원인·조치 코멘트와 함께 완료 처리합니다.
+ * 먼저 이전 데모 티켓을 지운 뒤, 가상 과거 티켓을 만들고 해결된 것은 원인·조치 코멘트와 함께 완료 처리합니다.
  */
 export async function loadDemoHistory({ context }) {
   const project = projectOf(context);
   if (!project) return fail(NO_PROJECT);
-  return runLoadDemoHistory({
+  const cleared = await deleteDemoTickets(project.key);
+  if (cleared.error) return cleared;
+  const loaded = await runLoadDemoHistory({
     projectKey: project.key,
     cloudId: context?.cloudId,
     projectId: project.id,
     accountId: context?.accountId,
   });
+  return loaded.error ? loaded : { ...loaded, removed: cleared.removed };
 }
 
 /**
- * invoke('generateScenarioLog', { scenarioId?, seed?, includeBenchmark? }):
+ * invoke('generateScenarioLog', { scenarioId?, seed? }):
  * 시나리오와 시드로 결정론적 합성 로그를 만듭니다 (같은 시드 → 같은 로그). 저장하지 않습니다.
- * includeBenchmark 이면 노이즈를 넣은 N-시드 벤치마크 결과를 실제 수치 그대로 붙입니다.
  */
 export async function generateScenarioLog({ payload }) {
   const scenarioId = payload?.scenarioId ?? DEFAULT_SAMPLE_ID;
@@ -229,7 +240,6 @@ export async function generateScenarioLog({ payload }) {
     scenarioId,
     seed,
     scenarios: SCENARIO_CATALOG,
-    benchmark: payload?.includeBenchmark ? runSeedBenchmark() : null,
   };
 }
 

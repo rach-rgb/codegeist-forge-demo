@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, {
-  Button,
   Heading,
   Spinner,
   Inline,
@@ -16,18 +15,19 @@ import ForgeReconciler, {
   Textfield,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
-import { SCENARIO_CATALOG } from '../core/analysis/logGenerator';
 import { applyHardwareContextOverrides } from '../core/analysis/signalTelemetry';
 import { STORED_LOG_CHARS } from '../core/analysis/ticket';
 import { CASE_STATUS_TEXT } from '../core/constant/cases';
 import { NO_HARDWARE_PICKS } from '../core/constant/hardware';
 import { gateRecordOf } from '../core/gate/verdict';
+import { RANDOM_LOG } from './constant/logSource';
 import { AnalysisView, deriveEnrichedAnalysis } from './AnalysisView';
 import { CaseConfirmation, LiveCaseTracker } from './CaseTracker';
 import { DecisionGate } from './DecisionGate';
 import { DemoHistory } from './DemoHistory';
 import { ErrorMessage } from './ErrorMessage';
 import { HardwareContextPicker } from './HardwareContextPicker';
+import { LogSource } from './LogSource';
 import { QuickDemo } from './QuickDemo';
 import { RealDeviceHelper } from './RealDeviceHelper';
 
@@ -43,111 +43,6 @@ const VERDICT_MESSAGE = {
     text: 'No rule matched, but there is no VIDEO ON either. Check that the log is complete.',
   },
   empty: { appearance: 'warning', text: 'No recognized events. Check the log format.' },
-};
-
-const SCENARIO_OPTIONS = SCENARIO_CATALOG.map((s) => ({
-  label: `${s.label}${s.expectedRule ? ` (${s.expectedRule})` : ' (Normal)'}`,
-  value: s.id,
-}));
-
-const DEFAULT_SCENARIO_ID = 'frl-fallback';
-const scenarioFor = (sampleId) =>
-  SCENARIO_CATALOG.some((s) => s.id === sampleId) ? sampleId : DEFAULT_SCENARIO_ID;
-
-const SeededGeneratorBar = ({ defaultScenarioId, onGenerated }) => {
-  const [scenarioId, setScenarioId] = useState(scenarioFor(defaultScenarioId));
-  const [seed, setSeed] = useState('42');
-  const [generating, setGenerating] = useState(false);
-  const [benchmarking, setBenchmarking] = useState(false);
-  const [benchmark, setBenchmark] = useState(null);
-  const [error, setError] = useState(null);
-  const [followedSampleId, setFollowedSampleId] = useState(defaultScenarioId);
-
-  // Follow a newly picked sample, but keep the user's scenario and seed when the log is generated
-  // or edited (the page then clears the sample id).
-  if (defaultScenarioId !== followedSampleId) {
-    setFollowedSampleId(defaultScenarioId);
-    if (defaultScenarioId) setScenarioId(scenarioFor(defaultScenarioId));
-  }
-
-  const generate = async () => {
-    setGenerating(true);
-    setError(null);
-    try {
-      const res = await invoke('generateScenarioLog', {
-        scenarioId,
-        seed,
-        includeBenchmark: false,
-      });
-      if (res?.error) setError(res.error);
-      else if (res?.text) onGenerated(res.text);
-      else setError('Generator returned an empty log.');
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setGenerating(false);
-    }
-  };
-
-  const runBenchmark = async () => {
-    setBenchmarking(true);
-    setError(null);
-    try {
-      const res = await invoke('generateScenarioLog', { scenarioId, seed, includeBenchmark: true });
-      if (res?.error) setError(res.error);
-      else if (res?.benchmark) setBenchmark(res.benchmark);
-      else setError('Benchmark did not return a summary.');
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBenchmarking(false);
-    }
-  };
-
-  return (
-    <Stack space="space.075">
-      <Text weight="bold">
-        Deterministic seeded generator (proves rules are not hardcoded to static strings)
-      </Text>
-      <Inline space="space.100" alignBlock="end" shouldWrap>
-        <Stack space="space.025">
-          <Label labelFor="seed-scenario">Fault scenario</Label>
-          <Select
-            inputId="seed-scenario"
-            options={SCENARIO_OPTIONS}
-            value={SCENARIO_OPTIONS.find((o) => o.value === scenarioId) ?? SCENARIO_OPTIONS[0]}
-            onChange={(opt) => opt && setScenarioId(opt.value)}
-          />
-        </Stack>
-        <Stack space="space.025">
-          <Label labelFor="seed-input">PRNG seed</Label>
-          <Textfield
-            id="seed-input"
-            value={seed}
-            maxLength={24}
-            onChange={(e) => setSeed(e.target.value)}
-          />
-        </Stack>
-        <LoadingButton isLoading={generating} onClick={generate}>
-          Generate seeded log
-        </LoadingButton>
-        <LoadingButton isLoading={benchmarking} onClick={runBenchmark}>
-          Run 35-seed noise benchmark
-        </LoadingButton>
-        {benchmark && (
-          <Button appearance="subtle" onClick={() => setBenchmark(null)}>
-            Hide benchmark
-          </Button>
-        )}
-      </Inline>
-      {error && <ErrorMessage>{error}</ErrorMessage>}
-      {benchmark && (
-        <SectionMessage appearance="information" title="Determinism & noise-tolerance check">
-          <Text>{benchmark.summary}</Text>
-        </SectionMessage>
-      )}
-    </Stack>
-  );
 };
 
 const TicketPreview = ({ text, draft, priorities, gate, onCreated }) => {
@@ -256,7 +151,7 @@ function buildConfirmationPayload({
 
 const App = () => {
   const [samples, setSamples] = useState([]);
-  const [sampleId, setSampleId] = useState(null);
+  const [choice, setChoice] = useState(null);
   const [text, setText] = useState('');
   const [result, setResult] = useState(null);
   const [analyzing, setAnalyzing] = useState(false);
@@ -306,11 +201,16 @@ const App = () => {
     }
   };
 
-  const pickSample = (option) => {
-    const sample = samples.find((s) => s.id === option?.value);
+  const pickSample = (sample) => {
     if (!sample) return;
-    setSampleId(sample.id);
+    setChoice(sample.id);
     setText(sample.text);
+    reset();
+  };
+
+  const pickRandom = () => {
+    setChoice(RANDOM_LOG);
+    setText('');
     reset();
   };
 
@@ -358,7 +258,6 @@ const App = () => {
     ]);
   };
 
-  const sampleOptions = samples.map((s) => ({ label: `${s.title} · ${s.kind}`, value: s.id }));
   const message = VERDICT_MESSAGE[result?.analysis.verdict] ?? null;
 
   return (
@@ -369,22 +268,14 @@ const App = () => {
 
       <Stack space="space.100">
         <Heading as="h3">1. Log input</Heading>
-        <Text>
-          {
-            'Paste an HDMI log from any source and sink (monitor, TV, projector, AVR/soundbar, splitter, or capture device) or pick a sample. Each line is "time SRC|SNK EVENT key=value", and device info goes in "# key=value" header lines.'
-          }
-        </Text>
-        <Select
-          placeholder={'Pick a sample log'}
-          options={sampleOptions}
-          value={sampleOptions.find((o) => o.value === sampleId) ?? null}
-          onChange={pickSample}
-        />
-        <SeededGeneratorBar
-          defaultScenarioId={sampleId}
-          onGenerated={(seededText) => {
-            setText(seededText);
-            setSampleId(null);
+        <Text>Paste an HDMI log or choose a sample.</Text>
+        <LogSource
+          samples={samples}
+          choice={choice}
+          onPickSample={pickSample}
+          onPickRandom={pickRandom}
+          onGenerated={(generated) => {
+            setText(generated);
             reset();
           }}
         />
@@ -396,7 +287,7 @@ const App = () => {
           placeholder="09:14:02.120 SNK HPD state=HIGH pwr_5v=HIGH"
           onChange={(e) => {
             setText(e.target.value);
-            setSampleId(null);
+            if (choice !== RANDOM_LOG) setChoice(null);
             reset();
           }}
         />
