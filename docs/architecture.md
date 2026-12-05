@@ -7,7 +7,7 @@
 - 백엔드: `@forge/resolver` 함수 하나(`resolver`, 진입점 `src/index.js` → `src/resolvers/index.js`)
 - 외부 API: Jira REST v3, Teamwork Graph(GraphQL, Preview). 모두 `api.asUser()` (사용자 권한)
 - 선택: Jev (TypeSafe AI 판단 전용 모델). 기본 꺼짐, egress 선언 없음
-- 문구: `src/i18n/` 카탈로그(en/ko). 서버는 요청한 사람의 locale(화면이 보낸 `payload.locale`, 없으면 Forge `context.locale`, 모르면 영어)로 오류·추천 사유·티켓 본문을 만들고, 화면은 `useI18n()` (`src/frontend/i18n.js`)으로 같은 카탈로그를 씁니다
+- 문구: 영어 전용. 화면·티켓 본문·오류 문구는 쓰는 코드 옆에 두고, 단계·상태·규칙·결정·재현 결과처럼 키가 정해진 문구는 `core/` 의 맵 하나에만 둡니다. 한국어 Jira 사이트의 이름(이슈 유형, 완료 상태, 이슈 링크 유형, 팀 이름)을 알아보는 패턴에만 한국어가 남습니다
 - 도구: ESLint 9 (flat config, `eslint-plugin-react` 가 10 을 지원하지 않아 9 고정), Jest 30 + babel-jest (babel 설정은 `package.json` 안에 인라인. 루트 babel 설정 파일은 Forge 번들링에 영향을 줄 수 있어 두지 않음)
 - 포맷: Prettier (`.prettierrc.json`: 작은따옴표, trailing comma, 100자, LF)
 - CI: GitHub Actions `npm ci → npm run verify` (Node 22). Husky `pre-push` 훅도 `npm run verify` (포맷 검사 + lint + 테스트)를 돌립니다
@@ -46,12 +46,11 @@ src/resolvers/          invoke 이름 등록(index.js)과 핸들러(handlers.js)
 src/core/analysis/      순수: parser, stages, rules, timeline, ticket(초안·ADF), validator, index(analyzeLog, analyzeAndValidate)
 src/core/gate/          순수: recommend(추천·Jev 합치기·중복 매칭), history(해결 이력·팀 순위), verdict(판정 기록 모양)
 src/flows/              서비스를 불러 한 업무를 끝내는 흐름: runGate(판정 게이트), record(판정 기록 읽기·쓰기)
-src/i18n/               문구 카탈로그: messages/en.js, messages/ko.js, catalog.js(순수, 화면과 같이 씀), index.js(서버 요청별 locale, t())
 src/services/           외부 호출: jira.js(REST), teamworkGraph.js(GraphQL), judge.js(판단 제공자 연결 지점), jev.js(Jev 클라이언트)
 src/demo/               데모 이력: history.json(데이터), seed.js(순수: 이슈 필드·담당자 계획), loader.js(Jira 쓰기)
 src/data/samples.js     내장 샘플 로그 5종 (Simulated)
-src/frontend/           UI Kit 화면: ProjectPage.jsx, IssuePanel.jsx, 공용 AnalysisView, DecisionGate, DemoHistory, i18n.js(useI18n 훅)
-test/                   Jest 단위 테스트. @forge/api 는 test/forgeApiMock.js 로 목, 기본 언어는 test/setupLocale.js (ko)
+src/frontend/           UI Kit 화면: ProjectPage.jsx, IssuePanel.jsx, 공용 AnalysisView, DecisionGate, DemoHistory
+test/                   Jest 단위 테스트. @forge/api 는 test/forgeApiMock.js 로 목
 ```
 
 레이어 정의 (의존은 위에서 아래로만):
@@ -65,6 +64,6 @@ test/                   Jest 단위 테스트. @forge/api 는 test/forgeApiMock.
 | `core/`      | 입력만으로 결과가 정해지는 순수 함수: 분석(`analysis/`)과 판정 규칙(`gate/`)         | `@forge/api`·I/O 금지. 테스트를 가장 많이 둠                                                                                                     |
 
 - `demo/` 는 데모 이력 기능 한 묶음입니다: `history.json`(데이터), `seed.js`(순수), `loader.js`(Jira 쓰기 흐름). 데모 코드를 제출 전에 한 폴더에서 보거나 뺄 수 있습니다. 샘플 로그(`data/samples.js`)는 입력 예시 값이라 따로 둡니다.
-- `i18n/catalog.js` 와 `demo/seed.js` 도 `@forge/api` 를 가져오지 않는 순수 함수입니다.
-- `i18n/catalog.js` 는 화면 번들에도 들어가므로 Node 전용 모듈을 가져오지 않습니다 (`AsyncLocalStorage` 는 `i18n/index.js` 에만).
+- `demo/seed.js` 도 `@forge/api` 를 가져오지 않는 순수 함수입니다.
+- 이슈 패널은 머리줄 이름(`headerLabel`)을 `core/analysis/ticket.js` 에서 가져오므로, `core/` 는 화면 번들에도 들어갈 수 있게 Node 전용 모듈을 가져오지 않습니다.
 - Teamwork Graph 쿼리 이름·필드는 `services/teamworkGraph.js` 에만 둡니다(Preview 라 바뀌면 여기만 고침).

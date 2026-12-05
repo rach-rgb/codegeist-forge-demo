@@ -1,5 +1,3 @@
-import { t } from '../i18n';
-
 /**
  * 앱에 내장한 샘플 로그. 모두 합성(Simulated) 데이터입니다.
  * 형식은 src/core/analysis/parser.js 주석을 참고하세요.
@@ -7,7 +5,7 @@ import { t } from '../i18n';
 
 const frlFallback = `# source=Laptop-X14 gpu=iGPU fw=31.0.101
 # sink=Monitor-M27Q fw=1.08 port=HDMI1
-# cable="HDMI 2.1 (unverified)" symptom="{symptom}"
+# cable="HDMI 2.1 (unverified)" symptom="Screen flickers after waking from sleep, then drops to 1080p"
 09:14:01.800 SRC RESUME
 09:14:02.120 SNK HPD state=HIGH
 09:14:02.340 SNK EDID_READ result=OK blocks=2 max_frl=12G
@@ -20,7 +18,7 @@ const frlFallback = `# source=Laptop-X14 gpu=iGPU fw=31.0.101
 
 const frlBlack = `# source=Console-G5 fw=24.10
 # sink=TV-OLED65 fw=03.21.15 port=HDMI3
-# cable="HDMI 2.0 (bundled)" symptom="{symptom}"
+# cable="HDMI 2.0 (bundled)" symptom="No picture after setting 4K120"
 21:02:10.010 SNK HPD state=HIGH
 21:02:10.200 SNK EDID_READ result=OK blocks=2 max_frl=48G
 21:02:10.420 SRC MODE_REQUEST mode=3840x2160@120 link=FRL
@@ -32,7 +30,7 @@ const frlBlack = `# source=Console-G5 fw=24.10
 
 const edidFail = `# source=Desktop-RTX gpu=dGPU fw=566.14
 # sink=Monitor-B24 fw=2.01 port=HDMI2
-# cable="HDMI 1.4 (3m)" symptom="{symptom}"
+# cable="HDMI 1.4 (3m)" symptom="Monitor shows up as Generic PnP Monitor with few resolution options"
 10:30:00.000 SNK HPD state=HIGH
 10:30:00.180 SNK EDID_READ result=CRC_FAIL block=0
 10:30:00.420 SNK EDID_READ result=CRC_FAIL block=0
@@ -42,7 +40,7 @@ const edidFail = `# source=Desktop-RTX gpu=dGPU fw=566.14
 
 const hpdStorm = `# source=Mini-PC-N100 fw=1.2.0
 # sink=Monitor-P32 fw=1.15 port=HDMI1
-# cable="HDMI 2.0 (5m)" symptom="{symptom}"
+# cable="HDMI 2.0 (5m)" symptom="Screen turns off and on every second"
 14:05:00.000 SNK HPD state=HIGH
 14:05:00.150 SNK HPD state=LOW
 14:05:00.400 SNK HPD state=HIGH
@@ -56,7 +54,7 @@ const hpdStorm = `# source=Mini-PC-N100 fw=1.2.0
 
 const normal = `# source=Laptop-X14 gpu=iGPU fw=31.0.101
 # sink=Monitor-M27Q fw=1.09 port=HDMI1
-# cable="HDMI 2.1 Ultra High Speed (certified)" symptom="{symptom}"
+# cable="HDMI 2.1 Ultra High Speed (certified)" symptom="Check after the firmware 1.09 update"
 09:20:01.800 SRC RESUME
 09:20:02.110 SNK HPD state=HIGH
 09:20:02.330 SNK EDID_READ result=OK blocks=2 max_frl=12G
@@ -65,26 +63,14 @@ const normal = `# source=Laptop-X14 gpu=iGPU fw=31.0.101
 09:20:03.100 SNK HDCP_AUTH version=2.3 result=OK
 09:20:03.300 SNK VIDEO state=ON mode=3840x2160@120`;
 
-const TEXTS = {
-  'frl-fallback': frlFallback,
-  'frl-black': frlBlack,
-  'edid-fail': edidFail,
-  'hpd-storm': hpdStorm,
-  normal,
-};
-export const SAMPLE_IDS = Object.keys(TEXTS);
+/** 샘플 목록 [{ id, title, kind, text }] */
+export const SAMPLES = [
+  { id: 'frl-fallback', title: 'TMDS fallback after FRL failure (main demo)', text: frlFallback },
+  { id: 'frl-black', title: 'Black screen after FRL failure', text: frlBlack },
+  { id: 'edid-fail', title: 'EDID read error', text: edidFail },
+  { id: 'hpd-storm', title: 'HPD storm (screen flicker)', text: hpdStorm },
+  { id: 'normal', title: 'Normal wake (control)', text: normal },
+].map((sample) => ({ ...sample, kind: 'Simulated' }));
 
-/**
- * 샘플 목록 (현재 요청 언어). 제목과 머리줄의 symptom 만 언어를 따르고 이벤트 줄은 같습니다.
- * @returns {Array<{ id, title, kind, text }>}
- */
-export const sampleList = () =>
-  SAMPLE_IDS.map((id) => ({
-    id,
-    title: t(`sample.${id}.title`),
-    kind: 'Simulated',
-    text: TEXTS[id].replace('{symptom}', t(`sample.${id}.symptom`)),
-  }));
-
-/** 샘플 로그 하나 (현재 요청 언어) */
-export const sampleText = (id) => sampleList().find((s) => s.id === id)?.text ?? null;
+/** 샘플 로그 하나 */
+export const sampleText = (id) => SAMPLES.find((s) => s.id === id)?.text ?? null;

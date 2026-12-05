@@ -108,17 +108,17 @@ describe('createIssue', () => {
   });
 
   it('이슈 유형을 못 읽으면 오류를 돌려준다', async () => {
-    requestJira.mockResolvedValueOnce(bad(403, { errorMessages: ['권한 없음'] }));
+    requestJira.mockResolvedValueOnce(bad(403, { errorMessages: ['Forbidden'] }));
     await expect(createIssue(input)).resolves.toEqual({
-      error: '이슈 유형을 읽지 못했습니다 (권한 없음)',
+      error: 'Could not read issue types (Forbidden)',
     });
   });
 
   it('생성 실패 메시지를 전달한다', async () => {
     mockMeta([]);
-    requestJira.mockResolvedValueOnce(bad(400, { errors: { summary: '너무 김' } }));
+    requestJira.mockResolvedValueOnce(bad(400, { errors: { summary: 'Too long' } }));
     await expect(createIssue(input)).resolves.toEqual({
-      error: '이슈를 만들지 못했습니다 (너무 김)',
+      error: 'Could not create the issue (Too long)',
     });
   });
 });

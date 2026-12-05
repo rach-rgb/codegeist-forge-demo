@@ -1,5 +1,4 @@
 import api, { route } from '@forge/api';
-import { t } from '../i18n';
 
 /** Jira REST 호출. 모두 사용자 권한(asUser)으로 실행합니다. */
 
@@ -48,12 +47,12 @@ export function readFieldSupport(fields = []) {
 export async function getCreateMeta(projectKey) {
   const typesRes = await jira(route`/rest/api/3/issue/createmeta/${projectKey}/issuetypes`);
   if (!typesRes.ok) {
-    return { error: t('jira.issueTypesFailed', { detail: await errorText(typesRes) }) };
+    return { error: `Could not read issue types (${await errorText(typesRes)})` };
   }
   const typesBody = await typesRes.json();
   const issueType = pickIssueType(typesBody.issueTypes ?? typesBody.values ?? []);
   if (!issueType) {
-    return { error: t('jira.noIssueType') };
+    return { error: 'This project has no issue type you can create.' };
   }
 
   const fieldsRes = await jira(
@@ -104,15 +103,17 @@ export async function createIssue({ projectKey, summary, description, priority, 
   };
 
   if (meta.support.labels) fields.labels = labels;
-  else warnings.push(t('jira.noLabels'));
+  else
+    warnings.push('This project does not support labels, so the issue was created without labels.');
 
   const priorities = meta.support.priorities;
   if (priority && priorities?.includes(priority)) fields.priority = { name: priority };
-  else if (priority) warnings.push(t('jira.priorityUnavailable', { priority }));
+  else if (priority)
+    warnings.push(`Priority "${priority}" is not available, so the default was used.`);
 
   const res = await jira(route`/rest/api/3/issue`, { method: 'POST', ...jsonBody({ fields }) });
   if (!res.ok) {
-    return { error: t('jira.createFailed', { detail: await errorText(res) }) };
+    return { error: `Could not create the issue (${await errorText(res)})` };
   }
   const created = await res.json();
   const siteUrl = await getSiteUrl();
@@ -129,7 +130,7 @@ export async function setIssueProperty(issueKey, value, propertyKey = ANALYSIS_P
     method: 'PUT',
     ...jsonBody(value),
   });
-  if (!res.ok) return { error: t('jira.propertySaveFailed', { detail: await errorText(res) }) };
+  if (!res.ok) return { error: `Could not save the analysis (${await errorText(res)})` };
   return { ok: true };
 }
 
@@ -137,7 +138,7 @@ export async function setIssueProperty(issueKey, value, propertyKey = ANALYSIS_P
 export async function getIssueProperty(issueKey, propertyKey = ANALYSIS_PROPERTY) {
   const res = await jira(route`/rest/api/3/issue/${issueKey}/properties/${propertyKey}`);
   if (res.status === 404) return { value: null };
-  if (!res.ok) return { error: t('jira.propertyReadFailed', { detail: await errorText(res) }) };
+  if (!res.ok) return { error: `Could not read the analysis (${await errorText(res)})` };
   const body = await res.json();
   return { value: body.value ?? null };
 }
@@ -159,7 +160,8 @@ export async function searchOpenIssuesByLabels(projectKey, labels = []) {
     method: 'POST',
     ...jsonBody({ jql, fields: ['summary', 'status'], maxResults: DUPLICATE_SEARCH_LIMIT }),
   });
-  if (!res.ok) return { error: t('jira.duplicateSearchFailed', { detail: await errorText(res) }) };
+  if (!res.ok)
+    return { error: `Could not search for duplicate candidates (${await errorText(res)})` };
   const body = await res.json();
   return {
     jql,
@@ -178,7 +180,7 @@ export async function addComment(issueKey, body) {
     method: 'POST',
     ...jsonBody({ body }),
   });
-  if (!res.ok) return { error: t('jira.commentFailed', { detail: await errorText(res) }) };
+  if (!res.ok) return { error: `Could not add the comment (${await errorText(res)})` };
   const created = await res.json();
   return { id: created.id };
 }
@@ -211,7 +213,7 @@ export async function searchResolvedIssuesByLabels(
   ];
   const jql = `${clauses.join(' AND ')} AND statusCategory = Done ORDER BY resolutiondate DESC`;
   const found = await searchJql(jql, ['summary', 'labels', 'assignee', 'resolutiondate'], limit);
-  if (found.error) return { error: t('jira.historySearchFailed', { detail: found.error }) };
+  if (found.error) return { error: `Could not search the resolution history (${found.error})` };
   return {
     jql,
     items: found.issues.map((issue) => ({
@@ -221,7 +223,7 @@ export async function searchResolvedIssuesByLabels(
       assignee: issue.fields?.assignee
         ? {
             accountId: issue.fields.assignee.accountId ?? null,
-            name: issue.fields.assignee.displayName ?? t('common.unnamed'),
+            name: issue.fields.assignee.displayName ?? '(no name)',
           }
         : null,
       resolvedAt: issue.fields?.resolutiondate ?? null,
@@ -255,7 +257,7 @@ export async function getLastCommentText(issueKey) {
 export async function searchIssuesByLabel(projectKey, label, limit = 50) {
   const jql = `project = ${jqlValue(projectKey)} AND labels = ${jqlValue(label)}`;
   const found = await searchJql(jql, ['labels', 'status'], limit);
-  if (found.error) return { error: t('jira.seedSearchFailed', { detail: found.error }) };
+  if (found.error) return { error: `Could not check the existing demo history (${found.error})` };
   return {
     items: found.issues.map((issue) => ({
       key: issue.key,

@@ -60,7 +60,7 @@ describe('getSamples', () => {
 describe('analyzeLog', () => {
   it('빈 입력이면 오류', async () => {
     await expect(analyzeLog({ payload: { text: '  ' } })).resolves.toEqual({
-      error: '로그를 입력하거나 샘플을 고르세요.',
+      error: 'Paste a log or pick a sample.',
     });
   });
 
@@ -76,12 +76,12 @@ describe('analyzeLog', () => {
 describe('createTicket', () => {
   it('프로젝트 컨텍스트가 없으면 오류', async () => {
     const result = await createTicket({ payload: { text: demoLog }, context: {} });
-    expect(result.error).toMatch('프로젝트 정보');
+    expect(result.error).toMatch('Could not find the project');
   });
 
   it('정상 로그면 만들지 않는다', async () => {
     const result = await createTicket({ payload: { text: normalLog }, ...projectContext });
-    expect(result.error).toMatch('문제를 찾지 못해');
+    expect(result.error).toMatch('No problem was found');
     expect(requestJira).not.toHaveBeenCalled();
   });
 
@@ -89,7 +89,7 @@ describe('createTicket', () => {
     mockCreateFlow();
 
     const result = await createTicket({
-      payload: { text: demoLog, summary: '  고친 요약  ', priority: 'High' },
+      payload: { text: demoLog, summary: '  Edited summary  ', priority: 'High' },
       ...projectContext,
     });
 
@@ -99,7 +99,7 @@ describe('createTicket', () => {
       warnings: [],
     });
     const fields = JSON.parse(requestJira.mock.calls[2][1].body).fields;
-    expect(fields.summary).toBe('고친 요약');
+    expect(fields.summary).toBe('Edited summary');
     expect(fields.priority).toEqual({ name: 'High' });
     expect(fields.labels).toContain('rule-r4');
 
@@ -144,7 +144,7 @@ describe('createTicket', () => {
 
     const result = await createTicket({ payload: { text: demoLog }, ...projectContext });
     expect(result.key).toBe('NQ-10');
-    expect(result.warnings.at(-1)).toMatch('분석 결과를 저장하지 못했습니다');
+    expect(result.warnings.at(-1)).toMatch('Could not save the analysis');
   });
 });
 
@@ -180,7 +180,7 @@ describe('toStoredAnalysis', () => {
 describe('getIssueAnalysis', () => {
   it('이슈 컨텍스트가 없으면 오류', async () => {
     await expect(getIssueAnalysis({ context: {} })).resolves.toEqual({
-      error: '이슈 컨텍스트를 찾을 수 없습니다.',
+      error: 'Could not find the issue context.',
     });
   });
 

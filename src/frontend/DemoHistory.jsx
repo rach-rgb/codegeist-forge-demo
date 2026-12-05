@@ -1,12 +1,20 @@
 import React, { useState } from 'react';
 import { Heading, Inline, Link, LoadingButton, SectionMessage, Stack, Text } from '@forge/react';
+import { invoke } from '@forge/bridge';
 
 /**
  * 프로젝트 페이지 맨 위: 데모 이력(가상 과거 티켓) 불러오기와 팀·Confluence 준비 안내.
  * 판정 게이트의 중복 후보·해결 이력·담당 팀 추천이 빈 사이트에서도 보이게 합니다.
  */
 
-export const DemoHistory = ({ t, call }) => {
+/** 담당자를 정한 방식 */
+const ASSIGNED_TEXT = {
+  team: 'Assigned to members of the teams linked to this project, split by stage.',
+  you: 'No linked team members were found, so everything was assigned to you. Link teams first and load again on a fresh site to split the work between members.',
+  none: 'Created without assignees.',
+};
+
+export const DemoHistory = () => {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
@@ -15,11 +23,11 @@ export const DemoHistory = ({ t, call }) => {
     setBusy(true);
     setError(null);
     try {
-      const data = await call('loadDemoHistory');
+      const data = await invoke('loadDemoHistory');
       if (data.error) setError(data.error);
       else setResult(data);
     } catch (err) {
-      setError(t('ui.demo.callFailed', { error: err.message }));
+      setError(`${err.message}. Click again to create only the remaining items.`);
     } finally {
       setBusy(false);
     }
@@ -27,12 +35,23 @@ export const DemoHistory = ({ t, call }) => {
 
   return (
     <Stack space="space.100">
-      <Heading as="h3">{t('ui.demo.heading')}</Heading>
-      <Text>{t('ui.demo.intro')}</Text>
-      <Text>{t('ui.demo.teams')}</Text>
+      <Heading as="h3">0. Demo setup (once)</Heading>
+      <Text>
+        Load demo history creates 11 simulated past tickets in this project. Resolved tickets get a
+        cause/action comment and are moved to done, so the decision gate can show duplicate
+        candidates, resolution history for the same stage, and an owner team that has fixed this
+        before. Clicking twice does not create duplicates.
+      </Text>
+      <Text>
+        To see owner team suggestions, first create teams (for example Display Link Team and Display
+        Firmware Team) in Teams on Atlassian Home, add members, and connect them to this project as
+        contributing teams. If you load after connecting teams, history tickets are split among team
+        members. Create the Confluence troubleshooting guide yourself and link it to related tickets
+        (see the README).
+      </Text>
       <Inline>
         <LoadingButton isLoading={busy} onClick={load}>
-          {error ? t('ui.common.retry') : t('ui.demo.load')}
+          {error ? 'Try again' : 'Load demo history'}
         </LoadingButton>
       </Inline>
       {error && (
@@ -45,13 +64,13 @@ export const DemoHistory = ({ t, call }) => {
           appearance={result.warnings.length ? 'warning' : 'success'}
           title={
             result.created.length
-              ? t('ui.demo.created', { count: result.created.length, existing: result.existing })
-              : t('ui.demo.allExist', { count: result.total })
+              ? `Created ${result.created.length} demo history ticket(s) (${result.existing} already existed)`
+              : `All ${result.total} demo history tickets already exist`
           }
         >
-          {result.assignedBy && <Text>{t(`ui.demo.assigned.${result.assignedBy}`)}</Text>}
+          {result.assignedBy && <Text>{ASSIGNED_TEXT[result.assignedBy]}</Text>}
           {result.resolvedNow > 0 && (
-            <Text>{t('ui.demo.resolvedNow', { count: result.resolvedNow })}</Text>
+            <Text>Moved {result.resolvedNow} resolved ticket(s) to done.</Text>
           )}
           {result.created.map((c) => (
             <Text key={c.key}>
@@ -59,7 +78,7 @@ export const DemoHistory = ({ t, call }) => {
                 {c.key}
               </Link>{' '}
               {c.summary}
-              {c.resolved ? t('ui.demo.resolved') : t('ui.demo.open')}
+              {c.resolved ? ' · resolved' : ' · open'}
             </Text>
           ))}
           {result.warnings.map((warning) => (

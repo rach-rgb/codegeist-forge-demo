@@ -10,7 +10,7 @@ const edges = (nodes) => ({ edges: nodes.map((node) => ({ node })) });
 
 const demoLog = sampleText('frl-fallback');
 const normalLog = sampleText('normal');
-const prefix = '[HDMI] 링크 (FRL/TMDS): FRL 학습 실패 후 TMDS 폴백';
+const prefix = '[HDMI R4] Link (FRL/TMDS): TMDS Fallback After FRL Failure';
 const projectContext = {
   context: {
     cloudId: 'c1',
@@ -60,10 +60,10 @@ beforeEach(() => {
 describe('getDecision', () => {
   it('프로젝트 컨텍스트·로그가 없으면 오류', async () => {
     expect((await getDecision({ payload: { text: demoLog }, context: {} })).error).toMatch(
-      '프로젝트 정보',
+      'Could not find the project',
     );
     expect((await getDecision({ payload: { text: ' ' }, ...projectContext })).error).toMatch(
-      '로그를 입력',
+      'Paste a log',
     );
   });
 
@@ -126,7 +126,7 @@ describe('getDecision', () => {
 
     const { gate } = await getDecision({ payload: { text: demoLog }, ...projectContext });
     expect(gate.duplicates.source).toBe('jql');
-    expect(gate.duplicates.note).toMatch('Teamwork Graph 를 쓸 수 없어');
+    expect(gate.duplicates.note).toMatch('Teamwork Graph is unavailable');
     expect(gate.recommendation.decision).toBe('new');
     expect(gate.teams).toEqual([]);
     const [[, options]] = searchCalls('statusCategory != Done');
@@ -182,7 +182,7 @@ describe('getDecision', () => {
 
     const { gate } = await getDecision({ payload: { text: demoLog }, ...projectContext });
     expect(gate.judge.status).toBe('error');
-    expect(gate.judge.error).toMatch('Jev 호출 실패');
+    expect(gate.judge.error).toMatch('Jev call failed');
     expect(gate.recommendation).toMatchObject({ decision: 'new' });
     expect(gate.recommendation.source.decision).toBe('rule');
   });
@@ -231,7 +231,9 @@ describe('getDecision 해결 이력', () => {
       comments: {
         'NQ-1': {
           type: 'doc',
-          content: [{ type: 'paragraph', content: [{ type: 'text', text: '조치: 펌웨어 1.09' }] }],
+          content: [
+            { type: 'paragraph', content: [{ type: 'text', text: 'Action: firmware 1.09' }] },
+          ],
         },
       },
     });
@@ -240,7 +242,7 @@ describe('getDecision 해결 이력', () => {
     expect(gate.history.items.map((i) => i.key)).toEqual(['NQ-1', 'NQ-2', 'NQ-3']);
     expect(gate.history.items[0]).toMatchObject({
       sameRule: true,
-      note: '조치: 펌웨어 1.09',
+      note: 'Action: firmware 1.09',
       url: 'https://x.atlassian.net/browse/NQ-1',
     });
     expect(gate.history.resolvers).toEqual([{ accountId: 'a', name: 'Ann', count: 2 }]);
@@ -282,7 +284,7 @@ describe('addEvidence', () => {
     expect(
       (await addEvidence({ payload: { text: normalLog, issueKey: 'NQ-7' }, ...projectContext }))
         .error,
-    ).toMatch('문제를 찾지 못해');
+    ).toMatch('No problem was found');
   });
 
   it('코멘트를 달고 판정 기록을 덧붙인다', async () => {
@@ -307,7 +309,7 @@ describe('addEvidence', () => {
 
     const [commentPath, commentOptions] = requestJira.mock.calls[1];
     expect(commentPath).toBe('/rest/api/3/issue/NQ-7/comment');
-    expect(JSON.stringify(JSON.parse(commentOptions.body).body)).toMatch('근거 2번째');
+    expect(JSON.stringify(JSON.parse(commentOptions.body).body)).toMatch('evidence #2');
 
     const [propPath, propOptions] = requestJira.mock.calls[2];
     expect(propPath).toBe('/rest/api/3/issue/NQ-7/properties/hdmi-verdict');
@@ -336,10 +338,10 @@ describe('addEvidence', () => {
 describe('recordOutcome', () => {
   it('모르는 결과는 거절', async () => {
     expect((await recordOutcome({ payload: { outcome: 'maybe' }, ...issueContext })).error).toMatch(
-      '재현 결과',
+      'reproduction outcome',
     );
     expect((await recordOutcome({ payload: { outcome: 'confirmed' }, context: {} })).error).toMatch(
-      '이슈 컨텍스트',
+      'issue context',
     );
   });
 

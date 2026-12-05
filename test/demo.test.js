@@ -22,7 +22,7 @@ describe('데모 이력 데이터', () => {
   it('요약·라벨이 앱이 만드는 티켓 형식과 같다', () => {
     const issue = seedIssues().find((i) => i.id === 'seed-01');
     expect(issue.summary).toBe(
-      '[HDMI R4] 링크 (FRL/TMDS): FRL 학습 실패 후 TMDS 폴백 (HDMI1, 4K120)',
+      '[HDMI R4] Link (FRL/TMDS): TMDS Fallback After FRL Failure (HDMI1, 4K120)',
     );
     expect(issue.labels).toEqual([
       'hdmi',
@@ -256,19 +256,19 @@ describe('loadDemoHistory', () => {
     expect(result.created).toHaveLength(11);
     expect(created.every((c) => !c.fields.assignee)).toBe(true);
     expect(result.warnings).toHaveLength(1);
-    expect(result.warnings[0]).toMatch('담당자');
+    expect(result.warnings[0]).toMatch('without an assignee');
   });
 
   it('완료 전환이 없으면 경고만 하고 계속한다', async () => {
     routes({ transitions: [] });
     const result = await loadDemoHistory(ctx);
     expect(result.created).toHaveLength(11);
-    expect(result.warnings[0]).toMatch('완료 상태로 가는 전환');
+    expect(result.warnings[0]).toMatch('No transition into a done status');
   });
 
   it('라벨을 못 쓰는 프로젝트면 만들지 않는다', async () => {
     routes({ labels: false });
-    expect((await loadDemoHistory(ctx)).error).toMatch('라벨');
+    expect((await loadDemoHistory(ctx)).error).toMatch('does not support labels');
     expect(created).toHaveLength(0);
   });
 });

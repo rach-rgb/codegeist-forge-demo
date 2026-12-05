@@ -1,5 +1,4 @@
 import { fetch } from '@forge/api';
-import { t } from '../i18n';
 import { PRIORITY_ORDER } from '../core/analysis/rules';
 
 /**
@@ -177,7 +176,10 @@ export async function callJev({
 }) {
   let timer;
   const timeout = new Promise((resolve) => {
-    timer = setTimeout(() => resolve({ error: t('jev.timeout', { ms: timeoutMs }) }), timeoutMs);
+    timer = setTimeout(
+      () => resolve({ error: `Jev response timed out (${timeoutMs}ms)` }),
+      timeoutMs,
+    );
   });
   const request = (async () => {
     try {
@@ -186,11 +188,11 @@ export async function callJev({
         headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ model, state, questions }),
       });
-      if (!response.ok) return { error: t('jev.httpError', { status: response.status }) };
+      if (!response.ok) return { error: `Jev error (HTTP ${response.status})` };
       const body = await response.json();
       return { model: body.model ?? model, answers: readAnswers(body, questions) };
     } catch (err) {
-      return { error: t('jev.callFailed', { error: err.message }) };
+      return { error: `Jev call failed (${err.message})` };
     }
   })();
   try {

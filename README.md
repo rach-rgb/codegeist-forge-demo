@@ -34,10 +34,10 @@ Jev 에는 원본 로그 대신 분석 요약(단계, 규칙, 근거 줄, 후보
 빈 사이트에서도 판정 게이트의 팀 맥락이 보이도록, 프로젝트 페이지 맨 위 **데모 이력 불러오기** 가 가상 과거 티켓(Simulated) 11건을 만듭니다. 데이터는 `src/demo/history.json` 입니다.
 
 - 링크(FRL) 5건(해결 4, 열림 1), EDID 3건, HPD 2건, HDCP 1건. 기본 데모 샘플(FRL 폴백)은 열린 이력 티켓과 중복으로 잡혀 "근거 추가" 가 추천되고, 해결된 이력에서 "펌웨어 1.09 로 해결" 같은 조치가 보입니다.
-- 요약·라벨은 앱이 만드는 티켓과 같은 형식이고, `hdmi-demo-seed` 와 `seed-01`… 라벨이 붙습니다. 이미 있는 항목은 건너뛰므로 여러 번 눌러도 중복되지 않고, 중간에 끊기면 다시 눌러 이어서 만듭니다.
+- 요약·라벨은 앱이 만드는 티켓과 같은 형식이고, `hdmi-demo-seed-v2` 와 `seed-01`… 라벨이 붙습니다. 이미 있는 항목은 건너뛰므로 여러 번 눌러도 중복되지 않고, 중간에 끊기면 다시 눌러 이어서 만듭니다.
 - 해결된 항목은 원인·조치 코멘트를 달고 완료 상태로 전환합니다(완료 전환을 못 찾으면 경고만 남김). `relates` 항목끼리는 Relates 링크를 겁니다.
 - 담당자: 프로젝트에 연결된 팀 중 이름에 Link/링크, Firmware/펌웨어 가 들어간 팀의 팀원에게 단계별로 돌아가며 맡깁니다(링크·HDCP → Link 팀, EDID·HPD → Firmware 팀). 팀원이 없으면 누른 사람에게 맡깁니다.
-- 기존 scope(`write:jira-work`)만 씁니다. 지우려면 JQL `labels = hdmi-demo-seed` 로 찾아 삭제하세요.
+- 기존 scope(`write:jira-work`)만 씁니다. 지우려면 JQL `labels in (hdmi-demo-seed-v2, hdmi-demo-seed)` 로 (예전 이력 포함) 찾아 삭제하세요.
 
 ### 앱이 만들 수 없는 것 (직접 준비)
 
@@ -84,15 +84,15 @@ Jev 에는 원본 로그 대신 분석 요약(단계, 규칙, 근거 줄, 후보
 ## 만들어지는 티켓
 
 - 이슈 유형: Bug, 없으면 Task, 그것도 없으면 첫 번째 유형
-- 요약: `[HDMI R<n>] <단계>: <규칙 제목> (<포트>, <요청 모드>)` — 화면에서 고칠 수 있음. `[HDMI R4]` 같은 규칙 표식은 언어와 무관해 영어·한국어 티켓을 같은 중복 후보로 찾습니다
+- 요약: `[HDMI R<n>] <단계>: <규칙 제목> (<포트>, <요청 모드>)` — 화면에서 고칠 수 있음. 중복 후보는 `[HDMI R4]` 같은 규칙 표식으로 찾으므로, 제목 문구가 달라도 같은 규칙이면 찾습니다
 - 우선순위: 규칙의 제안값 (화면에서 바꿀 수 있음, 프로젝트에 없는 값이면 빼고 경고)
 - 라벨: `hdmi`, `display-evidence`, `stage-<단계>`, `rule-<id>`
 - 설명(ADF): 증상, 단계 진행, 원인 후보와 근거 줄, 환경, 재현 제안
 - 이슈 속성 `hdmi-analysis`: 패널이 읽는 분석 결과 JSON (원본 로그는 앞 12,000자까지). v2부터 `timeline`(이벤트 흐름, 최대 120개)과 `validation`(근거 줄 확인 결과)이 들어갑니다. v1(이전 티켓)에는 없습니다.
 
-## 언어 (영어·한국어)
+## 언어
 
-화면 문구, 분석 문구(규칙 제목·원인·재현 제안), 판정 사유, 티켓 본문·코멘트, 오류가 모두 `src/i18n/messages/{en,ko}.js` 카탈로그에 있습니다. 화면은 Atlassian 사용자 로케일을 리졸버에 함께 보내고, 리졸버는 그 언어로 실행합니다 (`ko*` 는 한국어, 그 밖에는 영어). 문구를 추가할 때는 두 파일에 같은 키를 넣어야 하며 `test/i18n.test.js` 가 확인합니다. 데모 이력(`src/demo/history.json`)의 증상·원인·조치도 언어별로 들어 있습니다.
+앱은 영어 전용입니다. 화면 문구, 분석 문구(규칙 제목·원인·재현 제안), 판정 사유, 티켓 본문·코멘트, 오류, 데모 이력(`src/demo/history.json`)이 모두 영어로 나옵니다. 한국어 Jira 사이트에서도 동작하도록 이슈 유형·완료 상태·이슈 링크 유형·팀 이름을 알아보는 패턴에는 한국어 이름도 넣어 두었습니다. 데모 이력 라벨은 `hdmi-demo-seed-v2` 로, 예전(한국어 포함) 이력을 불러온 사이트에서 다시 누르면 영어 이력을 새로 만듭니다.
 
 ## 구조
 
@@ -100,7 +100,6 @@ Jev 에는 원본 로그 대신 분석 요약(단계, 규칙, 근거 줄, 후보
 manifest.yml               Forge 앱 정의 (project page + issue panel)
 src/index.js               Forge function 진입점
 src/core/analysis/         순수 함수: parser, stages(단계 판정), rules(규칙 6개), timeline(이벤트 흐름), ticket(티켓 초안·ADF), validator(근거 줄 확인)
-src/i18n/                  문구 카탈로그(messages/en.js, ko.js), catalog(순수, 화면도 사용), index(요청별 언어 withLocale)
 src/core/gate/             순수 함수: recommend(추천·Jev 답 합치기), history(해결 이력 정렬·해결자·팀 순위), verdict(판정 기록)
 src/flows/                 runGate(판정 게이트 실행, context 없이 값만 받음 → Rovo action 에서도 재사용), record(판정 기록 저장)
 src/data/samples.js        내장 샘플 로그 5종 (Simulated)
@@ -115,7 +114,6 @@ src/frontend/IssuePanel.jsx   이슈 패널 (UI Kit)
 src/frontend/AnalysisView.jsx  두 화면이 같이 쓰는 분석 결과 컴포넌트
 src/frontend/DecisionGate.jsx  판정 게이트 카드 (중복 후보, 해결 이력, 담당 팀)
 src/frontend/DemoHistory.jsx   데모 이력 불러오기와 팀·Confluence 준비 안내
-src/frontend/i18n.js       useI18n(): 화면 번역과 locale 을 붙인 invoke
 test/                      Jest 단위 테스트 (@forge/api 목: test/forgeApiMock.js)
 ```
 

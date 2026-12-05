@@ -1,4 +1,3 @@
-import { t } from '../i18n';
 import api from '@forge/api';
 
 /**
@@ -57,7 +56,7 @@ const nodesOf = (body, field, typename) =>
 export const toWorkItems = (body, field) =>
   nodesOf(body, field, 'JiraWorkItem').map((node) => ({
     key: node.key ?? null,
-    summary: node.summary ?? t('common.untitled'),
+    summary: node.summary ?? '(no title)',
     url: node.webUrl ?? null,
     status: node.status?.name ?? null,
   }));
@@ -65,7 +64,7 @@ export const toWorkItems = (body, field) =>
 export const toTeams = (body) =>
   nodesOf(body, 'atlassianTeamsBySpace', 'AtlassianTeam').map((node) => ({
     id: node.id,
-    name: node.displayName ?? t('common.unnamedTeam'),
+    name: node.displayName ?? '(unnamed team)',
     description: node.description ?? null,
     url: node.profileUrl ?? null,
   }));
@@ -73,7 +72,7 @@ export const toTeams = (body) =>
 export const toMembers = (body) =>
   nodesOf(body, 'atlassianTeamMembers', 'AtlassianUser').map((node) => ({
     accountId: node.accountId ?? null,
-    name: node.name ?? t('common.unnamed'),
+    name: node.name ?? '(no name)',
   }));
 
 const queryName = (query) => query.match(/query\s+(\w+)/)?.[1] ?? 'query';
@@ -87,7 +86,7 @@ export async function queryGraph(query, variables) {
   try {
     const response = await api.asUser().requestTeamworkGraph(query, variables);
     if (!response.ok) {
-      const error = t('twg.httpError', { status: response.status });
+      const error = `Teamwork Graph error (HTTP ${response.status})`;
       console.warn(`[teamworkGraph] ${name}: ${error}`);
       return { error };
     }
@@ -101,7 +100,7 @@ export async function queryGraph(query, variables) {
       console.warn(`[teamworkGraph] ${name} (partial errors): ${messages.join('; ')}`);
     return { body, warnings: messages };
   } catch (err) {
-    const error = t('twg.callFailed', { error: err.message });
+    const error = `Teamwork Graph call failed (${err.message})`;
     console.warn(`[teamworkGraph] ${name}: ${error}`);
     return { error };
   }
@@ -122,7 +121,12 @@ async function hdmiLoad(accountId) {
  * @returns {Promise<{ items, teams, error? }>} items 가 null 이면 작업 항목 조회 자체가 실패한 것입니다.
  */
 export async function getTeamContext({ cloudId, projectId, includeItems = true }) {
-  if (!cloudId || !projectId) return { items: null, teams: [], error: t('twg.noContext') };
+  if (!cloudId || !projectId)
+    return {
+      items: null,
+      teams: [],
+      error: 'No site or project info, so Teamwork Graph was skipped.',
+    };
   const spaceAri = toSpaceAri(cloudId, projectId);
 
   const [work, teamsResult] = await Promise.all([

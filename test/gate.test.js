@@ -3,7 +3,6 @@ import { validateEvidence } from '../src/core/analysis/validator';
 import {
   duplicatePrefix,
   holdHints,
-  legacyDuplicatePrefix,
   matchDuplicates,
   mergeJudgement,
   ruleRecommendation,
@@ -20,17 +19,15 @@ import { sampleText } from '../src/data/samples';
 
 const sample = (id) => sampleText(id);
 const demo = analyzeLog(sample('frl-fallback'));
-const prefix = '[HDMI R4] 링크 (FRL/TMDS): FRL 학습 실패 후 TMDS 폴백';
-const legacy = '[HDMI] 링크 (FRL/TMDS): FRL 학습 실패 후 TMDS 폴백';
+const prefix = '[HDMI R4] Link (FRL/TMDS): TMDS Fallback After FRL Failure';
 
 describe('duplicatePrefix / matchDuplicates', () => {
-  it('언어와 무관한 규칙 ID 표식을 접두어로 쓴다', () => {
+  it('규칙 ID 표식을 접두어로 쓴다', () => {
     expect(duplicatePrefix(demo)).toBe('[HDMI R4]');
-    expect(legacyDuplicatePrefix(demo)).toBe(legacy);
     expect(duplicatePrefix(analyzeLog(sample('normal')))).toBeNull();
   });
 
-  it('영어 요약, 한국어 요약, 이전 형식(PR #4 까지) 요약을 모두 같은 규칙으로 찾는다', () => {
+  it('제목 문구가 달라도 같은 규칙 ID 표식이면 찾고, 표식 없는 이전 형식은 찾지 않는다', () => {
     const items = [
       {
         key: 'NQ-1',
@@ -38,7 +35,11 @@ describe('duplicatePrefix / matchDuplicates', () => {
           '[HDMI R4] Link (FRL/TMDS): TMDS fallback after FRL training failure (HDMI2, 4K144)',
       },
       { key: 'NQ-2', summary: `${prefix} (HDMI2, 4K144)` },
-      { key: 'NQ-3', summary: `${legacy} (HDMI1, 4K120)` },
+      {
+        key: 'NQ-3',
+        summary: '[HDMI R4] 링크 (FRL/TMDS): FRL 학습 실패 후 TMDS 폴백 (HDMI1, 4K120)',
+      },
+      { key: 'NQ-5', summary: '[HDMI] Link (FRL/TMDS): TMDS Fallback After FRL Failure' },
       { key: 'NQ-4', summary: '[HDMI R3] Link (FRL/TMDS): No picture after FRL training failure' },
     ];
     expect(matchDuplicates(demo, items).map((i) => i.key)).toEqual(['NQ-3', 'NQ-1', 'NQ-2']);
@@ -100,7 +101,7 @@ describe('ruleRecommendation', () => {
   it('보류 안내는 빈 목록이 아니다', () => {
     expect(holdHints(demo).length).toBeGreaterThan(0);
     expect(holdHints(analyzeLog('09:00:00 SNK HPD state=HIGH')).join(' ')).toMatch(
-      '로그에 없는 단계',
+      'Stages not in the log',
     );
   });
 });

@@ -6,11 +6,10 @@ import {
   buildTicketDraft,
   PRIORITY_ORDER,
 } from '../core/analysis/ticket';
-import { appendOutcome, OUTCOME_KEYS, outcomeLabels, reproCount } from '../core/gate/verdict';
-import { t } from '../i18n';
+import { appendOutcome, OUTCOME_KEYS, OUTCOME_LABELS, reproCount } from '../core/gate/verdict';
 import { readVerdict, recordDecision } from '../flows/record';
 import { runGate } from '../flows/runGate';
-import { sampleList } from '../data/samples';
+import { SAMPLES } from '../data/samples';
 import { loadDemoHistory as runLoadDemoHistory } from '../demo/loader';
 import {
   addComment,
@@ -31,11 +30,10 @@ export const STORED_VERSION = 2;
 const SUMMARY_MAX = 255;
 const ISSUE_KEY = /^[A-Z][A-Z0-9_]*-\d+$/;
 
-/** 오류 응답. 문구는 카탈로그 키로 받아 요청 언어로 바꿉니다. */
-const fail = (key, params) => ({ error: t(key, params) });
-const NO_PROJECT = 'err.noProject';
-const NO_LOG = 'err.noLog';
-const NO_ISSUE = 'err.noIssue';
+const fail = (error) => ({ error });
+const NO_PROJECT = 'Could not find the project. Run this from the project page.';
+const NO_LOG = 'Paste a log or pick a sample.';
+const NO_ISSUE = 'Could not find the issue context.';
 /** 프로젝트 페이지 context 의 프로젝트 ({ key, id }), 없으면 null */
 const projectOf = (context) =>
   context?.extension?.project?.key ? context.extension.project : null;
@@ -43,7 +41,7 @@ const issueKeyOf = (context) => context?.extension?.issue?.key ?? null;
 
 /** invoke('getSamples'): 내장 샘플 로그 목록 */
 export async function getSamples() {
-  return { samples: sampleList() };
+  return { samples: SAMPLES };
 }
 
 /** invoke('analyzeLog', { text }): 저장 없이 분석 결과와 티켓 초안만 돌려줍니다. */
@@ -132,7 +130,7 @@ export async function createTicket({ payload, context }) {
   const text = payload?.text ?? '';
   const { analysis, dropped } = analyzeChecked(text);
   const draft = buildTicketDraft(analysis);
-  if (!draft) return fail('err.noTicketNeeded');
+  if (!draft) return fail('No problem was found in this log, so no ticket was created.');
 
   const summary =
     String(payload?.summary ?? '')
@@ -150,10 +148,11 @@ export async function createTicket({ payload, context }) {
   if (created.error) return created;
 
   const warnings = [...created.warnings];
-  if (dropped) warnings.push(t('warn.validatorDropped', { count: dropped }));
+  if (dropped)
+    warnings.push(`The Validator removed ${dropped} evidence line(s) that are not in the log.`);
 
   const saved = await setIssueProperty(created.key, toStoredAnalysis(analysis, text));
-  if (saved.error) warnings.push(t('warn.panelMissing', { error: saved.error }));
+  if (saved.error) warnings.push(`${saved.error}. The panel will not show the analysis.`);
 
   const verdictSaved = await recordDecision({
     issueKey: created.key,
@@ -162,7 +161,8 @@ export async function createTicket({ payload, context }) {
     gate: payload?.gate,
     accountId: context?.accountId,
   });
-  if (verdictSaved.error) warnings.push(t('warn.verdictNotSaved', { error: verdictSaved.error }));
+  if (verdictSaved.error)
+    warnings.push(`Could not save the decision record (${verdictSaved.error}).`);
 
   return { ...created, warnings };
 }
@@ -178,11 +178,12 @@ export async function addEvidence({ payload, context }) {
     .trim()
     .toUpperCase();
   if (!ISSUE_KEY.test(issueKey) || !issueKey.startsWith(`${projectKey}-`)) {
-    return fail('err.pickIssueKey', { projectKey });
+    return fail(`Pick an issue key from this project (${projectKey}).`);
   }
 
   const { analysis, dropped } = analyzeChecked(payload?.text ?? '');
-  if (analysis.verdict !== 'issue') return fail('err.noEvidenceNeeded');
+  if (analysis.verdict !== 'issue')
+    return fail('No problem was found in this log, so no evidence was added.');
 
   const existing = await readVerdict(issueKey);
   if (existing.error) return existing;
@@ -192,7 +193,8 @@ export async function addEvidence({ payload, context }) {
   if (comment.error) return comment;
 
   const warnings = [];
-  if (dropped) warnings.push(t('warn.validatorDropped', { count: dropped }));
+  if (dropped)
+    warnings.push(`The Validator removed ${dropped} evidence line(s) that are not in the log.`);
   const saved = await recordDecision({
     issueKey,
     decision: 'add',
@@ -201,7 +203,7 @@ export async function addEvidence({ payload, context }) {
     accountId: context?.accountId,
     existing: existing.value,
   });
-  if (saved.error) warnings.push(t('warn.verdictNotSaved', { error: saved.error }));
+  if (saved.error) warnings.push(`Could not save the decision record (${saved.error}).`);
 
   const siteUrl = await getSiteUrl();
   return { key: issueKey, url: issueUrl(siteUrl, issueKey), reproCount: count, warnings };
@@ -220,7 +222,7 @@ export async function getIssueAnalysis({ context }) {
     issueKey,
     analysis: analysis.value,
     verdict: verdict.error ? null : verdict.value,
-    outcomes: outcomeLabels(),
+    outcomes: OUTCOME_LABELS,
   };
 }
 
@@ -229,7 +231,7 @@ export async function recordOutcome({ payload, context }) {
   const issueKey = issueKeyOf(context);
   if (!issueKey) return fail(NO_ISSUE);
   const outcome = payload?.outcome;
-  if (!OUTCOME_KEYS.includes(outcome)) return fail('err.pickOutcome');
+  if (!OUTCOME_KEYS.includes(outcome)) return fail('Pick a reproduction outcome.');
 
   const existing = await readVerdict(issueKey);
   if (existing.error) return existing;
@@ -241,7 +243,7 @@ export async function recordOutcome({ payload, context }) {
   const saved = await setIssueProperty(issueKey, verdict, VERDICT_PROPERTY);
   if (saved.error) return saved;
 
-  const comment = await addComment(issueKey, buildOutcomeComment(outcomeLabels()[outcome]));
+  const comment = await addComment(issueKey, buildOutcomeComment(OUTCOME_LABELS[outcome]));
   return { verdict, warnings: comment.error ? [comment.error] : [] };
 }
 

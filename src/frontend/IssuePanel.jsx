@@ -9,16 +9,20 @@ import ForgeReconciler, {
   Stack,
   Text,
 } from '@forge/react';
+import { invoke } from '@forge/bridge';
+import { headerLabel } from '../core/analysis/ticket';
 import { AnalysisView } from './AnalysisView';
-import { useI18n } from './i18n';
 
 /**
  * 이슈 패널: createTicket 이 이슈 속성(hdmi-analysis)에 저장한 분석 결과와
  * 판정 기록(hdmi-verdict)을 보여주고, 재현 결과(Verdict)를 남깁니다.
  */
 
-const VerdictSection = ({ verdict, outcomes, onRecorded, t, call }) => {
-  const decisionText = (key) => (key ? t(`ui.panel.decision.${key}`) : '-');
+/** 판정 기록에 쓰는 짧은 결정 이름 */
+const DECISION_TEXT = { new: 'New ticket', add: 'Added evidence', hold: 'Hold', normal: 'Normal' };
+const decisionText = (key) => (key ? (DECISION_TEXT[key] ?? key) : '-');
+
+const VerdictSection = ({ verdict, outcomes, onRecorded }) => {
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(null);
   const records = verdict?.records ?? [];
@@ -28,7 +32,7 @@ const VerdictSection = ({ verdict, outcomes, onRecorded, t, call }) => {
     setBusy(outcome);
     setError(null);
     try {
-      const result = await call('recordOutcome', { outcome });
+      const result = await invoke('recordOutcome', { outcome });
       if (result.error) setError(result.error);
       else onRecorded(result.verdict);
     } catch (err) {
@@ -40,24 +44,22 @@ const VerdictSection = ({ verdict, outcomes, onRecorded, t, call }) => {
 
   return (
     <Stack space="space.100">
-      <Heading as="h4">{t('ui.panel.records')}</Heading>
-      {records.length === 0 && <Text>{t('ui.panel.noRecords')}</Text>}
+      <Heading as="h4">Decision record</Heading>
+      {records.length === 0 && <Text>No decisions recorded.</Text>}
       {records.map((r) => (
         <Text key={r.at}>
           {r.at.slice(0, 16).replace('T', ' ')} · {decisionText(r.decision)}
           {r.followedRecommendation
-            ? t('ui.panel.followed')
-            : t('ui.panel.recommended', { decision: decisionText(r.recommended) })}
-          {r.provider === 'jev' ? ` · Jev ${r.jevModel ?? ''}` : t('ui.panel.ruleBased')}
-          {r.team ? t('ui.panel.team', { name: r.team }) : ''}
+            ? ' (as recommended)'
+            : ` (recommended: ${decisionText(r.recommended)})`}
+          {r.provider === 'jev' ? ` · Jev ${r.jevModel ?? ''}` : ' · rules'}
+          {r.team ? ` · owner team ${r.team}` : ''}
         </Text>
       ))}
       <Text>
-        {t('ui.panel.evidenceCount', {
-          count: records.filter((r) => r.decision === 'new' || r.decision === 'add').length,
-        })}
+        Evidence count: {records.filter((r) => r.decision === 'new' || r.decision === 'add').length}
       </Text>
-      <Heading as="h4">{t('ui.panel.outcomes')}</Heading>
+      <Heading as="h4">Reproduction outcome (verdict)</Heading>
       {results.map((o) => (
         <Text key={o.at}>
           {o.at.slice(0, 16).replace('T', ' ')} · {outcomes[o.outcome] ?? o.outcome}
@@ -66,7 +68,7 @@ const VerdictSection = ({ verdict, outcomes, onRecorded, t, call }) => {
       <ButtonGroup>
         {Object.entries(outcomes).map(([key, label]) => (
           <Button key={key} isDisabled={Boolean(busy)} onClick={() => record(key)}>
-            {busy === key ? t('ui.common.saving') : label.split(' (')[0]}
+            {busy === key ? 'Saving…' : label.split(' (')[0]}
           </Button>
         ))}
       </ButtonGroup>
@@ -80,24 +82,17 @@ const VerdictSection = ({ verdict, outcomes, onRecorded, t, call }) => {
 };
 
 const HEADER_ORDER = ['symptom', 'source', 'gpu', 'source_fw', 'sink', 'sink_fw', 'port', 'cable'];
-/** 머리줄 키 이름 (카탈로그 header.*, 없으면 키 그대로) */
-const headerLabel = (t, key) => {
-  const label = t(`header.${key}`);
-  return label === `header.${key}` ? key : label;
-};
 
 const App = () => {
-  const { t, call, ready } = useI18n();
   const [data, setData] = useState(null);
 
   useEffect(() => {
-    if (!ready) return;
-    call('getIssueAnalysis')
+    invoke('getIssueAnalysis')
       .then(setData)
       .catch((err) => setData({ error: err.message }));
-  }, [ready, call]);
+  }, []);
 
-  if (!data) return <Spinner label={t('ui.panel.loading')} />;
+  if (!data) return <Spinner label="Loading the analysis" />;
   if (data.error) {
     return (
       <SectionMessage appearance="warning">
@@ -106,7 +101,12 @@ const App = () => {
     );
   }
   if (!data.analysis) {
-    return <Text>{t('ui.panel.empty')}</Text>;
+    return (
+      <Text>
+        This issue has no analysis. Tickets created from the project&apos;s HDMI Log Analyzer page
+        show their analysis here.
+      </Text>
+    );
   }
 
   const { analysis } = data;
@@ -122,26 +122,24 @@ const App = () => {
         <Stack space="space.025">
           {header.map(([key, value]) => (
             <Text key={key}>
-              {headerLabel(t, key)}: {value}
+              {headerLabel(key)}: {value}
             </Text>
           ))}
         </Stack>
       )}
-      <AnalysisView analysis={analysis} t={t} />
+      <AnalysisView analysis={analysis} />
       <VerdictSection
-        t={t}
-        call={call}
         verdict={data.verdict}
         outcomes={data.outcomes ?? {}}
         onRecorded={(verdict) => setData({ ...data, verdict })}
       />
       <Stack space="space.050">
         <Text weight="bold">
-          {t(analysis.logTruncated ? 'ui.panel.logTruncated' : 'ui.panel.log')}
+          Raw log{analysis.logTruncated ? ' (only the beginning was stored)' : ''}
         </Text>
         <CodeBlock language="text" text={analysis.log ?? ''} />
       </Stack>
-      <Text>{t('ui.panel.analyzedAt', { at: analysis.analyzedAt })}</Text>
+      <Text>Analyzed at: {analysis.analyzedAt}</Text>
     </Stack>
   );
 };
