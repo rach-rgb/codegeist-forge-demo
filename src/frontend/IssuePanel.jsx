@@ -12,7 +12,7 @@ import ForgeReconciler, {
   Text,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
-import { headerLabel } from '../core/analysis/ticket';
+import { headerLabel, headerValue } from '../core/analysis/ticket';
 import { HEADER_LABELS } from '../core/constant/headers';
 import { AnalysisView } from './AnalysisView';
 import { EmptyPanel } from './EmptyPanel';
@@ -128,7 +128,7 @@ const App = () => {
         <Stack space="space.025">
           {header.map(([key, value]) => (
             <Text key={key}>
-              {headerLabel(key)}: {value}
+              {headerLabel(key)}: {headerValue(key, value)}
             </Text>
           ))}
         </Stack>

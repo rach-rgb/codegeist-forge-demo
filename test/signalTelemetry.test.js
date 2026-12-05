@@ -30,6 +30,7 @@ jest.mock('@forge/bridge', () => ({
 }));
 
 import { analyzeLog } from '../src/core/analysis';
+import { headerValue } from '../src/core/analysis/ticket';
 import { ADAPTER_ID, ADAPTER_KINDS } from '../src/core/constant/adapters';
 import { STATUS_CATEGORY } from '../src/core/constant/cases';
 import { extractEdidFromEvents, synthesizeEdidHex } from '../src/core/analysis/edid';
@@ -301,5 +302,14 @@ describe('CaseTracker & CaseConfirmation', () => {
     expect(React.isValidElement(React.createElement(LiveCaseTracker, { sessionCases: [] }))).toBe(
       true,
     );
+  });
+});
+
+describe('headerValue', () => {
+  it('shows the adapter name for an adapter id or an older label, and leaves other values', () => {
+    expect(headerValue('adapter', ADAPTER_ID.HDMI_TO_DP)).toBe(ADAPTER_KINDS[2].label);
+    expect(headerValue('adapter', ADAPTER_KINDS[2].label)).toBe(ADAPTER_KINDS[2].label);
+    expect(headerValue('adapter', 'unknown-thing')).toBe('unknown-thing');
+    expect(headerValue('cable', 'Long Copper')).toBe('Long Copper');
   });
 });

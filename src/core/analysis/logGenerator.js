@@ -388,7 +388,9 @@ function runBoundaryProbes() {
  * Evaluates determinism, noise tolerance, normal-control false-positive rate, and protocol
  * window boundary probes across `count` seeds.
  */
-export function runSeedBenchmark({ count = 50, startSeed = 1, noise = 'heavy' } = {}) {
+export const BENCHMARK_COUNT = 50;
+
+export function runSeedBenchmark({ count = BENCHMARK_COUNT, startSeed = 1, noise = 'heavy' } = {}) {
   const total = Math.max(1, Math.min(500, Number(count) || 50));
   let deterministicMatches = 0;
   let matchedExpectedRule = 0;
