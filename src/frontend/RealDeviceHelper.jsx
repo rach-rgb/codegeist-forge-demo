@@ -19,17 +19,14 @@ export const RealDeviceHelper = () => {
     <Stack space="space.050">
       <Inline>
         <Button appearance="subtle" onClick={() => setOpen((v) => !v)}>
-          {open
-            ? 'Hide real HDMI device EDID extraction commands'
-            : 'Test with your own connected HDMI monitor / TV / projector (1-line command)'}
+          {open ? 'Hide display EDID commands' : 'Read the EDID of a connected display'}
         </Button>
       </Inline>
       {open && (
         <Stack space="space.050">
           <Text>
-            Run either read-only one-liner on your PC to read the live 128B/256B EDID hex from the
-            connected HDMI sink (monitor, TV, projector, AVR) and paste it onto an{' '}
-            {'"EDID_READ result=OK edid=<hex>"'} line:
+            Run the command for your system on the PC connected to the display, then paste the
+            result into the log as an {'"EDID_READ result=OK edid=<hex>"'} line.
           </Text>
           <Text weight="bold">Windows PowerShell:</Text>
           <CodeBlock

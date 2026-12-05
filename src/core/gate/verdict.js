@@ -1,4 +1,3 @@
-import { OUTCOME_LABELS } from '../constant/outcomes';
 import { DECISION_KEYS } from './recommend';
 
 /**
@@ -97,26 +96,3 @@ export function appendOutcome(value, outcome) {
 /** 이 이슈에 근거가 몇 번 쌓였는지 (새 티켓 1 + 근거 추가 횟수) */
 export const reproCount = (value) =>
   normalize(value).records.filter((r) => r.decision === 'new' || r.decision === 'add').length;
-
-/**
- * 진행 트래커용 요약: 근거 횟수, 담당 팀, 마지막 결정, 마지막 재현 결과.
- * 기록이 없으면(이 앱 밖에서 만든 이슈) 모두 비어 있습니다.
- */
-export function verdictSummary(value) {
-  const v = normalize(value);
-  const lastRecord = v.records.at(-1) ?? null;
-  const lastTeam = [...v.records].reverse().find((r) => r.team)?.team ?? null;
-  const lastOutcome = v.outcomes.at(-1) ?? null;
-  return {
-    reproCount: reproCount(value),
-    team: lastTeam,
-    lastDecision: lastRecord ? { decision: lastRecord.decision, at: lastRecord.at } : null,
-    lastOutcome: lastOutcome
-      ? {
-          outcome: lastOutcome.outcome,
-          label: OUTCOME_LABELS[lastOutcome.outcome] ?? lastOutcome.outcome,
-          at: lastOutcome.at,
-        }
-      : null,
-  };
-}

@@ -1,19 +1,20 @@
 import {
   analyzeLog,
-  createDemoIssue,
+  countDemoTickets,
+  deleteDemoTickets,
   createTicket,
   generateScenarioLog,
   getIssueAnalysis,
   getSamples,
-  getTrackedCases,
+  loadDemoHistory,
   loadSampleAnalysis,
   validateClaim,
 } from '../src/resolvers/handlers';
-import { DEMO_ISSUE_LABEL, STORED_VERSION, toStoredAnalysis } from '../src/flows/tickets';
+import { STORED_VERSION, toStoredAnalysis } from '../src/flows/tickets';
 import { STORED_LOG_CHARS } from '../src/core/analysis/ticket';
 import { SCENARIO_CATALOG } from '../src/core/analysis/logGenerator';
 import { analyzeAndValidate, analyzeLog as runAnalysis } from '../src/core/analysis';
-import { sampleText, SAMPLES } from '../src/data/samples';
+import { sampleText } from '../src/data/samples';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
 
@@ -211,56 +212,6 @@ describe('getIssueAnalysis', () => {
   });
 });
 
-describe('createDemoIssue', () => {
-  it('프로젝트 컨텍스트가 없거나 모르는 샘플이면 Jira 를 부르지 않고 오류', async () => {
-    expect((await createDemoIssue({ payload: {}, context: {} })).error).toMatch(
-      'Could not find the project',
-    );
-    expect(
-      (await createDemoIssue({ payload: { sampleId: 'nope' }, ...projectContext })).error,
-    ).toBe('Unknown sample.');
-    expect(requestJira).not.toHaveBeenCalled();
-  });
-
-  it('기본 샘플로 티켓을 만들고 Simulated 데모로 표시한다', async () => {
-    mockCreateFlow();
-    const result = await createDemoIssue({ payload: undefined, ...projectContext });
-
-    expect(result).toMatchObject({
-      key: 'NQ-9',
-      warnings: [],
-      sample: { id: 'frl-fallback', kind: 'Simulated' },
-    });
-    const fields = JSON.parse(requestJira.mock.calls[2][1].body).fields;
-    expect(fields.summary).toBe(
-      '[HDMI R4] Link (FRL/TMDS): TMDS Fallback After FRL Failure (HDMI1, 4K120)',
-    );
-    expect(fields.labels).toEqual(expect.arrayContaining(['rule-r4', DEMO_ISSUE_LABEL]));
-    expect(fields.description.content[0].content[0].text).toMatch(
-      'Demo issue from the built-in sample',
-    );
-
-    const put = (key) =>
-      requestJira.mock.calls.find(([path, o]) => o?.method === 'PUT' && path.endsWith(key));
-    const stored = JSON.parse(put('hdmi-analysis')[1].body);
-    expect(stored.sample).toEqual({
-      id: 'frl-fallback',
-      title: SAMPLES[0].title,
-      kind: 'Simulated',
-    });
-    expect(stored.log).toBe(demoLog);
-    const verdict = JSON.parse(put('hdmi-verdict')[1].body);
-    expect(verdict.records[0]).toMatchObject({ decision: 'new', ruleRecommended: 'new' });
-  });
-
-  it('정상 샘플로는 티켓을 만들지 않는다', async () => {
-    expect(
-      (await createDemoIssue({ payload: { sampleId: 'normal' }, ...projectContext })).error,
-    ).toMatch('No problem was found');
-    expect(requestJira).not.toHaveBeenCalled();
-  });
-});
-
 describe('loadSampleAnalysis', () => {
   const notFound = { ok: false, status: 404, json: async () => ({}) };
 
@@ -327,22 +278,80 @@ describe('analyzeLog: Wave 2 계약 필드', () => {
   });
 });
 
+describe('데모 값 채우기 전 삭제', () => {
+  it('countDemoTickets 는 데모 라벨 티켓 수만 센다', async () => {
+    requestJira.mockResolvedValueOnce(
+      ok({
+        issues: [
+          { key: 'NQ-1', fields: {} },
+          { key: 'NQ-2', fields: {} },
+        ],
+      }),
+    );
+    expect(await countDemoTickets(projectContext)).toEqual({ count: 2 });
+    const body = JSON.parse(requestJira.mock.calls[0][1].body);
+    expect(body.jql).toBe(
+      'project = "NQ" AND labels in ("hdmi-demo-seed-v2", "hdmi-demo-seed", "hdmi-demo-sample")',
+    );
+    expect((await countDemoTickets({ context: {} })).error).toMatch('Could not find the project');
+  });
+
+  const deleteResponse = (status) => ({
+    ok: false,
+    status,
+    json: async () => ({ errorMessages: [`HTTP ${status} from Jira`] }),
+  });
+  const deletes = () => requestJira.mock.calls.filter(([, o]) => o?.method === 'DELETE');
+
+  it('deleteDemoTickets 는 데모 티켓을 지우고, 이미 없는 이슈(404)는 지운 것으로 센다', async () => {
+    requestJira.mockResolvedValueOnce(
+      ok({
+        issues: [
+          { key: 'NQ-1', fields: {} },
+          { key: 'NQ-2', fields: {} },
+        ],
+      }),
+    );
+    requestJira.mockResolvedValueOnce({ ok: true, status: 204 });
+    requestJira.mockResolvedValueOnce(deleteResponse(404));
+    expect(await deleteDemoTickets(projectContext)).toEqual({ removed: 2 });
+    expect(deletes().map(([path]) => path)).toEqual([
+      '/rest/api/3/issue/NQ-1',
+      '/rest/api/3/issue/NQ-2',
+    ]);
+  });
+
+  it('삭제 권한이 없으면(403) 무엇이 필요한지 알려 준다', async () => {
+    requestJira.mockResolvedValueOnce(ok({ issues: [{ key: 'NQ-1', fields: {} }] }));
+    requestJira.mockResolvedValueOnce(deleteResponse(403));
+    const result = await deleteDemoTickets(projectContext);
+    expect(result.error).toMatch('Could not delete 1 of 1 earlier demo ticket(s)');
+    expect(result.error).toMatch('"Delete issues" permission');
+  });
+
+  it('그 밖의 삭제 실패는 Jira 오류를 그대로 보여 준다', async () => {
+    requestJira.mockResolvedValueOnce(ok({ issues: [{ key: 'NQ-1', fields: {} }] }));
+    requestJira.mockResolvedValueOnce(deleteResponse(400));
+    expect((await deleteDemoTickets(projectContext)).error).toMatch('NQ-1: HTTP 400 from Jira');
+  });
+
+  it('loadDemoHistory 는 지우지 않는다 (화면이 deleteDemoTickets 를 먼저 부름)', async () => {
+    requestJira.mockResolvedValue(ok({}));
+    await loadDemoHistory(projectContext);
+    expect(deletes()).toEqual([]);
+  });
+});
+
 describe('generateScenarioLog', () => {
   it('같은 시드면 같은 로그, 모르는 시나리오는 고를 수 있는 목록과 함께 오류', async () => {
     const a = await generateScenarioLog({ payload: { scenarioId: 'frl-black', seed: '7' } });
     const b = await generateScenarioLog({ payload: { scenarioId: 'frl-black', seed: 7 } });
     expect(a.text).toBe(b.text);
-    expect(a).toMatchObject({ scenarioId: 'frl-black', seed: 7, benchmark: null });
+    expect(a).toMatchObject({ scenarioId: 'frl-black', seed: 7 });
     expect(a.scenarios).toBe(SCENARIO_CATALOG);
     expect((await generateScenarioLog({ payload: { scenarioId: 'nope' } })).error).toMatch(
       'frl-fallback',
     );
-  });
-
-  it('includeBenchmark 이면 실제 측정 요약을 붙인다', async () => {
-    const result = await generateScenarioLog({ payload: { includeBenchmark: true } });
-    expect(result.benchmark.total).toBeGreaterThan(0);
-    expect(result.benchmark.summary).toMatch(/seeded runs/);
   });
 });
 
@@ -369,80 +378,6 @@ describe('validateClaim', () => {
   it('빈 로그면 오류', async () => {
     expect((await validateClaim({ payload: { text: ' ' } })).error).toBe(
       'Paste a log or pick a sample.',
-    );
-  });
-});
-
-describe('getTrackedCases', () => {
-  it('프로젝트 컨텍스트가 없으면 오류', async () => {
-    expect((await getTrackedCases({ context: {} })).error).toMatch('Could not find the project');
-  });
-
-  it('display-evidence 이슈를 판정 기록 요약과 함께 한 번의 검색으로 돌려준다', async () => {
-    requestJira.mockImplementation(async (path) => {
-      if (path.includes('serverInfo')) return ok({ baseUrl: 'https://x.atlassian.net' });
-      return ok({
-        issues: [
-          {
-            key: 'NQ-9',
-            fields: {
-              summary: '[HDMI R4] Link',
-              status: { name: 'In Progress', statusCategory: { key: 'indeterminate' } },
-              assignee: { displayName: 'Dana' },
-              updated: '2026-12-05T10:00:00.000+0000',
-            },
-            properties: {
-              'hdmi-verdict': {
-                records: [
-                  { at: '2026-12-04T01:00:00Z', decision: 'new', team: 'Display Link Team' },
-                  { at: '2026-12-05T01:00:00Z', decision: 'add', team: null },
-                ],
-                outcomes: [{ at: '2026-12-05T02:00:00Z', outcome: 'confirmed' }],
-              },
-            },
-          },
-          {
-            key: 'NQ-3',
-            fields: { summary: 'old', status: { name: 'Done', statusCategory: { key: 'done' } } },
-          },
-        ],
-      });
-    });
-
-    const { items } = await getTrackedCases(projectContext);
-    const search = requestJira.mock.calls.find(([path]) => path.includes('/search/jql'));
-    const body = JSON.parse(search[1].body);
-    expect(body.jql).toBe('project = "NQ" AND labels = "display-evidence" ORDER BY updated DESC');
-    expect(body).toMatchObject({ maxResults: 10, properties: ['hdmi-verdict'] });
-
-    expect(items[0]).toMatchObject({
-      key: 'NQ-9',
-      url: 'https://x.atlassian.net/browse/NQ-9',
-      status: 'In Progress',
-      done: false,
-      assignee: 'Dana',
-      reproCount: 2,
-      team: 'Display Link Team',
-      lastDecision: { decision: 'add' },
-      lastOutcome: { outcome: 'confirmed', label: 'Confirmed (reproduced, cause is right)' },
-    });
-    expect(items[1]).toMatchObject({
-      key: 'NQ-3',
-      done: true,
-      reproCount: 0,
-      team: null,
-      lastOutcome: null,
-    });
-  });
-
-  it('검색이 실패하면 오류 문장을 돌려준다', async () => {
-    requestJira.mockImplementation(async (path) =>
-      path.includes('serverInfo')
-        ? ok({ baseUrl: 'https://x.atlassian.net' })
-        : { ok: false, status: 400, json: async () => ({ errorMessages: ['bad jql'] }) },
-    );
-    expect((await getTrackedCases(projectContext)).error).toMatch(
-      'Could not search the tracked cases',
     );
   });
 });

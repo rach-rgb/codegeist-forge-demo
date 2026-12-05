@@ -32,7 +32,6 @@ jest.mock('@forge/bridge', () => ({
 import { analyzeLog } from '../src/core/analysis';
 import { headerValue } from '../src/core/analysis/ticket';
 import { ADAPTER_ID, ADAPTER_KINDS } from '../src/core/constant/adapters';
-import { STATUS_CATEGORY } from '../src/core/constant/cases';
 import { extractEdidFromEvents, synthesizeEdidHex } from '../src/core/analysis/edid';
 import { parseLog } from '../src/core/analysis/parser';
 import {
@@ -41,13 +40,7 @@ import {
   derivePinAndSignalCheck,
   deriveTopologyAndCable,
 } from '../src/core/analysis/signalTelemetry';
-import {
-  buildCaseConfirmationText,
-  CaseConfirmation,
-  computeCaseTrackingStages,
-  LiveCaseTracker,
-  mergeTrackedCases,
-} from '../src/frontend/CaseTracker';
+import { buildCaseConfirmationText, CaseConfirmation } from '../src/frontend/CaseConfirmation';
 import { SAMPLES } from '../src/data/samples';
 
 describe('deriveTopologyAndCable', () => {
@@ -212,74 +205,8 @@ describe('applyHardwareContextOverrides', () => {
   });
 });
 
-describe('CaseTracker & CaseConfirmation', () => {
-  it('computes 4 tracking milestones using item.lastOutcome.outcome from backend tracking', () => {
-    const openStages = computeCaseTrackingStages({
-      key: 'NQ-5',
-      status: 'In Progress',
-      team: 'Display Link Team',
-      lastOutcome: {
-        outcome: 'confirmed',
-        label: 'Confirmed (reproduced, cause is right)',
-        at: '2026-12-05T00:00:00Z',
-      },
-      reproCount: 2,
-    });
-    expect(openStages.map((s) => s.id)).toEqual([
-      'received',
-      'triaged',
-      'investigation',
-      'resolved',
-    ]);
-    expect(openStages.map((s) => s.state)).toEqual(['done', 'done', 'done', 'pending']);
-    expect(openStages[0].detail).toBe('2 report(s)');
-    expect(openStages[2].detail).toBe('Reproduced (Confirmed)');
-
-    // A status name that contains "resolved" is not enough: Jira's status category decides.
-    const unresolved = computeCaseTrackingStages({
-      key: 'NQ-7',
-      status: 'Unresolved',
-      done: false,
-    });
-    expect(unresolved.find((s) => s.id === 'resolved').state).toBe('pending');
-
-    // "In progress" comes from Jira's status category, not from the status name.
-    const byCategory = computeCaseTrackingStages({
-      key: 'NQ-8',
-      status: 'Working on it',
-      statusCategory: STATUS_CATEGORY.IN_PROGRESS,
-    });
-    expect(byCategory.find((s) => s.id === 'investigation').detail).toBe('In progress');
-    const byName = computeCaseTrackingStages({ key: 'NQ-9', status: 'In Progress' });
-    expect(byName.find((s) => s.id === 'investigation').state).toBe('pending');
-
-    const closedStages = computeCaseTrackingStages({
-      key: 'NQ-6',
-      status: 'Done',
-      done: true,
-      assignee: 'Alex',
-    });
-    expect(closedStages.map((s) => s.state)).toEqual(['done', 'done', 'done', 'done']);
-  });
-
-  it('merges remote and session cases without duplicates and formats shareable confirmation with lab recipe', () => {
-    const merged = mergeTrackedCases(
-      [{ key: 'NQ-1', status: 'Done', team: 'Link Team' }],
-      [
-        { key: 'NQ-1', status: 'Open', summary: 'Fallback' },
-        { key: 'NQ-2', status: 'Open', summary: 'EDID error' },
-      ],
-    );
-    expect(merged).toHaveLength(2);
-    expect(merged.find((m) => m.key === 'NQ-1').status).toBe('Done');
-
-    // Evidence added in this session is newer than the last fetch.
-    const [afterAdd] = mergeTrackedCases(
-      [{ key: 'NQ-3', reproCount: 1 }],
-      [{ key: 'NQ-3', reproCount: 2 }],
-    );
-    expect(afterAdd.reproCount).toBe(2);
-
+describe('CaseConfirmation', () => {
+  it('formats a shareable confirmation with the lab recipe', () => {
     const text = buildCaseConfirmationText({
       kind: 'new',
       key: 'NQ-2',
@@ -299,9 +226,6 @@ describe('CaseTracker & CaseConfirmation', () => {
         React.createElement(CaseConfirmation, { confirmation: { key: 'NQ-2' } }),
       ),
     ).toBe(true);
-    expect(React.isValidElement(React.createElement(LiveCaseTracker, { sessionCases: [] }))).toBe(
-      true,
-    );
   });
 });
 

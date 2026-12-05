@@ -28,10 +28,3 @@ export const CABLE_APPEARANCE = {
 
 /** 규칙 우선순위 → 색 */
 export const PRIORITY_APPEARANCE = { Highest: 'removed', High: 'removed', Medium: 'moved' };
-
-/** 케이스 트래커 단계 상태 → 색 */
-export const CASE_STAGE_APPEARANCE = {
-  done: 'success',
-  warn: 'moved',
-  pending: 'default',
-};

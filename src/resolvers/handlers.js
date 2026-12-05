@@ -1,10 +1,6 @@
 import { analyzeAndValidate } from '../core/analysis';
 import { buildInjectedBadClaim, validateReport } from '../core/analysis/causalValidator';
-import {
-  generateSeededLog,
-  runSeedBenchmark,
-  SCENARIO_CATALOG,
-} from '../core/analysis/logGenerator';
+import { generateSeededLog, SCENARIO_CATALOG } from '../core/analysis/logGenerator';
 import { buildOutcomeComment, buildTicketDraft } from '../core/analysis/ticket';
 import { OUTCOME_KEYS, OUTCOME_LABELS } from '../core/constant/outcomes';
 import { PRIORITY_ORDER } from '../core/constant/rules';
@@ -15,12 +11,14 @@ import {
   addEvidenceToIssue,
   analyzeChecked,
   createTicketFromLog,
-  sampleInfo,
   toStoredAnalysis,
 } from '../flows/tickets';
-import { trackedCases } from '../flows/tracking';
 import { SAMPLES } from '../data/samples';
 import { loadDemoHistory as runLoadDemoHistory } from '../demo/loader';
+import {
+  countDemoTickets as runCountDemoTickets,
+  deleteDemoTickets as runDeleteDemoTickets,
+} from '../demo/reset';
 import { addComment, getIssueProperty, setIssueProperty, VERDICT_PROPERTY } from '../services/jira';
 
 /** 원클릭 데모가 쓰는 기본 샘플 */
@@ -89,25 +87,6 @@ export async function createTicket({ payload, context }) {
     gate: payload?.gate,
     accountId: context?.accountId,
   });
-}
-
-/**
- * invoke('createDemoIssue', { sampleId? }): 프로젝트 페이지의 원클릭 데모.
- * 내장 샘플(기본: FRL 폴백)로 createTicket 과 같은 흐름을 돌리되 판정 게이트는 건너뜁니다.
- * 샘플은 서버에서 고르고 화면은 id 만 보냅니다.
- */
-export async function createDemoIssue({ payload, context }) {
-  const projectKey = projectOf(context)?.key;
-  if (!projectKey) return fail(NO_PROJECT);
-  const sample = findSample(payload?.sampleId);
-  if (!sample) return fail('Unknown sample.');
-  const created = await createTicketFromLog({
-    projectKey,
-    text: sample.text,
-    accountId: context?.accountId,
-    sample,
-  });
-  return created.error ? created : { ...created, sample: sampleInfo(sample) };
 }
 
 /**
@@ -196,9 +175,27 @@ export async function recordOutcome({ payload, context }) {
   return { verdict, warnings: comment.error ? [comment.error] : [] };
 }
 
+/** invoke('countDemoTickets'): 데모 값을 채우기 전에 지워질 데모 티켓 수 (확인 문구용, 쓰기 없음). */
+export async function countDemoTickets({ context }) {
+  const project = projectOf(context);
+  if (!project) return fail(NO_PROJECT);
+  return runCountDemoTickets(project.key);
+}
+
+/**
+ * invoke('deleteDemoTickets'): 데모 값을 다시 채우기 전에 이전 데모 티켓을 지웁니다.
+ * loadDemoHistory 와 호출을 나눠 각각 리졸버 시간 제한 안에 끝나게 합니다. 화면은 이것이 성공했을 때만 채우기를 부릅니다.
+ */
+export async function deleteDemoTickets({ context }) {
+  const project = projectOf(context);
+  if (!project) return fail(NO_PROJECT);
+  return runDeleteDemoTickets(project.key);
+}
+
 /**
  * invoke('loadDemoHistory'): 프로젝트 페이지의 "데모 이력 불러오기".
- * 가상 과거 티켓을 만들고(이미 있으면 건너뜀), 해결된 것은 원인·조치 코멘트와 함께 완료 처리합니다.
+ * 가상 과거 티켓을 만들고 해결된 것은 원인·조치 코멘트와 함께 완료 처리합니다.
+ * 이전 데모 티켓은 지우지 않으므로 화면이 먼저 deleteDemoTickets 를 부릅니다.
  */
 export async function loadDemoHistory({ context }) {
   const project = projectOf(context);
@@ -212,9 +209,8 @@ export async function loadDemoHistory({ context }) {
 }
 
 /**
- * invoke('generateScenarioLog', { scenarioId?, seed?, includeBenchmark? }):
+ * invoke('generateScenarioLog', { scenarioId?, seed? }):
  * 시나리오와 시드로 결정론적 합성 로그를 만듭니다 (같은 시드 → 같은 로그). 저장하지 않습니다.
- * includeBenchmark 이면 노이즈를 넣은 N-시드 벤치마크 결과를 실제 수치 그대로 붙입니다.
  */
 export async function generateScenarioLog({ payload }) {
   const scenarioId = payload?.scenarioId ?? DEFAULT_SAMPLE_ID;
@@ -229,7 +225,6 @@ export async function generateScenarioLog({ payload }) {
     scenarioId,
     seed,
     scenarios: SCENARIO_CATALOG,
-    benchmark: payload?.includeBenchmark ? runSeedBenchmark() : null,
   };
 }
 
@@ -255,14 +250,4 @@ export async function validateClaim({ payload }) {
   const validation = { ...report };
   delete validation.hits;
   return { injectedClaim: claim, injected: !given, validation };
-}
-
-/**
- * invoke('getTrackedCases'): 프로젝트 페이지의 진행 트래커.
- * 이 앱이 만든 티켓(display-evidence 라벨) 최근 10건의 상태·담당자·근거 횟수·팀·마지막 결정과 재현 결과.
- */
-export async function getTrackedCases({ context }) {
-  const project = projectOf(context);
-  if (!project) return fail(NO_PROJECT);
-  return trackedCases({ projectKey: project.key });
 }
