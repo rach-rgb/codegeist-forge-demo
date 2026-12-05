@@ -55,16 +55,30 @@ describe('buildStageDiagramSvg & toSvgDataUri', () => {
 });
 
 describe('StageDiagram component', () => {
-  it('defaults to boxes mode and returns null on empty stages', () => {
+  it('defaults to svg mode (verified via platform spike) and returns null on empty stages', () => {
     expect(StageDiagram({ stages: [] })).toBeNull();
 
-    const boxesTree = StageDiagram({ stages: sampleStages, lastOk: 'edid', firstFail: 'link' });
+    const defaultSvgTree = StageDiagram({
+      stages: sampleStages,
+      lastOk: 'edid',
+      firstFail: 'link',
+    });
+    expect(React.isValidElement(defaultSvgTree)).toBe(true);
+    const [imageEl] = React.Children.toArray(defaultSvgTree.props.children);
+    expect(imageEl.props.src.startsWith('data:image/svg+xml;utf8,')).toBe(true);
+  });
+
+  it('supports boxes fallback mode and base64 svg encoding', () => {
+    const boxesTree = StageDiagram({
+      stages: sampleStages,
+      lastOk: 'edid',
+      firstFail: 'link',
+      mode: 'boxes',
+    });
     expect(React.isValidElement(boxesTree)).toBe(true);
     const [inlineRow] = React.Children.toArray(boxesTree.props.children);
     expect(React.Children.count(inlineRow.props.children)).toBe(5);
-  });
 
-  it('renders Image with base64 data URI when mode is svg', () => {
     const svgTree = StageDiagram({
       stages: sampleStages,
       lastOk: 'edid',

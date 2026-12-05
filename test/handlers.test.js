@@ -170,7 +170,12 @@ describe('toStoredAnalysis', () => {
     const stored = toStoredAnalysis(analyzeAndValidate(demoLog), demoLog);
     expect(stored.version).toBe(3);
     expect(stored.hypotheses.map((h) => h.kind)).toEqual(['rule', 'pc-blindspot', 'null-check']);
-    expect(stored.edid).toBeNull(); // 기본 샘플에는 edid=<hex> 가 없음
+    expect(stored.edid).toMatchObject({
+      manufacturer: 'ZZK',
+      modelName: 'Kite27-UHD120',
+      checksumOk: true,
+      maxFrl: '12G×4',
+    });
     expect(stored.causalValidation).toMatchObject({ passed: true, droppedLines: 0 });
   });
 
@@ -317,7 +322,12 @@ describe('analyzeLog: Wave 2 계약 필드', () => {
         violations: expect.any(Array),
       }),
     );
-    expect(analysis.edid).toBeNull();
+    expect(analysis.edid).toMatchObject({
+      manufacturer: 'ZZK',
+      modelName: 'Kite27-UHD120',
+      checksumOk: true,
+      maxFrl: '12G×4',
+    });
   });
 });
 

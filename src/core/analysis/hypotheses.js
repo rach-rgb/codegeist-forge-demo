@@ -1,4 +1,5 @@
 import { parseLog } from './parser';
+import { RULES } from './rules';
 
 /**
  * Structured hypothesis builder.
@@ -9,14 +10,7 @@ import { parseLog } from './parser';
 
 export const MIN_CONFIDENT_EVIDENCE = 3;
 
-const RULE_TITLES_EN = {
-  R1: 'HPD Storm',
-  R2: 'EDID Read Failure',
-  R3: 'No Video After FRL Training Failure',
-  R4: 'TMDS Fallback After FRL Failure',
-  R5: 'HDCP Authentication Failure',
-  R6: 'No EDID Read After HPD',
-};
+const RULE_TITLE_BY_ID = Object.fromEntries(RULES.map((r) => [r.id, r.title]));
 
 const RULE_SUMMARIES_EN = {
   R1: 'Rapid HPD toggles within a 2-second window indicate unstable hot-plug signaling across connector, cable, or sink power.',
@@ -76,7 +70,7 @@ export function assessSourceCoverage(events = [], analysis = {}) {
 function buildRuleHypotheses(analysis) {
   return (analysis.hits ?? []).map((hit) => {
     const evidenceLines = (hit.evidence ?? []).map((e) => e.line).filter(Number.isInteger);
-    const title = RULE_TITLES_EN[hit.id] ?? hit.title ?? hit.id;
+    const title = RULE_TITLE_BY_ID[hit.id] ?? hit.title ?? hit.id;
     const summary = RULE_SUMMARIES_EN[hit.id] ?? hit.condition ?? '';
     return {
       id: `H-${hit.id}`,

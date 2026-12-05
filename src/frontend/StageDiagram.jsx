@@ -1,17 +1,13 @@
 import React from 'react';
 import { Box, Image, Inline, Lozenge, Stack, Text, xcss } from '@forge/react';
-import {
-  buildStageDiagramSvg,
-  STAGE_LABELS_EN,
-  STATUS_PALETTE,
-  toSvgDataUri,
-} from '../core/analysis/diagramSvg';
+import { buildStageDiagramSvg, STATUS_PALETTE, toSvgDataUri } from '../core/analysis/diagramSvg';
+import { STAGE_LABELS } from '../core/analysis/stages';
 
 /**
  * Protocol stage state-machine presenter.
  * Supports two rendering modes:
- *   - `boxes` (default): Native Forge UI Kit Box + Lozenge cards (zero CSP / Data URI risk)
- *   - `svg`: Renders `buildStageDiagramSvg` inside UI Kit `<Image>` (switch on once spike confirms CSP)
+ *   - `svg` (default, verified via platform spike): Renders `buildStageDiagramSvg` inside UI Kit `<Image>`
+ *   - `boxes`: Native Forge UI Kit Box + Lozenge cards fallback
  */
 
 const BOX_STYLES = {
@@ -61,15 +57,15 @@ export const StageDiagram = ({
   stages = [],
   firstFail = null,
   lastOk = null,
-  mode = 'boxes',
+  mode = 'svg',
   svgEncoding = 'utf8',
 }) => {
   if (!Array.isArray(stages) || stages.length === 0) {
     return null;
   }
 
-  const lastOkLabel = lastOk ? (STAGE_LABELS_EN[lastOk] ?? lastOk) : 'None';
-  const firstFailLabel = firstFail ? (STAGE_LABELS_EN[firstFail] ?? firstFail) : null;
+  const lastOkLabel = lastOk ? (STAGE_LABELS[lastOk] ?? lastOk) : 'None';
+  const firstFailLabel = firstFail ? (STAGE_LABELS[firstFail] ?? firstFail) : null;
 
   if (mode === 'svg') {
     const svg = buildStageDiagramSvg(stages, { firstFail });
@@ -93,7 +89,7 @@ export const StageDiagram = ({
         {stages.map((stage, index) => {
           const palette = STATUS_PALETTE[stage.status] ?? STATUS_PALETTE.missing;
           const boxStyle = BOX_STYLES[stage.status] ?? BOX_STYLES.missing;
-          const label = STAGE_LABELS_EN[stage.id] ?? stage.label ?? stage.id;
+          const label = STAGE_LABELS[stage.id] ?? stage.label ?? stage.id;
           const isBreakPoint = firstFail && stage.id === firstFail && stage.status === 'fail';
 
           return (

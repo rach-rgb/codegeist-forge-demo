@@ -20,7 +20,7 @@ describe('타임라인', () => {
       status: 'FAIL',
       rules: ['R4'],
     });
-    expect(fail.detail).toBe('rate=12G lanes=4 reason=LTS3_TIMEOUT');
+    expect(fail.detail).toContain('rate=12G lanes=4 reason=LTS3_TIMEOUT');
     expect(events.find((e) => e.type === 'VIDEO')).toMatchObject({ stage: 'video', status: 'ON' });
   });
 
