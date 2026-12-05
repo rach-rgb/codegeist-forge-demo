@@ -45,3 +45,4 @@ HDMI Display Evidence Agent: an Atlassian Forge app (Jira project page + issue p
 - Lint: `npm run lint` (ESLint 9 flat config; stay on 9 because `eslint-plugin-react` does not support 10). `npm run lint:fix` to fix.
 - Test pure modules directly. For services and resolvers, `jest.mock('@forge/api', () => require('./forgeApiMock'))` and assert on `mocks.requestJira` / `mocks.requestTeamworkGraph` / `mocks.fetch`.
 - `forge` CLI commands (deploy, install, tunnel, logs) need the user's Atlassian login and run on the user's PC in PowerShell, not in a cloud session.
+- Deploy and test on the shared demo site `one-atlas-kjct.atlassian.net` (development environment, has Rovo, expires 2027-03-05). Install with `forge install --product jira --site one-atlas-kjct.atlassian.net`, not `--demo-site`, which picks the caller's own demo site.

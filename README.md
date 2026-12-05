@@ -134,6 +134,14 @@ test/                      Jest 단위 테스트 (@forge/api 목: test/forgeApiM
 
 Forge CLI 명령은 Atlassian 계정 인증이 필요하므로 **본인 PC 터미널에서 직접 실행**합니다. 아래 옵션은 Forge CLI 16.0.0 의 `--help` 기준입니다.
 
+### 개발·테스트 사이트
+
+앱 배포 확인과 테스트는 공용 데모 사이트 **[one-atlas-kjct.atlassian.net](https://one-atlas-kjct.atlassian.net)** 에서 합니다. Rovo 채팅이 되는 사이트라 `HDMI Evidence Agent` 까지 확인할 수 있습니다.
+
+- Forge 데모 사이트라 **2027-03-05 에 만료**되고 CLI 로 연장할 수 없습니다. 오래 남길 자료는 여기에 두지 마세요.
+- 만료되면 `forge site provision` 으로 새 사이트를 만들고, 이 README 와 `CLAUDE.md` 의 주소를 바꾼 뒤 팀원을 다시 초대합니다.
+- 설치할 때는 `--site` 로 이 주소를 지정합니다. `--demo-site` 는 명령을 실행한 사람의 데모 사이트를 고르므로 팀원에게는 다른 사이트가 잡힐 수 있습니다.
+
 ### 1. 준비물
 
 | 항목              | 내용                                                                                                                               |
@@ -141,7 +149,7 @@ Forge CLI 명령은 Atlassian 계정 인증이 필요하므로 **본인 PC 터�
 | Node.js           | **22.x** (앱 런타임이 `nodejs22.x`, CI 도 Node 22). `node -v` 로 확인                                                              |
 | Forge CLI         | `npm install -g @forge/cli` 후 `forge --version`                                                                                   |
 | Atlassian 계정    | [API 토큰](https://id.atlassian.com/manage-profile/security/api-tokens) 을 미리 만들어 둡니다 (`forge login` 비밀번호 자리에 넣음) |
-| Jira Cloud 사이트 | 설치할 `<your-site>.atlassian.net` 와 프로젝트 하나. Teamwork Graph 를 쓰려면 조직 관리자 권한이 필요할 수 있습니다                |
+| Jira Cloud 사이트 | [개발·테스트 사이트](#개발테스트-사이트) 초대를 수락합니다. Teamwork Graph 를 쓰려면 조직 관리자 권한이 필요할 수 있습니다         |
 | Developer Space   | 앱을 소유하는 개발자 공간. `forge developer-spaces` 로 확인                                                                        |
 
 > **Windows**: forge 명령은 **PowerShell** 에서 실행하세요. Git Bash 에서 실행하면 저장된 로그인 정보가 지워져 `Not logged in` 이 됩니다. `npm` 명령은 어느 셸이든 괜찮습니다.
@@ -184,13 +192,13 @@ forge whoami           # 로그인한 계정 확인
 
 ```powershell
 forge deploy                                       # 기본: development 환경
-forge install --product jira --site <your-site>.atlassian.net    # 최초 설치
+forge install --product jira --site one-atlas-kjct.atlassian.net    # 최초 설치
 ```
 
 - **scope·egress 를 바꾼 뒤**: 다시 배포하고 기존 설치를 업그레이드해 사이트에서 재동의합니다.
   ```powershell
   forge deploy
-  forge install --upgrade --product jira --site <your-site>.atlassian.net
+  forge install --upgrade --product jira --site one-atlas-kjct.atlassian.net
   ```
 - 권한이 늘어나는 변경은 **메이저 버전**이 올라가며, `forge deploy` 가 검증 규칙 승인을 요구하면 `forge deploy --approve MAJOR_VERSION_RULE` 로 승인합니다.
 - 다른 환경은 `-e` 로 고릅니다 (`forge deploy -e production`). 기본 환경은 `forge settings list` 로 확인합니다.
@@ -208,11 +216,12 @@ manifest 를 바꾼 경우에는 tunnel 만으로 반영되지 않으니 `forge 
 
 ### 8. 사이트에서 써 보기
 
-1. Jira 프로젝트 사이드바의 **HDMI Log Analyzer** 를 엽니다.
+1. [개발·테스트 사이트](https://one-atlas-kjct.atlassian.net)의 Jira 프로젝트에서 **HDMI Log Analyzer** 를 엽니다.
 2. (선택) 판정 게이트의 팀 맥락을 보려면 [앱이 만들 수 없는 것](#앱이-만들-수-없는-것-직접-준비) 대로 팀을 만들고 프로젝트에 **기여하는 팀**으로 연결합니다.
 3. 팀 연결 **뒤에** 페이지 맨 위 **데모 이력 불러오기** 를 누릅니다 (중간에 끊기면 다시 누르면 이어서 만듦).
 4. 샘플을 고르고 **분석** → 판정 게이트에서 결정 → **Jira 티켓 만들기** 를 누릅니다.
 5. 만들어진 이슈를 열고 제목 옆 앱 메뉴에서 **HDMI Analysis** 를 한 번 누르면 패널이 열립니다 (새 이슈마다 처음 한 번).
+6. Rovo 확인: 이슈에서 **Rovo에게 질문하기** → 채팅 위쪽 에이전트 목록에서 **HDMI Evidence Agent** 를 고르고 `Explain the HDMI analysis on this issue` 라고 묻습니다.
 
 ### 9. 제출용 설치 링크 (Codegeist)
 
@@ -242,7 +251,7 @@ Forge CLI 16 에는 기여자를 추가하는 명령(`forge contributors`)이 �
 
    일반 협업자는 **Developer**, 제출용 production 배포까지 맡길 사람만 **Deployer** 로 줍니다.
 
-3. **Jira 사이트 접근 (함께 테스트할 때)**: admin.atlassian.com → Directory → Users → **Invite users** 로 초대하고 Jira 접근을 줍니다. 협업자가 그 사이트에 직접 `forge install` 을 하려면 **사이트 관리자** 권한도 필요합니다. 없으면 관리자가 대신 설치합니다.
+3. **개발·테스트 사이트 접근**: admin.atlassian.com → `one-atlas-kjct` → Directory → Users → **Invite users** 로 초대하고 Jira 접근을 줍니다. 협업자가 그 사이트에 직접 `forge install` 을 하려면 **사이트 관리자** 권한도 필요합니다. 없으면 관리자가 대신 설치합니다.
 
 ### 협업자가 할 일
 
@@ -260,15 +269,15 @@ Forge CLI 16 에는 기여자를 추가하는 명령(`forge contributors`)이 �
    forge settings set default-environment dev-<이름>
    ```
    (처음 `forge deploy` 할 때 기본 개발 환경을 물어보면 거기서 정해도 됩니다.)
-4. 배포하고 자기 사이트(관리자인 사이트)에 설치합니다.
+4. 배포하고 개발·테스트 사이트에 설치합니다.
    ```powershell
    forge deploy
-   forge install --product jira --site <your-site>.atlassian.net
+   forge install --product jira --site one-atlas-kjct.atlassian.net
    ```
 5. 이후 작업은 [로컬 확인](#5-로컬-확인)·[개발 중 확인](#7-개발-중-확인)과 같습니다. push 전에 pre-push 훅이 `npm run verify` 를 돌립니다.
 
 ### 공유 설치에 미치는 영향
 
-- 앱 관리자의 사이트에 설치된 건 **development 환경**입니다. 누가 `forge deploy -e development` 로 배포하든 그 사이트의 앱이 바로 바뀝니다. 각자 실험은 자기 환경에서 하고, development 는 합의한 코드만 배포하세요.
+- 개발·테스트 사이트에 공용으로 설치된 건 **development 환경**입니다. 누가 `forge deploy -e development` 로 배포하든 그 사이트의 앱이 바로 바뀝니다. 각자 실험은 자기 환경에서 하고, development 는 합의한 코드만 배포하세요.
 - scope·egress 를 바꾸면 메이저 버전이 올라가, 배포만으로는 사이트에 반영되지 않습니다. 그 사이트의 관리자가 `forge install --upgrade` 로 재동의해야 합니다.
 - production 배포(제출용 링크)는 Deployer 이상만 할 수 있습니다.
