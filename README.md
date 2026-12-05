@@ -42,7 +42,7 @@ Jev 에는 원본 로그 대신 분석 요약(단계, 규칙, 근거 줄, 후보
 ### 앱이 만들 수 없는 것 (직접 준비)
 
 1. **테스트 계정**: admin.atlassian.com → Directory → Users → Invite users 에서 `아이디+link@gmail.com` 처럼 `+` 별칭으로 초대하면 메일이 한 받은편지함으로 옵니다. Jira(필요하면 Confluence) 접근을 주고, 시크릿 창에서 가입합니다.
-2. **팀**: Atlassian Home → Teams 에서 `Display Link Team`, `Display Firmware Team` 을 만들어 팀원을 넣고, 프로젝트에 **기여하는 팀**으로 연결합니다. 팀 연결 **뒤에** 데모 이력을 불러와야 팀원에게 나눠 맡깁니다.
+2. **팀**: Atlassian Home → Teams 에서 `Display Link Team`, `Display Firmware Team`, `Source Platform Team` 을 만들어 팀원을 넣고, 프로젝트에 **기여하는 팀**으로 연결합니다. 팀 연결 **뒤에** 데모 이력을 불러와야 팀원에게 나눠 맡깁니다.
 3. **Confluence 진단 가이드 (선택)**: 팀원 계정으로 아래 문서를 만들고 관련 이력 티켓에 링크합니다. 지금 앱은 Confluence 를 읽지 않으며(scope 추가 = 재동의), 영상·Teamwork Graph 탐색 시연용입니다.
    - FRL link training failure triage (링크: seed-01~05)
    - EDID read failure checklist (EDID: seed-06~08)
@@ -54,14 +54,14 @@ Jev 에는 원본 로그 대신 분석 요약(단계, 규칙, 근거 줄, 후보
 ## 로그 형식
 
 ```text
-# source=Laptop-X14 gpu=iGPU fw=31.0.101
-# sink=Monitor-M27Q fw=1.08 port=HDMI1
-# cable="HDMI 2.1 (unverified)" symptom="절전 복귀 후 1080p로 떨어짐"
+# source=Laptop-Wren14 gpu=iGPU fw=31.0.101
+# sink=Monitor-Kite27 fw=1.08 port=HDMI1
+# cable="HDMI 2.1 (unverified)" symptom="After resuming from sleep the screen flickers, then drops to 1080p"
 09:14:02.120 SNK HPD state=HIGH
 09:14:02.340 SNK EDID_READ result=OK blocks=2 max_frl=12G
 09:14:02.610 SRC MODE_REQUEST mode=3840x2160@120 link=FRL
 09:14:02.900 SNK FRL_TRAIN rate=12G lanes=4 result=FAIL reason=LTS3_TIMEOUT
-09:14:03.210 SNK TMDS_FALLBACK
+09:14:03.210 SRC TMDS_FALLBACK
 09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60
 ```
 
@@ -92,7 +92,7 @@ Jev 에는 원본 로그 대신 분석 요약(단계, 규칙, 근거 줄, 후보
 
 ## 언어
 
-앱은 영어 전용입니다. 화면 문구, 분석 문구(규칙 제목·원인·재현 제안), 판정 사유, 티켓 본문·코멘트, 오류, 데모 이력(`src/demo/history.json`)이 모두 영어로 나옵니다. 한국어 Jira 사이트에서도 동작하도록 이슈 유형·완료 상태·이슈 링크 유형·팀 이름을 알아보는 패턴에는 한국어 이름도 넣어 두었습니다. 데모 이력 라벨은 `hdmi-demo-seed-v2` 로, 예전(한국어 포함) 이력을 불러온 사이트에서 다시 누르면 영어 이력을 새로 만듭니다.
+앱은 영어 전용입니다. 화면 문구, 분석 문구(규칙 제목·원인·재현 제안), 판정 사유, 티켓 본문·코멘트, 오류, 데모 이력(`src/demo/history.json`)이 모두 영어로 나옵니다. 한국어 Jira 사이트에서도 동작하도록 이슈 유형·완료 상태·이슈 링크 유형을 알아보는 패턴에는 한국어 이름도 넣어 두었습니다. 데모 이력 라벨은 `hdmi-demo-seed-v2` 로, 예전(한국어 포함) 이력을 불러온 사이트에서 다시 누르면 영어 이력을 새로 만듭니다.
 
 ## 구조
 

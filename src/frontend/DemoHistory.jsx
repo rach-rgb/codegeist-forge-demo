@@ -43,11 +43,11 @@ export const DemoHistory = () => {
         before. Clicking twice does not create duplicates.
       </Text>
       <Text>
-        To see owner team suggestions, first create teams (for example Display Link Team and Display
-        Firmware Team) in Teams on Atlassian Home, add members, and connect them to this project as
-        contributing teams. If you load after connecting teams, history tickets are split among team
-        members. Create the Confluence troubleshooting guide yourself and link it to related tickets
-        (see the README).
+        To see the owner team recommendation, first create teams in Teams on Atlassian Home (for
+        example Display Link Team, Display Firmware Team and Source Platform Team), add members, and
+        link them as teams contributing to this project. If you load the history after linking
+        teams, the tickets are split between team members. Create the Confluence troubleshooting
+        guide yourself and link it to related tickets (see the README).
       </Text>
       <Inline>
         <LoadingButton isLoading={busy} onClick={load}>

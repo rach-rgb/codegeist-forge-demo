@@ -2,6 +2,7 @@ import { existingSeedKeys, loadDemoHistory } from '../src/demo/loader';
 import { matchSeedTeams, planAssignees, seedIssues, SEED_LABEL } from '../src/demo/seed';
 import { matchDuplicates } from '../src/core/gate/recommend';
 import { analyzeLog as runAnalysis } from '../src/core/analysis';
+import { buildSummary } from '../src/core/analysis/ticket';
 import { sampleText } from '../src/data/samples';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
@@ -43,13 +44,39 @@ describe('데모 이력 데이터', () => {
     expect(matchDuplicates(analysis, open).map((i) => i.key)).toEqual(['seed-05']);
   });
 
-  it('팀 이름으로 링크·펌웨어 팀을 고르고, 없으면 순서대로', () => {
+  it('실패 샘플마다 같은 요약의 데모 이력이 있어 판정 게이트에 보여줄 것이 있다', () => {
+    const summaryOf = (id) => buildSummary(runAnalysis(sampleText(id)));
+    const seed = (id) => seedIssues().find((i) => i.id === id);
+    // 기본 데모: 열린 seed-05 가 정확한 중복(근거 추가), seed-01 은 해결된 선례
+    expect(seed('seed-05')).toMatchObject({ summary: summaryOf('frl-fallback'), resolved: false });
+    expect(seed('seed-01')).toMatchObject({ summary: summaryOf('frl-fallback'), resolved: true });
+    // 블랙스크린: 해결 이력만 있음(케이블 원인) → 새 티켓 + 이력
+    expect(seed('seed-03')).toMatchObject({ summary: summaryOf('frl-black'), resolved: true });
+    expect(
+      seedIssues()
+        .filter((i) => i.ruleId === 'R3')
+        .every((i) => i.resolved),
+    ).toBe(true);
+    expect(seed('seed-06')).toMatchObject({ summary: summaryOf('edid-fail'), resolved: true });
+    expect(seed('seed-09')).toMatchObject({ summary: summaryOf('hpd-storm'), resolved: true });
+  });
+
+  it('소스 측 원인(seed-08)은 소스 팀, 나머지는 단계로 팀을 정한다', () => {
+    const seed = (id) => seedIssues().find((i) => i.id === id);
+    expect(seed('seed-08')).toMatchObject({ ruleId: 'R6', stage: 'edid', team: 'source' });
+    expect(seed('seed-06').team).toBe('firmware');
+    expect(seed('seed-11').team).toBe('link');
+  });
+
+  it('팀 이름으로 링크·펌웨어·소스 팀을 고르고, 없으면 순서대로', () => {
     const fw = { id: 'f', name: 'Display Firmware Team' };
-    const link = { id: 'l', name: 'HDMI 링크팀' };
-    expect(matchSeedTeams([fw, link])).toEqual({ link, firmware: fw });
-    const only = { id: 'x', name: 'HDMI 디스플레이팀' };
-    expect(matchSeedTeams([only])).toEqual({ link: only, firmware: only });
-    expect(matchSeedTeams([])).toEqual({ link: null, firmware: null });
+    const link = { id: 'l', name: 'HDMI Link Squad' };
+    const src = { id: 's', name: 'Source Platform Team' };
+    expect(matchSeedTeams([fw, link, src])).toEqual({ link, firmware: fw, source: src });
+    expect(matchSeedTeams([fw, link])).toEqual({ link, firmware: fw, source: fw });
+    const only = { id: 'x', name: 'HDMI Display Squad' };
+    expect(matchSeedTeams([only])).toEqual({ link: only, firmware: only, source: only });
+    expect(matchSeedTeams([])).toEqual({ link: null, firmware: null, source: null });
   });
 
   it('담당자는 팀원을 돌아가며, 팀원이 없으면 누른 사람', () => {

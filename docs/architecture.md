@@ -7,7 +7,7 @@
 - 백엔드: `@forge/resolver` 함수 하나(`resolver`, 진입점 `src/index.js` → `src/resolvers/index.js`)
 - 외부 API: Jira REST v3, Teamwork Graph(GraphQL, Preview). 모두 `api.asUser()` (사용자 권한)
 - 선택: Jev (TypeSafe AI 판단 전용 모델). 기본 꺼짐, egress 선언 없음
-- 문구: 영어 전용. 화면·티켓 본문·오류 문구는 쓰는 코드 옆에 두고, 단계·상태·규칙·결정·재현 결과처럼 키가 정해진 문구는 `core/` 의 맵 하나에만 둡니다. 한국어 Jira 사이트의 이름(이슈 유형, 완료 상태, 이슈 링크 유형, 팀 이름)을 알아보는 패턴에만 한국어가 남습니다
+- 문구: 영어 전용. 화면·티켓 본문·오류 문구는 쓰는 코드 옆에 두고, 단계·상태·규칙·결정·재현 결과처럼 키가 정해진 문구는 `core/` 의 맵 하나에만 둡니다. 한국어 Jira 사이트의 이름(이슈 유형, 완료 상태, 이슈 링크 유형)을 알아보는 패턴에만 한국어가 남습니다
 - 도구: ESLint 9 (flat config, `eslint-plugin-react` 가 10 을 지원하지 않아 9 고정), Jest 30 + babel-jest (babel 설정은 `package.json` 안에 인라인. 루트 babel 설정 파일은 Forge 번들링에 영향을 줄 수 있어 두지 않음)
 - 포맷: Prettier (`.prettierrc.json`: 작은따옴표, trailing comma, 100자, LF)
 - CI: GitHub Actions `npm ci → npm run verify` (Node 22). Husky `pre-push` 훅도 `npm run verify` (포맷 검사 + lint + 테스트)를 돌립니다
