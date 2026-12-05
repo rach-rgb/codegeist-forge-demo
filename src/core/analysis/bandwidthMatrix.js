@@ -3,6 +3,16 @@ import { RULE_ID } from '../constant/rules';
 
 const LIM14 = TMDS_LIMIT.HDMI_1_4;
 const LIM20 = TMDS_LIMIT.HDMI_2_0;
+/** EDID 만으로 가능 여부를 볼 대표 모드 (로그가 없을 때) */
+const COMMON_MODES = [
+  '1920x1080@60',
+  '1920x1080@120',
+  '2560x1440@144',
+  '3840x2160@60',
+  '3840x2160@120',
+  '3840x2160@144',
+  '7680x4320@60',
+];
 
 /**
  * HDMI 1.4 / 2.0 / 2.1 Pixel Clock & Bandwidth Calculator,
@@ -123,6 +133,38 @@ function inferSinkSpec(edid, events = []) {
     maxGbps: null,
     fromEdid: false,
   };
+}
+
+/** 이 모드가 싱크 포트 한도 안에 드는지. 한도를 모르면 null */
+function fitsSink(mode, sinkSpec) {
+  if (!mode || sinkSpec.maxGbps === null) return null;
+  if (mode.tmdsGbps > sinkSpec.maxGbps) return false;
+  // FRL 은 픽셀 클럭이 TMDS 클럭 한도에 묶이지 않습니다.
+  if (sinkSpec.id === HDMI_ID.V2_1 || sinkSpec.maxClockMhz === null) return true;
+  return mode.pixelClockMhz <= sinkSpec.maxClockMhz;
+}
+
+/**
+ * 로그 없이 EDID 만으로: 싱크 포트가 광고하는 한도와 대표 모드별(8bpc / 10bpc RGB) 가능 여부.
+ * 대역폭은 표준 블랭킹으로 계산한 추정치입니다.
+ */
+export function evaluateEdidModes(edid) {
+  const sinkSpec = inferSinkSpec(edid, []);
+  const modes = COMMON_MODES.map((mode) => {
+    const req8 = calculateModeBandwidth({ mode, bpc: 8 });
+    const req10 = calculateModeBandwidth({ mode, bpc: 10 });
+    const fits8bpc = fitsSink(req8, sinkSpec);
+    return {
+      mode: req8.mode,
+      pixelClockMhz: req8.pixelClockMhz,
+      gbps8bpc: req8.tmdsGbps,
+      fits8bpc,
+      gbps10bpc: req10.tmdsGbps,
+      fits10bpc: fitsSink(req10, sinkSpec),
+      needsDsc: fits8bpc === false && Boolean(edid?.dsc1p2),
+    };
+  });
+  return { sinkSpec, modes };
 }
 
 /**

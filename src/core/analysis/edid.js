@@ -1,24 +1,41 @@
 import { CODE_BY_FRL_RATE, DEFAULT_CEC_ADDRESS, FRL_RATE_BY_CODE } from '../constant/hdmi';
 /**
- * VESA E-EDID 1.4 (128B Base Block) + CTA-861 / HDMI 2.1 HF-VSDB (256B) parser & synthesizer.
+ * VESA E-EDID 1.4 parser & synthesizer: 128B base block plus every announced extension block
+ * (CTA-861 with HDMI VSDB / HF-VSDB, DisplayID 1.x / 2.0, block map).
  *
  * Key protocol details:
  * - Base block header: 00 FF FF FF FF FF FF 00
  * - Manufacturer ID (bytes 8..9, big-endian): three 5-bit compressed ASCII letters
  * - Product code (bytes 10..11, little-endian)
  * - Preferred Detailed Timing Descriptor (bytes 54..71): pixel clock (10 kHz units) & active HxV
- * - Checksum (byte 127, and byte 255 for extension block): 8-bit sum mod 256 === 0
+ * - Byte 126: number of extension blocks that follow
+ * - Checksum (last byte of every 128B block): 8-bit sum mod 256 === 0
  * - Max_FRL_Rate lives in HDMI Forum VSDB (HF-VSDB, IEEE OUI C4-5D-D8, stored little-endian D8 5D C4),
  *   NOT in HDMI LLC VSDB (OUI 00-0C-03).
+ * - A DisplayID extension carries CTA-861 data blocks inside its CTA DisplayID data block (0x81).
  */
 
 const EDID_HEADER = [0x00, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x00];
+/** 확장 블록 첫 바이트(태그) */
+const EXT_TAG = { CTA: 0x02, DISPLAYID: 0x70, BLOCK_MAP: 0xf0 };
+/** DisplayID 안에 CTA-861 데이터 블록을 그대로 싣는 블록 (DisplayID 1.3 / 2.0 공통) */
+const DISPLAYID_CTA_BLOCK = 0x81;
+/** DisplayID 섹션 머리(태그 다음 4바이트: 버전, 길이, 제품 종류, 확장 수) 뒤에서 데이터 블록이 시작합니다. */
+const DISPLAYID_DATA_START = 5;
 
+/** 확장 블록 종류 이름 */
+export const EXTENSION_KIND = {
+  CTA: 'CTA-861',
+  DISPLAYID: 'DisplayID',
+  BLOCK_MAP: 'Block map',
+  UNKNOWN: 'Unknown',
+};
+
+/** 공백·줄바꿈·쉼표·콜론과 바이트마다 붙은 0x 는 무시합니다 (도구마다 덤프 모양이 다릅니다). */
 function hexToBytes(hex = '') {
   const cleaned = String(hex ?? '')
-    .trim()
-    .replace(/^0x/i, '')
-    .replace(/\s+/g, '');
+    .replace(/0x/gi, '')
+    .replace(/[\s,:]+/g, '');
   if (!cleaned || cleaned.length % 2 !== 0 || !/^[0-9a-fA-F]+$/.test(cleaned)) {
     return null;
   }
@@ -95,37 +112,27 @@ function parsePreferredTiming(bytes) {
   return { width, height, pixelClockMhz };
 }
 
-function parseCtaExtension(bytes, offset = 128) {
-  if (bytes.length < offset + 128 || bytes[offset] !== 0x02) {
-    return {
-      present: false,
-      checksumOk: true,
-      maxFrl: undefined,
-      maxTmdsClockMhz: undefined,
-      hfVsdbPresent: false,
-      hdmiVsdbPresent: false,
-      basicAudio: false,
-      cecPhysicalAddress: undefined,
-      hdr: { hdr10: false, hlg: false },
-      vrr: null,
-      dsc1p2: false,
-    };
-  }
-  const checksumOk = isBlockChecksumValid(bytes, offset);
-  const dtdOffset = bytes[offset + 2];
-  const basicAudio = Boolean(bytes[offset + 3] & 0x40);
-  const end = dtdOffset >= 4 ? Math.min(offset + dtdOffset, offset + 127) : offset + 4;
+function emptyFeatures() {
+  return {
+    maxFrl: undefined,
+    maxTmdsClockMhz: undefined,
+    hfVsdbPresent: false,
+    hdmiVsdbPresent: false,
+    basicAudio: false,
+    cecPhysicalAddress: undefined,
+    hdr: { hdr10: false, hlg: false },
+    vrr: null,
+    dsc1p2: false,
+  };
+}
 
-  let cursor = offset + 4;
-  let maxFrl;
-  let maxTmdsClockMhz;
-  let cecPhysicalAddress;
-  let hfVsdbPresent = false;
-  let hdmiVsdbPresent = false;
-  const hdr = { hdr10: false, hlg: false };
-  let vrr = null;
-  let dsc1p2 = false;
-
+/**
+ * CTA-861 데이터 블록 묶음(start..end)을 읽어 features 에 합칩니다.
+ * 블록이 여러 확장에 나뉘어 있어도 먼저 나온 값을 지키고, 있음/없음 값은 OR 로 합칩니다.
+ */
+function readCtaDataBlocks(bytes, start, end, features) {
+  const f = features;
+  let cursor = start;
   while (cursor < end) {
     const header = bytes[cursor];
     const tag = (header >> 5) & 0x07;
@@ -139,71 +146,105 @@ function parseCtaExtension(bytes, offset = 128) {
 
       // HDMI LLC VSDB: IEEE OUI 00-0C-03 stored little-endian as 03 0C 00
       if (o0 === 0x03 && o1 === 0x0c && o2 === 0x00) {
-        hdmiVsdbPresent = true;
-        if (len >= 5) {
+        f.hdmiVsdbPresent = true;
+        if (len >= 5 && f.cecPhysicalAddress === undefined) {
           const ab = bytes[cursor + 4];
           const cd = bytes[cursor + 5];
-          cecPhysicalAddress = `${(ab >> 4) & 0x0f}.${ab & 0x0f}.${(cd >> 4) & 0x0f}.${cd & 0x0f}`;
+          f.cecPhysicalAddress = `${(ab >> 4) & 0x0f}.${ab & 0x0f}.${(cd >> 4) & 0x0f}.${cd & 0x0f}`;
         }
         if (len >= 7 && bytes[cursor + 7] > 0) {
-          const mhz = bytes[cursor + 7] * 5;
-          maxTmdsClockMhz = Math.max(maxTmdsClockMhz ?? 0, mhz);
+          f.maxTmdsClockMhz = Math.max(f.maxTmdsClockMhz ?? 0, bytes[cursor + 7] * 5);
         }
       }
 
       // HDMI Forum VSDB (HF-VSDB): IEEE OUI C4-5D-D8 stored little-endian as D8 5D C4
       if (o0 === 0xd8 && o1 === 0x5d && o2 === 0xc4) {
-        hfVsdbPresent = true;
+        f.hfVsdbPresent = true;
         if (len >= 5 && bytes[cursor + 5] > 0) {
-          const mhz = bytes[cursor + 5] * 5;
-          maxTmdsClockMhz = Math.max(maxTmdsClockMhz ?? 0, mhz);
+          f.maxTmdsClockMhz = Math.max(f.maxTmdsClockMhz ?? 0, bytes[cursor + 5] * 5);
         }
-        if (len >= 7) {
+        if (len >= 7 && f.maxFrl === undefined) {
           const frlCode = (bytes[cursor + 7] >> 4) & 0x0f;
-          if (FRL_RATE_BY_CODE[frlCode]) {
-            maxFrl = FRL_RATE_BY_CODE[frlCode];
-          }
+          if (FRL_RATE_BY_CODE[frlCode]) f.maxFrl = FRL_RATE_BY_CODE[frlCode];
         }
-        if (len >= 10) {
+        if (len >= 10 && !f.vrr) {
           const vrrMin = bytes[cursor + 9] & 0x3f;
           const vrrMax = (((bytes[cursor + 9] >> 6) & 0x03) << 8) | bytes[cursor + 10];
-          if (vrrMax > 0) {
-            vrr = { minHz: vrrMin, maxHz: vrrMax };
-          }
+          if (vrrMax > 0) f.vrr = { minHz: vrrMin, maxHz: vrrMax };
         }
-        if (len >= 11) {
-          dsc1p2 = Boolean(bytes[cursor + 11] & 0x80);
-        }
+        if (len >= 11 && bytes[cursor + 11] & 0x80) f.dsc1p2 = true;
       }
     }
 
     // CTA-861 Extended Tag Block (tag === 7), Extended Tag 0x06 = HDR Static Metadata
     if (tag === 7 && len >= 2 && bytes[cursor + 1] === 0x06) {
       const eotf = bytes[cursor + 2] ?? 0;
-      hdr.hdr10 = Boolean(eotf & 0x04);
-      hdr.hlg = Boolean(eotf & 0x08);
+      if (eotf & 0x04) f.hdr.hdr10 = true;
+      if (eotf & 0x08) f.hdr.hlg = true;
     }
 
     cursor += 1 + len;
   }
+}
 
+/** CTA-861 확장 블록 하나 */
+function readCtaBlock(bytes, offset, features) {
+  if (bytes[offset + 3] & 0x40) features.basicAudio = true;
+  const dtdOffset = bytes[offset + 2];
+  const end = dtdOffset >= 4 ? Math.min(offset + dtdOffset, offset + 127) : offset + 4;
+  readCtaDataBlocks(bytes, offset + 4, end, features);
+}
+
+/**
+ * DisplayID 확장 블록 하나. HDMI 기능은 CTA 데이터 블록(0x81) 안에 있을 때만 읽습니다.
+ * @returns {string} "DisplayID 2.0" 처럼 버전을 붙인 이름
+ */
+function readDisplayIdBlock(bytes, offset, features) {
+  const version = bytes[offset + 1];
+  const start = offset + DISPLAYID_DATA_START;
+  const end = Math.min(start + bytes[offset + 2], offset + 127);
+  let cursor = start;
+  while (cursor + 3 <= end) {
+    const tag = bytes[cursor];
+    const len = bytes[cursor + 2];
+    if (cursor + 3 + len > end) break;
+    if (tag === DISPLAYID_CTA_BLOCK)
+      readCtaDataBlocks(bytes, cursor + 3, cursor + 3 + len, features);
+    cursor += 3 + len;
+  }
+  return `${EXTENSION_KIND.DISPLAYID} ${(version >> 4) & 0x0f}.${version & 0x0f}`;
+}
+
+/** 확장 블록을 모두 읽습니다. 덤프가 extensionCount 보다 짧으면 빠진 블록 수를 셉니다. */
+function readExtensions(bytes, extensionCount) {
+  const features = emptyFeatures();
+  const blocksInDump = Math.floor(bytes.length / 128) - 1;
+  const extensions = [];
+  for (let index = 1; index <= Math.min(extensionCount, blocksInDump); index += 1) {
+    const offset = index * 128;
+    const tag = bytes[offset];
+    let kind = EXTENSION_KIND.UNKNOWN;
+    if (tag === EXT_TAG.CTA) {
+      readCtaBlock(bytes, offset, features);
+      kind = EXTENSION_KIND.CTA;
+    } else if (tag === EXT_TAG.DISPLAYID) {
+      kind = readDisplayIdBlock(bytes, offset, features);
+    } else if (tag === EXT_TAG.BLOCK_MAP) {
+      kind = EXTENSION_KIND.BLOCK_MAP;
+    }
+    extensions.push({ index, kind, checksumOk: isBlockChecksumValid(bytes, offset) });
+  }
   return {
-    present: true,
-    checksumOk,
-    maxFrl,
-    maxTmdsClockMhz,
-    hfVsdbPresent,
-    hdmiVsdbPresent,
-    basicAudio,
-    cecPhysicalAddress,
-    hdr,
-    vrr,
-    dsc1p2,
+    features,
+    extensions,
+    missingExtensionBlocks: Math.max(0, extensionCount - blocksInDump),
   };
 }
 
 /**
- * Parses a 128-byte (or 256-byte CTA-extended) EDID hex string.
+ * Parses an EDID hex string: the 128-byte base block plus every extension block the base block
+ * announces (CTA-861, DisplayID 1.x / 2.0, block map), so 256B, 384B and 512B dumps all work.
+ * Spaces, line breaks, commas, colons and 0x prefixes are ignored.
  * Returns null if the input is not valid hexadecimal or shorter than 128 bytes.
  */
 export function parseEdidHex(hex = '') {
@@ -222,29 +263,14 @@ export function parseEdidHex(hex = '') {
   const preferredTiming = parsePreferredTiming(bytes);
   const modelName = parseMonitorName(bytes);
 
-  const hasExtensionBytes = bytes.length >= 256;
-  const cta = hasExtensionBytes
-    ? parseCtaExtension(bytes, 128)
-    : {
-        present: false,
-        checksumOk: extensionCount === 0,
-        maxFrl: undefined,
-        maxTmdsClockMhz: undefined,
-        hfVsdbPresent: false,
-        hdmiVsdbPresent: false,
-        basicAudio: false,
-        hdr: { hdr10: false, hlg: false },
-        vrr: null,
-        dsc1p2: false,
-      };
-
-  const checksumOk = baseChecksumOk && cta.checksumOk;
+  const { features, extensions, missingExtensionBlocks } = readExtensions(bytes, extensionCount);
+  const extensionChecksumOk = missingExtensionBlocks === 0 && extensions.every((e) => e.checksumOk);
 
   const result = {
     validHeader,
-    checksumOk,
+    checksumOk: baseChecksumOk && extensionChecksumOk,
     baseChecksumOk,
-    extensionChecksumOk: cta.checksumOk,
+    extensionChecksumOk,
     manufacturer,
     productCode,
     modelName,
@@ -252,25 +278,22 @@ export function parseEdidHex(hex = '') {
     manufactureYear,
     edidVersion,
     extensionCount,
+    extensions,
+    missingExtensionBlocks,
     preferredTiming,
-    basicAudio: Boolean(cta.basicAudio),
-    hfVsdbPresent: cta.hfVsdbPresent,
-    hdmiVsdbPresent: cta.hdmiVsdbPresent,
-    hdr: cta.hdr ?? { hdr10: false, hlg: false },
-    vrr: cta.vrr ?? null,
-    dsc1p2: Boolean(cta.dsc1p2),
+    basicAudio: features.basicAudio,
+    hfVsdbPresent: features.hfVsdbPresent,
+    hdmiVsdbPresent: features.hdmiVsdbPresent,
+    hdr: features.hdr,
+    vrr: features.vrr,
+    dsc1p2: features.dsc1p2,
     rawBytes: bytes.length,
   };
 
-  if (cta.maxTmdsClockMhz !== undefined) {
-    result.maxTmdsClockMhz = cta.maxTmdsClockMhz;
-  }
-  if (cta.cecPhysicalAddress !== undefined) {
-    result.cecPhysicalAddress = cta.cecPhysicalAddress;
-  }
-  if (cta.maxFrl !== undefined) {
-    result.maxFrl = cta.maxFrl;
-  }
+  if (features.maxTmdsClockMhz !== undefined) result.maxTmdsClockMhz = features.maxTmdsClockMhz;
+  if (features.cecPhysicalAddress !== undefined)
+    result.cecPhysicalAddress = features.cecPhysicalAddress;
+  if (features.maxFrl !== undefined) result.maxFrl = features.maxFrl;
 
   return result;
 }

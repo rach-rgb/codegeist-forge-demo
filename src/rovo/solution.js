@@ -27,7 +27,13 @@ export const INPUT_EXAMPLES = {
   },
   issueKey: { issueKey: 'PROJ-123' },
   projectKey: { projectKey: 'PROJ' },
+  edidHex: { edidHex: '<EDID bytes as hex, at least 256 hex characters (128 bytes)>' },
 };
+
+const EDID_ONLY_INSTRUCTIONS = [
+  'This checks what the display advertises in its EDID. It cannot tell why a connection failed or which stage broke; do not present it as a diagnosis.',
+  'Bandwidth figures are estimates from standard timings. A mode that fits can still fail on a weak cable, adapter or source port.',
+];
 
 const VERDICT_MEANING = {
   issue: 'At least one rule matched with evidence lines that exist in the log.',
@@ -82,10 +88,22 @@ function headline(analysis) {
 /** EDID 바이트 해석 요약. 로그에 edid=<hex> 가 없으면 null */
 export function edidSummary(edid) {
   if (!edid) return null;
+  // extensions·missingExtensionBlocks 가 없는 이전 형식의 저장된 분석도 받습니다.
+  const extensions = edid.extensions ?? [];
+  const missing = edid.missingExtensionBlocks ?? 0;
+  const badBlocks = extensions.filter((e) => !e.checksumOk);
   const problems = [];
   if (!edid.validHeader) problems.push('EDID header bytes are wrong');
   if (!edid.baseChecksumOk) problems.push('base block checksum does not match');
-  if (edid.extensionChecksumOk === false) problems.push('extension block checksum does not match');
+  badBlocks.forEach((e) =>
+    problems.push(`extension block ${e.index} (${e.kind}) checksum does not match`),
+  );
+  if (missing)
+    problems.push(
+      `${missing} extension block(s) announced by the base block are missing from the dump`,
+    );
+  if (edid.extensionChecksumOk === false && !badBlocks.length && !missing)
+    problems.push('extension block checksum does not match');
   return {
     validHeader: edid.validHeader,
     checksumOk: edid.checksumOk,
@@ -94,6 +112,12 @@ export function edidSummary(edid) {
     modelName: edid.modelName ?? null,
     edidVersion: edid.edidVersion,
     extensionCount: edid.extensionCount ?? null,
+    extensionBlocks: extensions.map((e) => ({
+      index: e.index,
+      kind: e.kind,
+      checksumOk: e.checksumOk,
+    })),
+    missingExtensionBlocks: missing,
     preferredTiming: edid.preferredTiming ?? null,
     maxFrl: edid.maxFrl ?? null,
     maxTmdsClockMhz: edid.maxTmdsClockMhz ?? null,
@@ -253,6 +277,31 @@ export function buildSolution(
       pastResolutions: pastResolutions(history),
     },
     nextRecommendedAction,
+  };
+}
+
+/**
+ * edidHex 만 받았을 때의 응답: EDID 해석과 대표 모드별 가능 여부. 로그 진단은 없습니다.
+ * @param edid parseEdidHex 결과
+ * @param capability evaluateEdidModes 결과
+ */
+export function buildEdidSolution(edid, { sinkSpec, modes }) {
+  return {
+    source: { kind: 'edidHex', bytes: edid.rawBytes },
+    edidSummary: edidSummary(edid),
+    capability: {
+      sinkCapability: {
+        label: sinkSpec.label,
+        maxClockMhz: sinkSpec.maxClockMhz,
+        maxGbps: sinkSpec.maxGbps,
+      },
+      modes,
+    },
+    guardrails: { instructions: EDID_ONLY_INSTRUCTIONS },
+    nextRecommendedAction: {
+      tool: null,
+      reason: `To diagnose a failure, ask for the connection log and call ${ACTION_KEYS.analyze} again with logText. Put the EDID in that log as an EDID_READ line with edid=<hex>.`,
+    },
   };
 }
 

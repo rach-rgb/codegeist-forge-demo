@@ -1,4 +1,6 @@
 import { analyzeAndValidate } from '../core/analysis';
+import { evaluateEdidModes } from '../core/analysis/bandwidthMatrix';
+import { parseEdidHex } from '../core/analysis/edid';
 import { restoreLineBreaks } from '../core/analysis/parser';
 import { gateRecordOf } from '../core/gate/verdict';
 import { SAMPLES } from '../data/samples';
@@ -12,6 +14,7 @@ import {
 import { getIssueProperty, getProjectId, getSiteUrl, issueUrl } from '../services/jira';
 import {
   ACTION_KEYS,
+  buildEdidSolution,
   buildSolution,
   nextAfterAnalyze,
   nextAfterContext,
@@ -21,7 +24,7 @@ import {
 
 /**
  * Rovo action 진입점 (manifest.yml 의 action 모듈). Forge 리졸버가 아니라 action 함수로 불립니다.
- * - payload: action inputs (logText, sampleId, issueKey, projectKey, targetIssueKey) + payload.context
+ * - payload: action inputs (logText, sampleId, issueKey, edidHex, projectKey, targetIssueKey) + payload.context
  *   (Jira 안에서 부르면 payload.context.jira 에 issueKey·projectKey·projectId, 그리고 cloudId)
  * - 입력은 LLM 이 채우므로 형식을 검사하고, 권한은 api.asUser() 로 Jira 가 다시 확인합니다.
  * 판정은 규칙이 하고, 응답은 solution.js 의 구조(diagnosis·guardrails·playbook·nextRecommendedAction)로 돌려줍니다.
@@ -30,6 +33,8 @@ import {
 /** 쓰기 action 을 끄는 Forge 변수. 'false' 면 쓰지 않고 판정 게이트 링크만 안내합니다. */
 export const WRITE_SWITCH = 'ROVO_WRITE_ENABLED';
 const PROJECT_KEY = /^[A-Z][A-Z0-9_]+$/;
+/** 로그를 고르는 입력 (edidHex 와 함께 받지 않습니다) */
+const LOG_INPUTS = ['logText', 'sampleId', 'issueKey'];
 
 const jiraContext = (payload) => payload?.context?.jira ?? {};
 const accountIdOf = (payload, context) =>
@@ -136,8 +141,31 @@ async function gateLink(projectKey) {
 const gateHint = (url) =>
   `Open ${url}, then the "HDMI Log Analyzer" tab of the project, paste the same log and use the decision gate.`;
 
+/**
+ * edidHex 만 받았을 때: EDID 해석과 대표 모드 가능 여부. 로그 입력과 같이 오면 고쳐 부르라고 돌려줍니다.
+ * @returns {object | null} edidHex 가 없으면 null
+ */
+function analyzeEdidOnly(payload) {
+  const edidHex = String(payload?.edidHex ?? '').trim();
+  if (!edidHex) return null;
+  if (LOG_INPUTS.some((k) => String(payload?.[k] ?? '').trim()))
+    return retryError(
+      'Give either edidHex or a log input (logText, sampleId or issueKey), not both. To analyze a log that includes the EDID, put it in the log as an EDID_READ line with edid=<hex>.',
+      ['edidHex', 'logText'],
+    );
+  const edid = parseEdidHex(edidHex);
+  if (!edid)
+    return retryError(
+      'edidHex is not an EDID. Pass only the hex bytes, at least 128 bytes (256 hex characters); spaces, line breaks and 0x prefixes are fine.',
+      ['edidHex'],
+    );
+  return buildEdidSolution(edid, evaluateEdidModes(edid));
+}
+
 /** action: analyze-hdmi-log (GET). 저장하지 않습니다. */
 export async function analyzeHdmiLog(payload) {
+  const edidOnly = analyzeEdidOnly(payload);
+  if (edidOnly) return edidOnly;
   const log = await resolveLog(payload);
   if (log.error) return log;
   const analysis = analyzeAndValidate(log.text);

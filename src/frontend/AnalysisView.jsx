@@ -112,6 +112,12 @@ const EdidSection = ({ edid }) => {
     Boolean,
   );
   const vrrText = edid.vrr ? `VRR ${edid.vrr.minHz}–${edid.vrr.maxHz} Hz` : 'No VRR';
+  const blocks = (edid.extensions ?? []).map(
+    (e) => `${e.kind}${e.checksumOk ? '' : ' (checksum FAIL)'}`,
+  );
+  if (edid.missingExtensionBlocks)
+    blocks.push(`${edid.missingExtensionBlocks} missing from the dump`);
+  const extensionText = blocks.length ? `Extension blocks: ${blocks.join(', ')}` : null;
 
   return (
     <Stack space="space.050">
@@ -135,6 +141,7 @@ const EdidSection = ({ edid }) => {
         {edid.cecPhysicalAddress ? ` · CEC Addr: ${edid.cecPhysicalAddress}` : ''}
         {edid.maxFrl ? ` · HF-VSDB Max FRL: ${edid.maxFrl}` : ' · HF-VSDB Max FRL: not advertised'}
       </Text>
+      {extensionText && <Text>{extensionText}</Text>}
     </Stack>
   );
 };

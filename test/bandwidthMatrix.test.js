@@ -3,6 +3,7 @@ import {
   buildLabReproRecipe,
   calculateModeBandwidth,
   evaluateBandwidthAndCompatibility,
+  evaluateEdidModes,
 } from '../src/core/analysis/bandwidthMatrix';
 import { extractEdidFromEvents, parseEdidHex, synthesizeEdidHex } from '../src/core/analysis/edid';
 import { parseLog } from '../src/core/analysis/parser';
@@ -27,6 +28,34 @@ describe('calculateModeBandwidth', () => {
     const uhd120 = calculateModeBandwidth({ mode: '3840x2160@120', bpc: 8, colorFormat: 'RGB' });
     expect(uhd120.pixelClockMhz).toBe(1188);
     expect(uhd120.requiredSpec).toBe('HDMI 2.1 (FRL)');
+  });
+});
+
+describe('evaluateEdidModes', () => {
+  const byMode = (result) => Object.fromEntries(result.modes.map((m) => [m.mode, m]));
+
+  it('HDMI 2.0 sink: 4K60 8bpc fits, 4K60 10bpc and 4K120 do not', () => {
+    const edid = parseEdidHex(synthesizeEdidHex({ maxFrl: null, hdmiMaxTmdsMhz: 600 }));
+    const result = evaluateEdidModes(edid);
+    expect(result.sinkSpec.id).toBe('hdmi-2.0');
+    const modes = byMode(result);
+    expect(modes['3840x2160@60']).toMatchObject({ fits8bpc: true, fits10bpc: false });
+    expect(modes['3840x2160@120'].fits8bpc).toBe(false);
+    expect(modes['1920x1080@60']).toMatchObject({ fits8bpc: true, fits10bpc: true });
+  });
+
+  it('HDMI 2.1 12G×4 sink: 4K120 fits, 8K60 needs DSC when the sink supports it', () => {
+    const edid = parseEdidHex(synthesizeEdidHex({ maxFrl: '12G×4', dsc1p2: true }));
+    const modes = byMode(evaluateEdidModes(edid));
+    expect(modes['3840x2160@120'].fits8bpc).toBe(true);
+    expect(modes['7680x4320@60']).toMatchObject({ fits8bpc: false, needsDsc: true });
+  });
+
+  it('unknown sink capability gives null instead of a guess', () => {
+    const edid = parseEdidHex(synthesizeEdidHex({ maxFrl: null }));
+    const result = evaluateEdidModes(edid);
+    expect(result.sinkSpec.maxGbps).toBeNull();
+    expect(result.modes.every((m) => m.fits8bpc === null)).toBe(true);
   });
 });
 
