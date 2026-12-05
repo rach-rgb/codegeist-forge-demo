@@ -5,7 +5,8 @@ import { ErrorMessage } from './ErrorMessage';
 
 /**
  * 데모 값을 채우는 버튼. 누르면 먼저 지워질 데모 티켓 수를 확인하고, 있으면 사용자가 승인한 뒤에만 실행합니다.
- * 실제 삭제는 action 리졸버가 서버에서 합니다.
+ * 삭제(deleteDemoTickets)와 채우기(action)는 따로 호출해 각각 리졸버 시간 제한 안에 끝나게 합니다.
+ * 삭제가 하나라도 실패하면 채우지 않습니다.
  */
 export const DemoActionButton = ({ label, appearance, action, onResult }) => {
   const [busy, setBusy] = useState(false);
@@ -13,13 +14,23 @@ export const DemoActionButton = ({ label, appearance, action, onResult }) => {
   const [error, setError] = useState(null);
 
   const run = async () => {
+    const toDelete = pendingCount ?? 0;
     setBusy(true);
     setPendingCount(null);
     setError(null);
     try {
+      let removed = 0;
+      if (toDelete > 0) {
+        const cleared = await invoke('deleteDemoTickets');
+        if (cleared.error) {
+          setError(cleared.error);
+          return;
+        }
+        removed = cleared.removed;
+      }
       const data = await invoke(action);
       if (data.error) setError(data.error);
-      else onResult(data);
+      else onResult({ ...data, removed });
     } catch (err) {
       setError(err.message);
     } finally {

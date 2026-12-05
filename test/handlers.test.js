@@ -1,6 +1,7 @@
 import {
   analyzeLog,
   countDemoTickets,
+  deleteDemoTickets,
   createTicket,
   generateScenarioLog,
   getIssueAnalysis,
@@ -295,20 +296,49 @@ describe('데모 값 채우기 전 삭제', () => {
     expect((await countDemoTickets({ context: {} })).error).toMatch('Could not find the project');
   });
 
-  it('loadDemoHistory 는 데모 티켓을 지우지 못하면 새로 만들지 않고 오류', async () => {
+  const deleteResponse = (status) => ({
+    ok: false,
+    status,
+    json: async () => ({ errorMessages: [`HTTP ${status} from Jira`] }),
+  });
+  const deletes = () => requestJira.mock.calls.filter(([, o]) => o?.method === 'DELETE');
+
+  it('deleteDemoTickets 는 데모 티켓을 지우고, 이미 없는 이슈(404)는 지운 것으로 센다', async () => {
+    requestJira.mockResolvedValueOnce(
+      ok({
+        issues: [
+          { key: 'NQ-1', fields: {} },
+          { key: 'NQ-2', fields: {} },
+        ],
+      }),
+    );
+    requestJira.mockResolvedValueOnce({ ok: true, status: 204 });
+    requestJira.mockResolvedValueOnce(deleteResponse(404));
+    expect(await deleteDemoTickets(projectContext)).toEqual({ removed: 2 });
+    expect(deletes().map(([path]) => path)).toEqual([
+      '/rest/api/3/issue/NQ-1',
+      '/rest/api/3/issue/NQ-2',
+    ]);
+  });
+
+  it('삭제 권한이 없으면(403) 무엇이 필요한지 알려 준다', async () => {
     requestJira.mockResolvedValueOnce(ok({ issues: [{ key: 'NQ-1', fields: {} }] }));
-    requestJira.mockResolvedValueOnce({
-      ok: false,
-      status: 403,
-      json: async () => ({ errorMessages: ['No permission to delete'] }),
-    });
-    const result = await loadDemoHistory(projectContext);
-    expect(result.error).toMatch('NQ-1: No permission to delete');
-    expect(
-      requestJira.mock.calls.some(
-        ([path, o]) => path === '/rest/api/3/issue' && o?.method === 'POST',
-      ),
-    ).toBe(false);
+    requestJira.mockResolvedValueOnce(deleteResponse(403));
+    const result = await deleteDemoTickets(projectContext);
+    expect(result.error).toMatch('Could not delete 1 of 1 earlier demo ticket(s)');
+    expect(result.error).toMatch('"Delete issues" permission');
+  });
+
+  it('그 밖의 삭제 실패는 Jira 오류를 그대로 보여 준다', async () => {
+    requestJira.mockResolvedValueOnce(ok({ issues: [{ key: 'NQ-1', fields: {} }] }));
+    requestJira.mockResolvedValueOnce(deleteResponse(400));
+    expect((await deleteDemoTickets(projectContext)).error).toMatch('NQ-1: HTTP 400 from Jira');
+  });
+
+  it('loadDemoHistory 는 지우지 않는다 (화면이 deleteDemoTickets 를 먼저 부름)', async () => {
+    requestJira.mockResolvedValue(ok({}));
+    await loadDemoHistory(projectContext);
+    expect(deletes()).toEqual([]);
   });
 });
 

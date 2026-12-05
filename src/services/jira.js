@@ -276,10 +276,13 @@ export async function searchIssuesByLabels(projectKey, labels, limit = 50) {
   };
 }
 
-/** 이슈를 지웁니다. 이슈 속성도 함께 사라집니다. 사용자의 "이슈 삭제" 권한이 필요합니다. */
+/**
+ * 이슈를 지웁니다. 이슈 속성도 함께 사라집니다. 사용자의 "이슈 삭제" 권한이 필요합니다.
+ * @returns {{ ok: true } | { error, status }} status 로 권한 없음(403)·이미 없음(404)을 구분합니다.
+ */
 export async function deleteIssue(issueKey) {
   const res = await jira(route`/rest/api/3/issue/${issueKey}`, { method: 'DELETE' });
-  return res.ok ? { ok: true } : { error: await errorText(res) };
+  return res.ok ? { ok: true } : { error: await errorText(res), status: res.status };
 }
 
 /** 필드를 그대로 받아 이슈를 만듭니다. @returns {{ key } | { error }} */

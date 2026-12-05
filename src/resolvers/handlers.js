@@ -15,7 +15,10 @@ import {
 } from '../flows/tickets';
 import { SAMPLES } from '../data/samples';
 import { loadDemoHistory as runLoadDemoHistory } from '../demo/loader';
-import { countDemoTickets as runCountDemoTickets, deleteDemoTickets } from '../demo/reset';
+import {
+  countDemoTickets as runCountDemoTickets,
+  deleteDemoTickets as runDeleteDemoTickets,
+} from '../demo/reset';
 import { addComment, getIssueProperty, setIssueProperty, VERDICT_PROPERTY } from '../services/jira';
 
 /** 원클릭 데모가 쓰는 기본 샘플 */
@@ -180,21 +183,29 @@ export async function countDemoTickets({ context }) {
 }
 
 /**
+ * invoke('deleteDemoTickets'): 데모 값을 다시 채우기 전에 이전 데모 티켓을 지웁니다.
+ * loadDemoHistory 와 호출을 나눠 각각 리졸버 시간 제한 안에 끝나게 합니다. 화면은 이것이 성공했을 때만 채우기를 부릅니다.
+ */
+export async function deleteDemoTickets({ context }) {
+  const project = projectOf(context);
+  if (!project) return fail(NO_PROJECT);
+  return runDeleteDemoTickets(project.key);
+}
+
+/**
  * invoke('loadDemoHistory'): 프로젝트 페이지의 "데모 이력 불러오기".
- * 먼저 이전 데모 티켓을 지운 뒤, 가상 과거 티켓을 만들고 해결된 것은 원인·조치 코멘트와 함께 완료 처리합니다.
+ * 가상 과거 티켓을 만들고 해결된 것은 원인·조치 코멘트와 함께 완료 처리합니다.
+ * 이전 데모 티켓은 지우지 않으므로 화면이 먼저 deleteDemoTickets 를 부릅니다.
  */
 export async function loadDemoHistory({ context }) {
   const project = projectOf(context);
   if (!project) return fail(NO_PROJECT);
-  const cleared = await deleteDemoTickets(project.key);
-  if (cleared.error) return cleared;
-  const loaded = await runLoadDemoHistory({
+  return runLoadDemoHistory({
     projectKey: project.key,
     cloudId: context?.cloudId,
     projectId: project.id,
     accountId: context?.accountId,
   });
-  return loaded.error ? loaded : { ...loaded, removed: cleared.removed };
 }
 
 /**

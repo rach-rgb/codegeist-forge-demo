@@ -4,6 +4,7 @@ import {
   countDemoTickets,
   analyzeLog,
   createTicket,
+  deleteDemoTickets,
   generateScenarioLog,
   getDecision,
   getIssueAnalysis,
@@ -25,6 +26,7 @@ resolver.define('getIssueAnalysis', getIssueAnalysis);
 resolver.define('loadSampleAnalysis', loadSampleAnalysis);
 resolver.define('recordOutcome', recordOutcome);
 resolver.define('countDemoTickets', countDemoTickets);
+resolver.define('deleteDemoTickets', deleteDemoTickets);
 resolver.define('loadDemoHistory', loadDemoHistory);
 resolver.define('generateScenarioLog', generateScenarioLog);
 resolver.define('validateClaim', validateClaim);
