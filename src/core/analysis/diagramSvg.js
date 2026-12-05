@@ -1,15 +1,9 @@
+import { STAGE_LABELS } from './stages';
+
 /**
  * Pure SVG state-machine diagram generator for HDMI handshake stages.
- * Produces compact, dependency-free SVG markup and utf8/base64 Data URIs.
+ * Produces compact, dependency-free SVG markup and a utf8 Data URI.
  */
-
-export const STAGE_LABELS_EN = {
-  hpd: 'HPD',
-  edid: 'EDID',
-  link: 'Link (FRL/TMDS)',
-  hdcp: 'HDCP',
-  video: 'VIDEO',
-};
 
 export const STATUS_PALETTE = {
   ok: {
@@ -82,7 +76,7 @@ export function buildStageDiagramSvg(stages = [], { firstFail = null } = {}) {
     const x = padX + idx * (boxW + gap);
     const y = padY;
     const style = STATUS_PALETTE[stage.status] ?? STATUS_PALETTE.missing;
-    const label = STAGE_LABELS_EN[stage.id] ?? stage.label ?? stage.id;
+    const label = STAGE_LABELS[stage.id] ?? stage.label ?? stage.id;
     const isPrimaryFail = firstFail && stage.id === firstFail && stage.status === 'fail';
     const strokeW = isPrimaryFail ? 2.5 : 1.5;
     const dashAttr = style.dash ? ` stroke-dasharray="${style.dash}"` : '';
@@ -105,13 +99,7 @@ export function buildStageDiagramSvg(stages = [], { firstFail = null } = {}) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${totalW}" height="${totalH}" viewBox="0 0 ${totalW} ${totalH}" role="img" aria-label="HDMI protocol stage diagram">${nodes.join('')}</svg>`;
 }
 
-/**
- * Encodes an SVG string as a `data:image/svg+xml` URI (`utf8` or `base64`).
- */
-export function toSvgDataUri(svg = '', encoding = 'utf8') {
-  if (encoding === 'base64') {
-    const encoded = Buffer.from(String(svg), 'utf8').toString('base64');
-    return `data:image/svg+xml;base64,${encoded}`;
-  }
+/** Encodes an SVG string as a `data:image/svg+xml;utf8` URI (shown by the UI Kit Image component). */
+export function toSvgDataUri(svg = '') {
   return `data:image/svg+xml;utf8,${encodeURIComponent(String(svg))}`;
 }

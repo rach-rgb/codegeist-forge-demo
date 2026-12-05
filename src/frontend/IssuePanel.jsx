@@ -134,7 +134,7 @@ const App = () => {
           ))}
         </Stack>
       )}
-      <AnalysisView analysis={analysis} />
+      <AnalysisView analysis={analysis} rawText={analysis.log ?? ''} />
       <VerdictSection
         verdict={data.verdict}
         outcomes={data.outcomes ?? {}}

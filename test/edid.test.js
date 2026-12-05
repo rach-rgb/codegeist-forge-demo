@@ -86,4 +86,24 @@ describe('synthesizeEdidHex & parseEdidHex', () => {
     expect(edid.maxFrl).toBe('10G×4');
     expect(edid.checksumOk).toBe(true);
   });
+
+  it('decodes 0xFC retail modelName, Max TMDS clock, HDR10/HLG, VRR range, and DSC 1.2a', () => {
+    const hex = synthesizeEdidHex({
+      manufacturer: 'ZZK',
+      modelName: 'Kite27-UHD120',
+      hdmiMaxTmdsMhz: 600,
+      maxFrl: '12G×4',
+      hdr10: true,
+      hlg: true,
+      vrrRange: { minHz: 48, maxHz: 120 },
+      dsc1p2: true,
+    });
+    const parsed = parseEdidHex(hex);
+    expect(parsed.checksumOk).toBe(true);
+    expect(parsed.modelName).toBe('Kite27-UHD120');
+    expect(parsed.maxTmdsClockMhz).toBe(600);
+    expect(parsed.hdr).toEqual({ hdr10: true, hlg: true });
+    expect(parsed.vrr).toEqual({ minHz: 48, maxHz: 120 });
+    expect(parsed.dsc1p2).toBe(true);
+  });
 });

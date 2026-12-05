@@ -14,17 +14,38 @@ import { synthesizeEdidHex } from './edid';
  */
 
 const SOURCES = [
-  { name: 'Laptop-V14', gpu: 'iGPU', fw: '31.0.104' },
-  { name: 'Workstation-GX', gpu: 'dGPU', fw: '566.20' },
-  { name: 'Console-K5', gpu: 'APU', fw: '24.12' },
-  { name: 'Mini-PC-Q1', gpu: 'iGPU', fw: '1.4.2' },
+  { name: 'Laptop-V14', gpu: 'iGPU', fw: '31.0.104', pcon: 'USB-C_DP_TO_HDMI' },
+  { name: 'Workstation-GX', gpu: 'dGPU', fw: '4.8.2', pcon: null },
+  { name: 'Console-K5', gpu: 'APU', fw: '24.12', pcon: null },
+  { name: 'Mini-PC-Q1', gpu: 'iGPU', fw: '1.4.2', pcon: 'HDMI_TO_DP_CONVERTER' },
 ];
 
 const SINKS = [
-  { name: 'Monitor-A27X', fw: '1.08', pnp: 'ZZX', productCode: 0xa270 },
-  { name: 'Display-U32P', fw: '2.14', pnp: 'QQA', productCode: 0xb320 },
-  { name: 'Panel-B24D', fw: '1.03', pnp: 'XXV', productCode: 0xc240 },
-  { name: 'TV-O65X', fw: '04.10', pnp: 'ZZV', productCode: 0xd650 },
+  {
+    name: 'Monitor-A27X',
+    fw: '1.08',
+    pnp: 'ZZX',
+    productCode: 0xa270,
+    cec: '1.0.0.0',
+    audio: false,
+  },
+  { name: 'TV-Heron65', fw: '04.10', pnp: 'ZZV', productCode: 0xd650, cec: '1.1.0.0', audio: true },
+  {
+    name: 'Projector-Lumen4K',
+    fw: '2.14',
+    pnp: 'QQA',
+    productCode: 0xb320,
+    cec: '1.0.0.0',
+    audio: true,
+  },
+  {
+    name: 'CaptureBox-Stream4K',
+    fw: '1.03',
+    pnp: 'XXV',
+    productCode: 0xc240,
+    cec: '2.1.0.0',
+    audio: true,
+  },
 ];
 
 const PORTS = ['HDMI1', 'HDMI2', 'HDMI3'];
@@ -138,7 +159,17 @@ export function generateSeededLog({
   };
 
   const validEdid = includeEdidHex
-    ? synthesizeEdidHex({ manufacturer: snk.pnp, productCode: snk.productCode, maxFrl: '12G×4' })
+    ? synthesizeEdidHex({
+        manufacturer: snk.pnp,
+        productCode: snk.productCode,
+        modelName: snk.name.slice(0, 13),
+        maxFrl: '12G×4',
+        hdmiMaxTmdsMhz: 600,
+        hdr10: true,
+        vrrRange: { minHz: 48, maxHz: 120 },
+        cecAddress: snk.cec,
+        basicAudio: snk.audio,
+      })
     : null;
   const badEdid = includeEdidHex
     ? synthesizeEdidHex({
@@ -172,8 +203,9 @@ export function generateSeededLog({
     normal: 'HDMI 2.1 Ultra High Speed (certified)',
   };
 
+  const pconTag = src.pcon ? ` pcon=${src.pcon}` : '';
   const headerLines = [
-    `# source=${src.name} gpu=${src.gpu} fw=${src.fw}`,
+    `# source=${src.name} gpu=${src.gpu} fw=${src.fw}${pconTag}`,
     `# sink=${snk.name} fw=${snk.fw} port=${port} seed=${seed}`,
     `# cable="${cables[scenarioId] ?? cables.normal}" symptom="${symptoms[scenarioId] ?? symptoms.normal}"`,
   ];
@@ -183,69 +215,90 @@ export function generateSeededLog({
 
   if (scenarioId === 'frl-fallback') {
     if (!dropOptional) events.push(`${step(100)} SRC RESUME`);
-    events.push(`${step(260)} SNK HPD state=HIGH`);
+    events.push(`${step(260)} SNK HPD state=HIGH pwr_5v=HIGH`);
     events.push(`${step(210)} SNK EDID_READ result=OK blocks=2 max_frl=12G${edidAttr}`);
     events.push(`${step(240)} SRC MODE_REQUEST mode=${mode} link=FRL`);
-    events.push(`${step(280)} SNK FRL_TRAIN rate=12G lanes=4 result=FAIL reason=LTS3_TIMEOUT`);
+    events.push(
+      `${step(280)} SNK FRL_TRAIN rate=12G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:HIGH,L3:LOW ced_err=${randInt(rng, 180, 620)}`,
+    );
     if (rng() < 0.7) {
-      events.push(`${step(180)} SNK FRL_TRAIN rate=6G lanes=3 result=FAIL reason=LTS3_TIMEOUT`);
+      events.push(
+        `${step(180)} SNK FRL_TRAIN rate=6G lanes=3 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW ced_err=${randInt(rng, 90, 260)}`,
+      );
     }
     events.push(`${step(170)} SRC TMDS_FALLBACK`);
     if (!dropOptional) events.push(`${step(220)} SNK HDCP_AUTH version=2.3 result=OK`);
-    events.push(`${step(210)} SNK VIDEO state=ON mode=1920x1080@60`);
+    events.push(`${step(210)} SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH`);
   } else if (scenarioId === 'frl-black') {
-    events.push(`${step(100)} SNK HPD state=HIGH`);
+    events.push(`${step(100)} SNK HPD state=HIGH pwr_5v=HIGH cec=IDLE`);
     events.push(`${step(190)} SNK EDID_READ result=OK blocks=2 max_frl=12G${edidAttr}`);
     events.push(`${step(220)} SRC MODE_REQUEST mode=${mode} link=FRL`);
-    events.push(`${step(350)} SNK FRL_TRAIN rate=10G lanes=4 result=FAIL reason=LTS3_TIMEOUT`);
-    events.push(`${step(340)} SNK FRL_TRAIN rate=8G lanes=4 result=FAIL reason=LTS3_TIMEOUT`);
-    events.push(`${step(330)} SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT`);
-    events.push(`${step(280)} SNK ERROR code=NO_SIGNAL`);
+    events.push(
+      `${step(350)} SNK FRL_TRAIN rate=10G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:LOW,L2:LOW,L3:LOW ced_err=${randInt(rng, 400, 950)}`,
+    );
+    events.push(
+      `${step(340)} SNK FRL_TRAIN rate=8G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=${randInt(rng, 250, 600)}`,
+    );
+    events.push(
+      `${step(330)} SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=${randInt(rng, 150, 420)}`,
+    );
+    events.push(`${step(280)} SNK ERROR code=NO_SIGNAL clk_det=LOW`);
     if (!dropOptional) events.push(`${step(900)} SNK VIDEO state=OFF`);
   } else if (scenarioId === 'edid-fail') {
-    events.push(`${step(100)} SNK HPD state=HIGH`);
+    events.push(`${step(100)} SNK HPD state=HIGH pwr_5v=HIGH`);
     events.push(`${step(180)} SNK EDID_READ result=CHECKSUM_FAIL block=0${badEdidAttr}`);
     events.push(`${step(230)} SNK EDID_READ result=CHECKSUM_FAIL block=0`);
     events.push(`${step(260)} SNK EDID_READ result=TIMEOUT block=0`);
     events.push(`${step(320)} SRC MODE_REQUEST mode=1024x768@60 link=TMDS`);
-    events.push(`${step(250)} SNK VIDEO state=ON mode=1024x768@60`);
+    events.push(`${step(250)} SNK VIDEO state=ON mode=1024x768@60 clk_det=HIGH`);
   } else if (scenarioId === 'hpd-storm') {
     const toggleCount = noise === 'heavy' && rng() < 0.25 ? 5 : randInt(rng, 6, 8);
     for (let i = 0; i < toggleCount; i += 1) {
       const state = i % 2 === 0 ? 'HIGH' : 'LOW';
+      const pwr = state === 'LOW' ? 'LOW' : 'HIGH';
       const baseStep = Math.min(230, Math.floor(1550 / toggleCount));
       const dt = Math.max(40, baseStep + randInt(rng, -25, 25));
       clock += dt;
-      events.push(`${formatTimeMs(clock)} SNK HPD state=${state}`);
+      events.push(`${formatTimeMs(clock)} SNK HPD state=${state} pwr_5v=${pwr}`);
     }
-    events.push(`${step(250)} SNK ERROR code=UNSTABLE_HPD`);
+    events.push(`${step(250)} SNK ERROR code=UNSTABLE_HPD cec=BLOCKED`);
   } else if (scenarioId === 'hdcp-fail') {
-    events.push(`${step(100)} SNK HPD state=HIGH`);
-    events.push(`${step(200)} SNK EDID_READ result=OK blocks=2 max_frl=12G${edidAttr}`);
+    events.push(`${step(100)} SNK HPD state=HIGH pwr_5v=HIGH`);
+    events.push(
+      `${step(200)} SNK EDID_READ result=OK blocks=2 max_frl=12G repeater=YES${edidAttr}`,
+    );
     events.push(`${step(220)} SRC MODE_REQUEST mode=${mode} link=FRL`);
-    events.push(`${step(260)} SNK FRL_TRAIN rate=12G lanes=4 result=OK`);
-    events.push(`${step(290)} SNK HDCP_AUTH version=2.3 result=FAIL reason=RI_MISMATCH`);
-    events.push(`${step(260)} SNK HDCP_AUTH version=2.3 result=FAIL reason=REAUTH_TIMEOUT`);
+    events.push(
+      `${step(260)} SNK FRL_TRAIN rate=12G lanes=4 result=OK lane_lock=L0:HIGH,L1:HIGH,L2:HIGH,L3:HIGH`,
+    );
+    events.push(
+      `${step(290)} SNK HDCP_AUTH version=2.3 repeater=YES result=FAIL reason=RI_MISMATCH`,
+    );
+    events.push(
+      `${step(260)} SNK HDCP_AUTH version=2.3 repeater=YES result=FAIL reason=REAUTH_TIMEOUT`,
+    );
     events.push(`${step(220)} SNK VIDEO state=OFF`);
   } else if (scenarioId === 'no-edid') {
     events.push(`${step(100)} SRC RESUME`);
-    events.push(`${step(200)} SNK HPD state=HIGH`);
+    events.push(`${step(200)} SNK HPD state=HIGH pwr_5v=HIGH cec=STANDBY`);
     const waitMs = noise === 'heavy' && rng() < 0.2 ? 1750 : 2800;
     clock += waitMs;
     if (waitMs < 2000) {
       events.push(`${formatTimeMs(clock)} SNK EDID_READ result=OK blocks=2 max_frl=12G`);
-      events.push(`${step(250)} SNK VIDEO state=ON mode=3840x2160@60`);
+      events.push(`${step(250)} SNK VIDEO state=ON mode=3840x2160@60 clk_det=HIGH`);
     } else {
       events.push(`${formatTimeMs(clock)} SNK ERROR code=NO_SOURCE_DDC`);
     }
   } else {
     events.push(`${step(100)} SRC RESUME`);
-    events.push(`${step(220)} SNK HPD state=HIGH`);
+    events.push(`${step(220)} SNK HPD state=HIGH pwr_5v=HIGH`);
     events.push(`${step(200)} SNK EDID_READ result=OK blocks=2 max_frl=12G${edidAttr}`);
     events.push(`${step(230)} SRC MODE_REQUEST mode=${mode} link=FRL`);
-    events.push(`${step(260)} SNK FRL_TRAIN rate=12G lanes=4 result=OK`);
+    events.push(
+      `${step(260)} SNK FRL_TRAIN rate=12G lanes=4 result=OK lane_lock=L0:HIGH,L1:HIGH,L2:HIGH,L3:HIGH ced_err=0`,
+    );
     if (!dropOptional) events.push(`${step(210)} SNK HDCP_AUTH version=2.3 result=OK`);
-    events.push(`${step(200)} SNK VIDEO state=ON mode=${mode}`);
+    events.push(`${step(200)} SNK VIDEO state=ON mode=${mode} clk_det=HIGH`);
   }
 
   if (noise !== 'none' && events.length >= 2) {

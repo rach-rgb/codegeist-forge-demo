@@ -1,4 +1,5 @@
 import { parseLog } from './parser';
+import { ruleById } from './rules';
 
 /**
  * Structured hypothesis builder.
@@ -8,24 +9,6 @@ import { parseLog } from './parser';
  */
 
 export const MIN_CONFIDENT_EVIDENCE = 3;
-
-const RULE_TITLES_EN = {
-  R1: 'HPD Storm',
-  R2: 'EDID Read Failure',
-  R3: 'No Video After FRL Training Failure',
-  R4: 'TMDS Fallback After FRL Failure',
-  R5: 'HDCP Authentication Failure',
-  R6: 'No EDID Read After HPD',
-};
-
-const RULE_SUMMARIES_EN = {
-  R1: 'Rapid HPD toggles within a 2-second window indicate unstable hot-plug signaling across connector, cable, or sink power.',
-  R2: 'All captured EDID_READ attempts failed; DDC channel integrity or sink EDID EEPROM content may be compromised.',
-  R3: 'FRL link training failed without subsequent VIDEO ON recovery; link margin or cable bandwidth may not sustain the requested rate.',
-  R4: 'FRL link training failed and fell back to lower-bandwidth TMDS mode before VIDEO ON.',
-  R5: 'HDCP authentication failed after link bring-up; repeater topology or HDCP version mismatch may block protected output.',
-  R6: 'Sink asserted HPD HIGH, but no EDID_READ was observed within 2 seconds.',
-};
 
 function resolveEvents(eventsOrLog) {
   if (Array.isArray(eventsOrLog)) return eventsOrLog;
@@ -76,8 +59,9 @@ export function assessSourceCoverage(events = [], analysis = {}) {
 function buildRuleHypotheses(analysis) {
   return (analysis.hits ?? []).map((hit) => {
     const evidenceLines = (hit.evidence ?? []).map((e) => e.line).filter(Number.isInteger);
-    const title = RULE_TITLES_EN[hit.id] ?? hit.title ?? hit.id;
-    const summary = RULE_SUMMARIES_EN[hit.id] ?? hit.condition ?? '';
+    const rule = ruleById(hit.id);
+    const title = rule?.title ?? hit.title ?? hit.id;
+    const summary = rule?.summary ?? hit.condition ?? '';
     return {
       id: `H-${hit.id}`,
       kind: 'rule',

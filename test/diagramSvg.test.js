@@ -40,40 +40,38 @@ describe('buildStageDiagramSvg & toSvgDataUri', () => {
     expect(svg).toContain('stroke-width="2.5"');
   });
 
-  it('encodes SVG into utf8 and base64 data URIs', () => {
+  it('encodes SVG into a utf8 data URI that decodes back to the same SVG', () => {
     const svg = buildStageDiagramSvg(sampleStages);
-    const utf8 = toSvgDataUri(svg, 'utf8');
-    const b64 = toSvgDataUri(svg, 'base64');
+    const uri = toSvgDataUri(svg);
 
-    expect(utf8.startsWith('data:image/svg+xml;utf8,')).toBe(true);
-    expect(b64.startsWith('data:image/svg+xml;base64,')).toBe(true);
-    const decoded = Buffer.from(b64.replace('data:image/svg+xml;base64,', ''), 'base64').toString(
-      'utf8',
-    );
-    expect(decoded).toBe(svg);
+    expect(uri.startsWith('data:image/svg+xml;utf8,')).toBe(true);
+    expect(decodeURIComponent(uri.replace('data:image/svg+xml;utf8,', ''))).toBe(svg);
   });
 });
 
 describe('StageDiagram component', () => {
-  it('defaults to boxes mode and returns null on empty stages', () => {
+  it('defaults to svg mode (verified via platform spike) and returns null on empty stages', () => {
     expect(StageDiagram({ stages: [] })).toBeNull();
 
-    const boxesTree = StageDiagram({ stages: sampleStages, lastOk: 'edid', firstFail: 'link' });
-    expect(React.isValidElement(boxesTree)).toBe(true);
-    const [inlineRow] = React.Children.toArray(boxesTree.props.children);
-    expect(React.Children.count(inlineRow.props.children)).toBe(5);
-  });
-
-  it('renders Image with base64 data URI when mode is svg', () => {
-    const svgTree = StageDiagram({
+    const defaultSvgTree = StageDiagram({
       stages: sampleStages,
       lastOk: 'edid',
       firstFail: 'link',
-      mode: 'svg',
-      svgEncoding: 'base64',
     });
-    expect(React.isValidElement(svgTree)).toBe(true);
-    const [imageEl] = React.Children.toArray(svgTree.props.children);
-    expect(imageEl.props.src.startsWith('data:image/svg+xml;base64,')).toBe(true);
+    expect(React.isValidElement(defaultSvgTree)).toBe(true);
+    const [imageEl] = React.Children.toArray(defaultSvgTree.props.children);
+    expect(imageEl.props.src.startsWith('data:image/svg+xml;utf8,')).toBe(true);
+  });
+
+  it('supports boxes fallback mode', () => {
+    const boxesTree = StageDiagram({
+      stages: sampleStages,
+      lastOk: 'edid',
+      firstFail: 'link',
+      mode: 'boxes',
+    });
+    expect(React.isValidElement(boxesTree)).toBe(true);
+    const [inlineRow] = React.Children.toArray(boxesTree.props.children);
+    expect(React.Children.count(inlineRow.props.children)).toBe(5);
   });
 });
