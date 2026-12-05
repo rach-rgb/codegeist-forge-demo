@@ -30,6 +30,23 @@ const ROLES = ['source', 'sink'];
 
 const ATTR = /([A-Za-z_][\w-]*)=("([^"]*)"|\S+)/g;
 
+/** 한 줄로 뭉개진 로그에서 이벤트가 시작하는 자리 (시각 + SRC|SNK) */
+const FLATTENED_EVENT_START = /\s+(?=\d{1,2}:\d{2}:\d{2}(?:\.\d{1,3})?\s+(?:SRC|SNK)\s)/g;
+/** 한 줄로 뭉개진 로그에서 머리줄이 시작하는 자리 ("# key=") */
+const FLATTENED_HEADER_START = /\s+(?=#\s*[A-Za-z_][\w-]*=)/g;
+
+/**
+ * 줄바꿈이 사라진 로그(채팅·LLM 도구 입력에서 흔함)를 한 줄에 이벤트 하나로 되돌립니다.
+ * 이미 여러 줄이거나 이벤트 시작이 두 번 미만이면 그대로 돌려줍니다.
+ */
+export function restoreLineBreaks(text = '') {
+  const value = String(text);
+  if (value.includes('\n')) return value;
+  const starts = value.match(/\d{1,2}:\d{2}:\d{2}(?:\.\d{1,3})?\s+(?:SRC|SNK)\s/g) ?? [];
+  if (starts.length < 2) return value;
+  return value.replace(FLATTENED_HEADER_START, '\n').replace(FLATTENED_EVENT_START, '\n').trim();
+}
+
 /** `a=1 b="x y"` 를 { a: '1', b: 'x y' } 로 바꿉니다. */
 export function parseAttrs(text = '') {
   const attrs = {};

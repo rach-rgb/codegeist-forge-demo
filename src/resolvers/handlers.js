@@ -1,38 +1,32 @@
 import { analyzeAndValidate } from '../core/analysis';
-import { trimTimeline } from '../core/analysis/timeline';
+import { buildInjectedBadClaim, validateReport } from '../core/analysis/causalValidator';
 import {
-  buildEvidenceComment,
-  buildOutcomeComment,
-  buildTicketDraft,
-  PRIORITY_ORDER,
-} from '../core/analysis/ticket';
-import { appendOutcome, OUTCOME_KEYS, OUTCOME_LABELS, reproCount } from '../core/gate/verdict';
-import { readVerdict, recordDecision } from '../flows/record';
+  generateSeededLog,
+  runSeedBenchmark,
+  SCENARIO_CATALOG,
+} from '../core/analysis/logGenerator';
+import { buildOutcomeComment, buildTicketDraft, PRIORITY_ORDER } from '../core/analysis/ticket';
+import { appendOutcome, OUTCOME_KEYS, OUTCOME_LABELS } from '../core/gate/verdict';
+import { readVerdict } from '../flows/record';
 import { runGate } from '../flows/runGate';
+import {
+  addEvidenceToIssue,
+  analyzeChecked,
+  createTicketFromLog,
+  sampleInfo,
+  toStoredAnalysis,
+} from '../flows/tickets';
+import { trackedCases } from '../flows/tracking';
 import { SAMPLES } from '../data/samples';
 import { loadDemoHistory as runLoadDemoHistory } from '../demo/loader';
-import {
-  addComment,
-  createIssue,
-  getIssueProperty,
-  getSiteUrl,
-  issueUrl,
-  setIssueProperty,
-  VERDICT_PROPERTY,
-} from '../services/jira';
+import { addComment, getIssueProperty, setIssueProperty, VERDICT_PROPERTY } from '../services/jira';
 
-/** 이슈 속성 값 한도(32KB) 안에 들도록 원본 로그는 이 길이까지만 저장합니다. */
-export const STORED_LOG_CHARS = 12000;
-/** 저장하는 타임라인 이벤트 수. 그래도 크면 STORED_BUDGET_BYTES 안에 들 때까지 줄입니다. */
-export const STORED_TIMELINE_EVENTS = 120;
-const STORED_BUDGET_BYTES = 30 * 1024;
-export const STORED_VERSION = 2;
-const SUMMARY_MAX = 255;
 /** 원클릭 데모가 쓰는 기본 샘플 */
 export const DEFAULT_SAMPLE_ID = 'frl-fallback';
-/** 원클릭 데모로 만든 이슈의 라벨 (찾아서 지우기 쉽게) */
-export const DEMO_ISSUE_LABEL = 'hdmi-demo-sample';
-const ISSUE_KEY = /^[A-Z][A-Z0-9_]*-\d+$/;
+/** validateClaim 이 검사하는 주장 길이 한도 */
+export const CLAIM_MAX_CHARS = 2000;
+const DEFAULT_SEED = 42;
+const SEED_MAX_CHARS = 40;
 
 const fail = (error) => ({ error });
 const NO_PROJECT = 'Could not find the project. Run this from the project page.';
@@ -46,8 +40,6 @@ const issueKeyOf = (context) => context?.extension?.issue?.key ?? null;
 /** 내장 샘플 (없으면 기본 샘플). 모르는 id 면 null */
 const findSample = (sampleId) =>
   SAMPLES.find((s) => s.id === (sampleId ?? DEFAULT_SAMPLE_ID)) ?? null;
-/** 내장 샘플에서 온 분석 표시. 패널이 Simulated 로 보여줍니다. */
-const sampleInfo = (sample) => ({ id: sample.id, title: sample.title, kind: sample.kind });
 
 /** invoke('getSamples'): 내장 샘플 로그 목록 */
 export async function getSamples() {
@@ -60,57 +52,6 @@ export async function analyzeLog({ payload }) {
   if (!text.trim()) return fail(NO_LOG);
   const analysis = analyzeAndValidate(text);
   return { analysis, draft: buildTicketDraft(analysis), priorities: PRIORITY_ORDER };
-}
-
-/**
- * 패널이 다시 그릴 수 있을 만큼만 남긴 분석 결과 (이슈 속성 저장용).
- * v2: timeline(이벤트 흐름)과 validation(근거 확인 결과), 근거별 verified 를 더했습니다.
- * v1(이전에 만든 티켓)에는 이 둘이 없으므로 화면은 없을 때를 견뎌야 합니다.
- * sample: 내장 샘플에서 온 분석이면 { id, title, kind } (원클릭 데모). 없으면 넣지 않습니다.
- */
-export function toStoredAnalysis(analysis, text, { sample = null } = {}) {
-  let stored = {
-    ...(sample ? { sample: sampleInfo(sample) } : {}),
-    version: STORED_VERSION,
-    analyzedAt: new Date().toISOString(),
-    verdict: analysis.verdict,
-    header: analysis.header,
-    requestedMode: analysis.requestedMode,
-    eventCount: analysis.eventCount,
-    stages: analysis.stages,
-    lastOk: analysis.lastOk,
-    firstFail: analysis.firstFail,
-    hits: analysis.hits.map(({ id, title, stage, priority, condition, causes, evidence }) => ({
-      id,
-      title,
-      stage,
-      priority,
-      condition,
-      causes,
-      evidence,
-    })),
-    timeline: trimTimeline(analysis.timeline ?? null, STORED_TIMELINE_EVENTS),
-    validation: analysis.validation ?? null,
-    log: text.slice(0, STORED_LOG_CHARS),
-    logTruncated: text.length > STORED_LOG_CHARS,
-  };
-  // 32KB 한도: 넘으면 타임라인을 반씩 줄입니다.
-  while (
-    stored.timeline?.events.length &&
-    Buffer.byteLength(JSON.stringify(stored)) > STORED_BUDGET_BYTES
-  ) {
-    stored = {
-      ...stored,
-      timeline: trimTimeline(stored.timeline, Math.floor(stored.timeline.events.length / 2)),
-    };
-  }
-  return stored;
-}
-
-/** 서버에서 다시 분석하고 Validator 로 근거 줄을 확인합니다. dropped = 뺀 근거 줄 수 */
-function analyzeChecked(text) {
-  const analysis = analyzeAndValidate(text);
-  return { analysis, dropped: analysis.validation.dropped.length };
 }
 
 /**
@@ -148,70 +89,6 @@ export async function createTicket({ payload, context }) {
   });
 }
 
-/** 데모 이슈 설명 맨 위에 붙는 안내 (합성 로그·가상 기기) */
-const demoNote = (sample) => ({
-  type: 'paragraph',
-  content: [
-    {
-      type: 'text',
-      text: `Demo issue from the built-in sample "${sample.title}" (${sample.kind}). The log is synthetic and the devices are fictional.`,
-      marks: [{ type: 'em' }],
-    },
-  ],
-});
-
-/** createTicket 과 createDemoIssue 가 같이 씁니다: 다시 분석·검증하고 이슈를 만든 뒤 분석 결과와 판정 기록을 저장합니다. */
-async function createTicketFromLog({
-  projectKey,
-  text,
-  summary: wantedSummary,
-  priority: wantedPriority,
-  gate,
-  accountId,
-  sample = null,
-}) {
-  const { analysis, dropped } = analyzeChecked(text);
-  const draft = buildTicketDraft(analysis);
-  if (!draft) return fail('No problem was found in this log, so no ticket was created.');
-
-  const summary =
-    String(wantedSummary ?? '')
-      .trim()
-      .slice(0, SUMMARY_MAX) || draft.summary;
-  const priority = PRIORITY_ORDER.includes(wantedPriority) ? wantedPriority : draft.priority;
-  const description = sample
-    ? { ...draft.description, content: [demoNote(sample), ...draft.description.content] }
-    : draft.description;
-
-  const created = await createIssue({
-    projectKey,
-    summary,
-    priority,
-    labels: sample ? [...draft.labels, DEMO_ISSUE_LABEL] : draft.labels,
-    description,
-  });
-  if (created.error) return created;
-
-  const warnings = [...created.warnings];
-  if (dropped)
-    warnings.push(`The Validator removed ${dropped} evidence line(s) that are not in the log.`);
-
-  const saved = await setIssueProperty(created.key, toStoredAnalysis(analysis, text, { sample }));
-  if (saved.error) warnings.push(`${saved.error}. The panel will not show the analysis.`);
-
-  const verdictSaved = await recordDecision({
-    issueKey: created.key,
-    decision: 'new',
-    analysis,
-    gate,
-    accountId,
-  });
-  if (verdictSaved.error)
-    warnings.push(`Could not save the decision record (${verdictSaved.error}).`);
-
-  return { ...created, warnings };
-}
-
 /**
  * invoke('createDemoIssue', { sampleId? }): 프로젝트 페이지의 원클릭 데모.
  * 내장 샘플(기본: FRL 폴백)로 createTicket 과 같은 흐름을 돌리되 판정 게이트는 건너뜁니다.
@@ -238,39 +115,13 @@ export async function createDemoIssue({ payload, context }) {
 export async function addEvidence({ payload, context }) {
   const projectKey = projectOf(context)?.key;
   if (!projectKey) return fail(NO_PROJECT);
-  const issueKey = String(payload?.issueKey ?? '')
-    .trim()
-    .toUpperCase();
-  if (!ISSUE_KEY.test(issueKey) || !issueKey.startsWith(`${projectKey}-`)) {
-    return fail(`Pick an issue key from this project (${projectKey}).`);
-  }
-
-  const { analysis, dropped } = analyzeChecked(payload?.text ?? '');
-  if (analysis.verdict !== 'issue')
-    return fail('No problem was found in this log, so no evidence was added.');
-
-  const existing = await readVerdict(issueKey);
-  if (existing.error) return existing;
-  const count = reproCount(existing.value) + 1;
-
-  const comment = await addComment(issueKey, buildEvidenceComment(analysis, { reproCount: count }));
-  if (comment.error) return comment;
-
-  const warnings = [];
-  if (dropped)
-    warnings.push(`The Validator removed ${dropped} evidence line(s) that are not in the log.`);
-  const saved = await recordDecision({
-    issueKey,
-    decision: 'add',
-    analysis,
+  return addEvidenceToIssue({
+    projectKey,
+    issueKey: payload?.issueKey,
+    text: payload?.text ?? '',
     gate: payload?.gate,
     accountId: context?.accountId,
-    existing: existing.value,
   });
-  if (saved.error) warnings.push(`Could not save the decision record (${saved.error}).`);
-
-  const siteUrl = await getSiteUrl();
-  return { key: issueKey, url: issueUrl(siteUrl, issueKey), reproCount: count, warnings };
 }
 
 /** invoke('getIssueAnalysis'): 이슈 패널용. 저장된 분석 결과와 판정 기록 (없으면 null) */
@@ -356,4 +207,60 @@ export async function loadDemoHistory({ context }) {
     projectId: project.id,
     accountId: context?.accountId,
   });
+}
+
+/**
+ * invoke('generateScenarioLog', { scenarioId?, seed?, includeBenchmark? }):
+ * 시나리오와 시드로 결정론적 합성 로그를 만듭니다 (같은 시드 → 같은 로그). 저장하지 않습니다.
+ * includeBenchmark 이면 노이즈를 넣은 N-시드 벤치마크 결과를 실제 수치 그대로 붙입니다.
+ */
+export async function generateScenarioLog({ payload }) {
+  const scenarioId = payload?.scenarioId ?? DEFAULT_SAMPLE_ID;
+  if (!SCENARIO_CATALOG.some((s) => s.id === scenarioId)) {
+    return fail(`Unknown scenario. Use one of: ${SCENARIO_CATALOG.map((s) => s.id).join(', ')}.`);
+  }
+  // 숫자 시드는 숫자로, 그 밖(문자열 시드)은 그대로. 같은 값이면 같은 로그입니다.
+  const raw = String(payload?.seed ?? DEFAULT_SEED).trim() || String(DEFAULT_SEED);
+  const seed = /^\d{1,9}$/.test(raw) ? Number(raw) : raw.slice(0, SEED_MAX_CHARS);
+  return {
+    text: generateSeededLog({ scenarioId, seed }),
+    scenarioId,
+    seed,
+    scenarios: SCENARIO_CATALOG,
+    benchmark: payload?.includeBenchmark ? runSeedBenchmark() : null,
+  };
+}
+
+/**
+ * invoke('validateClaim', { text, claim? }): 인과 주장 하나를 로그와 대조합니다 (오염 차단 시연).
+ * claim 이 없으면 일부러 틀린 주장(없는 줄 인용 + 단정 표현)을 서버에서 만들어 넣습니다.
+ */
+export async function validateClaim({ payload }) {
+  const text = payload?.text ?? '';
+  if (!text.trim()) return fail(NO_LOG);
+  const analysis = analyzeAndValidate(text);
+  const given = String(payload?.claim ?? '')
+    .trim()
+    .slice(0, CLAIM_MAX_CHARS);
+  const claim = given || buildInjectedBadClaim(analysis);
+  const report = validateReport({
+    hits: analysis.hits,
+    claims: [claim],
+    text,
+    hasSourceBlindSpot: analysis.causalValidation.hasSourceBlindSpot,
+  });
+  // 근거 목록(hits)은 analyzeLog 결과에 이미 있으므로 빼고 판정만 돌려줍니다.
+  const validation = { ...report };
+  delete validation.hits;
+  return { injectedClaim: claim, injected: !given, validation };
+}
+
+/**
+ * invoke('getTrackedCases'): 프로젝트 페이지의 진행 트래커.
+ * 이 앱이 만든 티켓(display-evidence 라벨) 최근 10건의 상태·담당자·근거 횟수·팀·마지막 결정과 재현 결과.
+ */
+export async function getTrackedCases({ context }) {
+  const project = projectOf(context);
+  if (!project) return fail(NO_PROJECT);
+  return trackedCases({ projectKey: project.key });
 }

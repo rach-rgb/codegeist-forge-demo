@@ -2,14 +2,20 @@ import {
   analyzeLog,
   createDemoIssue,
   createTicket,
-  DEMO_ISSUE_LABEL,
+  generateScenarioLog,
   getIssueAnalysis,
   getSamples,
+  getTrackedCases,
   loadSampleAnalysis,
+  validateClaim,
+} from '../src/resolvers/handlers';
+import {
+  DEMO_ISSUE_LABEL,
   STORED_LOG_CHARS,
   STORED_VERSION,
   toStoredAnalysis,
-} from '../src/resolvers/handlers';
+} from '../src/flows/tickets';
+import { SCENARIO_CATALOG } from '../src/core/analysis/logGenerator';
 import { analyzeAndValidate, analyzeLog as runAnalysis } from '../src/core/analysis';
 import { sampleText, SAMPLES } from '../src/data/samples';
 
@@ -110,7 +116,7 @@ describe('createTicket', () => {
     expect(propPath).toBe('/rest/api/3/issue/NQ-9/properties/hdmi-analysis');
     const stored = JSON.parse(propOptions.body);
     expect(stored).toMatchObject({
-      version: 2,
+      version: STORED_VERSION,
       verdict: 'issue',
       log: demoLog,
       logTruncated: false,
@@ -158,6 +164,14 @@ describe('toStoredAnalysis', () => {
     expect(stored.log).toHaveLength(STORED_LOG_CHARS);
     expect(stored.logTruncated).toBe(true);
     expect(Buffer.byteLength(JSON.stringify(stored))).toBeLessThan(32 * 1024);
+  });
+
+  it('v3: 가설·EDID·인과 주장 검사 요약도 저장한다', () => {
+    const stored = toStoredAnalysis(analyzeAndValidate(demoLog), demoLog);
+    expect(stored.version).toBe(3);
+    expect(stored.hypotheses.map((h) => h.kind)).toEqual(['rule', 'pc-blindspot', 'null-check']);
+    expect(stored.edid).toBeNull(); // 기본 샘플에는 edid=<hex> 가 없음
+    expect(stored.causalValidation).toMatchObject({ passed: true, droppedLines: 0 });
   });
 
   it('v2: 타임라인과 근거 확인 결과를 저장한다', () => {
@@ -285,5 +299,144 @@ describe('loadSampleAnalysis', () => {
     expect(writes).toHaveLength(1);
     expect(writes[0][0]).toBe('/rest/api/3/issue/NQ-1/properties/hdmi-analysis');
     expect(JSON.parse(writes[0][1].body).hits[0].id).toBe('R4');
+  });
+});
+
+describe('analyzeLog: Wave 2 계약 필드', () => {
+  it('hypotheses·edid·causalValidation 을 붙이고 기존 validation 은 그대로 둔다', async () => {
+    const { analysis } = await analyzeLog({ payload: { text: demoLog } });
+    expect(analysis.validation).toMatchObject({ dropped: [] });
+    expect(analysis.hypotheses.find((h) => h.kind === 'rule').ruleId).toBe('R4');
+    expect(analysis.causalValidation).toEqual(
+      expect.objectContaining({
+        passed: expect.any(Boolean),
+        verifiedLines: expect.any(Number),
+        droppedLines: 0,
+        uncertainContext: expect.any(Boolean),
+        hasSourceBlindSpot: expect.any(Boolean),
+        violations: expect.any(Array),
+      }),
+    );
+    expect(analysis.edid).toBeNull();
+  });
+});
+
+describe('generateScenarioLog', () => {
+  it('같은 시드면 같은 로그, 모르는 시나리오는 고를 수 있는 목록과 함께 오류', async () => {
+    const a = await generateScenarioLog({ payload: { scenarioId: 'frl-black', seed: '7' } });
+    const b = await generateScenarioLog({ payload: { scenarioId: 'frl-black', seed: 7 } });
+    expect(a.text).toBe(b.text);
+    expect(a).toMatchObject({ scenarioId: 'frl-black', seed: 7, benchmark: null });
+    expect(a.scenarios).toBe(SCENARIO_CATALOG);
+    expect((await generateScenarioLog({ payload: { scenarioId: 'nope' } })).error).toMatch(
+      'frl-fallback',
+    );
+  });
+
+  it('includeBenchmark 이면 실제 측정 요약을 붙인다', async () => {
+    const result = await generateScenarioLog({ payload: { includeBenchmark: true } });
+    expect(result.benchmark.total).toBeGreaterThan(0);
+    expect(result.benchmark.summary).toMatch(/seeded runs/);
+  });
+});
+
+describe('validateClaim', () => {
+  it('주장이 없으면 일부러 틀린 주장을 만들어 막는다', async () => {
+    const result = await validateClaim({ payload: { text: demoLog } });
+    expect(result.injected).toBe(true);
+    expect(result.validation.passed).toBe(false);
+    expect(result.validation.blockedClaims[0].reasons.join(' ')).toMatch('Phantom line citation');
+    expect(result.validation.hits).toBeUndefined();
+  });
+
+  it('로그에 있는 줄을 인용한 조심스러운 주장은 통과한다', async () => {
+    const result = await validateClaim({
+      payload: {
+        text: demoLog,
+        claim: 'L8 shows FRL training failed; a cable issue is a candidate.',
+      },
+    });
+    expect(result.injected).toBe(false);
+    expect(result.validation.blockedClaims).toEqual([]);
+  });
+
+  it('빈 로그면 오류', async () => {
+    expect((await validateClaim({ payload: { text: ' ' } })).error).toBe(
+      'Paste a log or pick a sample.',
+    );
+  });
+});
+
+describe('getTrackedCases', () => {
+  it('프로젝트 컨텍스트가 없으면 오류', async () => {
+    expect((await getTrackedCases({ context: {} })).error).toMatch('Could not find the project');
+  });
+
+  it('display-evidence 이슈를 판정 기록 요약과 함께 한 번의 검색으로 돌려준다', async () => {
+    requestJira.mockImplementation(async (path) => {
+      if (path.includes('serverInfo')) return ok({ baseUrl: 'https://x.atlassian.net' });
+      return ok({
+        issues: [
+          {
+            key: 'NQ-9',
+            fields: {
+              summary: '[HDMI R4] Link',
+              status: { name: 'In Progress', statusCategory: { key: 'indeterminate' } },
+              assignee: { displayName: 'Dana' },
+              updated: '2026-12-05T10:00:00.000+0000',
+            },
+            properties: {
+              'hdmi-verdict': {
+                records: [
+                  { at: '2026-12-04T01:00:00Z', decision: 'new', team: 'Display Link Team' },
+                  { at: '2026-12-05T01:00:00Z', decision: 'add', team: null },
+                ],
+                outcomes: [{ at: '2026-12-05T02:00:00Z', outcome: 'confirmed' }],
+              },
+            },
+          },
+          {
+            key: 'NQ-3',
+            fields: { summary: 'old', status: { name: 'Done', statusCategory: { key: 'done' } } },
+          },
+        ],
+      });
+    });
+
+    const { items } = await getTrackedCases(projectContext);
+    const search = requestJira.mock.calls.find(([path]) => path.includes('/search/jql'));
+    const body = JSON.parse(search[1].body);
+    expect(body.jql).toBe('project = "NQ" AND labels = "display-evidence" ORDER BY updated DESC');
+    expect(body).toMatchObject({ maxResults: 10, properties: ['hdmi-verdict'] });
+
+    expect(items[0]).toMatchObject({
+      key: 'NQ-9',
+      url: 'https://x.atlassian.net/browse/NQ-9',
+      status: 'In Progress',
+      done: false,
+      assignee: 'Dana',
+      reproCount: 2,
+      team: 'Display Link Team',
+      lastDecision: { decision: 'add' },
+      lastOutcome: { outcome: 'confirmed', label: 'Confirmed (reproduced, cause is right)' },
+    });
+    expect(items[1]).toMatchObject({
+      key: 'NQ-3',
+      done: true,
+      reproCount: 0,
+      team: null,
+      lastOutcome: null,
+    });
+  });
+
+  it('검색이 실패하면 오류 문장을 돌려준다', async () => {
+    requestJira.mockImplementation(async (path) =>
+      path.includes('serverInfo')
+        ? ok({ baseUrl: 'https://x.atlassian.net' })
+        : { ok: false, status: 400, json: async () => ({ errorMessages: ['bad jql'] }) },
+    );
+    expect((await getTrackedCases(projectContext)).error).toMatch(
+      'Could not search the tracked cases',
+    );
   });
 });

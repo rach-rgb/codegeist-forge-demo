@@ -4,12 +4,15 @@ import {
   analyzeLog,
   createDemoIssue,
   createTicket,
+  generateScenarioLog,
   getDecision,
   getIssueAnalysis,
   getSamples,
+  getTrackedCases,
   loadDemoHistory,
   loadSampleAnalysis,
   recordOutcome,
+  validateClaim,
 } from './handlers';
 
 const resolver = new Resolver();
@@ -24,5 +27,8 @@ resolver.define('getIssueAnalysis', getIssueAnalysis);
 resolver.define('loadSampleAnalysis', loadSampleAnalysis);
 resolver.define('recordOutcome', recordOutcome);
 resolver.define('loadDemoHistory', loadDemoHistory);
+resolver.define('generateScenarioLog', generateScenarioLog);
+resolver.define('validateClaim', validateClaim);
+resolver.define('getTrackedCases', getTrackedCases);
 
 export const handler = resolver.getDefinitions();

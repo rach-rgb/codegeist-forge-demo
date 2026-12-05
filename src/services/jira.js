@@ -185,15 +185,50 @@ export async function addComment(issueKey, body) {
   return { id: created.id };
 }
 
-/** JQL 검색 (POST /search/jql). */
-async function searchJql(jql, fields, maxResults) {
+/** JQL 검색 (POST /search/jql). properties: 같이 받을 이슈 속성 키 (최대 5개) */
+async function searchJql(jql, fields, maxResults, properties = []) {
   const res = await jira(route`/rest/api/3/search/jql`, {
     method: 'POST',
-    ...jsonBody({ jql, fields, maxResults }),
+    ...jsonBody({ jql, fields, maxResults, ...(properties.length ? { properties } : {}) }),
   });
   if (!res.ok) return { error: await errorText(res) };
   const body = await res.json();
   return { issues: body.issues ?? [] };
+}
+
+export const TRACKED_CASES_LIMIT = 10;
+
+/**
+ * 진행 트래커: 라벨이 붙은 이슈를 최근 업데이트 순으로, 판정 기록 속성(hdmi-verdict)과 함께 한 번에 읽습니다.
+ * @returns {Promise<{ jql, items } | { error }>}
+ *   items: { key, summary, status, statusCategory, assignee, updated, verdict }
+ */
+export async function searchTrackedIssues(projectKey, label, limit = TRACKED_CASES_LIMIT) {
+  const jql = `project = ${jqlValue(projectKey)} AND labels = ${jqlValue(label)} ORDER BY updated DESC`;
+  const found = await searchJql(jql, ['summary', 'status', 'assignee', 'updated'], limit, [
+    VERDICT_PROPERTY,
+  ]);
+  if (found.error) return { error: `Could not search the tracked cases (${found.error})` };
+  return {
+    jql,
+    items: found.issues.map((issue) => ({
+      key: issue.key,
+      summary: issue.fields?.summary ?? '',
+      status: issue.fields?.status?.name ?? null,
+      statusCategory: issue.fields?.status?.statusCategory?.key ?? null,
+      assignee: issue.fields?.assignee?.displayName ?? null,
+      updated: issue.fields?.updated ?? null,
+      verdict: issue.properties?.[VERDICT_PROPERTY] ?? null,
+    })),
+  };
+}
+
+/** 프로젝트 id (Teamwork Graph 조회용). 못 찾으면 { error } */
+export async function getProjectId(projectKey) {
+  const res = await jira(route`/rest/api/3/project/${projectKey}`);
+  if (!res.ok) return { error: `Could not find project ${projectKey} (${await errorText(res)})` };
+  const body = await res.json();
+  return { id: body.id ?? null };
 }
 
 export const HISTORY_SEARCH_LIMIT = 10;
