@@ -1,4 +1,5 @@
 import { HOST_EXONERATION_PATTERN, OVERCLAIM_PATTERNS } from '../core/analysis/causalValidator';
+import { deriveEnrichedAnalysis } from '../core/analysis/enriched';
 import { stageLabel } from '../core/analysis/stages';
 import { SAMPLES } from '../data/samples';
 
@@ -90,10 +91,17 @@ export function edidSummary(edid) {
     checksumOk: edid.checksumOk,
     manufacturerId: edid.manufacturer,
     productCode: edid.productCode,
+    modelName: edid.modelName ?? null,
     edidVersion: edid.edidVersion,
+    extensionCount: edid.extensionCount ?? null,
     preferredTiming: edid.preferredTiming ?? null,
     maxFrl: edid.maxFrl ?? null,
+    maxTmdsClockMhz: edid.maxTmdsClockMhz ?? null,
     hfVsdbPresent: edid.hfVsdbPresent,
+    hdr: { hdr10: Boolean(edid.hdr?.hdr10), hlg: Boolean(edid.hdr?.hlg) },
+    vrr: edid.vrr ?? null,
+    dsc1p2: Boolean(edid.dsc1p2),
+    cecPhysicalAddress: edid.cecPhysicalAddress ?? null,
     rawBytes: edid.rawBytes,
     interpretation: problems.length
       ? `EDID bytes are not trustworthy: ${problems.join('; ')}.`
@@ -132,6 +140,64 @@ export function guardrails(analysis) {
   };
 }
 
+/**
+ * 링크 진단: 대역폭·픽셀 클럭, 싱크 포트 한도, 케이블 vs 포트 판정, 5경로 대안, 연결 구성, 핀·SCDC 점검.
+ * 화면의 같은 절과 같은 계산(deriveEnrichedAnalysis)입니다.
+ */
+export function linkDiagnosis({ bandwidth, topology, pinChecks }) {
+  const mode = (m) =>
+    m
+      ? {
+          mode: m.mode,
+          bpc: m.bpc,
+          pixelClockMhz: m.pixelClockMhz,
+          tmdsGbps: m.tmdsGbps,
+          requiredSpec: m.requiredSpec,
+        }
+      : null;
+  return {
+    requestedMode: mode(bandwidth?.requested),
+    requestedMode10bpc: mode(bandwidth?.requested10bpc),
+    sinkCapability: bandwidth?.sinkSpec
+      ? {
+          label: bandwidth.sinkSpec.label,
+          maxClockMhz: bandwidth.sinkSpec.maxClockMhz,
+          maxGbps: bandwidth.sinkSpec.maxGbps,
+          fromEdid: bandwidth.sinkSpec.fromEdid,
+        }
+      : null,
+    verdict: bandwidth?.verdictHeadline ?? null,
+    recommendation: bandwidth?.actionAdvice ?? null,
+    deepColorSettingSuspect: Boolean(bandwidth?.deepColorOffSuspect),
+    alternativePaths: (bandwidth?.matrix ?? []).map((row) => ({
+      path: row.path,
+      status: row.status,
+      badge: row.badge,
+      impact: row.impact,
+    })),
+    topology: topology
+      ? {
+          source: topology.source,
+          sink: topology.sink,
+          connectionPath: topology.connectionPath,
+          hasAdapterOrRepeater: topology.hasAdapterOrRepeater,
+          cable: {
+            status: topology.cable.status,
+            badge: topology.cable.badge,
+            summary: topology.cable.summary,
+          },
+        }
+      : null,
+    pinChecks: (pinChecks ?? []).map((p) => ({
+      pin: p.pin,
+      level: p.level,
+      status: p.status,
+      voltageBand: p.voltageBand,
+      detail: p.detail,
+    })),
+  };
+}
+
 const reproSteps = (analysis) => [...new Set(analysis.hits.flatMap((hit) => hit.repro ?? []))];
 
 /** 해결 이력(판정 게이트 history.items)을 플레이북용으로 줄입니다. */
@@ -149,9 +215,13 @@ const pastResolutions = (history) =>
 /**
  * 공통 응답 뼈대.
  * @param analysis analyzeAndValidate 결과
- * @param {{ source, history?, nextRecommendedAction }} extra
+ * @param {{ source, logText, history?, nextRecommendedAction }} extra logText 는 분석한 원본 로그
  */
-export function buildSolution(analysis, { source, history = null, nextRecommendedAction }) {
+export function buildSolution(
+  analysis,
+  { source, logText = '', history = null, nextRecommendedAction },
+) {
+  const enriched = deriveEnrichedAnalysis(analysis, logText);
   return {
     source,
     diagnosis: {
@@ -175,9 +245,11 @@ export function buildSolution(analysis, { source, history = null, nextRecommende
       })),
     },
     edidSummary: edidSummary(analysis.edid),
+    linkDiagnosis: linkDiagnosis(enriched),
     guardrails: guardrails(analysis),
     playbook: {
       suggestedReproSteps: reproSteps(analysis),
+      labReproRecipe: enriched.reproRecipe?.lines ?? [],
       pastResolutions: pastResolutions(history),
     },
     nextRecommendedAction,

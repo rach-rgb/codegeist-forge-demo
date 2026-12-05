@@ -1,6 +1,7 @@
 import { HEADER_LABELS } from '../constant/headers';
-import { adapterKindOf } from './signalTelemetry';
 import { STATUS_TEXT } from '../constant/stages';
+import { deriveEnrichedAnalysis } from './enriched';
+import { adapterKindOf } from './signalTelemetry';
 
 /** 분석 결과로 Jira 티켓 초안(요약, 우선순위, 라벨, ADF 설명)을 만듭니다. 순수 함수입니다. */
 
@@ -75,7 +76,24 @@ export function buildLabels(analysis) {
   return [...new Set(labels)];
 }
 
-export function buildDescription(analysis) {
+/** 대역폭·케이블 판정 줄. 화면의 대역폭 절과 같은 문장입니다. */
+function linkAssessmentLines({ bandwidth, topology }) {
+  const lines = [];
+  if (bandwidth) {
+    lines.push(bandwidth.verdictHeadline, `Recommendation: ${bandwidth.actionAdvice}`);
+    lines.push(`Sink capability: ${bandwidth.sinkSpec.label}`);
+  }
+  if (topology?.cable) lines.push(`Cable: ${topology.cable.badge} · ${topology.cable.summary}`);
+  return lines;
+}
+
+/**
+ * Jira 설명(ADF).
+ * @param analysis analyzeAndValidate 결과
+ * @param {string} logText 원본 로그. 대역폭·케이블 판정과 재현 레시피를 이 로그로 계산합니다.
+ */
+export function buildDescription(analysis, logText = '') {
+  const enriched = deriveEnrichedAnalysis(analysis, logText);
   const content = [];
 
   content.push(heading('Symptom'));
@@ -96,16 +114,27 @@ export function buildDescription(analysis) {
     content.push(codeBlock(hit.evidence.map((e) => `L${e.line}  ${e.raw}`).join('\n')));
   });
 
+  const link = linkAssessmentLines(enriched);
+  if (link.length) {
+    content.push(heading('Bandwidth and cable assessment'));
+    content.push(bulletList(link));
+  }
+
   const env = environmentLines(analysis.header);
   if (env.length) {
     content.push(heading('Environment'));
     content.push(bulletList(env));
   }
 
-  const repro = [...new Set(analysis.hits.flatMap((hit) => hit.repro))];
+  const repro = [...new Set(analysis.hits.flatMap((hit) => hit.repro ?? []))];
   if (repro.length) {
     content.push(heading('Suggested reproduction'));
     content.push(bulletList(repro));
+  }
+
+  if (enriched.reproRecipe?.lines?.length) {
+    content.push(heading('Lab reproduction recipe'));
+    content.push(codeBlock(enriched.reproRecipe.lines.join('\n')));
   }
 
   content.push(
@@ -120,14 +149,17 @@ export function buildDescription(analysis) {
   return { type: 'doc', version: 1, content };
 }
 
-/** 티켓 초안. 이슈가 아니면 null. */
-export function buildTicketDraft(analysis) {
+/**
+ * 티켓 초안. 이슈가 아니면 null.
+ * @param {string} logText 분석한 원본 로그 (설명의 대역폭 판정·재현 레시피용)
+ */
+export function buildTicketDraft(analysis, logText = '') {
   if (analysis.verdict !== 'issue') return null;
   return {
     summary: buildSummary(analysis),
     priority: analysis.hits[0].priority,
     labels: buildLabels(analysis),
-    description: buildDescription(analysis),
+    description: buildDescription(analysis, logText),
   };
 }
 
