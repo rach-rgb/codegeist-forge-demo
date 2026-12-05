@@ -27,10 +27,9 @@ import { DemoHistory } from './DemoHistory';
 import { ErrorMessage } from './ErrorMessage';
 import { HardwareContextPicker } from './HardwareContextPicker';
 import { LogSource } from './LogSource';
-import { QuickDemo } from './QuickDemo';
 import { RealDeviceHelper } from './RealDeviceHelper';
 
-/** Project page: 1-click demo, log/EDID input, analysis, decision gate, and case confirmation */
+/** Project page: demo history, log/EDID input, analysis, decision gate, and case confirmation */
 
 const VERDICT_MESSAGE = {
   normal: {
@@ -247,7 +246,6 @@ const App = () => {
 
   return (
     <Stack space="space.300">
-      <QuickDemo />
       <DemoHistory />
 
       <Stack space="space.100">

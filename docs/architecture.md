@@ -14,10 +14,10 @@
 
 ## Forge 모듈 (`manifest.yml`)
 
-| 모듈               | key                      | 화면                           | 하는 일                                                                                                     |
-| ------------------ | ------------------------ | ------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| `jira:projectPage` | `hdmi-log-analyzer-page` | `src/frontend/ProjectPage.jsx` | 원클릭 데모 이슈, 데모 이력 불러오기, 로그 입력(샘플 5종) → 분석 → 판정 게이트 → 새 티켓 / 근거 추가 / 보류 |
-| `jira:issuePanel`  | `hdmi-analysis-panel`    | `src/frontend/IssuePanel.jsx`  | 빈 이슈에 샘플 분석 불러오기, 저장된 분석 결과, 원본 로그, 판정 기록, 재현 결과(Verdict) 버튼               |
+| 모듈               | key                      | 화면                           | 하는 일                                                                                       |
+| ------------------ | ------------------------ | ------------------------------ | --------------------------------------------------------------------------------------------- |
+| `jira:projectPage` | `hdmi-log-analyzer-page` | `src/frontend/ProjectPage.jsx` | 데모 이력 불러오기, 로그 입력(샘플 5종) → 분석 → 판정 게이트 → 새 티켓 / 근거 추가 / 보류     |
+| `jira:issuePanel`  | `hdmi-analysis-panel`    | `src/frontend/IssuePanel.jsx`  | 빈 이슈에 샘플 분석 불러오기, 저장된 분석 결과, 원본 로그, 판정 기록, 재현 결과(Verdict) 버튼 |
 
 `manifest.yml` 에서 모듈의 `resource` 값(`project-page`, `issue-panel`)이 `resources` 의 key 를 가리키고, 그 key 의 `path` 가 화면 파일입니다. 두 화면 모듈은 같은 `resolver` 함수를 씁니다.
 
@@ -25,19 +25,18 @@
 
 ## 리졸버 (`src/resolvers/handlers.js`)
 
-| 이름                 | 호출 화면 | 쓰기                                  | 설명                                                                                                                                                                |
-| -------------------- | --------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `getSamples`         | 페이지    | 없음                                  | 내장 샘플 로그 (`src/data/samples.js`)                                                                                                                              |
-| `analyzeLog`         | 페이지    | 없음                                  | 분석 결과 + 티켓 초안 + 우선순위 목록                                                                                                                               |
-| `getDecision`        | 페이지    | 없음                                  | 판정 게이트: 규칙 추천 + TWG/JQL 맥락 + 해결 이력 + (선택) Jev                                                                                                      |
-| `createTicket`       | 페이지    | 이슈 생성, 속성 2개                   | 서버에서 재분석·Validator 후 이슈 생성, `hdmi-analysis`·`hdmi-verdict` 저장                                                                                         |
-| `createDemoIssue`    | 페이지    | 데모 티켓 삭제, 이슈 생성, 속성 2개   | 원클릭 데모: 먼저 이전 데모 티켓을 지우고, 내장 샘플(기본 `frl-fallback`)로 `createTicket` 과 같은 흐름, 판정 게이트 없음. `hdmi-demo-sample` 라벨과 Simulated 안내 |
-| `addEvidence`        | 페이지    | 코멘트, `hdmi-verdict`                | 같은 프로젝트 이슈에만. 근거 코멘트 + 재현 횟수 +1                                                                                                                  |
-| `getIssueAnalysis`   | 패널      | 없음                                  | 이슈 속성 두 개를 읽음                                                                                                                                              |
-| `loadSampleAnalysis` | 패널      | `hdmi-analysis`                       | 원클릭 데모: 분석이 없는 이슈에만 샘플 분석을 Simulated 표시와 함께 저장. 그 밖에는 쓰지 않음                                                                       |
-| `recordOutcome`      | 패널      | `hdmi-verdict`, 코멘트                | Confirmed / Rejected / Needs more data                                                                                                                              |
-| `countDemoTickets`   | 페이지    | 없음                                  | 데모 값을 채우기 전 지워질 데모 티켓 수 (확인 문구용)                                                                                                               |
-| `loadDemoHistory`    | 페이지    | 데모 티켓 삭제, 이슈·코멘트·전환·링크 | 먼저 이전 데모 티켓을 지우고, 데모용 가상 과거 티켓 11건 생성 (`src/demo/`)                                                                                         |
+| 이름                 | 호출 화면 | 쓰기                                  | 설명                                                                                          |
+| -------------------- | --------- | ------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `getSamples`         | 페이지    | 없음                                  | 내장 샘플 로그 (`src/data/samples.js`)                                                        |
+| `analyzeLog`         | 페이지    | 없음                                  | 분석 결과 + 티켓 초안 + 우선순위 목록                                                         |
+| `getDecision`        | 페이지    | 없음                                  | 판정 게이트: 규칙 추천 + TWG/JQL 맥락 + 해결 이력 + (선택) Jev                                |
+| `createTicket`       | 페이지    | 이슈 생성, 속성 2개                   | 서버에서 재분석·Validator 후 이슈 생성, `hdmi-analysis`·`hdmi-verdict` 저장                   |
+| `addEvidence`        | 페이지    | 코멘트, `hdmi-verdict`                | 같은 프로젝트 이슈에만. 근거 코멘트 + 재현 횟수 +1                                            |
+| `getIssueAnalysis`   | 패널      | 없음                                  | 이슈 속성 두 개를 읽음                                                                        |
+| `loadSampleAnalysis` | 패널      | `hdmi-analysis`                       | 원클릭 데모: 분석이 없는 이슈에만 샘플 분석을 Simulated 표시와 함께 저장. 그 밖에는 쓰지 않음 |
+| `recordOutcome`      | 패널      | `hdmi-verdict`, 코멘트                | Confirmed / Rejected / Needs more data                                                        |
+| `countDemoTickets`   | 페이지    | 없음                                  | 데모 값을 채우기 전 지워질 데모 티켓 수 (확인 문구용)                                         |
+| `loadDemoHistory`    | 페이지    | 데모 티켓 삭제, 이슈·코멘트·전환·링크 | 먼저 이전 데모 티켓을 지우고, 데모용 가상 과거 티켓 11건 생성 (`src/demo/`)                   |
 
 리졸버는 성공 시 결과 객체, 실패 시 `{ error: '<사람이 읽을 문장>' }` 을 돌려줍니다(예외를 던지지 않음). 부분 실패는 `warnings: string[]` 로 함께 돌려줍니다. 서비스 함수(`src/services/*`)도 같은 `{ error }` 모양을 씁니다.
 
@@ -111,8 +110,7 @@ test/                   Jest 단위 테스트. @forge/api 는 test/forgeApiMock.
 | `LogSource.jsx`             | 로그 선택 목록 하나(내장 샘플 5종 + 랜덤 로그). 랜덤 로그를 골랐을 때만 문제 유형·시드 입력과 생성 버튼. props `samples`, `choice`, `onPickSample`, `onPickRandom`, `onGenerated`. 항목 값은 `frontend/constant/logSource.js` | `generateScenarioLog`                                     | `ProjectPage`               |
 | `RealDeviceHelper.jsx`      | 연결된 디스플레이의 EDID 를 읽는 Windows·Linux 한 줄 명령 안내(접이식). props 없음                                                                                                                                            | 없음                                                      | `ProjectPage`               |
 | `CaseConfirmation.jsx`      | 티켓·근거 발행 직후의 케이스 확인서와 공유용 텍스트(`buildCaseConfirmationText`). props `confirmation`                                                                                                                        | 없음                                                      | `ProjectPage`               |
-| `DemoActionButton.jsx`      | 데모 값을 채우는 버튼 공용: 지워질 데모 티켓 수를 보여 주고 승인을 받은 뒤에만 실행. props `label`, `action`, `onResult`                                                                                                      | `countDemoTickets`, props 의 `action`                     | `QuickDemo`, `DemoHistory`  |
-| `QuickDemo.jsx`             | 원클릭 데모 이슈 생성                                                                                                                                                                                                         | `createDemoIssue`                                         | `ProjectPage`               |
+| `DemoActionButton.jsx`      | 데모 값을 채우는 버튼 공용: 지워질 데모 티켓 수를 보여 주고 승인을 받은 뒤에만 실행. props `label`, `action`, `onResult`                                                                                                      | `countDemoTickets`, props 의 `action`                     | `DemoHistory`               |
 | `DemoHistory.jsx`           | 데모 이력 불러오기                                                                                                                                                                                                            | `loadDemoHistory`                                         | `ProjectPage`               |
 | `EmptyPanel.jsx`            | 분석이 없는 이슈에 샘플 분석 불러오기                                                                                                                                                                                         | `loadSampleAnalysis`                                      | `IssuePanel`                |
 | `ErrorMessage.jsx`          | 모든 화면이 쓰는 에러 박스                                                                                                                                                                                                    | 없음                                                      | 위 화면 전반                |

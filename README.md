@@ -16,8 +16,8 @@ Zero external egress is declared by default (**Runs on Atlassian** eligible), an
 Only a standard Jira Software project with issue-creation permission is required:
 
 1. Open your Jira project sidebar and click **HDMI Log Analyzer**.
-2. Click **Create demo issue (1 click)** under **Quick start** to immediately generate a full diagnostic ticket from the built-in synthetic sample—or click **Load demo history** first to seed 11 simulated historical HDMI tickets (resolved + open). Both buttons first ask for confirmation, then delete the demo tickets this app created earlier in the project (labels `hdmi-demo-seed-v2`, `hdmi-demo-seed`, `hdmi-demo-sample`; tickets you created yourself are never touched) so the Decision Gate demonstrates duplicate detection, past resolution notes, and team routing.
-3. Open the created issue and click **HDMI Analysis** once in the app menu next to the issue title to inspect the **Issue Panel** (SVG stage state-machine diagram, pin-level check, EDID byte inspection, bandwidth compatibility matrix, blind-spot hypotheses, validator guardrails, and reproduction verdict buttons).
+2. Click **Load demo history** to seed 11 simulated historical HDMI tickets (resolved + open) so the Decision Gate demonstrates duplicate detection, past resolution notes, and team routing. It first asks for confirmation, then deletes the demo tickets this app created earlier in the project (labels `hdmi-demo-seed-v2`, `hdmi-demo-seed`, `hdmi-demo-sample`; tickets you created yourself are never touched).
+3. Choose a sample (or a random log), click **Analyze**, follow the Decision Gate, and create the ticket. Then open the created issue and click **HDMI Analysis** once in the app menu next to the issue title to inspect the **Issue Panel** (SVG stage state-machine diagram, pin-level check, EDID byte inspection, bandwidth compatibility matrix, blind-spot hypotheses, validator guardrails, and reproduction verdict buttons).
 
 ### Key Capabilities & Interactive Checks
 
@@ -35,7 +35,7 @@ Only a standard Jira Software project with issue-creation permission is required
 
 | Surface                 | Forge Module                         | Purpose                                                                                                                                                                                                        |
 | ----------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **HDMI Log Analyzer**   | `jira:projectPage` (UI Kit)          | 1-click demo issue, demo history loader, seeded log generator, protocol analysis, Teamwork Graph Decision Gate                                                                                                 |
+| **HDMI Log Analyzer**   | `jira:projectPage` (UI Kit)          | demo history loader, seeded log generator, protocol analysis, Teamwork Graph Decision Gate                                                                                                                     |
 | **HDMI Analysis**       | `jira:issuePanel` (UI Kit)           | SVG stage diagram, pin/SCDC check, EDID binary breakdown, bandwidth compatibility matrix, rule evidence, blind-spot cards, causal validator demo, verdict buttons                                              |
 | **HDMI Evidence Agent** | `rovo:agent` (`hdmi-evidence-agent`) | Conversational triage backed by `analyze-hdmi-log` (`GET`), `find-related-context` (`GET`), and `create-or-add-evidence` (`CREATE`, with gate fallback link)                                                   |
 | **HDMI Evidence MCP**   | `rovo:mcp` (`hdmi-evidence-mcp`)     | Exposes read-only tools (`analyze-hdmi-log`, `find-related-context`) returning structured `diagnosis`, `edidSummary`, `guardrails`, `playbook`, `nextRecommendedAction`, and self-correcting `howToFix` errors |
@@ -78,7 +78,7 @@ src/demo/                        Demo history seeder (11 synthetic past HDMI tic
 src/data/samples.js              5 built-in synthetic HDMI + SCDC + EDID hex samples
 src/resolvers/                   Forge UI Kit backend resolvers
 src/services/                    Jira REST, Teamwork Graph (asUser), optional judge adapter
-src/frontend/                    Forge UI Kit React components (ProjectPage, IssuePanel, AnalysisView, StageDiagram, CaseConfirmation, HardwareContextPicker, RealDeviceHelper, DecisionGate, DemoHistory, QuickDemo, EmptyPanel, ErrorMessage)
+src/frontend/                    Forge UI Kit React components (ProjectPage, IssuePanel, AnalysisView, StageDiagram, CaseConfirmation, HardwareContextPicker, RealDeviceHelper, DecisionGate, DemoHistory, EmptyPanel, ErrorMessage)
 test/                            Jest unit test suites
 ```
 

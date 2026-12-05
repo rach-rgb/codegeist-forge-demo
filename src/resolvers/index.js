@@ -3,7 +3,6 @@ import {
   addEvidence,
   countDemoTickets,
   analyzeLog,
-  createDemoIssue,
   createTicket,
   generateScenarioLog,
   getDecision,
@@ -21,7 +20,6 @@ resolver.define('getSamples', getSamples);
 resolver.define('analyzeLog', analyzeLog);
 resolver.define('getDecision', getDecision);
 resolver.define('createTicket', createTicket);
-resolver.define('createDemoIssue', createDemoIssue);
 resolver.define('addEvidence', addEvidence);
 resolver.define('getIssueAnalysis', getIssueAnalysis);
 resolver.define('loadSampleAnalysis', loadSampleAnalysis);

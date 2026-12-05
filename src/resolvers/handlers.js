@@ -11,7 +11,6 @@ import {
   addEvidenceToIssue,
   analyzeChecked,
   createTicketFromLog,
-  sampleInfo,
   toStoredAnalysis,
 } from '../flows/tickets';
 import { SAMPLES } from '../data/samples';
@@ -85,30 +84,6 @@ export async function createTicket({ payload, context }) {
     gate: payload?.gate,
     accountId: context?.accountId,
   });
-}
-
-/**
- * invoke('createDemoIssue', { sampleId? }): 프로젝트 페이지의 원클릭 데모.
- * 먼저 이전 데모 티켓을 지우고(deleteDemoTickets), 내장 샘플(기본: FRL 폴백)로 createTicket 과 같은 흐름을
- * 돌리되 판정 게이트는 건너뜁니다.
- * 샘플은 서버에서 고르고 화면은 id 만 보냅니다.
- */
-export async function createDemoIssue({ payload, context }) {
-  const projectKey = projectOf(context)?.key;
-  if (!projectKey) return fail(NO_PROJECT);
-  const sample = findSample(payload?.sampleId);
-  if (!sample) return fail('Unknown sample.');
-  const cleared = await deleteDemoTickets(projectKey);
-  if (cleared.error) return cleared;
-  const created = await createTicketFromLog({
-    projectKey,
-    text: sample.text,
-    accountId: context?.accountId,
-    sample,
-  });
-  return created.error
-    ? created
-    : { ...created, sample: sampleInfo(sample), removed: cleared.removed };
 }
 
 /**

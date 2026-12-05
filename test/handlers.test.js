@@ -1,20 +1,19 @@
 import {
   analyzeLog,
   countDemoTickets,
-  createDemoIssue,
   createTicket,
   generateScenarioLog,
   getIssueAnalysis,
   getSamples,
+  loadDemoHistory,
   loadSampleAnalysis,
   validateClaim,
 } from '../src/resolvers/handlers';
-import { DEMO_ISSUE_LABEL } from '../src/core/constant/demo';
 import { STORED_VERSION, toStoredAnalysis } from '../src/flows/tickets';
 import { STORED_LOG_CHARS } from '../src/core/analysis/ticket';
 import { SCENARIO_CATALOG } from '../src/core/analysis/logGenerator';
 import { analyzeAndValidate, analyzeLog as runAnalysis } from '../src/core/analysis';
-import { sampleText, SAMPLES } from '../src/data/samples';
+import { sampleText } from '../src/data/samples';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
 
@@ -212,61 +211,6 @@ describe('getIssueAnalysis', () => {
   });
 });
 
-describe('createDemoIssue', () => {
-  it('프로젝트 컨텍스트가 없거나 모르는 샘플이면 Jira 를 부르지 않고 오류', async () => {
-    expect((await createDemoIssue({ payload: {}, context: {} })).error).toMatch(
-      'Could not find the project',
-    );
-    expect(
-      (await createDemoIssue({ payload: { sampleId: 'nope' }, ...projectContext })).error,
-    ).toBe('Unknown sample.');
-    expect(requestJira).not.toHaveBeenCalled();
-  });
-
-  it('기본 샘플로 티켓을 만들고 Simulated 데모로 표시한다', async () => {
-    requestJira.mockResolvedValueOnce(ok({ issues: [] })); // 이전 데모 티켓 검색 (없음)
-    mockCreateFlow();
-    const result = await createDemoIssue({ payload: undefined, ...projectContext });
-
-    expect(result).toMatchObject({
-      key: 'NQ-9',
-      warnings: [],
-      sample: { id: 'frl-fallback', kind: 'Simulated' },
-    });
-    const fields = JSON.parse(requestJira.mock.calls[3][1].body).fields;
-    expect(fields.summary).toBe(
-      '[HDMI R4] Link (FRL/TMDS): TMDS Fallback After FRL Failure (HDMI1, 4K120)',
-    );
-    expect(fields.labels).toEqual(expect.arrayContaining(['rule-r4', DEMO_ISSUE_LABEL]));
-    expect(fields.description.content[0].content[0].text).toMatch(
-      'Demo issue from the built-in sample',
-    );
-
-    const put = (key) =>
-      requestJira.mock.calls.find(([path, o]) => o?.method === 'PUT' && path.endsWith(key));
-    const stored = JSON.parse(put('hdmi-analysis')[1].body);
-    expect(stored.sample).toEqual({
-      id: 'frl-fallback',
-      title: SAMPLES[0].title,
-      kind: 'Simulated',
-    });
-    expect(stored.log).toBe(demoLog);
-    const verdict = JSON.parse(put('hdmi-verdict')[1].body);
-    expect(verdict.records[0]).toMatchObject({ decision: 'new', ruleRecommended: 'new' });
-  });
-
-  it('정상 샘플로는 티켓을 만들지 않는다', async () => {
-    expect(
-      (await createDemoIssue({ payload: { sampleId: 'normal' }, ...projectContext })).error,
-    ).toMatch('No problem was found');
-    expect(
-      requestJira.mock.calls.some(
-        ([path, o]) => path === '/rest/api/3/issue' && o?.method === 'POST',
-      ),
-    ).toBe(false);
-  });
-});
-
 describe('loadSampleAnalysis', () => {
   const notFound = { ok: false, status: 404, json: async () => ({}) };
 
@@ -334,9 +278,6 @@ describe('analyzeLog: Wave 2 계약 필드', () => {
 });
 
 describe('데모 값 채우기 전 삭제', () => {
-  const deleted = () =>
-    requestJira.mock.calls.filter(([, o]) => o?.method === 'DELETE').map(([path]) => path);
-
   it('countDemoTickets 는 데모 라벨 티켓 수만 센다', async () => {
     requestJira.mockResolvedValueOnce(
       ok({
@@ -354,30 +295,14 @@ describe('데모 값 채우기 전 삭제', () => {
     expect((await countDemoTickets({ context: {} })).error).toMatch('Could not find the project');
   });
 
-  it('createDemoIssue 는 새 티켓을 만들기 전에 데모 티켓을 지운다', async () => {
-    requestJira.mockResolvedValueOnce(
-      ok({
-        issues: [
-          { key: 'NQ-1', fields: {} },
-          { key: 'NQ-2', fields: {} },
-        ],
-      }),
-    );
-    requestJira.mockResolvedValueOnce(ok({}, 204)).mockResolvedValueOnce(ok({}, 204));
-    mockCreateFlow();
-    const result = await createDemoIssue({ payload: undefined, ...projectContext });
-    expect(deleted()).toEqual(['/rest/api/3/issue/NQ-1', '/rest/api/3/issue/NQ-2']);
-    expect(result).toMatchObject({ key: 'NQ-9', removed: 2 });
-  });
-
-  it('하나라도 못 지우면 새로 만들지 않고 오류', async () => {
+  it('loadDemoHistory 는 데모 티켓을 지우지 못하면 새로 만들지 않고 오류', async () => {
     requestJira.mockResolvedValueOnce(ok({ issues: [{ key: 'NQ-1', fields: {} }] }));
     requestJira.mockResolvedValueOnce({
       ok: false,
       status: 403,
       json: async () => ({ errorMessages: ['No permission to delete'] }),
     });
-    const result = await createDemoIssue({ payload: undefined, ...projectContext });
+    const result = await loadDemoHistory(projectContext);
     expect(result.error).toMatch('NQ-1: No permission to delete');
     expect(
       requestJira.mock.calls.some(
