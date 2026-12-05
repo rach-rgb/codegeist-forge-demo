@@ -107,6 +107,7 @@ manifest.yml               Forge 앱 정의 (project page + issue panel)
 src/index.js               Forge function 진입점
 src/core/analysis/         순수 함수: parser, stages(단계 판정), rules(규칙 6개), timeline(이벤트 흐름), ticket(티켓 초안·ADF), validator(근거 줄 확인)
 src/core/gate/             순수 함수: recommend(추천·Jev 답 합치기), history(해결 이력 정렬·해결자·팀 순위), verdict(판정 기록)
+src/rovo/actions.js        Rovo action (읽기 전용): 로그 분석, 저장된 분석 조회
 src/flows/                 runGate(판정 게이트 실행, context 없이 값만 받음 → Rovo action 에서도 재사용), record(판정 기록 저장)
 src/data/samples.js        내장 샘플 로그 5종 (Simulated)
 src/demo/                  데모 이력: history.json(가상 과거 티켓 11건), seed(이슈 필드·담당자 계획), loader(만들기·완료·링크)

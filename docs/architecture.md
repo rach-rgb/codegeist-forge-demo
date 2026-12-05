@@ -21,6 +21,8 @@
 
 `manifest.yml` 에서 모듈의 `resource` 값(`project-page`, `issue-panel`)이 `resources` 의 key 를 가리키고, 그 key 의 `path` 가 화면 파일입니다. 두 화면 모듈은 같은 `resolver` 함수를 씁니다.
 
+`rovo:agent` (`hdmi-evidence-agent`)는 읽기 전용 action 두 개(`src/rovo/actions.js`)를 씁니다: `analyze-hdmi-log`(붙여 넣은 로그 분석), `get-hdmi-analysis`(이슈에 저장된 분석). 둘 다 Jira 에 쓰지 않고 새 scope 가 없습니다. Rovo 가 켜진 사이트에서만 보입니다.
+
 새 이슈에서는 이슈 패널이 자동으로 열리지 않습니다. 이슈 제목 옆 앱 메뉴에서 **HDMI Analysis** 를 한 번 눌러야 합니다.
 
 ## 리졸버 (`src/resolvers/handlers.js`)
@@ -45,6 +47,7 @@
 ```
 src/index.js            Forge function 진입점 (resolvers 의 handler 재노출)
 src/resolvers/          invoke 이름 등록(index.js)과 핸들러(handlers.js). Forge context 를 읽는 유일한 레이어
+src/rovo/actions.js     Rovo action 핸들러 (읽기 전용)
 src/core/analysis/      순수: parser, stages, rules, timeline, ticket(초안·ADF), validator, index(analyzeLog, analyzeAndValidate)
 src/core/gate/          순수: recommend(추천·Jev 합치기·중복 매칭), history(해결 이력·팀 순위), verdict(판정 기록 모양)
 src/flows/              서비스를 불러 한 업무를 끝내는 흐름: runGate(판정 게이트), record(판정 기록 읽기·쓰기)
@@ -57,13 +60,13 @@ test/                   Jest 단위 테스트. @forge/api 는 test/forgeApiMock.
 
 레이어 정의 (의존은 위에서 아래로만):
 
-| 레이어       | 정의                                                                                 | 규칙                                                                                                                                             |
-| ------------ | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `frontend/`  | 화면. `invoke` 로 리졸버만 부름                                                      | Jira·Forge 서버 API 를 직접 부르지 않음                                                                                                          |
-| `resolvers/` | 화면과 서버의 경계                                                                   | Forge `context` 를 읽는 유일한 곳. 읽은 값을 풀어 flows·core 에 넘기고 결과·오류를 화면 형태로 돌려줌                                            |
-| `flows/`     | `services/` 를 불러 **한 가지 업무**(판정 게이트 실행, 판정 기록 저장)를 끝내는 흐름 | `context` 를 모르고 값(프로젝트 키, 로그 등)만 받음. 그래서 리졸버와 (앞으로의) Rovo action 이 같이 부를 수 있음. 판단 규칙 자체는 `core/` 에 둠 |
-| `services/`  | 외부 시스템 하나당 얇은 클라이언트: Jira REST, Teamwork Graph, Jev                   | 호출·응답 변환만. 업무 판단과 문구를 넣지 않음. `@forge/api` 는 여기서만                                                                         |
-| `core/`      | 입력만으로 결과가 정해지는 순수 함수: 분석(`analysis/`)과 판정 규칙(`gate/`)         | `@forge/api`·I/O 금지. 테스트를 가장 많이 둠                                                                                                     |
+| 레이어       | 정의                                                                                 | 규칙                                                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `frontend/`  | 화면. `invoke` 로 리졸버만 부름                                                      | Jira·Forge 서버 API 를 직접 부르지 않음                                                                                               |
+| `resolvers/` | 화면과 서버의 경계                                                                   | Forge `context` 를 읽는 유일한 곳. 읽은 값을 풀어 flows·core 에 넘기고 결과·오류를 화면 형태로 돌려줌                                 |
+| `flows/`     | `services/` 를 불러 **한 가지 업무**(판정 게이트 실행, 판정 기록 저장)를 끝내는 흐름 | `context` 를 모르고 값(프로젝트 키, 로그 등)만 받음. 그래서 리졸버와 Rovo action 이 같이 부를 수 있음. 판단 규칙 자체는 `core/` 에 둠 |
+| `services/`  | 외부 시스템 하나당 얇은 클라이언트: Jira REST, Teamwork Graph, Jev                   | 호출·응답 변환만. 업무 판단과 문구를 넣지 않음. `@forge/api` 는 여기서만                                                              |
+| `core/`      | 입력만으로 결과가 정해지는 순수 함수: 분석(`analysis/`)과 판정 규칙(`gate/`)         | `@forge/api`·I/O 금지. 테스트를 가장 많이 둠                                                                                          |
 
 - `demo/` 는 데모 이력 기능 한 묶음입니다: `history.json`(데이터), `seed.js`(순수), `loader.js`(Jira 쓰기 흐름). 데모 코드를 제출 전에 한 폴더에서 보거나 뺄 수 있습니다. 샘플 로그(`data/samples.js`)는 입력 예시 값이라 따로 둡니다.
 - `demo/seed.js` 도 `@forge/api` 를 가져오지 않는 순수 함수입니다.

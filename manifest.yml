@@ -1,6 +1,7 @@
 # Forge 앱 매니페스트: HDMI Log Analyzer
 # - Jira project page: 로그 입력 → 분석 → 판정 게이트(Teamwork Graph 맥락, 선택: Jev) → 티켓 생성 / 근거 추가 / 보류
 # - Jira issue panel: 생성된 이슈에 저장된 분석 결과(이슈 속성 hdmi-analysis) 표시
+# - Rovo agent + 읽기 전용 action 2개: 로그 분석, 이슈에 저장된 분석 설명 (새 scope 없음)
 # scope 를 바꾸면 `forge deploy` 후 `forge install --upgrade` 로 재동의가 필요합니다.
 modules:
   jira:projectPage:
@@ -19,9 +20,56 @@ modules:
       render: native
       title: HDMI Analysis
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  rovo:agent:
+    - key: hdmi-evidence-agent
+      name: HDMI Evidence Agent
+      description: Explains HDMI connection problems from logs and from the analysis saved on Jira issues.
+      prompt: |
+        You help display engineers understand HDMI connection problems.
+
+        - When the user pastes an HDMI log, call analyze-hdmi-log with the log copied exactly, every line included.
+        - When the user asks about a Jira issue, call get-hdmi-analysis.
+        - Explain the first failed stage, the likely causes, and quote the evidence lines.
+        - Only use facts the actions return. Never invent log lines, causes or ticket keys.
+        - If projectChecked is null, say that similar tickets were not searched.
+        - You cannot create or change tickets. For that, point to the HDMI Log Analyzer page in the Jira project.
+        - If an analysis is marked simulated, say so.
+      conversationStarters:
+        - Explain the HDMI analysis on this issue
+        - Analyze an HDMI log I paste
+      actions:
+        - analyze-hdmi-log
+        - get-hdmi-analysis
+  action:
+    - key: analyze-hdmi-log
+      name: Analyze HDMI log
+      function: analyzeHdmiLog
+      actionVerb: GET
+      description: Analyzes an HDMI connection log and returns the failed stage, causes, evidence lines and a recommended next step. Does not change Jira.
+      inputs:
+        log:
+          title: HDMI log
+          type: string
+          required: true
+          description: The full log text exactly as the user pasted it, with line breaks.
+    - key: get-hdmi-analysis
+      name: Get saved HDMI analysis
+      function: getHdmiAnalysis
+      actionVerb: GET
+      description: Returns the HDMI analysis and reproduction outcomes saved on a Jira issue. Does not change Jira.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: Jira issue key such as PROJ-123. Leave empty to use the current issue.
   function:
     - key: resolver
       handler: index.handler
+    - key: analyzeHdmiLog
+      handler: index.analyzeHdmiLog
+    - key: getHdmiAnalysis
+      handler: index.getHdmiAnalysis
 resources:
   - key: project-page
     path: src/frontend/ProjectPage.jsx
