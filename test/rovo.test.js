@@ -1,0 +1,308 @@
+import {
+  analyzeHdmiLog,
+  createOrAddEvidence,
+  findRelatedContext,
+  resolveLog,
+  resolveProject,
+  WRITE_SWITCH,
+} from '../src/rovo/actions';
+import { ACTION_KEYS, SAMPLE_IDS } from '../src/rovo/solution';
+import { restoreLineBreaks } from '../src/core/analysis/parser';
+import { gateRecordOf } from '../src/core/gate/verdict';
+import { sampleText } from '../src/data/samples';
+
+jest.mock('@forge/api', () => require('./forgeApiMock'));
+
+const { requestJira } = jest.requireMock('@forge/api').mocks;
+const ok = (body, status = 200) => ({ ok: true, status, json: async () => body });
+const notFound = { ok: false, status: 404, json: async () => ({ errorMessages: ['Not found'] }) };
+
+const demoLog = sampleText('frl-fallback');
+const prefix = '[HDMI R4] Link (FRL/TMDS): TMDS Fallback After FRL Failure';
+
+/**
+ * Jira 응답을 경로·JQL 로 나눕니다. Rovo 테스트는 cloudId 를 주지 않아 Teamwork Graph 는 건너뛰고 JQL 폴백을 씁니다.
+ * open: 중복 후보(열린 이슈) 검색 결과, stored: 이슈 속성 hdmi-analysis 값
+ */
+const jiraRoutes = ({ open = [], stored = null, project = { id: '10001' } } = {}) =>
+  requestJira.mockImplementation(async (path, options) => {
+    if (path === '/rest/api/3/serverInfo') return ok({ baseUrl: 'https://x.atlassian.net' });
+    if (path.startsWith('/rest/api/3/project/')) return project ? ok(project) : notFound;
+    if (path === '/rest/api/3/search/jql') {
+      const { jql } = JSON.parse(options.body);
+      return ok({ issues: jql.includes('statusCategory = Done') ? [] : open });
+    }
+    if (path.endsWith('/properties/hdmi-analysis') && !options?.method)
+      return stored ? ok({ value: stored }) : notFound;
+    if (path.endsWith('/properties/hdmi-verdict') && !options?.method) return notFound;
+    if (path.includes('/issue/createmeta/NQ/issuetypes/'))
+      return ok({ fields: [{ fieldId: 'labels' }, { fieldId: 'priority' }] });
+    if (path.includes('/issue/createmeta/NQ/issuetypes'))
+      return ok({ issueTypes: [{ id: '1', name: 'Bug' }] });
+    if (path === '/rest/api/3/issue' && options?.method === 'POST')
+      return ok({ key: 'NQ-20', self: '' }, 201);
+    if (path.endsWith('/comment') && options?.method === 'POST') return ok({ id: 'c1' }, 201);
+    return ok({});
+  });
+
+const writes = () =>
+  requestJira.mock.calls.filter(([, o]) => o?.method === 'POST' || o?.method === 'PUT');
+const jiraWrites = () => writes().filter(([path]) => !path.includes('/search/jql'));
+
+beforeEach(() => {
+  jest.resetAllMocks();
+  jiraRoutes();
+});
+
+describe('restoreLineBreaks', () => {
+  it('한 줄로 뭉개진 로그를 이벤트마다 줄바꿈으로 되돌린다', () => {
+    const flat = demoLog.replace(/\n/g, ' ');
+    expect(restoreLineBreaks(flat)).toBe(demoLog);
+  });
+
+  it('이미 여러 줄이거나 이벤트가 하나뿐이면 그대로 둔다', () => {
+    expect(restoreLineBreaks(demoLog)).toBe(demoLog);
+    expect(restoreLineBreaks('09:14:02.120 SNK HPD state=HIGH')).toBe(
+      '09:14:02.120 SNK HPD state=HIGH',
+    );
+  });
+});
+
+describe('resolveLog (입력 고르기와 스스로 고칠 수 있는 오류)', () => {
+  it('입력이 없으면 고를 수 있는 sampleId 와 예시를 돌려준다', async () => {
+    const result = await resolveLog({});
+    expect(result.error).toMatch('No log given');
+    expect(result.howToFix.validSampleIds).toEqual(SAMPLE_IDS);
+    expect(result.howToFix.examples.length).toBeGreaterThan(0);
+  });
+
+  it('모르는 sampleId 는 목록과 함께 다시 부르게 한다', async () => {
+    const result = await resolveLog({ sampleId: 'frl-whatever' });
+    expect(result.error).toMatch('Unknown sampleId "frl-whatever"');
+    expect(result.howToFix.examples).toEqual([{ sampleId: 'frl-fallback' }]);
+  });
+
+  it('잘못된 이슈 키 형식은 Jira 를 부르지 않고 형식을 알려준다', async () => {
+    const result = await resolveLog({ issueKey: 'issue 12' });
+    expect(result.error).toMatch('PROJ-123');
+    expect(requestJira).not.toHaveBeenCalled();
+  });
+
+  it('issueKey 면 저장된 분석의 원본 로그를 쓴다 (지금 보고 있는 이슈가 기본값)', async () => {
+    jiraRoutes({ stored: { log: demoLog, logTruncated: false } });
+    const result = await resolveLog({ context: { jira: { issueKey: 'nq-5' } } });
+    expect(result).toMatchObject({ text: demoLog, source: { kind: 'issue', issueKey: 'NQ-5' } });
+  });
+
+  it('분석이 없는 이슈면 logText 나 sampleId 를 쓰라고 안내한다', async () => {
+    const result = await resolveLog({ issueKey: 'NQ-5' });
+    expect(result.error).toMatch('has no stored HDMI analysis');
+  });
+});
+
+describe('resolveProject', () => {
+  it('지금 프로젝트의 id 가 있으면 Jira 를 부르지 않는다', async () => {
+    const result = await resolveProject({ context: { jira: { projectKey: 'NQ', projectId: 7 } } });
+    expect(result).toEqual({ projectKey: 'NQ', projectId: '7' });
+    expect(requestJira).not.toHaveBeenCalled();
+  });
+
+  it('없는 프로젝트나 잘못된 키는 다시 부르게 한다', async () => {
+    jiraRoutes({ project: null });
+    expect((await resolveProject({ projectKey: 'NQ' })).error).toMatch('Could not find project NQ');
+    expect((await resolveProject({ projectKey: 'n q' })).error).toMatch('not a Jira project key');
+    expect((await resolveProject({})).howToFix.examples).toEqual([{ projectKey: 'PROJ' }]);
+  });
+});
+
+describe('analyze-hdmi-log', () => {
+  it('진단·근거 줄·금지 표현·다음 도구를 구조화해서 돌려주고 쓰지 않는다', async () => {
+    const result = await analyzeHdmiLog({ sampleId: 'frl-fallback' });
+
+    expect(result.source).toMatchObject({
+      kind: 'sample',
+      sampleId: 'frl-fallback',
+      simulated: true,
+    });
+    expect(result.diagnosis).toMatchObject({
+      verdict: 'issue',
+      primaryRule: { id: 'R4', stage: 'link', stageLabel: 'Link (FRL/TMDS)' },
+    });
+    expect(result.diagnosis.hypotheses.map((h) => h.kind)).toEqual([
+      'rule',
+      'pc-blindspot',
+      'null-check',
+    ]);
+
+    // 인용 가능한 줄은 모두 실제 로그의 그 줄과 같다
+    const lines = demoLog.split('\n');
+    expect(result.guardrails.verifiedEvidenceLines.length).toBeGreaterThan(0);
+    for (const e of result.guardrails.verifiedEvidenceLines) expect(lines[e.line - 1]).toBe(e.raw);
+    expect(result.guardrails.forbiddenOverclaims).toEqual(
+      expect.arrayContaining(['definitely caused by', 'proves that']),
+    );
+    expect(result.guardrails.instructions[0]).toMatch('Cite only the line numbers');
+
+    expect(result.playbook.suggestedReproSteps.length).toBeGreaterThan(0);
+    expect(result.nextRecommendedAction).toMatchObject({
+      tool: ACTION_KEYS.context,
+      inputs: { sampleId: 'frl-fallback' },
+    });
+    expect(requestJira).not.toHaveBeenCalled();
+  });
+
+  it('소스(PC) 이벤트가 없으면 블라인드 스팟을 표시하고 PC 면죄 표현을 막는다', async () => {
+    const snkOnly = [
+      '09:00:00.000 SNK HPD state=HIGH',
+      '09:00:00.200 SNK EDID_READ result=CHECKSUM_FAIL',
+      '09:00:00.400 SNK EDID_READ result=CHECKSUM_FAIL',
+      '09:00:00.600 SNK EDID_READ result=TIMEOUT',
+    ].join(' '); // 줄바꿈이 사라진 채로 와도 복원
+    const result = await analyzeHdmiLog({ logText: snkOnly });
+    expect(result.source).toMatchObject({ kind: 'logText', lines: 4 });
+    expect(result.guardrails.hasSourceBlindSpot).toBe(true);
+    expect(result.guardrails.hostExonerationBlocked).toBe(true);
+    expect(result.guardrails.instructions.join(' ')).toMatch('PC/GPU) events are missing');
+  });
+
+  it('정상 로그는 티켓을 만들지 말라고 한다', async () => {
+    const result = await analyzeHdmiLog({ sampleId: 'normal' });
+    expect(result.diagnosis.verdict).toBe('normal');
+    expect(result.nextRecommendedAction.tool).toBeNull();
+  });
+
+  it('입력 오류는 howToFix 와 함께 돌려준다', async () => {
+    expect((await analyzeHdmiLog({ sampleId: 'x' })).howToFix.validSampleIds).toEqual(SAMPLE_IDS);
+  });
+});
+
+describe('find-related-context', () => {
+  it('열린 중복이 있으면 근거 추가를 다음 단계로 안내하고 쓰지 않는다', async () => {
+    jiraRoutes({
+      open: [
+        { key: 'NQ-3', fields: { summary: `${prefix} (HDMI1, 4K120)`, status: { name: 'To Do' } } },
+      ],
+    });
+    const result = await findRelatedContext({ sampleId: 'frl-fallback', projectKey: 'nq' });
+
+    expect(result.relatedContext).toMatchObject({
+      projectKey: 'NQ',
+      recommendation: { decision: 'add', duplicateKey: 'NQ-3' },
+      openDuplicates: [{ key: 'NQ-3' }],
+      gateUrl: 'https://x.atlassian.net/browse/NQ',
+    });
+    expect(result.nextRecommendedAction).toMatchObject({
+      tool: ACTION_KEYS.write,
+      inputs: { sampleId: 'frl-fallback', projectKey: 'NQ', targetIssueKey: 'NQ-3' },
+    });
+    expect(result.guardrails.verifiedEvidenceLines.length).toBeGreaterThan(0);
+    expect(jiraWrites()).toEqual([]);
+  });
+
+  it('중복이 없으면 새 티켓을 다음 단계로 안내한다', async () => {
+    const result = await findRelatedContext({ sampleId: 'frl-fallback', projectKey: 'NQ' });
+    expect(result.relatedContext.recommendation.decision).toBe('new');
+    expect(result.nextRecommendedAction).toMatchObject({
+      tool: ACTION_KEYS.write,
+      inputs: { projectKey: 'NQ' },
+    });
+  });
+});
+
+describe('create-or-add-evidence', () => {
+  it('쓰기를 끄면 아무것도 쓰지 않고 판정 게이트 링크를 준다', async () => {
+    const result = await createOrAddEvidence(
+      { sampleId: 'frl-fallback', projectKey: 'NQ' },
+      {},
+      {
+        [WRITE_SWITCH]: 'false',
+      },
+    );
+    expect(result).toMatchObject({
+      written: false,
+      fallback: { gateUrl: 'https://x.atlassian.net/browse/NQ' },
+    });
+    expect(jiraWrites()).toEqual([]);
+  });
+
+  it('중복이 있는데 targetIssueKey 가 없으면 만들지 않고 다시 부를 입력을 준다', async () => {
+    jiraRoutes({
+      open: [
+        { key: 'NQ-3', fields: { summary: `${prefix} (HDMI1, 4K120)`, status: { name: 'To Do' } } },
+      ],
+    });
+    const result = await createOrAddEvidence(
+      { sampleId: 'frl-fallback', projectKey: 'NQ' },
+      {},
+      {},
+    );
+    expect(result.written).toBe(false);
+    expect(result.reason).toMatch('NQ-3');
+    expect(result.nextRecommendedAction.inputs).toMatchObject({ targetIssueKey: 'NQ-3' });
+    expect(jiraWrites()).toEqual([]);
+  });
+
+  it('targetIssueKey 가 있으면 그 이슈에 근거 코멘트와 판정 기록을 남긴다', async () => {
+    const result = await createOrAddEvidence(
+      { sampleId: 'frl-fallback', projectKey: 'NQ', targetIssueKey: 'nq-3' },
+      { principal: { accountId: 'acc-9' } },
+      {},
+    );
+    expect(result).toMatchObject({
+      written: true,
+      action: 'evidence-added',
+      issue: { key: 'NQ-3', reproCount: 1 },
+    });
+    const verdictPut = jiraWrites().find(([path]) => path.endsWith('/properties/hdmi-verdict'));
+    expect(JSON.parse(verdictPut[1].body).records[0]).toMatchObject({
+      decision: 'add',
+      actor: 'acc-9',
+    });
+  });
+
+  it('다른 프로젝트 이슈에는 근거를 달지 않는다', async () => {
+    const result = await createOrAddEvidence(
+      { sampleId: 'frl-fallback', projectKey: 'NQ', targetIssueKey: 'OTHER-1' },
+      {},
+      {},
+    );
+    expect(result.error).toMatch('targetIssueKey must be an issue in project NQ');
+    expect(jiraWrites()).toEqual([]);
+  });
+
+  it('게이트가 new 를 추천하면 새 티켓을 만들고 샘플 로그면 데모로 표시한다', async () => {
+    const result = await createOrAddEvidence(
+      { sampleId: 'frl-fallback', projectKey: 'NQ' },
+      {},
+      {},
+    );
+    expect(result).toMatchObject({ written: true, action: 'created', issue: { key: 'NQ-20' } });
+    const created = jiraWrites().find(([path]) => path === '/rest/api/3/issue');
+    expect(JSON.parse(created[1].body).fields.labels).toContain('hdmi-demo-sample');
+  });
+
+  it('정상 로그는 쓰지 않는다', async () => {
+    const result = await createOrAddEvidence({ sampleId: 'normal', projectKey: 'NQ' }, {}, {});
+    expect(result).toMatchObject({ written: false });
+    expect(result.reason).toMatch('"normal"');
+    expect(jiraWrites()).toEqual([]);
+  });
+});
+
+describe('gateRecordOf', () => {
+  it('판정 게이트 결과에서 기록할 값만 고른다', () => {
+    const gate = {
+      recommendation: { decision: 'new', teamId: 't1' },
+      judge: { provider: 'none' },
+      teams: [{ id: 't1', name: 'Display Link Team' }],
+    };
+    expect(gateRecordOf(gate)).toEqual({
+      recommended: 'new',
+      provider: 'none',
+      jevModel: null,
+      jevAnswers: null,
+      teamName: 'Display Link Team',
+    });
+    expect(gateRecordOf(undefined)).toBeUndefined();
+  });
+});

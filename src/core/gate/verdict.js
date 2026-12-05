@@ -43,6 +43,22 @@ export function sanitizeGateInput(gate = {}) {
   };
 }
 
+/**
+ * 판정 게이트 결과(runGate 의 gate)에서 판정 기록에 남길 정보만 고릅니다.
+ * 프로젝트 페이지와 Rovo action 이 같은 모양으로 기록하게 합니다.
+ */
+export function gateRecordOf(gate) {
+  if (!gate) return undefined;
+  const team = (gate.teams ?? []).find((x) => x.id === gate.recommendation?.teamId);
+  return {
+    recommended: gate.recommendation?.decision,
+    provider: gate.judge?.provider === 'jev' && gate.judge?.status === 'ok' ? 'jev' : 'none',
+    jevModel: gate.judge?.model ?? null,
+    jevAnswers: gate.judge?.answers ?? null,
+    teamName: team?.name ?? null,
+  };
+}
+
 export function buildRecord({
   decision,
   gate,
@@ -87,3 +103,26 @@ export function appendOutcome(value, outcome) {
 /** 이 이슈에 근거가 몇 번 쌓였는지 (새 티켓 1 + 근거 추가 횟수) */
 export const reproCount = (value) =>
   normalize(value).records.filter((r) => r.decision === 'new' || r.decision === 'add').length;
+
+/**
+ * 진행 트래커용 요약: 근거 횟수, 담당 팀, 마지막 결정, 마지막 재현 결과.
+ * 기록이 없으면(이 앱 밖에서 만든 이슈) 모두 비어 있습니다.
+ */
+export function verdictSummary(value) {
+  const v = normalize(value);
+  const lastRecord = v.records.at(-1) ?? null;
+  const lastTeam = [...v.records].reverse().find((r) => r.team)?.team ?? null;
+  const lastOutcome = v.outcomes.at(-1) ?? null;
+  return {
+    reproCount: reproCount(value),
+    team: lastTeam,
+    lastDecision: lastRecord ? { decision: lastRecord.decision, at: lastRecord.at } : null,
+    lastOutcome: lastOutcome
+      ? {
+          outcome: lastOutcome.outcome,
+          label: OUTCOME_LABELS[lastOutcome.outcome] ?? lastOutcome.outcome,
+          at: lastOutcome.at,
+        }
+      : null,
+  };
+}

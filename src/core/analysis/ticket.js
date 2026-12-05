@@ -11,7 +11,9 @@ export const STATUS_TEXT = {
   missing: 'Not reached',
 };
 
-export const BASE_LABELS = ['hdmi', 'display-evidence'];
+/** 이 앱이 만든 티켓 표시. 진행 트래커(getTrackedCases)가 이 라벨로 찾습니다. */
+export const TRACKING_LABEL = 'display-evidence';
+export const BASE_LABELS = ['hdmi', TRACKING_LABEL];
 const SUMMARY_MAX = 255;
 /** 머리줄 키 이름 */
 export const HEADER_LABELS = {

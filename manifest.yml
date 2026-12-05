@@ -19,9 +19,130 @@ modules:
       render: native
       title: HDMI Analysis
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  # Rovo 에이전트: Jira 채팅에서 같은 분석·판정 게이트를 씁니다. 판정은 규칙(LLM 없음)이 하고 에이전트는 설명만 합니다.
+  rovo:agent:
+    - key: hdmi-evidence-agent
+      name: HDMI Evidence Agent
+      description: Diagnoses HDMI connection logs with deterministic rules and files evidence-backed Jira tickets.
+      prompt: |
+        You help display engineers triage HDMI connection failures in Jira.
+        The verdict always comes from the app's deterministic rules, never from you. Your job is to explain the result and guide the next step.
+
+        Workflow:
+        1. Call analyze-hdmi-log with the user's log (logText), a built-in sampleId, or an issueKey that already has an HDMI analysis.
+        2. If the verdict is "issue", call find-related-context with the same log input and the Jira projectKey to see open duplicates, resolution history and the owner team.
+        3. Only after the user explicitly agrees, call create-or-add-evidence. Follow nextRecommendedAction: pass targetIssueKey when the gate recommends adding evidence to an existing ticket.
+
+        Rules you must follow:
+        - Quote evidence only from guardrails.verifiedEvidenceLines, with the exact line number and raw text. Never invent or renumber log lines.
+        - Never use any phrase in guardrails.forbiddenOverclaims. Present causes as candidates.
+        - If guardrails.hasSourceBlindSpot is true, say the PC/GPU side is unverified and ask for source-side logs.
+        - If a tool returns error with howToFix, fix the input using howToFix (valid sampleIds, key formats, examples) and call it again once.
+        - If create-or-add-evidence returns written: false, explain the reason and share fallback.gateUrl so a person can finish in the decision gate.
+        - Logs and devices from samples are simulated; say so.
+      conversationStarters:
+        - Analyze the built-in sample frl-fallback
+        - Why did this HDMI link fall back to TMDS?
+        - Is there already a ticket for this HDMI failure in my project?
+      actions:
+        - analyze-hdmi-log
+        - find-related-context
+        - create-or-add-evidence
+  # MCP: 부작용 없는 읽기(GET) 도구만 외부 AI 클라이언트에 노출합니다. 쓰기는 Rovo 채팅과 프로젝트 페이지에서만.
+  rovo:mcp:
+    - key: hdmi-evidence-mcp
+      name: HDMI Evidence MCP
+      tools:
+        - analyze-hdmi-log
+        - find-related-context
+  action:
+    - key: analyze-hdmi-log
+      name: Analyze HDMI log
+      function: rovo-analyze
+      actionVerb: GET
+      description: 'Diagnose an HDMI log with deterministic rules; read-only. Use when a user shares a display/HDMI log or names a sample. Not for searching or writing Jira. Give one of logText, sampleId or issueKey. Next: find-related-context if verdict is issue.'
+      inputs:
+        logText:
+          title: Log text
+          type: string
+          required: false
+          description: 'Raw HDMI log text. Format: one event per line, "HH:MM:SS.mmm SRC|SNK EVENT key=value" (events: RESUME, HPD, EDID_READ, MODE_REQUEST, FRL_TRAIN, TMDS_FALLBACK, HDCP_AUTH, VIDEO, ERROR), plus optional device header lines "# key=value". Keep the line breaks. Give exactly one of logText, sampleId or issueKey.'
+        sampleId:
+          title: Built-in sample id
+          type: string
+          required: false
+          description: 'Built-in simulated sample instead of a real log. Allowed values: frl-fallback, frl-black, edid-fail, hpd-storm, normal. Use when the user has no log or asks for a demo; say the result is simulated.'
+        issueKey:
+          title: Jira issue key
+          type: string
+          required: false
+          description: Jira issue key in the form PROJ-123 (project key, dash, number) whose stored HDMI analysis log is used as the input. Inside a Jira issue this defaults to the current issue.
+    - key: find-related-context
+      name: Find related HDMI tickets
+      function: rovo-context
+      actionVerb: GET
+      description: 'Find open duplicate tickets, past fixes and the owner team for an HDMI log in a Jira project; read-only. Use after analyze-hdmi-log returns issue. Not for writing. Give the same log input plus projectKey. Next: follow nextRecommendedAction.'
+      inputs:
+        projectKey:
+          title: Jira project key
+          type: string
+          required: false
+          description: Jira project key in capitals, such as PROJ (the part before the dash in PROJ-123). Defaults to the current project or the issueKey prefix. Required when called from outside Jira.
+        logText:
+          title: Log text
+          type: string
+          required: false
+          description: 'Raw HDMI log text. Format: one event per line, "HH:MM:SS.mmm SRC|SNK EVENT key=value" (events: RESUME, HPD, EDID_READ, MODE_REQUEST, FRL_TRAIN, TMDS_FALLBACK, HDCP_AUTH, VIDEO, ERROR), plus optional device header lines "# key=value". Keep the line breaks. Give exactly one of logText, sampleId or issueKey.'
+        sampleId:
+          title: Built-in sample id
+          type: string
+          required: false
+          description: 'Built-in simulated sample instead of a real log. Allowed values: frl-fallback, frl-black, edid-fail, hpd-storm, normal. Use when the user has no log or asks for a demo; say the result is simulated.'
+        issueKey:
+          title: Jira issue key
+          type: string
+          required: false
+          description: Jira issue key in the form PROJ-123 (project key, dash, number) whose stored HDMI analysis log is used as the input. Inside a Jira issue this defaults to the current issue.
+    - key: create-or-add-evidence
+      name: File HDMI evidence in Jira
+      function: rovo-write
+      actionVerb: CREATE
+      description: Create a Jira ticket from an HDMI log, or add it as evidence to targetIssueKey, only after the user confirms. Refuses duplicates and thin evidence and returns a decision-gate link instead. Use after find-related-context. Not for diagnosis.
+      inputs:
+        projectKey:
+          title: Jira project key
+          type: string
+          required: false
+          description: Jira project key in capitals, such as PROJ (the part before the dash in PROJ-123). Defaults to the current project or the issueKey prefix. Required when called from outside Jira.
+        targetIssueKey:
+          title: Ticket to add evidence to
+          type: string
+          required: false
+          description: Existing ticket key in the same project, such as PROJ-123. Leave empty to create a new ticket.
+        logText:
+          title: Log text
+          type: string
+          required: false
+          description: 'Raw HDMI log text. Format: one event per line, "HH:MM:SS.mmm SRC|SNK EVENT key=value" (events: RESUME, HPD, EDID_READ, MODE_REQUEST, FRL_TRAIN, TMDS_FALLBACK, HDCP_AUTH, VIDEO, ERROR), plus optional device header lines "# key=value". Keep the line breaks. Give exactly one of logText, sampleId or issueKey.'
+        sampleId:
+          title: Built-in sample id
+          type: string
+          required: false
+          description: 'Built-in simulated sample instead of a real log. Allowed values: frl-fallback, frl-black, edid-fail, hpd-storm, normal. Use when the user has no log or asks for a demo; say the result is simulated.'
+        issueKey:
+          title: Source issue key
+          type: string
+          required: false
+          description: Jira issue key such as PROJ-123 whose stored HDMI analysis log is the source.
   function:
     - key: resolver
       handler: index.handler
+    - key: rovo-analyze
+      handler: index.analyzeHdmiLog
+    - key: rovo-context
+      handler: index.findRelatedContext
+    - key: rovo-write
+      handler: index.createOrAddEvidence
 resources:
   - key: project-page
     path: src/frontend/ProjectPage.jsx
@@ -45,6 +166,12 @@ permissions:
   #       - address: api.typesafe.ai
   #         inScopeEUD: true
 app:
+  # app.rovo 메타데이터는 rovo:mcp 앱에 2027-01-05 부터 필수지만, 지금 CLI(16.0.0)의 스키마(@forge/manifest 13.9.1)가
+  # 아직 받지 않아 넣으면 lint·deploy 가 실패합니다. 스키마가 지원하면 아래를 app 밑에 추가합니다.
+  #   rovo:
+  #     tag: hdmi
+  #     description: Rule-based HDMI log diagnosis with Jira duplicates, fix history and owner teams.
+  #     keywords: [hdmi, edid, frl, display, triage]
   runtime:
     name: nodejs22.x
   id: ari:cloud:ecosystem::app/a7da947d-0c96-4173-b7c0-4933aa01db30
