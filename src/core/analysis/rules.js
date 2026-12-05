@@ -30,7 +30,8 @@ export function hpdToggles(events) {
   return toggles;
 }
 
-function matchHpdStorm({ events }) {
+/** R1 과 같은 기준(HPD_STORM_WINDOW_MS 안에 HPD_STORM_TOGGLES 번 이상)의 HPD 폭주 구간. 없으면 null */
+export function findHpdStorm(events) {
   const toggles = hpdToggles(events);
   for (let i = 0; i + HPD_STORM_TOGGLES - 1 < toggles.length; i += 1) {
     const end = toggles[i + HPD_STORM_TOGGLES - 1];
@@ -43,6 +44,8 @@ function matchHpdStorm({ events }) {
   }
   return null;
 }
+
+const matchHpdStorm = ({ events }) => findHpdStorm(events);
 
 function matchEdidFail({ events }) {
   const reads = ofType(events, 'EDID_READ');
@@ -87,7 +90,7 @@ function matchNoEdid({ events }) {
   return edid ? null : [hpd];
 }
 
-/** 규칙 정의: 단계, 우선순위, 제목·조건·원인 후보·재현 제안 문구, 검사 함수. */
+/** 규칙 정의: 단계, 우선순위, 제목·조건·설명(가설 요약)·원인 후보·재현 제안 문구, 검사 함수. */
 export const RULES = [
   {
     id: 'R1',
@@ -95,6 +98,7 @@ export const RULES = [
     priority: 'High',
     title: 'HPD Storm',
     condition: `HPD state changes ${HPD_STORM_TOGGLES} or more times within ${HPD_STORM_WINDOW_MS / 1000}s`,
+    summary: `Rapid HPD toggles within a ${HPD_STORM_WINDOW_MS / 1000}-second window indicate unstable hot-plug signaling across connector, cable, or sink power.`,
     causes: ['Poor connector contact', 'Faulty cable', 'Unstable sink power'],
     repro: [
       'Retry with a different certified cable',
@@ -109,6 +113,8 @@ export const RULES = [
     priority: 'High',
     title: 'EDID Read Failure',
     condition: 'No EDID_READ result is OK (CHECKSUM_FAIL, TIMEOUT, ...)',
+    summary:
+      'All captured EDID_READ attempts failed; DDC channel integrity or sink EDID EEPROM content may be compromised.',
     causes: ['Degraded DDC signal quality', 'Corrupted sink EDID'],
     repro: [
       'Read the same sink EDID from a different source device and compare',
@@ -122,6 +128,8 @@ export const RULES = [
     priority: 'Highest',
     title: 'No Video After FRL Training Failure',
     condition: 'FRL_TRAIN failed and no VIDEO ON followed',
+    summary:
+      'FRL link training failed without subsequent VIDEO ON recovery; link margin or cable bandwidth may not sustain the requested rate.',
     causes: [
       'Insufficient cable bandwidth (not Ultra High Speed certified)',
       'FRL rate negotiation error',
@@ -139,6 +147,7 @@ export const RULES = [
     priority: 'Medium',
     title: 'TMDS Fallback After FRL Failure',
     condition: 'FRL_TRAIN failed → TMDS_FALLBACK → VIDEO ON in a lower mode',
+    summary: 'FRL link training failed and fell back to lower-bandwidth TMDS mode before VIDEO ON.',
     causes: [
       'Insufficient cable bandwidth (not Ultra High Speed certified)',
       'Source FRL settings',
@@ -156,6 +165,8 @@ export const RULES = [
     priority: 'High',
     title: 'HDCP Authentication Failure',
     condition: 'HDCP_AUTH result is not OK',
+    summary:
+      'HDCP authentication failed after link bring-up; repeater topology or HDCP version mismatch may block protected output.',
     causes: ['HDCP version mismatch', 'Repeater or splitter in the chain'],
     repro: [
       'Retry with a direct connection, without repeaters or splitters',
@@ -169,6 +180,7 @@ export const RULES = [
     priority: 'Medium',
     title: 'No EDID Read After HPD',
     condition: `No EDID_READ within ${EDID_WAIT_MS / 1000}s after HPD HIGH`,
+    summary: `Sink asserted HPD HIGH, but no EDID_READ was observed within ${EDID_WAIT_MS / 1000} seconds.`,
     causes: ['Source did not react to the hot plug (source-side cause)'],
     repro: ['Check the source driver and firmware versions', 'Reboot the source and reconnect'],
     match: matchNoEdid,

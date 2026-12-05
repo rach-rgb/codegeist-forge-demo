@@ -2,7 +2,7 @@ import { STAGE_LABELS } from './stages';
 
 /**
  * Pure SVG state-machine diagram generator for HDMI handshake stages.
- * Produces compact, dependency-free SVG markup and utf8/base64 Data URIs.
+ * Produces compact, dependency-free SVG markup and a utf8 Data URI.
  */
 
 export const STATUS_PALETTE = {
@@ -99,31 +99,7 @@ export function buildStageDiagramSvg(stages = [], { firstFail = null } = {}) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${totalW}" height="${totalH}" viewBox="0 0 ${totalW} ${totalH}" role="img" aria-label="HDMI protocol stage diagram">${nodes.join('')}</svg>`;
 }
 
-const BASE64_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-
-function utf8ToBase64(str) {
-  const bytes = new TextEncoder().encode(str);
-  let out = '';
-  for (let i = 0; i < bytes.length; i += 3) {
-    const b0 = bytes[i];
-    const b1 = i + 1 < bytes.length ? bytes[i + 1] : 0;
-    const b2 = i + 2 < bytes.length ? bytes[i + 2] : 0;
-    const triplet = (b0 << 16) | (b1 << 8) | b2;
-    out += BASE64_ALPHABET[(triplet >> 18) & 0x3f];
-    out += BASE64_ALPHABET[(triplet >> 12) & 0x3f];
-    out += i + 1 < bytes.length ? BASE64_ALPHABET[(triplet >> 6) & 0x3f] : '=';
-    out += i + 2 < bytes.length ? BASE64_ALPHABET[triplet & 0x3f] : '=';
-  }
-  return out;
-}
-
-/**
- * Encodes an SVG string as a `data:image/svg+xml` URI (`utf8` or `base64`).
- */
-export function toSvgDataUri(svg = '', encoding = 'utf8') {
-  const raw = String(svg);
-  if (encoding === 'base64') {
-    return `data:image/svg+xml;base64,${utf8ToBase64(raw)}`;
-  }
-  return `data:image/svg+xml;utf8,${encodeURIComponent(raw)}`;
+/** Encodes an SVG string as a `data:image/svg+xml;utf8` URI (shown by the UI Kit Image component). */
+export function toSvgDataUri(svg = '') {
+  return `data:image/svg+xml;utf8,${encodeURIComponent(String(svg))}`;
 }

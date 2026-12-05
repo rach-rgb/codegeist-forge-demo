@@ -1,6 +1,11 @@
 import { analyzeAndValidate } from '../core/analysis';
 import { trimTimeline } from '../core/analysis/timeline';
-import { buildEvidenceComment, buildTicketDraft, PRIORITY_ORDER } from '../core/analysis/ticket';
+import {
+  buildEvidenceComment,
+  buildTicketDraft,
+  PRIORITY_ORDER,
+  STORED_LOG_CHARS,
+} from '../core/analysis/ticket';
 import { reproCount } from '../core/gate/verdict';
 import { addComment, createIssue, getSiteUrl, issueUrl, setIssueProperty } from '../services/jira';
 import { readVerdict, recordDecision } from './record';
@@ -11,8 +16,6 @@ import { readVerdict, recordDecision } from './record';
  * 둘 다 서버에서 로그를 다시 분석·검증한 결과만 씁니다.
  */
 
-/** 이슈 속성 값 한도(32KB) 안에 들도록 원본 로그는 이 길이까지만 저장합니다. */
-export const STORED_LOG_CHARS = 12000;
 /** 저장하는 타임라인 이벤트 수. 그래도 크면 STORED_BUDGET_BYTES 안에 들 때까지 줄입니다. */
 export const STORED_TIMELINE_EVENTS = 120;
 const STORED_BUDGET_BYTES = 30 * 1024;

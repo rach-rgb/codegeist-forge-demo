@@ -21,8 +21,6 @@ import { invoke } from '@forge/bridge';
  *   1. Received -> 2. Triaged -> 3. Investigation -> 4. Resolved
  */
 
-const CLOSED_STATUS = /done|closed|resolved|완료|닫힘|해결/i;
-
 const CARD_BOX = xcss({
   backgroundColor: 'color.background.neutral',
   borderColor: 'color.border',
@@ -45,10 +43,8 @@ const STAGE_APPEARANCE = {
 export function computeCaseTrackingStages(item = {}) {
   const reproText = item.reproCount ? `${item.reproCount} report(s)` : 'Logged';
   const owner = item.assignee || item.team || null;
-  const isResolved =
-    Boolean(item.done) ||
-    String(item.statusCategory ?? '').toLowerCase() === 'done' ||
-    CLOSED_STATUS.test(String(item.status ?? ''));
+  // Jira's status category decides "resolved" (getTrackedCases sets done); status names vary by workflow.
+  const isResolved = Boolean(item.done) || item.statusCategory === 'done';
 
   const outcome = item.lastOutcome?.outcome ?? null;
   let invState = 'pending';
@@ -124,8 +120,6 @@ export function buildCaseConfirmationText(confirmation = {}) {
   return lines.filter((l) => l !== null).join('\n');
 }
 
-export const buildReceiptText = buildCaseConfirmationText;
-
 /** Merges server-fetched tracked issues with newly created session confirmations without duplicates. */
 export function mergeTrackedCases(remoteItems = [], sessionItems = []) {
   const byKey = new Map();
@@ -142,7 +136,8 @@ export function mergeTrackedCases(remoteItems = [], sessionItems = []) {
         ...local,
         ...existing,
         team: existing.team || local.team || null,
-        reproCount: existing.reproCount ?? local.reproCount ?? 1,
+        // Evidence added in this session may be newer than the last fetch.
+        reproCount: Math.max(existing.reproCount ?? 1, local.reproCount ?? 1),
       });
     }
   }
@@ -209,45 +204,79 @@ export const CaseConfirmation = ({ confirmation }) => {
   );
 };
 
-export const LiveCaseTracker = ({ sessionCases = [] }) => {
+const CaseTrackerList = ({ cases }) =>
+  cases.length === 0 ? (
+    <Text>
+      No tracked HDMI cases in this project yet. Create a demo issue or submit an analysis below to
+      issue your first Case Confirmation.
+    </Text>
+  ) : (
+    <Stack space="space.100">
+      {cases.map((item) => {
+        const stages = computeCaseTrackingStages(item);
+        return (
+          <Box key={item.key} xcss={CARD_BOX}>
+            <Stack space="space.075">
+              <Inline space="space.100" alignBlock="center" shouldWrap>
+                {item.url ? (
+                  <Link href={item.url} openNewTab>
+                    {item.key}
+                  </Link>
+                ) : (
+                  <Text weight="bold">{item.key}</Text>
+                )}
+                <Text weight="bold">{item.summary ?? 'HDMI diagnostic case'}</Text>
+              </Inline>
+              <Inline space="space.075" alignBlock="center" shouldWrap>
+                {stages.map((st, idx) => (
+                  <Inline key={st.id} space="space.050" alignBlock="center">
+                    <Text>{st.step}:</Text>
+                    <Lozenge
+                      appearance={STAGE_APPEARANCE[st.state] ?? 'default'}
+                      isBold={st.state === 'done'}
+                    >
+                      {st.detail}
+                    </Lozenge>
+                    {idx < stages.length - 1 && <Text>→</Text>}
+                  </Inline>
+                ))}
+              </Inline>
+            </Stack>
+          </Box>
+        );
+      })}
+    </Stack>
+  );
+
+/**
+ * Fetches tracked cases and refetches whenever refreshKey changes (the page bumps it after each
+ * ticket or evidence submission, including evidence added to a case that is already listed).
+ */
+export const LiveCaseTracker = ({ sessionCases = [], refreshKey = 0 }) => {
   const [remoteItems, setRemoteItems] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  useEffect(() => {
-    let active = true;
+  const load = () =>
     invoke('getTrackedCases')
       .then((res) => {
-        if (!active) return;
         if (res?.error) setError(res.error);
         else if (Array.isArray(res?.items)) {
           setRemoteItems(res.items);
           setError(null);
         }
       })
-      .catch((err) => {
-        if (active) setError(err.message);
-      });
-    return () => {
-      active = false;
-    };
-  }, [sessionCases.length]);
+      .catch((err) => setError(err.message));
+
+  useEffect(() => {
+    load();
+  }, [refreshKey]);
 
   const refresh = async () => {
     setLoading(true);
-    setError(null);
-    try {
-      const res = await invoke('getTrackedCases');
-      if (res?.error) setError(res.error);
-      else if (Array.isArray(res?.items)) setRemoteItems(res.items);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
+    await load();
+    setLoading(false);
   };
-
-  const cases = mergeTrackedCases(remoteItems, sessionCases);
 
   return (
     <Stack space="space.150">
@@ -267,48 +296,7 @@ export const LiveCaseTracker = ({ sessionCases = [] }) => {
           <Text>Could not load tracked cases: {error}</Text>
         </SectionMessage>
       )}
-      {cases.length === 0 ? (
-        <Text>
-          No tracked HDMI cases in this project yet. Create a demo issue or submit an analysis below
-          to issue your first Case Confirmation.
-        </Text>
-      ) : (
-        <Stack space="space.100">
-          {cases.map((item) => {
-            const stages = computeCaseTrackingStages(item);
-            return (
-              <Box key={item.key} xcss={CARD_BOX}>
-                <Stack space="space.075">
-                  <Inline space="space.100" alignBlock="center" shouldWrap>
-                    {item.url ? (
-                      <Link href={item.url} openNewTab>
-                        {item.key}
-                      </Link>
-                    ) : (
-                      <Text weight="bold">{item.key}</Text>
-                    )}
-                    <Text weight="bold">{item.summary ?? 'HDMI diagnostic case'}</Text>
-                  </Inline>
-                  <Inline space="space.075" alignBlock="center" shouldWrap>
-                    {stages.map((st, idx) => (
-                      <Inline key={st.id} space="space.050" alignBlock="center">
-                        <Text>{st.step}:</Text>
-                        <Lozenge
-                          appearance={STAGE_APPEARANCE[st.state] ?? 'default'}
-                          isBold={st.state === 'done'}
-                        >
-                          {st.detail}
-                        </Lozenge>
-                        {idx < stages.length - 1 && <Text>→</Text>}
-                      </Inline>
-                    ))}
-                  </Inline>
-                </Stack>
-              </Box>
-            );
-          })}
-        </Stack>
-      )}
+      <CaseTrackerList cases={mergeTrackedCases(remoteItems, sessionCases)} />
     </Stack>
   );
 };

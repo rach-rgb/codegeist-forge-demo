@@ -1,52 +1,25 @@
-import { hpdToggles } from './rules';
+import { findHpdStorm, hpdToggles } from './rules';
 
 /**
  * HDMI Signal, Pin Logic-Level, Topology & Cable Analyzer.
  * Pure functions only (no @forge/api or I/O).
  */
 
-export const STORED_LOG_CHAR_LIMIT = 12000;
-
-export const FREQUENCY_OPTIONS = [
-  { value: 'auto', label: 'Auto / Unknown (no manual input needed)' },
-  { value: 'Every time (100% reproducible)', label: 'Every time (100% reproducible)' },
-  { value: 'Intermittent (1 in 5–10 attempts)', label: 'Intermittent (1 in 5–10 attempts)' },
-  { value: 'Only after Sleep / Standby resume', label: 'Only after Sleep / Standby resume' },
-  { value: 'Only after thermal warm-up (>15 min)', label: 'Only after thermal warm-up (>15 min)' },
+/**
+ * Connection devices the user can pick on the project page. The label is written into the log's
+ * `# adapter="…"` header, and deriveTopologyAndCable maps it back to its kind by exact match.
+ * chain: the kind of hop it adds to the connection path (null = no hop).
+ */
+export const ADAPTER_KINDS = [
+  { id: 'none', label: 'Direct HDMI-to-HDMI (No adapter)', chain: null },
+  { id: 'pcon', label: 'USB-C / DP-to-HDMI Active Adapter (PCON)', chain: 'adapter' },
+  { id: 'hdmi-to-dp', label: 'HDMI-to-DP Active Converter', chain: 'adapter' },
+  { id: 'repeater', label: 'AVR / Soundbar / HDMI Splitter Repeater', chain: 'repeater' },
+  { id: 'cec-blocker', label: 'CEC-Blocking Adapter (Pin 13 Open)', chain: 'cec-blocker' },
 ];
 
-export const CABLE_OPTIONS = [
-  { value: 'auto', label: 'Auto-detect / Unknown (no manual input needed)' },
-  { value: 'HDMI 2.1 Ultra High Speed (Certified)', label: 'Certified Ultra High Speed HDMI 2.1' },
-  {
-    value: 'Standard / Bundled HDMI (Uncertified)',
-    label: 'Standard / Bundled HDMI (Uncertified)',
-  },
-  { value: 'Long Copper HDMI (>= 3m)', label: 'Long Copper HDMI Cable (≥ 3m)' },
-  { value: 'Active Optical / Retimer HDMI (AOC)', label: 'Active Optical / Retimer HDMI Cable' },
-];
-
-export const ADAPTER_OPTIONS = [
-  { value: 'auto', label: 'Auto-detect from log / EDID topology' },
-  { value: 'Direct HDMI-to-HDMI (No adapter)', label: 'Direct HDMI-to-HDMI (No adapter)' },
-  {
-    value: 'USB-C / DP-to-HDMI Active Adapter (PCON)',
-    label: 'USB-C or DP-to-HDMI Adapter (Dongle/Dock)',
-  },
-  { value: 'HDMI-to-DP Active Converter', label: 'HDMI-to-DP Converter' },
-  { value: 'AVR / Soundbar / HDMI Splitter Repeater', label: 'AVR / Soundbar / HDMI Splitter' },
-  {
-    value: 'CEC-Blocking Adapter (Pin 13 Open)',
-    label: 'CEC-Blocking Gender / Adapter (Pin 13 Open)',
-  },
-];
-
-export const LOCAL_EDID_SNIPPETS = {
-  windowsPowerShell:
-    "Get-ItemProperty 'HKLM:\\SYSTEM\\CurrentControlSet\\Enum\\DISPLAY\\*\\*\\Device Parameters' -Name EDID -ErrorAction SilentlyContinue | ForEach-Object { ($_.EDID | ForEach-Object { $_.ToString('x2') }) -join '' }",
-  linuxShell:
-    'for f in /sys/class/drm/card*-HDMI-*/edid; do [ -s "$f" ] && xxd -p -c 256 "$f"; done',
-};
+/** pwr_5v values that mean the +5V rail dropped */
+const PWR_5V_FAULTS = ['LOW', 'DROOP', 'FAULT'];
 
 const upper = (v) => String(v ?? '').toUpperCase();
 
@@ -108,28 +81,33 @@ export function deriveTopologyAndCable(header = {}, events = [], edid = null, an
   const cecVal = upper(cecEvent?.attrs?.cec ?? cecEvent?.attrs?.cec_state ?? header.cec);
 
   const pathChain = [];
-  if (pconAttr) {
-    const label = upper(pconAttr).includes('HDMI_TO_DP')
-      ? `HDMI-to-DP Converter (${pconAttr})`
-      : upper(pconAttr).includes('DP') ||
-          upper(pconAttr).includes('USBC') ||
-          upper(pconAttr).includes('USB-C')
-        ? `USB-C / DP-to-HDMI PCON (${pconAttr})`
-        : String(pconAttr);
-    pathChain.push({ kind: 'adapter', label });
-  }
-  if (
-    repeaterEvent ||
-    cecViaRepeater ||
-    String(header.cable ?? '')
-      .toLowerCase()
-      .includes('splitter')
-  ) {
-    const addr = edid?.cecPhysicalAddress ? `CEC ${edid.cecPhysicalAddress}` : 'HDCP Repeater';
-    pathChain.push({ kind: 'repeater', label: `AVR / Splitter Repeater (${addr})` });
-  }
-  if (cecVal === 'BLOCKED' || cecVal === 'OPEN' || cecVal === 'PIN13_OPEN') {
-    pathChain.push({ kind: 'cec-blocker', label: 'CEC-Blocking Gender / Pin 13 Open' });
+  const chosen = ADAPTER_KINDS.find((k) => k.label === header.adapter);
+  if (chosen) {
+    // The user picked the connection explicitly, so it replaces what the log suggests.
+    if (chosen.chain) pathChain.push({ kind: chosen.chain, label: chosen.label });
+  } else {
+    if (pconAttr) {
+      const kind = upper(pconAttr).replace(/[-\s]/g, '_');
+      const label = kind.includes('HDMI_TO_DP')
+        ? `HDMI-to-DP Converter (${pconAttr})`
+        : kind.includes('DP') || kind.includes('USBC') || kind.includes('USB_C')
+          ? `USB-C / DP-to-HDMI PCON (${pconAttr})`
+          : String(pconAttr);
+      pathChain.push({ kind: 'adapter', label });
+    }
+    if (
+      repeaterEvent ||
+      cecViaRepeater ||
+      String(header.cable ?? '')
+        .toLowerCase()
+        .includes('splitter')
+    ) {
+      const addr = edid?.cecPhysicalAddress ? `CEC ${edid.cecPhysicalAddress}` : 'HDCP Repeater';
+      pathChain.push({ kind: 'repeater', label: `AVR / Splitter Repeater (${addr})` });
+    }
+    if (cecVal === 'BLOCKED' || cecVal === 'OPEN' || cecVal === 'PIN13_OPEN') {
+      pathChain.push({ kind: 'cec-blocker', label: 'CEC-Blocking Gender / Pin 13 Open' });
+    }
   }
 
   const connectionPath =
@@ -196,9 +174,14 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
   const frlEvents = events.filter((e) => e.type === 'FRL_TRAIN');
   const videoOn = events.some((e) => e.type === 'VIDEO' && upper(e.attrs?.state) === 'ON');
 
-  const pwrAttr = upper(events.find((e) => e.attrs?.pwr_5v)?.attrs.pwr_5v ?? header.pwr_5v ?? '');
+  // A single drop anywhere in the capture counts, even if the rail was HIGH earlier.
+  const pwrValues = [
+    ...events.filter((e) => e.attrs?.pwr_5v).map((e) => upper(e.attrs.pwr_5v)),
+    ...(header.pwr_5v ? [upper(header.pwr_5v)] : []),
+  ];
+  const pwrAttr = pwrValues.find((v) => PWR_5V_FAULTS.includes(v)) ?? pwrValues[0] ?? '';
   let pin5v;
-  if (pwrAttr === 'LOW' || pwrAttr === 'DROOP' || pwrAttr === 'FAULT') {
+  if (PWR_5V_FAULTS.includes(pwrAttr)) {
     pin5v = {
       id: 'pin18-5v',
       pin: 'Pin 18 (+5V_PWR)',
@@ -238,12 +221,14 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
     if (dt >= 0 && (minPulseMs === null || dt < minPulseMs)) minPulseMs = dt;
   }
   const hasHpdHigh = hpdEvents.some((e) => upper(e.attrs?.state) === 'HIGH');
+  // Same threshold and time window as rule R1, so this pin fails exactly when R1 matches.
+  const storm = findHpdStorm(events);
   let pinHpd;
-  if (toggles.length >= 6) {
+  if (storm) {
     pinHpd = {
       id: 'pin19-hpd',
       pin: 'Pin 19 (HPD)',
-      level: `TOGGLING (${toggles.length}x)`,
+      level: `TOGGLING (${storm.length}x)`,
       voltageBand: 'Chattering across 0.4V LOW / 2.4V HIGH thresholds',
       status: 'fail',
       detail: `Unstable HPD transitions${minPulseMs !== null ? ` (shortest interval ${minPulseMs} ms)` : ''}; check connector seating, adapter power, or sink HPD pull-up.`,
@@ -421,69 +406,42 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
 }
 
 /**
- * Applies optional user-selected cable/adapter/frequency dropdown values into the `#` header of `rawText`
- * in-place (preserving exact line count whenever a `#` header already exists so line citations never shift).
+ * Writes the user's cable / adapter / frequency picks into the log's `#` header.
+ * Existing lines are never moved, so evidence line numbers stay the same as in the log the user
+ * analyzed: values go into an existing header line, or into a new header line after the last line.
+ * @param {{ cable?: string, adapter?: string, frequency?: string }} picks
+ *   cable and frequency are free text ('auto' = no change); adapter is an ADAPTER_KINDS id.
  */
 export function applyHardwareContextOverrides(
   rawText = '',
   { cable = 'auto', adapter = 'auto', frequency = 'auto' } = {},
 ) {
-  const useCable = cable && cable !== 'auto';
-  const useAdapter = adapter && adapter !== 'auto';
-  const useFreq = frequency && frequency !== 'auto';
-  if (!useCable && !useAdapter && !useFreq) return rawText;
+  const adapterLabel = ADAPTER_KINDS.find((k) => k.id === adapter)?.label ?? null;
+  const picks = [
+    ['cable', cable && cable !== 'auto' ? cable : null, /\bcable=("[^"]*"|\S+)/i],
+    ['adapter', adapterLabel, /\b(?:adapter|pcon)=("[^"]*"|\S+)/i],
+    [
+      'frequency',
+      frequency && frequency !== 'auto' ? frequency : null,
+      /\bfrequency=("[^"]*"|\S+)/i,
+    ],
+  ].filter(([, value]) => value);
+  if (!picks.length) return rawText;
 
-  const lines = String(rawText ?? '').split(/\r?\n/);
-  const headerIndexes = [];
-  lines.forEach((line, idx) => {
-    if (line.trim().startsWith('#')) headerIndexes.push(idx);
-  });
-
-  const cleanQuote = (v) => String(v).replace(/"/g, "'");
+  const text = String(rawText ?? '');
+  const lines = text.split(/\r?\n/);
+  const headerIndexes = lines.flatMap((line, idx) => (line.trim().startsWith('#') ? [idx] : []));
+  const quoted = (value) => `"${String(value).replace(/"/g, "'")}"`;
 
   if (headerIndexes.length === 0) {
-    const parts = ['#'];
-    if (useCable) parts.push(`cable="${cleanQuote(cable)}"`);
-    if (useAdapter) parts.push(`adapter="${cleanQuote(adapter)}"`);
-    if (useFreq) parts.push(`frequency="${cleanQuote(frequency)}"`);
-    return `${parts.join(' ')}\n${rawText}`;
+    const header = `# ${picks.map(([key, value]) => `${key}=${quoted(value)}`).join(' ')}`;
+    return text.endsWith('\n') ? `${text}${header}` : `${text}\n${header}`;
   }
 
-  if (useCable) {
-    const cableIdx = headerIndexes.find((i) => /\bcable=/i.test(lines[i]));
-    if (cableIdx !== undefined) {
-      lines[cableIdx] = lines[cableIdx].replace(
-        /\bcable=("[^"]*"|\S+)/i,
-        `cable="${cleanQuote(cable)}"`,
-      );
-    } else {
-      lines[headerIndexes[headerIndexes.length - 1]] += ` cable="${cleanQuote(cable)}"`;
-    }
+  for (const [key, value, pattern] of picks) {
+    const idx = headerIndexes.find((i) => pattern.test(lines[i]));
+    if (idx !== undefined) lines[idx] = lines[idx].replace(pattern, `${key}=${quoted(value)}`);
+    else lines[headerIndexes[headerIndexes.length - 1]] += ` ${key}=${quoted(value)}`;
   }
-
-  if (useAdapter) {
-    const adapterIdx = headerIndexes.find((i) => /\b(?:adapter|pcon)=/i.test(lines[i]));
-    if (adapterIdx !== undefined) {
-      lines[adapterIdx] = lines[adapterIdx].replace(
-        /\b(?:adapter|pcon)=("[^"]*"|\S+)/i,
-        `adapter="${cleanQuote(adapter)}"`,
-      );
-    } else {
-      lines[headerIndexes[headerIndexes.length - 1]] += ` adapter="${cleanQuote(adapter)}"`;
-    }
-  }
-
-  if (useFreq) {
-    const freqIdx = headerIndexes.find((i) => /\bfrequency=/i.test(lines[i]));
-    if (freqIdx !== undefined) {
-      lines[freqIdx] = lines[freqIdx].replace(
-        /\bfrequency=("[^"]*"|\S+)/i,
-        `frequency="${cleanQuote(frequency)}"`,
-      );
-    } else {
-      lines[headerIndexes[headerIndexes.length - 1]] += ` frequency="${cleanQuote(frequency)}"`;
-    }
-  }
-
   return lines.join('\n');
 }

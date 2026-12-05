@@ -33,12 +33,13 @@ import { analyzeLog } from '../src/core/analysis';
 import { extractEdidFromEvents, synthesizeEdidHex } from '../src/core/analysis/edid';
 import { parseLog } from '../src/core/analysis/parser';
 import {
+  ADAPTER_KINDS,
   applyHardwareContextOverrides,
   derivePinAndSignalCheck,
   deriveTopologyAndCable,
 } from '../src/core/analysis/signalTelemetry';
 import {
-  buildReceiptText,
+  buildCaseConfirmationText,
   CaseConfirmation,
   computeCaseTrackingStages,
   LiveCaseTracker,
@@ -80,6 +81,35 @@ describe('deriveTopologyAndCable', () => {
     expect(topo.sink.kind).toBe('TV');
     expect(topo.connectionPath).toContain('AVR / Splitter Repeater (CEC 1.1.0.0)');
   });
+
+  const topologyWith = (adapter) => {
+    const sample = SAMPLES.find((s) => s.id === 'frl-fallback');
+    const text = applyHardwareContextOverrides(sample.text, { adapter });
+    const parsed = parseLog(text);
+    const edid = extractEdidFromEvents(parsed.events);
+    return deriveTopologyAndCable(parsed.header, parsed.events, edid, analyzeLog(text));
+  };
+
+  it('treats "Direct HDMI-to-HDMI (No adapter)" as no hop, even when the log names a PCON', () => {
+    const topo = topologyWith('none');
+    expect(topo.hasAdapterOrRepeater).toBe(false);
+    expect(topo.connectionPath).toBe('Direct HDMI-to-HDMI');
+  });
+
+  it('maps each picked adapter to its own kind instead of matching words in the label', () => {
+    expect(topologyWith('hdmi-to-dp').connectionPath).toBe('HDMI-to-DP Active Converter');
+    expect(topologyWith('pcon').connectionPath).toBe('USB-C / DP-to-HDMI Active Adapter (PCON)');
+    expect(topologyWith('repeater').connectionPath).toBe('AVR / Soundbar / HDMI Splitter Repeater');
+  });
+
+  it('labels an HDMI-to-DP converter named in the log with hyphens or underscores', () => {
+    for (const pcon of ['HDMI-TO-DP', 'HDMI_TO_DP']) {
+      const { header, events } = parseLog(`# pcon=${pcon}\n09:00:00.000 SNK HPD state=HIGH`);
+      expect(deriveTopologyAndCable(header, events, null, {}).connectionPath).toContain(
+        'HDMI-to-DP Converter',
+      );
+    }
+  });
 });
 
 describe('derivePinAndSignalCheck', () => {
@@ -98,6 +128,37 @@ describe('derivePinAndSignalCheck', () => {
     expect(byId['pin19-hpd'].level).toMatch(/TOGGLING/);
     expect(byId['pin13-cec'].level).toBe('OPEN / NO ACK');
   });
+
+  const pinsOf = (log) => {
+    const { header, events } = parseLog(log);
+    return Object.fromEntries(derivePinAndSignalCheck(header, events, null).map((p) => [p.id, p]));
+  };
+
+  it('fails Pin 18 when +5V drops later in the capture, even if it started HIGH', () => {
+    const pins = pinsOf(
+      [
+        '09:00:00.000 SNK HPD state=HIGH pwr_5v=HIGH',
+        '09:00:05.000 SNK HPD state=LOW pwr_5v=LOW',
+        '09:00:09.000 SNK HPD state=HIGH pwr_5v=HIGH',
+      ].join('\n'),
+    );
+    expect(pins['pin18-5v'].status).toBe('fail');
+  });
+
+  it('marks Pin 19 as toggling only when rule R1 would match (same count and 2s window)', () => {
+    const toggles = (gapMs) =>
+      Array.from({ length: 6 }, (_, i) => {
+        const ms = 1000 + i * gapMs;
+        const time = `09:00:${String(Math.floor(ms / 1000)).padStart(2, '0')}.${String(ms % 1000).padStart(3, '0')}`;
+        return `${time} SNK HPD state=${i % 2 ? 'LOW' : 'HIGH'}`;
+      }).join('\n');
+
+    expect(pinsOf(toggles(300))['pin19-hpd'].status).toBe('fail');
+    expect(analyzeLog(toggles(300)).hits.map((h) => h.id)).toContain('R1');
+
+    expect(pinsOf(toggles(2000))['pin19-hpd'].status).not.toBe('fail');
+    expect(analyzeLog(toggles(2000)).hits.map((h) => h.id)).not.toContain('R1');
+  });
 });
 
 describe('applyHardwareContextOverrides', () => {
@@ -111,14 +172,30 @@ describe('applyHardwareContextOverrides', () => {
 
     const updated = applyHardwareContextOverrides(original, {
       cable: 'Long Copper HDMI (>= 3m)',
-      adapter: 'HDMI-to-DP Active Converter',
+      adapter: 'hdmi-to-dp',
       frequency: 'Intermittent (1 in 5–10 attempts)',
     });
     expect(updated.split('\n')).toHaveLength(origLineCount);
     const { header } = parseLog(updated);
     expect(header.cable).toBe('Long Copper HDMI (>= 3m)');
-    expect(header.adapter).toBe('HDMI-to-DP Active Converter');
+    expect(header.adapter).toBe(ADAPTER_KINDS.find((k) => k.id === 'hdmi-to-dp').label);
     expect(header.frequency).toBe('Intermittent (1 in 5–10 attempts)');
+  });
+
+  it('keeps evidence line numbers when the log has no # header (new header goes after the last line)', () => {
+    const original = SAMPLES.find((s) => s.id === 'frl-fallback')
+      .text.split('\n')
+      .filter((line) => !line.startsWith('#'))
+      .join('\n');
+    const updated = applyHardwareContextOverrides(original, {
+      cable: 'Long Copper HDMI (>= 3m)',
+      adapter: 'none',
+    });
+
+    const evidence = (text) => analyzeLog(text).hits.flatMap((h) => h.evidence.map((e) => e.line));
+    expect(evidence(updated)).toEqual(evidence(original));
+    expect(updated.startsWith(original)).toBe(true);
+    expect(parseLog(updated).header.cable).toBe('Long Copper HDMI (>= 3m)');
   });
 });
 
@@ -145,6 +222,14 @@ describe('CaseTracker & CaseConfirmation', () => {
     expect(openStages[0].detail).toBe('2 report(s)');
     expect(openStages[2].detail).toBe('Reproduced (Confirmed)');
 
+    // A status name that contains "resolved" is not enough: Jira's status category decides.
+    const unresolved = computeCaseTrackingStages({
+      key: 'NQ-7',
+      status: 'Unresolved',
+      done: false,
+    });
+    expect(unresolved.find((s) => s.id === 'resolved').state).toBe('pending');
+
     const closedStages = computeCaseTrackingStages({
       key: 'NQ-6',
       status: 'Done',
@@ -165,7 +250,14 @@ describe('CaseTracker & CaseConfirmation', () => {
     expect(merged).toHaveLength(2);
     expect(merged.find((m) => m.key === 'NQ-1').status).toBe('Done');
 
-    const text = buildReceiptText({
+    // Evidence added in this session is newer than the last fetch.
+    const [afterAdd] = mergeTrackedCases(
+      [{ key: 'NQ-3', reproCount: 1 }],
+      [{ key: 'NQ-3', reproCount: 2 }],
+    );
+    expect(afterAdd.reproCount).toBe(2);
+
+    const text = buildCaseConfirmationText({
       kind: 'new',
       key: 'NQ-2',
       issueType: 'Bug',

@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, {
   Button,
-  CodeBlock,
   Heading,
   Spinner,
   Inline,
@@ -18,20 +17,16 @@ import ForgeReconciler, {
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { SCENARIO_CATALOG } from '../core/analysis/logGenerator';
-import {
-  ADAPTER_OPTIONS,
-  applyHardwareContextOverrides,
-  CABLE_OPTIONS,
-  FREQUENCY_OPTIONS,
-  LOCAL_EDID_SNIPPETS,
-  STORED_LOG_CHAR_LIMIT,
-} from '../core/analysis/signalTelemetry';
+import { applyHardwareContextOverrides } from '../core/analysis/signalTelemetry';
+import { STORED_LOG_CHARS } from '../core/analysis/ticket';
 import { gateRecordOf } from '../core/gate/verdict';
 import { AnalysisView, deriveEnrichedAnalysis } from './AnalysisView';
 import { CaseConfirmation, LiveCaseTracker } from './CaseTracker';
 import { DecisionGate } from './DecisionGate';
 import { DemoHistory } from './DemoHistory';
+import { HardwareContextPicker, NO_HARDWARE_PICKS } from './HardwareContextPicker';
 import { QuickDemo } from './QuickDemo';
+import { RealDeviceHelper } from './RealDeviceHelper';
 
 /** Project page: 1-click demo, live case tracker, log/EDID input, analysis, decision gate, and case confirmation */
 
@@ -58,17 +53,25 @@ const SCENARIO_OPTIONS = SCENARIO_CATALOG.map((s) => ({
   value: s.id,
 }));
 
+const DEFAULT_SCENARIO_ID = 'frl-fallback';
+const scenarioFor = (sampleId) =>
+  SCENARIO_CATALOG.some((s) => s.id === sampleId) ? sampleId : DEFAULT_SCENARIO_ID;
+
 const SeededGeneratorBar = ({ defaultScenarioId, onGenerated }) => {
-  const initialScenario =
-    defaultScenarioId && SCENARIO_CATALOG.some((s) => s.id === defaultScenarioId)
-      ? defaultScenarioId
-      : 'frl-fallback';
-  const [scenarioId, setScenarioId] = useState(initialScenario);
+  const [scenarioId, setScenarioId] = useState(scenarioFor(defaultScenarioId));
   const [seed, setSeed] = useState('42');
   const [generating, setGenerating] = useState(false);
   const [benchmarking, setBenchmarking] = useState(false);
   const [benchmark, setBenchmark] = useState(null);
   const [error, setError] = useState(null);
+  const [followedSampleId, setFollowedSampleId] = useState(defaultScenarioId);
+
+  // Follow a newly picked sample, but keep the user's scenario and seed when the log is generated
+  // or edited (the page then clears the sample id).
+  if (defaultScenarioId !== followedSampleId) {
+    setFollowedSampleId(defaultScenarioId);
+    if (defaultScenarioId) setScenarioId(scenarioFor(defaultScenarioId));
+  }
 
   const generate = async () => {
     setGenerating(true);
@@ -149,91 +152,6 @@ const SeededGeneratorBar = ({ defaultScenarioId, onGenerated }) => {
     </Stack>
   );
 };
-
-const RealDeviceHelper = () => {
-  const [open, setOpen] = useState(false);
-  return (
-    <Stack space="space.050">
-      <Inline>
-        <Button appearance="subtle" onClick={() => setOpen((v) => !v)}>
-          {open
-            ? 'Hide real HDMI device EDID extraction commands'
-            : 'Test with your own connected HDMI monitor / TV / projector (1-line command)'}
-        </Button>
-      </Inline>
-      {open && (
-        <Stack space="space.050">
-          <Text>
-            Run either read-only one-liner on your PC to read the live 128B/256B EDID hex from any
-            connected HDMI sink (monitor, TV, projector, AVR) and paste it onto an{' '}
-            {'"EDID_READ result=OK edid=<hex>"'} line:
-          </Text>
-          <Text weight="bold">Windows PowerShell:</Text>
-          <CodeBlock
-            language="powershell"
-            showLineNumbers={false}
-            text={LOCAL_EDID_SNIPPETS.windowsPowerShell}
-          />
-          <Text weight="bold">Linux (DRM):</Text>
-          <CodeBlock
-            language="bash"
-            showLineNumbers={false}
-            text={LOCAL_EDID_SNIPPETS.linuxShell}
-          />
-        </Stack>
-      )}
-    </Stack>
-  );
-};
-
-const HardwareContextPicker = ({
-  cable,
-  adapter,
-  frequency,
-  onCableChange,
-  onAdapterChange,
-  onFrequencyChange,
-}) => (
-  <Stack space="space.075">
-    <Text weight="bold">
-      Optional cable, adapter &amp; frequency (defaults to auto-detected—no typing needed)
-    </Text>
-    <Text>
-      Passive copper HDMI cables have no electronic chip to report certification. Leave on
-      Auto-detect to submit immediately, or pick a known cable/adapter/frequency in one click so
-      Jira records exact reproduction conditions on the ticket and Case Confirmation.
-    </Text>
-    <Inline space="space.150" alignBlock="end" shouldWrap>
-      <Stack space="space.025">
-        <Label labelFor="hw-cable-select">HDMI cable type</Label>
-        <Select
-          inputId="hw-cable-select"
-          options={CABLE_OPTIONS}
-          value={CABLE_OPTIONS.find((o) => o.value === cable) ?? CABLE_OPTIONS[0]}
-          onChange={(opt) => opt && onCableChange(opt.value)}
-        />
-      </Stack>
-      <Stack space="space.025">
-        <Label labelFor="hw-adapter-select">Adapter / gender / repeater</Label>
-        <Select
-          inputId="hw-adapter-select"
-          options={ADAPTER_OPTIONS}
-          value={ADAPTER_OPTIONS.find((o) => o.value === adapter) ?? ADAPTER_OPTIONS[0]}
-          onChange={(opt) => opt && onAdapterChange(opt.value)}
-        />
-      </Stack>
-      <Stack space="space.025">
-        <Label labelFor="hw-freq-select">Occurrence frequency</Label>
-        <Select
-          inputId="hw-freq-select"
-          options={FREQUENCY_OPTIONS}
-          value={FREQUENCY_OPTIONS.find((o) => o.value === frequency) ?? FREQUENCY_OPTIONS[0]}
-          onChange={(opt) => opt && onFrequencyChange(opt.value)}
-        />
-      </Stack>
-    </Inline>
-  </Stack>
-);
 
 const TicketPreview = ({ text, draft, priorities, gate, onCreated }) => {
   const [summary, setSummary] = useState(draft.summary);
@@ -350,11 +268,10 @@ const App = () => {
   const [gateLoading, setGateLoading] = useState(false);
   const [gateError, setGateError] = useState(null);
   const [decision, setDecision] = useState(null);
-  const [cableChoice, setCableChoice] = useState('auto');
-  const [adapterChoice, setAdapterChoice] = useState('auto');
-  const [frequencyChoice, setFrequencyChoice] = useState('auto');
+  const [hardware, setHardware] = useState(NO_HARDWARE_PICKS);
   const [confirmation, setConfirmation] = useState(null);
   const [sessionCases, setSessionCases] = useState([]);
+  const [submissions, setSubmissions] = useState(0);
 
   useEffect(() => {
     invoke('getSamples')
@@ -369,9 +286,7 @@ const App = () => {
     setGate(null);
     setGateError(null);
     setDecision(null);
-    setCableChoice('auto');
-    setAdapterChoice('auto');
-    setFrequencyChoice('auto');
+    setHardware(NO_HARDWARE_PICKS);
   };
 
   /** Decision gate: Teamwork Graph context + (if configured) Jev. */
@@ -419,11 +334,8 @@ const App = () => {
     }
   };
 
-  const effectiveText = applyHardwareContextOverrides(text, {
-    cable: cableChoice,
-    adapter: adapterChoice,
-    frequency: frequencyChoice,
-  });
+  // Picks are appended to the header without moving lines, so evidence line numbers match `text`.
+  const effectiveText = applyHardwareContextOverrides(text, hardware);
 
   const recordSubmission = (kind, apiResult) => {
     const built = buildConfirmationPayload({
@@ -435,6 +347,7 @@ const App = () => {
       draftSummary: result?.draft?.summary,
     });
     setConfirmation(built);
+    setSubmissions((n) => n + 1);
     setSessionCases((prev) => [
       {
         key: built.key,
@@ -455,7 +368,7 @@ const App = () => {
     <Stack space="space.300">
       <QuickDemo />
       <DemoHistory />
-      <LiveCaseTracker sessionCases={sessionCases} />
+      <LiveCaseTracker sessionCases={sessionCases} refreshKey={submissions} />
 
       <Stack space="space.100">
         <Heading as="h3">1. Log input</Heading>
@@ -471,7 +384,6 @@ const App = () => {
           onChange={pickSample}
         />
         <SeededGeneratorBar
-          key={sampleId ?? 'custom'}
           defaultScenarioId={sampleId}
           onGenerated={(seededText) => {
             setText(seededText);
@@ -491,13 +403,13 @@ const App = () => {
             reset();
           }}
         />
-        {text.length > STORED_LOG_CHAR_LIMIT && (
+        {text.length > STORED_LOG_CHARS && (
           <SectionMessage appearance="warning">
             <Text>
               This log is {text.length.toLocaleString()} characters. Verified rule evidence lines
               are still saved in the Jira ticket, but the raw log archive in the issue panel is
-              capped at {STORED_LOG_CHAR_LIMIT.toLocaleString()} characters—trim idle lines around
-              the failure if tail events matter.
+              capped at {STORED_LOG_CHARS.toLocaleString()} characters—trim idle lines around the
+              failure if tail events matter.
             </Text>
           </SectionMessage>
         )}
@@ -536,14 +448,7 @@ const App = () => {
       )}
 
       {result && !confirmation && (decision === 'new' || decision === 'add') && (
-        <HardwareContextPicker
-          cable={cableChoice}
-          adapter={adapterChoice}
-          frequency={frequencyChoice}
-          onCableChange={setCableChoice}
-          onAdapterChange={setAdapterChoice}
-          onFrequencyChange={setFrequencyChoice}
-        />
+        <HardwareContextPicker picks={hardware} onChange={setHardware} />
       )}
 
       {gate && !confirmation && (
@@ -558,7 +463,7 @@ const App = () => {
 
       {result?.draft && decision === 'new' && !confirmation && (
         <TicketPreview
-          key={effectiveText}
+          key={text}
           text={effectiveText}
           draft={result.draft}
           priorities={result.priorities}

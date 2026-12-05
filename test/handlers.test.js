@@ -9,12 +9,8 @@ import {
   loadSampleAnalysis,
   validateClaim,
 } from '../src/resolvers/handlers';
-import {
-  DEMO_ISSUE_LABEL,
-  STORED_LOG_CHARS,
-  STORED_VERSION,
-  toStoredAnalysis,
-} from '../src/flows/tickets';
+import { DEMO_ISSUE_LABEL, STORED_VERSION, toStoredAnalysis } from '../src/flows/tickets';
+import { STORED_LOG_CHARS } from '../src/core/analysis/ticket';
 import { SCENARIO_CATALOG } from '../src/core/analysis/logGenerator';
 import { analyzeAndValidate, analyzeLog as runAnalysis } from '../src/core/analysis';
 import { sampleText, SAMPLES } from '../src/data/samples';

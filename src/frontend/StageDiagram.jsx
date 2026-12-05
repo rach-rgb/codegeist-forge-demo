@@ -53,13 +53,7 @@ const BOX_STYLES = {
   }),
 };
 
-export const StageDiagram = ({
-  stages = [],
-  firstFail = null,
-  lastOk = null,
-  mode = 'svg',
-  svgEncoding = 'utf8',
-}) => {
+export const StageDiagram = ({ stages = [], firstFail = null, lastOk = null, mode = 'svg' }) => {
   if (!Array.isArray(stages) || stages.length === 0) {
     return null;
   }
@@ -69,7 +63,7 @@ export const StageDiagram = ({
 
   if (mode === 'svg') {
     const svg = buildStageDiagramSvg(stages, { firstFail });
-    const src = toSvgDataUri(svg, svgEncoding);
+    const src = toSvgDataUri(svg);
     return (
       <Stack space="space.075">
         <Image src={src} alt="HDMI protocol state progression" />

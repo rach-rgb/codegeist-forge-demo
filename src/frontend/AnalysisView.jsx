@@ -246,23 +246,63 @@ const HypothesesSection = ({ hypotheses = [] }) => {
   );
 };
 
+const ValidatorView = ({ baseValidation, injected, busy, error, onInject, onClear }) => (
+  <Stack space="space.100">
+    <Heading as="h4">Citation &amp; causal guardrail validator</Heading>
+    <Inline space="space.100" alignBlock="center" shouldWrap>
+      <Lozenge appearance={baseValidation.passed ? 'success' : 'moved'}>
+        {baseValidation.passed ? 'Verified' : 'Filtered'}
+      </Lozenge>
+      <Text>
+        {baseValidation.verifiedLines} cited line(s) matched verbatim against raw log
+        {baseValidation.droppedLines
+          ? ` · ${baseValidation.droppedLines} unverified line(s) dropped`
+          : ''}
+        {baseValidation.uncertainContext ? ' · Strict causal overclaim guard active' : ''}
+      </Text>
+    </Inline>
+    <Inline space="space.100" alignBlock="center">
+      <LoadingButton isLoading={busy} onClick={onInject}>
+        Inject unverified causal claim
+      </LoadingButton>
+      {injected && (
+        <Button appearance="subtle" onClick={onClear}>
+          Clear demo claim
+        </Button>
+      )}
+    </Inline>
+    {error && (
+      <SectionMessage appearance="error">
+        <Text>{error}</Text>
+      </SectionMessage>
+    )}
+    {injected && (
+      <Stack space="space.075">
+        <CodeBlock language="text" showLineNumbers={false} text={injected.injectedClaim} />
+        <SectionMessage appearance="warning" title="Blocked by Citation & Causal Validator">
+          {injected.validation.violations.map((v) => (
+            <Text key={v}>· {v}</Text>
+          ))}
+        </SectionMessage>
+      </Stack>
+    )}
+  </Stack>
+);
+
+/** Runs the server-side claim validator (validateClaim) on demand and shows the result. */
 const ValidatorSection = ({ logText, baseValidation }) => {
   const [injected, setInjected] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
-  const runInjectionDemo = async () => {
+  const inject = async () => {
     setBusy(true);
     setError(null);
     try {
       const response = await invoke('validateClaim', { text: logText });
-      if (response?.error) {
-        setError(response.error);
-      } else if (response?.validation) {
-        setInjected(response);
-      } else {
-        setError('Validator resolver returned an unexpected response.');
-      }
+      if (response?.error) setError(response.error);
+      else if (response?.validation) setInjected(response);
+      else setError('Validator resolver returned an unexpected response.');
     } catch (err) {
       setError(err.message);
     } finally {
@@ -270,53 +310,20 @@ const ValidatorSection = ({ logText, baseValidation }) => {
     }
   };
 
+  const clear = () => {
+    setInjected(null);
+    setError(null);
+  };
+
   return (
-    <Stack space="space.100">
-      <Heading as="h4">Citation &amp; causal guardrail validator</Heading>
-      <Inline space="space.100" alignBlock="center" shouldWrap>
-        <Lozenge appearance={baseValidation.passed ? 'success' : 'moved'}>
-          {baseValidation.passed ? 'Verified' : 'Filtered'}
-        </Lozenge>
-        <Text>
-          {baseValidation.verifiedLines} cited line(s) matched verbatim against raw log
-          {baseValidation.droppedLines
-            ? ` · ${baseValidation.droppedLines} unverified line(s) dropped`
-            : ''}
-          {baseValidation.uncertainContext ? ' · Strict causal overclaim guard active' : ''}
-        </Text>
-      </Inline>
-      <Inline space="space.100" alignBlock="center">
-        <LoadingButton isLoading={busy} onClick={runInjectionDemo}>
-          Inject unverified causal claim
-        </LoadingButton>
-        {injected && (
-          <Button
-            appearance="subtle"
-            onClick={() => {
-              setInjected(null);
-              setError(null);
-            }}
-          >
-            Clear demo claim
-          </Button>
-        )}
-      </Inline>
-      {error && (
-        <SectionMessage appearance="error">
-          <Text>{error}</Text>
-        </SectionMessage>
-      )}
-      {injected && (
-        <Stack space="space.075">
-          <CodeBlock language="text" showLineNumbers={false} text={injected.injectedClaim} />
-          <SectionMessage appearance="warning" title="Blocked by Citation & Causal Validator">
-            {injected.validation.violations.map((v) => (
-              <Text key={v}>· {v}</Text>
-            ))}
-          </SectionMessage>
-        </Stack>
-      )}
-    </Stack>
+    <ValidatorView
+      baseValidation={baseValidation}
+      injected={injected}
+      busy={busy}
+      error={error}
+      onInject={inject}
+      onClear={clear}
+    />
   );
 };
 
@@ -351,6 +358,7 @@ export function deriveEnrichedAnalysis(analysis = {}, rawText = '') {
     Array.isArray(analysis.hypotheses) && analysis.hypotheses.length > 0
       ? analysis.hypotheses
       : buildHypotheses(analysis, parsed.events);
+  // Analyses stored as v2 or earlier (still on sites) have no causalValidation, so compute it here.
   const validation =
     analysis.causalValidation ??
     validateReport({
