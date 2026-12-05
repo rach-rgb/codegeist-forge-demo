@@ -19,7 +19,7 @@ jest.mock('@forge/react', () => {
   };
 });
 
-import { buildStageDiagramSvg, toSvgDataUri } from '../src/analysis/diagramSvg';
+import { buildStageDiagramSvg, toSvgDataUri } from '../src/core/analysis/diagramSvg';
 import { StageDiagram } from '../src/frontend/StageDiagram';
 
 const sampleStages = [
@@ -47,7 +47,9 @@ describe('buildStageDiagramSvg & toSvgDataUri', () => {
 
     expect(utf8.startsWith('data:image/svg+xml;utf8,')).toBe(true);
     expect(b64.startsWith('data:image/svg+xml;base64,')).toBe(true);
-    const decoded = Buffer.from(b64.replace('data:image/svg+xml;base64,', ''), 'base64').toString('utf8');
+    const decoded = Buffer.from(b64.replace('data:image/svg+xml;base64,', ''), 'base64').toString(
+      'utf8',
+    );
     expect(decoded).toBe(svg);
   });
 });

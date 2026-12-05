@@ -1,5 +1,5 @@
-import { parseLog } from '../src/analysis/parser';
-import { extractEdidFromEvents, parseEdidHex, synthesizeEdidHex } from '../src/analysis/edid';
+import { parseLog } from '../src/core/analysis/parser';
+import { extractEdidFromEvents, parseEdidHex, synthesizeEdidHex } from '../src/core/analysis/edid';
 
 describe('synthesizeEdidHex & parseEdidHex', () => {
   it('synthesizes and parses a valid 256B EDID with CTA-861 HF-VSDB Max_FRL_Rate', () => {
@@ -50,7 +50,11 @@ describe('synthesizeEdidHex & parseEdidHex', () => {
   });
 
   it('detects base block checksum corruption accurately', () => {
-    const corrupted = synthesizeEdidHex({ manufacturer: 'ZZX', maxFrl: null, corruptBaseChecksum: true });
+    const corrupted = synthesizeEdidHex({
+      manufacturer: 'ZZX',
+      maxFrl: null,
+      corruptBaseChecksum: true,
+    });
     const parsed = parseEdidHex(corrupted);
     expect(parsed.validHeader).toBe(true);
     expect(parsed.baseChecksumOk).toBe(false);
@@ -73,7 +77,9 @@ describe('synthesizeEdidHex & parseEdidHex', () => {
 
   it('extracts and parses EDID from parsed log events', () => {
     const hex = synthesizeEdidHex({ manufacturer: 'XXV', maxFrl: '10G×4' });
-    const { events } = parseLog(`09:00:01.000 SNK EDID_READ result=OK blocks=2 max_frl=10G edid=${hex}`);
+    const { events } = parseLog(
+      `09:00:01.000 SNK EDID_READ result=OK blocks=2 max_frl=10G edid=${hex}`,
+    );
     const edid = extractEdidFromEvents(events);
     expect(edid).not.toBeNull();
     expect(edid.manufacturer).toBe('XXV');

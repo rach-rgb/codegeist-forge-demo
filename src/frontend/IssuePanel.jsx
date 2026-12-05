@@ -4,20 +4,26 @@ import ForgeReconciler, {
   ButtonGroup,
   CodeBlock,
   Heading,
+  Inline,
+  Lozenge,
   SectionMessage,
   Spinner,
   Stack,
   Text,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
+import { headerLabel } from '../core/analysis/ticket';
 import { AnalysisView } from './AnalysisView';
+import { EmptyPanel } from './EmptyPanel';
 
 /**
  * 이슈 패널: createTicket 이 이슈 속성(hdmi-analysis)에 저장한 분석 결과와
  * 판정 기록(hdmi-verdict)을 보여주고, 재현 결과(Verdict)를 남깁니다.
  */
 
-const DECISION_TEXT = { new: '새 티켓', add: '근거 추가', hold: '보류', normal: '정상' };
+/** 판정 기록에 쓰는 짧은 결정 이름 */
+const DECISION_TEXT = { new: 'New ticket', add: 'Added evidence', hold: 'Hold', normal: 'Normal' };
+const decisionText = (key) => (key ? (DECISION_TEXT[key] ?? key) : '-');
 
 const VerdictSection = ({ verdict, outcomes, onRecorded }) => {
   const [busy, setBusy] = useState(null);
@@ -41,18 +47,22 @@ const VerdictSection = ({ verdict, outcomes, onRecorded }) => {
 
   return (
     <Stack space="space.100">
-      <Heading as="h4">판정 기록</Heading>
-      {records.length === 0 && <Text>판정 기록이 없습니다.</Text>}
+      <Heading as="h4">Decision record</Heading>
+      {records.length === 0 && <Text>No decisions recorded.</Text>}
       {records.map((r) => (
         <Text key={r.at}>
-          {r.at.slice(0, 16).replace('T', ' ')} · {DECISION_TEXT[r.decision] ?? r.decision}
-          {r.followedRecommendation ? ' (추천대로)' : ` (추천: ${DECISION_TEXT[r.recommended] ?? r.recommended})`}
-          {r.provider === 'jev' ? ` · Jev ${r.jevModel ?? ''}` : ' · 규칙 기준'}
-          {r.team ? ` · 담당 팀 ${r.team}` : ''}
+          {r.at.slice(0, 16).replace('T', ' ')} · {decisionText(r.decision)}
+          {r.followedRecommendation
+            ? ' (as recommended)'
+            : ` (recommended: ${decisionText(r.recommended)})`}
+          {r.provider === 'jev' ? ` · Jev ${r.jevModel ?? ''}` : ' · rules'}
+          {r.team ? ` · owner team ${r.team}` : ''}
         </Text>
       ))}
-      <Text>근거가 쌓인 횟수: {records.filter((r) => r.decision === 'new' || r.decision === 'add').length}</Text>
-      <Heading as="h4">재현 결과 (Verdict)</Heading>
+      <Text>
+        Evidence count: {records.filter((r) => r.decision === 'new' || r.decision === 'add').length}
+      </Text>
+      <Heading as="h4">Reproduction outcome (verdict)</Heading>
       {results.map((o) => (
         <Text key={o.at}>
           {o.at.slice(0, 16).replace('T', ' ')} · {outcomes[o.outcome] ?? o.outcome}
@@ -61,7 +71,7 @@ const VerdictSection = ({ verdict, outcomes, onRecorded }) => {
       <ButtonGroup>
         {Object.entries(outcomes).map(([key, label]) => (
           <Button key={key} isDisabled={Boolean(busy)} onClick={() => record(key)}>
-            {busy === key ? '저장 중…' : label.split(' (')[0]}
+            {busy === key ? 'Saving…' : label.split(' (')[0]}
           </Button>
         ))}
       </ButtonGroup>
@@ -85,7 +95,7 @@ const App = () => {
       .catch((err) => setData({ error: err.message }));
   }, []);
 
-  if (!data) return <Spinner label="분석 결과 불러오는 중" />;
+  if (!data) return <Spinner label="Loading the analysis" />;
   if (data.error) {
     return (
       <SectionMessage appearance="warning">
@@ -94,7 +104,7 @@ const App = () => {
     );
   }
   if (!data.analysis) {
-    return <Text>이 이슈에는 분석 결과가 없습니다. 프로젝트의 HDMI Log Analyzer 페이지에서 티켓을 만들면 여기에 표시됩니다.</Text>;
+    return <EmptyPanel onLoaded={setData} />;
   }
 
   const { analysis } = data;
@@ -106,11 +116,20 @@ const App = () => {
 
   return (
     <Stack space="space.200">
+      {analysis.sample && (
+        <Inline space="space.100" alignBlock="center">
+          <Lozenge appearance="new">{analysis.sample.kind ?? 'Simulated'}</Lozenge>
+          <Text>
+            From the built-in sample &quot;{analysis.sample.title}&quot;: synthetic log, fictional
+            devices.
+          </Text>
+        </Inline>
+      )}
       {header.length > 0 && (
         <Stack space="space.025">
           {header.map(([key, value]) => (
             <Text key={key}>
-              {key}: {value}
+              {headerLabel(key)}: {value}
             </Text>
           ))}
         </Stack>
@@ -122,10 +141,12 @@ const App = () => {
         onRecorded={(verdict) => setData({ ...data, verdict })}
       />
       <Stack space="space.050">
-        <Text weight="bold">원본 로그{analysis.logTruncated ? ' (앞부분만 저장됨)' : ''}</Text>
+        <Text weight="bold">
+          Raw log{analysis.logTruncated ? ' (only the beginning was stored)' : ''}
+        </Text>
         <CodeBlock language="text" text={analysis.log ?? ''} />
       </Stack>
-      <Text>분석 시각: {analysis.analyzedAt}</Text>
+      <Text>Analyzed at: {analysis.analyzedAt}</Text>
     </Stack>
   );
 };
@@ -133,5 +154,5 @@ const App = () => {
 ForgeReconciler.render(
   <React.StrictMode>
     <App />
-  </React.StrictMode>
+  </React.StrictMode>,
 );

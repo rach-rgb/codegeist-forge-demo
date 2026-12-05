@@ -1,33 +1,53 @@
-import { analyzeLog as runAnalysis } from '../analysis';
-import { buildEvidenceComment, buildOutcomeComment, buildTicketDraft, PRIORITY_ORDER } from '../analysis/ticket';
-import { validateEvidence } from '../analysis/validator';
-import { DECISIONS, holdHints, matchDuplicates, mergeJudgement, ruleRecommendation } from '../gate/recommend';
-import { countResolvers, HISTORY_SHOWN, HISTORY_WITH_NOTES, historyLabels, rankHistory, rankTeamsByHistory, shortNote } from '../gate/history';
-import { appendOutcome, appendRecord, buildRecord, OUTCOMES, reproCount } from '../gate/verdict';
-import { SAMPLES } from '../samples';
+import { analyzeAndValidate } from '../core/analysis';
+import { trimTimeline } from '../core/analysis/timeline';
+import {
+  buildEvidenceComment,
+  buildOutcomeComment,
+  buildTicketDraft,
+  PRIORITY_ORDER,
+} from '../core/analysis/ticket';
+import { appendOutcome, OUTCOME_KEYS, OUTCOME_LABELS, reproCount } from '../core/gate/verdict';
+import { readVerdict, recordDecision } from '../flows/record';
+import { runGate } from '../flows/runGate';
+import { SAMPLES } from '../data/samples';
 import { loadDemoHistory as runLoadDemoHistory } from '../demo/loader';
 import {
   addComment,
   createIssue,
   getIssueProperty,
-  getLastCommentText,
   getSiteUrl,
   issueUrl,
-  searchOpenIssuesByLabels,
-  searchResolvedIssuesByLabels,
   setIssueProperty,
   VERDICT_PROPERTY,
 } from '../services/jira';
-import { judge } from '../services/judge';
-import { getTeamContext, PAGE_SIZE } from '../services/teamworkGraph';
 
 /** 이슈 속성 값 한도(32KB) 안에 들도록 원본 로그는 이 길이까지만 저장합니다. */
 export const STORED_LOG_CHARS = 12000;
+/** 저장하는 타임라인 이벤트 수. 그래도 크면 STORED_BUDGET_BYTES 안에 들 때까지 줄입니다. */
+export const STORED_TIMELINE_EVENTS = 120;
+const STORED_BUDGET_BYTES = 30 * 1024;
+export const STORED_VERSION = 2;
 const SUMMARY_MAX = 255;
+/** 원클릭 데모가 쓰는 기본 샘플 */
+export const DEFAULT_SAMPLE_ID = 'frl-fallback';
+/** 원클릭 데모로 만든 이슈의 라벨 (찾아서 지우기 쉽게) */
+export const DEMO_ISSUE_LABEL = 'hdmi-demo-sample';
 const ISSUE_KEY = /^[A-Z][A-Z0-9_]*-\d+$/;
-const CLOSED_STATUS = /done|closed|resolved|완료|닫힘|해결/i;
 
 const fail = (error) => ({ error });
+const NO_PROJECT = 'Could not find the project. Run this from the project page.';
+const NO_LOG = 'Paste a log or pick a sample.';
+const NO_ISSUE = 'Could not find the issue context.';
+/** 프로젝트 페이지 context 의 프로젝트 ({ key, id }), 없으면 null */
+const projectOf = (context) =>
+  context?.extension?.project?.key ? context.extension.project : null;
+const issueKeyOf = (context) => context?.extension?.issue?.key ?? null;
+
+/** 내장 샘플 (없으면 기본 샘플). 모르는 id 면 null */
+const findSample = (sampleId) =>
+  SAMPLES.find((s) => s.id === (sampleId ?? DEFAULT_SAMPLE_ID)) ?? null;
+/** 내장 샘플에서 온 분석 표시. 패널이 Simulated 로 보여줍니다. */
+const sampleInfo = (sample) => ({ id: sample.id, title: sample.title, kind: sample.kind });
 
 /** invoke('getSamples'): 내장 샘플 로그 목록 */
 export async function getSamples() {
@@ -37,15 +57,21 @@ export async function getSamples() {
 /** invoke('analyzeLog', { text }): 저장 없이 분석 결과와 티켓 초안만 돌려줍니다. */
 export async function analyzeLog({ payload }) {
   const text = payload?.text ?? '';
-  if (!text.trim()) return fail('로그를 입력하거나 샘플을 고르세요.');
-  const analysis = runAnalysis(text);
+  if (!text.trim()) return fail(NO_LOG);
+  const analysis = analyzeAndValidate(text);
   return { analysis, draft: buildTicketDraft(analysis), priorities: PRIORITY_ORDER };
 }
 
-/** 패널이 다시 그릴 수 있을 만큼만 남긴 분석 결과 (이슈 속성 저장용) */
-export function toStoredAnalysis(analysis, text) {
-  return {
-    version: 1,
+/**
+ * 패널이 다시 그릴 수 있을 만큼만 남긴 분석 결과 (이슈 속성 저장용).
+ * v2: timeline(이벤트 흐름)과 validation(근거 확인 결과), 근거별 verified 를 더했습니다.
+ * v1(이전에 만든 티켓)에는 이 둘이 없으므로 화면은 없을 때를 견뎌야 합니다.
+ * sample: 내장 샘플에서 온 분석이면 { id, title, kind } (원클릭 데모). 없으면 넣지 않습니다.
+ */
+export function toStoredAnalysis(analysis, text, { sample = null } = {}) {
+  let stored = {
+    ...(sample ? { sample: sampleInfo(sample) } : {}),
+    version: STORED_VERSION,
     analyzedAt: new Date().toISOString(),
     verdict: analysis.verdict,
     header: analysis.header,
@@ -63,127 +89,45 @@ export function toStoredAnalysis(analysis, text) {
       causes,
       evidence,
     })),
+    timeline: trimTimeline(analysis.timeline ?? null, STORED_TIMELINE_EVENTS),
+    validation: analysis.validation ?? null,
     log: text.slice(0, STORED_LOG_CHARS),
     logTruncated: text.length > STORED_LOG_CHARS,
   };
-}
-
-/** 서버에서 다시 분석하고 Validator 로 근거 줄을 확인합니다. */
-function analyzeAndValidate(text) {
-  const analysis = runAnalysis(text);
-  const { hits, dropped } = validateEvidence(analysis.hits, text);
-  return { analysis: { ...analysis, hits }, dropped };
-}
-
-const duplicateLabels = (analysis) => {
-  const primary = analysis.hits[0];
-  return primary ? [`stage-${primary.stage}`, `rule-${primary.id.toLowerCase()}`] : [];
-};
-
-/**
- * 중복 후보 찾기: Teamwork Graph(프로젝트 최근 작업 항목 25건 중 같은 요약 접두어) → 실패하거나 비면 JQL(같은 라벨의 열린 이슈).
- */
-async function findDuplicates(analysis, projectKey, twg) {
-  if (twg.items?.length) {
-    const items = matchDuplicates(analysis, twg.items).filter((i) => !CLOSED_STATUS.test(i.status ?? ''));
-    return { source: 'twg', items, note: `Teamwork Graph · 이 프로젝트의 최근 업데이트 ${PAGE_SIZE}건 중` };
-  }
-  const reason = twg.error ? `Teamwork Graph 를 쓸 수 없어 (${twg.error})` : 'Teamwork Graph 결과가 비어';
-  const jql = await searchOpenIssuesByLabels(projectKey, duplicateLabels(analysis));
-  if (jql.error) {
-    console.warn(`[getDecision] JQL 폴백 실패: ${jql.error}`);
-    return { source: null, items: [], note: `${reason} JQL 로 찾으려 했지만 실패했습니다: ${jql.error}` };
-  }
-  return { source: 'jql', items: jql.items, note: `${reason} JQL(같은 단계·규칙 라벨의 열린 이슈)로 찾았습니다` };
-}
-
-/**
- * 해결 이력: 같은 단계의 완료된 티켓(같은 규칙 먼저)과 해결자, 앞의 몇 건은 마지막 코멘트(조치)까지.
- * 실패해도 판정 게이트는 계속합니다.
- */
-async function findHistory(analysis, projectKey) {
-  const labels = historyLabels(analysis);
-  if (!labels.length) return { items: [], resolvers: [], note: null };
-  const found = await searchResolvedIssuesByLabels(projectKey, labels);
-  if (found.error) {
-    console.warn(`[getDecision] 해결 이력 검색 실패: ${found.error}`);
-    return { items: [], resolvers: [], note: found.error };
-  }
-  const ranked = rankHistory(analysis, found.items);
-  const shown = ranked.slice(0, HISTORY_SHOWN);
-  const [siteUrl, notes] = await Promise.all([
-    getSiteUrl(),
-    Promise.all(shown.slice(0, HISTORY_WITH_NOTES).map((item) => getLastCommentText(item.key))),
-  ]);
-  return {
-    items: shown.map((item, i) => ({ ...item, url: issueUrl(siteUrl, item.key), note: shortNote(notes[i]) })),
-    resolvers: countResolvers(ranked),
-    total: ranked.length,
-    note: `같은 단계(${labels.join(', ')})의 완료된 티켓, 같은 규칙 먼저`,
-  };
-}
-
-/**
- * invoke('getDecision', { text }): 판정 게이트.
- * 규칙 추천 + Teamwork Graph 맥락 + (설정된 경우) Jev 판단을 합쳐 추천 결정을 돌려줍니다. Jira 에 쓰지 않습니다.
- */
-export async function getDecision({ payload, context }) {
-  const project = context?.extension?.project;
-  if (!project?.key) return fail('프로젝트 정보를 찾을 수 없습니다. 프로젝트 페이지에서 실행하세요.');
-  const text = payload?.text ?? '';
-  if (!text.trim()) return fail('로그를 입력하거나 샘플을 고르세요.');
-
-  const analysis = runAnalysis(text);
-  if (analysis.verdict === 'normal') {
-    const rule = ruleRecommendation(analysis);
-    return {
-      gate: {
-        recommendation: mergeJudgement(rule, null),
-        rule,
-        judge: { provider: 'skipped' },
-        duplicates: { source: null, items: [], note: null },
-        history: { items: [], resolvers: [], note: null },
-        teams: [],
-        holdHints: [],
-      },
+  // 32KB 한도: 넘으면 타임라인을 반씩 줄입니다.
+  while (
+    stored.timeline?.events.length &&
+    Buffer.byteLength(JSON.stringify(stored)) > STORED_BUDGET_BYTES
+  ) {
+    stored = {
+      ...stored,
+      timeline: trimTimeline(stored.timeline, Math.floor(stored.timeline.events.length / 2)),
     };
   }
+  return stored;
+}
 
-  const [twg, history] = await Promise.all([
-    getTeamContext({ cloudId: context?.cloudId, projectId: project.id }),
-    findHistory(analysis, project.key),
-  ]);
-  const duplicates = await findDuplicates(analysis, project.key, twg);
-  // 같은 단계를 실제로 해결해 본 팀원이 많은 팀을 앞으로 (teams[0] 이 담당 팀 추천)
-  const teams = rankTeamsByHistory(twg.teams ?? [], history.resolvers);
-  const rule = ruleRecommendation(analysis, duplicates.items);
-  const judgement = await judge(analysis, { duplicates: duplicates.items, teams });
-  const recommendation = mergeJudgement(rule, judgement, {
-    threshold: judgement.threshold,
-    duplicates: duplicates.items,
-    teams,
+/** 서버에서 다시 분석하고 Validator 로 근거 줄을 확인합니다. dropped = 뺀 근거 줄 수 */
+function analyzeChecked(text) {
+  const analysis = analyzeAndValidate(text);
+  return { analysis, dropped: analysis.validation.dropped.length };
+}
+
+/**
+ * invoke('getDecision', { text }): 판정 게이트. 흐름은 flows/runGate 에 있고 여기서는 context 만 읽습니다.
+ */
+export async function getDecision({ payload, context }) {
+  const project = projectOf(context);
+  if (!project) return fail(NO_PROJECT);
+  const text = payload?.text ?? '';
+  if (!text.trim()) return fail(NO_LOG);
+  const { gate } = await runGate({
+    text,
+    projectKey: project.key,
+    projectId: project.id,
+    cloudId: context?.cloudId,
   });
-
-  return {
-    gate: {
-      recommendation,
-      rule,
-      judge: {
-        provider: judgement.provider,
-        status: judgement.provider === 'none' ? 'off' : judgement.error ? 'error' : 'ok',
-        error: judgement.error ?? null,
-        model: judgement.model ?? null,
-        threshold: judgement.threshold,
-        answers: judgement.answers ?? null,
-      },
-      duplicates,
-      history,
-      teams,
-      teamworkGraphError: twg.error ?? null,
-      holdHints: holdHints(analysis),
-      decisions: DECISIONS,
-    },
-  };
+  return { gate };
 }
 
 /**
@@ -192,43 +136,99 @@ export async function getDecision({ payload, context }) {
  * 화면에서는 요약·우선순위와 판정 정보(기록용)만 받습니다.
  */
 export async function createTicket({ payload, context }) {
-  const projectKey = context?.extension?.project?.key;
-  if (!projectKey) return fail('프로젝트 정보를 찾을 수 없습니다. 프로젝트 페이지에서 실행하세요.');
+  const projectKey = projectOf(context)?.key;
+  if (!projectKey) return fail(NO_PROJECT);
+  return createTicketFromLog({
+    projectKey,
+    text: payload?.text ?? '',
+    summary: payload?.summary,
+    priority: payload?.priority,
+    gate: payload?.gate,
+    accountId: context?.accountId,
+  });
+}
 
-  const text = payload?.text ?? '';
-  const { analysis, dropped } = analyzeAndValidate(text);
+/** 데모 이슈 설명 맨 위에 붙는 안내 (합성 로그·가상 기기) */
+const demoNote = (sample) => ({
+  type: 'paragraph',
+  content: [
+    {
+      type: 'text',
+      text: `Demo issue from the built-in sample "${sample.title}" (${sample.kind}). The log is synthetic and the devices are fictional.`,
+      marks: [{ type: 'em' }],
+    },
+  ],
+});
+
+/** createTicket 과 createDemoIssue 가 같이 씁니다: 다시 분석·검증하고 이슈를 만든 뒤 분석 결과와 판정 기록을 저장합니다. */
+async function createTicketFromLog({
+  projectKey,
+  text,
+  summary: wantedSummary,
+  priority: wantedPriority,
+  gate,
+  accountId,
+  sample = null,
+}) {
+  const { analysis, dropped } = analyzeChecked(text);
   const draft = buildTicketDraft(analysis);
-  if (!draft) return fail('이 로그에서는 문제를 찾지 못해 티켓을 만들지 않았습니다.');
+  if (!draft) return fail('No problem was found in this log, so no ticket was created.');
 
-  const summary = String(payload?.summary ?? '').trim().slice(0, SUMMARY_MAX) || draft.summary;
-  const priority = PRIORITY_ORDER.includes(payload?.priority) ? payload.priority : draft.priority;
+  const summary =
+    String(wantedSummary ?? '')
+      .trim()
+      .slice(0, SUMMARY_MAX) || draft.summary;
+  const priority = PRIORITY_ORDER.includes(wantedPriority) ? wantedPriority : draft.priority;
+  const description = sample
+    ? { ...draft.description, content: [demoNote(sample), ...draft.description.content] }
+    : draft.description;
 
   const created = await createIssue({
     projectKey,
     summary,
     priority,
-    labels: draft.labels,
-    description: draft.description,
+    labels: sample ? [...draft.labels, DEMO_ISSUE_LABEL] : draft.labels,
+    description,
   });
   if (created.error) return created;
 
   const warnings = [...created.warnings];
-  if (dropped) warnings.push(`Validator 가 로그에 없는 근거 줄 ${dropped}개를 뺐습니다.`);
+  if (dropped)
+    warnings.push(`The Validator removed ${dropped} evidence line(s) that are not in the log.`);
 
-  const saved = await setIssueProperty(created.key, toStoredAnalysis(analysis, text));
-  if (saved.error) warnings.push(`${saved.error}. 패널에는 분석 결과가 보이지 않습니다.`);
+  const saved = await setIssueProperty(created.key, toStoredAnalysis(analysis, text, { sample }));
+  if (saved.error) warnings.push(`${saved.error}. The panel will not show the analysis.`);
 
-  const record = buildRecord({
+  const verdictSaved = await recordDecision({
+    issueKey: created.key,
     decision: 'new',
-    gate: payload?.gate,
-    ruleDecision: ruleRecommendation(analysis).decision,
     analysis,
-    accountId: context?.accountId,
+    gate,
+    accountId,
   });
-  const verdictSaved = await setIssueProperty(created.key, appendRecord(null, record), VERDICT_PROPERTY);
-  if (verdictSaved.error) warnings.push(`판정 기록을 저장하지 못했습니다 (${verdictSaved.error}).`);
+  if (verdictSaved.error)
+    warnings.push(`Could not save the decision record (${verdictSaved.error}).`);
 
   return { ...created, warnings };
+}
+
+/**
+ * invoke('createDemoIssue', { sampleId? }): 프로젝트 페이지의 원클릭 데모.
+ * 내장 샘플(기본: FRL 폴백)로 createTicket 과 같은 흐름을 돌리되 판정 게이트는 건너뜁니다.
+ * 샘플은 서버에서 고르고 화면은 id 만 보냅니다.
+ */
+export async function createDemoIssue({ payload, context }) {
+  const projectKey = projectOf(context)?.key;
+  if (!projectKey) return fail(NO_PROJECT);
+  const sample = findSample(payload?.sampleId);
+  if (!sample) return fail('Unknown sample.');
+  const created = await createTicketFromLog({
+    projectKey,
+    text: sample.text,
+    accountId: context?.accountId,
+    sample,
+  });
+  return created.error ? created : { ...created, sample: sampleInfo(sample) };
 }
 
 /**
@@ -236,17 +236,20 @@ export async function createTicket({ payload, context }) {
  * 같은 프로젝트의 이슈에만 코멘트를 달고 판정 기록을 덧붙입니다.
  */
 export async function addEvidence({ payload, context }) {
-  const projectKey = context?.extension?.project?.key;
-  if (!projectKey) return fail('프로젝트 정보를 찾을 수 없습니다. 프로젝트 페이지에서 실행하세요.');
-  const issueKey = String(payload?.issueKey ?? '').trim().toUpperCase();
+  const projectKey = projectOf(context)?.key;
+  if (!projectKey) return fail(NO_PROJECT);
+  const issueKey = String(payload?.issueKey ?? '')
+    .trim()
+    .toUpperCase();
   if (!ISSUE_KEY.test(issueKey) || !issueKey.startsWith(`${projectKey}-`)) {
-    return fail(`이 프로젝트(${projectKey})의 이슈 키를 골라 주세요.`);
+    return fail(`Pick an issue key from this project (${projectKey}).`);
   }
 
-  const { analysis, dropped } = analyzeAndValidate(payload?.text ?? '');
-  if (analysis.verdict !== 'issue') return fail('이 로그에서는 문제를 찾지 못해 근거를 추가하지 않았습니다.');
+  const { analysis, dropped } = analyzeChecked(payload?.text ?? '');
+  if (analysis.verdict !== 'issue')
+    return fail('No problem was found in this log, so no evidence was added.');
 
-  const existing = await getIssueProperty(issueKey, VERDICT_PROPERTY);
+  const existing = await readVerdict(issueKey);
   if (existing.error) return existing;
   const count = reproCount(existing.value) + 1;
 
@@ -254,16 +257,17 @@ export async function addEvidence({ payload, context }) {
   if (comment.error) return comment;
 
   const warnings = [];
-  if (dropped) warnings.push(`Validator 가 로그에 없는 근거 줄 ${dropped}개를 뺐습니다.`);
-  const record = buildRecord({
+  if (dropped)
+    warnings.push(`The Validator removed ${dropped} evidence line(s) that are not in the log.`);
+  const saved = await recordDecision({
+    issueKey,
     decision: 'add',
-    gate: payload?.gate,
-    ruleDecision: ruleRecommendation(analysis).decision,
     analysis,
+    gate: payload?.gate,
     accountId: context?.accountId,
+    existing: existing.value,
   });
-  const saved = await setIssueProperty(issueKey, appendRecord(existing.value, record), VERDICT_PROPERTY);
-  if (saved.error) warnings.push(`판정 기록을 저장하지 못했습니다 (${saved.error}).`);
+  if (saved.error) warnings.push(`Could not save the decision record (${saved.error}).`);
 
   const siteUrl = await getSiteUrl();
   return { key: issueKey, url: issueUrl(siteUrl, issueKey), reproCount: count, warnings };
@@ -271,24 +275,61 @@ export async function addEvidence({ payload, context }) {
 
 /** invoke('getIssueAnalysis'): 이슈 패널용. 저장된 분석 결과와 판정 기록 (없으면 null) */
 export async function getIssueAnalysis({ context }) {
-  const issueKey = context?.extension?.issue?.key;
-  if (!issueKey) return fail('이슈 컨텍스트를 찾을 수 없습니다.');
+  const issueKey = issueKeyOf(context);
+  if (!issueKey) return fail(NO_ISSUE);
   const [analysis, verdict] = await Promise.all([
     getIssueProperty(issueKey),
-    getIssueProperty(issueKey, VERDICT_PROPERTY),
+    readVerdict(issueKey),
   ]);
   if (analysis.error) return analysis;
-  return { issueKey, analysis: analysis.value, verdict: verdict.error ? null : verdict.value, outcomes: OUTCOMES };
+  return {
+    issueKey,
+    analysis: analysis.value,
+    verdict: verdict.error ? null : verdict.value,
+    outcomes: OUTCOME_LABELS,
+  };
+}
+
+/**
+ * invoke('loadSampleAnalysis', { sampleId? }): 빈 이슈 패널의 원클릭 데모.
+ * 내장 샘플의 분석 결과를 지금 이슈에 Simulated 표시와 함께 저장합니다. 이미 분석이 있으면 덮어쓰지 않고,
+ * 그 밖에는 아무것도 쓰지 않습니다 (코멘트·판정 기록 없음). getIssueAnalysis 와 같은 모양을 돌려줍니다.
+ */
+export async function loadSampleAnalysis({ payload, context }) {
+  const issueKey = issueKeyOf(context);
+  if (!issueKey) return fail(NO_ISSUE);
+  const sample = findSample(payload?.sampleId);
+  if (!sample) return fail('Unknown sample.');
+
+  const [existing, verdict] = await Promise.all([
+    getIssueProperty(issueKey),
+    readVerdict(issueKey),
+  ]);
+  if (existing.error) return existing;
+  if (existing.value) {
+    return fail('This issue already has an analysis, so the sample was not loaded.');
+  }
+
+  const { analysis } = analyzeChecked(sample.text);
+  const stored = toStoredAnalysis(analysis, sample.text, { sample });
+  const saved = await setIssueProperty(issueKey, stored);
+  if (saved.error) return saved;
+  return {
+    issueKey,
+    analysis: stored,
+    verdict: verdict.error ? null : verdict.value,
+    outcomes: OUTCOME_LABELS,
+  };
 }
 
 /** invoke('recordOutcome', { outcome }): 이슈 패널에서 재현 결과(Verdict)를 남깁니다. */
 export async function recordOutcome({ payload, context }) {
-  const issueKey = context?.extension?.issue?.key;
-  if (!issueKey) return fail('이슈 컨텍스트를 찾을 수 없습니다.');
+  const issueKey = issueKeyOf(context);
+  if (!issueKey) return fail(NO_ISSUE);
   const outcome = payload?.outcome;
-  if (!OUTCOMES[outcome]) return fail('재현 결과를 골라 주세요.');
+  if (!OUTCOME_KEYS.includes(outcome)) return fail('Pick a reproduction outcome.');
 
-  const existing = await getIssueProperty(issueKey, VERDICT_PROPERTY);
+  const existing = await readVerdict(issueKey);
   if (existing.error) return existing;
   const verdict = appendOutcome(existing.value, {
     at: new Date().toISOString(),
@@ -298,7 +339,7 @@ export async function recordOutcome({ payload, context }) {
   const saved = await setIssueProperty(issueKey, verdict, VERDICT_PROPERTY);
   if (saved.error) return saved;
 
-  const comment = await addComment(issueKey, buildOutcomeComment(OUTCOMES[outcome]));
+  const comment = await addComment(issueKey, buildOutcomeComment(OUTCOME_LABELS[outcome]));
   return { verdict, warnings: comment.error ? [comment.error] : [] };
 }
 
@@ -307,8 +348,8 @@ export async function recordOutcome({ payload, context }) {
  * 가상 과거 티켓을 만들고(이미 있으면 건너뜀), 해결된 것은 원인·조치 코멘트와 함께 완료 처리합니다.
  */
 export async function loadDemoHistory({ context }) {
-  const project = context?.extension?.project;
-  if (!project?.key) return fail('프로젝트 정보를 찾을 수 없습니다. 프로젝트 페이지에서 실행하세요.');
+  const project = projectOf(context);
+  if (!project) return fail(NO_PROJECT);
   return runLoadDemoHistory({
     projectKey: project.key,
     cloudId: context?.cloudId,

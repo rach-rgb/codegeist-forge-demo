@@ -17,23 +17,29 @@ import { invoke } from '@forge/bridge';
  * 사람이 결정을 확인·변경한 뒤 실행합니다. 새 티켓은 TicketPreview 가, 근거 추가는 이 카드가 씁니다.
  */
 
-const SOURCE_TEXT = { rule: '규칙 기준', jev: 'Jev' };
+/** 추천을 정한 쪽 */
+const SOURCE_TEXT = { rule: 'rules', jev: 'Jev' };
+
 const pct = (v) => (typeof v === 'number' ? `${Math.round(v * 100)}%` : '-');
 
 const JevSection = ({ judge }) => {
   if (judge.provider === 'none' || judge.provider === 'skipped') return null; // 미설정이면 Jev 칸을 그리지 않습니다.
   if (judge.status === 'error') {
-    return <Text>Jev 응답 없음 ({judge.error}). 이번 판정은 Jev 없이 규칙 기준으로 진행합니다.</Text>;
+    return (
+      <Text>No response from Jev ({judge.error}). This decision continues on the rules alone.</Text>
+    );
   }
   const answers = Object.entries(judge.answers ?? {});
   return (
     <Stack space="space.050">
       <Text weight="bold">
-        Jev 판단 ({judge.model}, 기준 확신도 {pct(judge.threshold)})
+        Jev judgement ({judge.model}, confidence threshold {pct(judge.threshold)})
       </Text>
       {answers.map(([name, a]) => (
         <Inline key={name} space="space.100" alignBlock="center">
-          <Lozenge appearance={a.confidence >= judge.threshold ? 'success' : 'moved'}>{pct(a.confidence)}</Lozenge>
+          <Lozenge appearance={a.confidence >= judge.threshold ? 'success' : 'moved'}>
+            {pct(a.confidence)}
+          </Lozenge>
           <Text>
             {name}: {String(a.value)}
           </Text>
@@ -54,7 +60,7 @@ const issueLink = (item) =>
 
 const DuplicateList = ({ duplicates }) => (
   <Stack space="space.050">
-    <Text weight="bold">이미 열린 같은 단계·규칙 티켓 {duplicates.items.length}건</Text>
+    <Text weight="bold">Open tickets with the same stage and rule: {duplicates.items.length}</Text>
     {duplicates.note && <Text>{duplicates.note}</Text>}
     {duplicates.items.map((item) => (
       <Text key={item.key}>
@@ -69,66 +75,61 @@ const HistoryList = ({ history }) => {
   if (!history) return null;
   if (!history.items.length) {
     return (
-      <Text>
-        같은 단계의 해결된 티켓이 없습니다{history.note ? ` (${history.note})` : ''}. 맨 위 {'"데모 이력 불러오기"'} 로
-        가상 이력을 만들 수 있습니다.
-      </Text>
+      <Text>{`No resolved tickets for this stage${history.note ? ` (${history.note})` : ''}. Use "Load demo history" at the top to create simulated history.`}</Text>
     );
   }
   return (
     <Stack space="space.050">
       <Text weight="bold">
-        같은 단계의 해결 이력 {history.total}건{history.total > history.items.length ? ` (최근 ${history.items.length}건 표시)` : ''}
+        Resolution history for this stage: {history.total}
+        {history.total > history.items.length ? ` (latest ${history.items.length} shown)` : ''}
       </Text>
       {history.note && <Text>{history.note}</Text>}
       {history.items.map((item) => (
         <Stack key={item.key} space="space.050">
           <Text>
             {issueLink(item)} {item.summary}
-            {item.sameRule ? ' · 같은 규칙' : ''}
-            {item.assignee ? ` · 해결: ${item.assignee.name}` : ''}
+            {item.sameRule ? ' · same rule' : ''}
+            {item.assignee ? ` · resolved by ${item.assignee.name}` : ''}
             {item.resolvedAt ? ` · ${item.resolvedAt.slice(0, 10)}` : ''}
           </Text>
-          {item.note && <Text>마지막 코멘트: {item.note}</Text>}
+          {item.note && <Text>Last comment: {item.note}</Text>}
         </Stack>
       ))}
       {history.resolvers.length > 0 && (
-        <Text>해결 경험: {history.resolvers.map((r) => `${r.name} ${r.count}건`).join(', ')}</Text>
+        <Text>
+          {`Resolved before by: ${history.resolvers
+            .map((r) => `${r.name} (${r.count})`)
+            .join(', ')}`}
+        </Text>
       )}
     </Stack>
   );
 };
 
 const TeamList = ({ teams, teamId }) => {
-  const team = teams.find((t) => t.id === teamId) ?? teams[0];
-  if (!team) return <Text>이 프로젝트에 연결된 팀을 찾지 못했습니다 (Teamwork Graph).</Text>;
+  const team = teams.find((x) => x.id === teamId) ?? teams[0];
+  if (!team) return <Text>No team linked to this project was found (Teamwork Graph).</Text>;
   return (
     <Stack space="space.050">
       <Text weight="bold">
-        담당 팀 추천: {team.name}
-        {team.solved ? ` (팀원이 같은 단계 ${team.solved}건 해결)` : ''}
+        Recommended owner team: {team.name}
+        {team.solved ? ` (members resolved ${team.solved} ticket(s) of this stage)` : ''}
       </Text>
       {(team.members ?? []).map((m) => (
         <Text key={m.accountId ?? m.name}>
           {m.name}
-          {m.solved ? ` · 같은 단계 ${m.solved}건 해결` : ''}
-          {typeof m.hdmiLoad === 'number' ? ` · HDMI 티켓 ${m.hdmiLoad}건 담당 중` : ''}
+          {m.solved ? ` · resolved ${m.solved} of this stage` : ''}
+          {typeof m.hdmiLoad === 'number' ? ` · owns ${m.hdmiLoad} HDMI ticket(s)` : ''}
         </Text>
       ))}
     </Stack>
   );
 };
 
-const NoTeamHint = () => (
-  <Text>
-    담당 팀: 이 프로젝트에 연결된 팀을 Teamwork Graph 에서 찾지 못했습니다. Atlassian Home 의 Teams 에서 팀을 만들고 이 프로젝트에 기여하는 팀으로
-    연결하면, 해결 경험이 있는 팀을 추천합니다.
-  </Text>
-);
-
 /** 기록용으로 서버에 보내는 판정 정보 */
 export const gateRecord = (gate) => {
-  const team = gate.teams.find((t) => t.id === gate.recommendation.teamId);
+  const team = gate.teams.find((x) => x.id === gate.recommendation.teamId);
   return {
     recommended: gate.recommendation.decision,
     provider: gate.judge.provider === 'jev' && gate.judge.status === 'ok' ? 'jev' : 'none',
@@ -139,19 +140,28 @@ export const gateRecord = (gate) => {
 };
 
 const AddEvidence = ({ text, gate, onDone }) => {
-  const options = gate.duplicates.items.map((d) => ({ label: `${d.key} ${d.summary}`, value: d.key }));
-  const initial = options.find((o) => o.value === gate.recommendation.duplicateKey) ?? options[0] ?? null;
+  const options = gate.duplicates.items.map((d) => ({
+    label: `${d.key} ${d.summary}`,
+    value: d.key,
+  }));
+  const initial =
+    options.find((o) => o.value === gate.recommendation.duplicateKey) ?? options[0] ?? null;
   const [target, setTarget] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
-  if (!options.length) return <Text>근거를 더할 열린 티켓이 없습니다. 새 티켓을 고르세요.</Text>;
+  if (!options.length)
+    return <Text>There is no open ticket to add evidence to. Pick a new ticket instead.</Text>;
 
   const run = async () => {
     setBusy(true);
     setError(null);
     try {
-      const result = await invoke('addEvidence', { text, issueKey: target?.value, gate: gateRecord(gate) });
+      const result = await invoke('addEvidence', {
+        text,
+        issueKey: target?.value,
+        gate: gateRecord(gate),
+      });
       if (result.error) setError(result.error);
       else onDone(result);
     } catch (err) {
@@ -164,7 +174,10 @@ const AddEvidence = ({ text, gate, onDone }) => {
   return (
     <Stack space="space.100">
       <Select inputId="evidence-target" options={options} value={target} onChange={setTarget} />
-      <Text>대상 티켓에 근거 줄이 담긴 코멘트를 달고, 재현 횟수를 하나 올립니다.</Text>
+      <Text>
+        Adds a comment with the evidence lines to the target ticket and increases its reproduction
+        count by one.
+      </Text>
       {error && (
         <SectionMessage appearance="error">
           <Text>{error}</Text>
@@ -172,7 +185,7 @@ const AddEvidence = ({ text, gate, onDone }) => {
       )}
       <Inline>
         <LoadingButton appearance="primary" isLoading={busy} isDisabled={!target} onClick={run}>
-          {error ? '다시 시도' : '기존 티켓에 근거 추가'}
+          {error ? 'Try again' : 'Add evidence to existing ticket'}
         </LoadingButton>
       </Inline>
     </Stack>
@@ -182,28 +195,47 @@ const AddEvidence = ({ text, gate, onDone }) => {
 export const DecisionGate = ({ text, gate, decision, onDecisionChange, onEvidenceAdded }) => {
   const rec = gate.recommendation;
   const options = ['new', 'add', 'hold'].map((key) => ({
-    label: `${gate.decisions[key]}${key === rec.decision ? ' (추천)' : ''}`,
+    label: `${gate.decisions[key]}${key === rec.decision ? ' (recommended)' : ''}`,
     value: key,
   }));
 
   return (
     <Stack space="space.150">
-      <Heading as="h3">3. 판정 게이트</Heading>
-      <SectionMessage appearance="information" title={`추천: ${gate.decisions[rec.decision]}`}>
+      <Heading as="h3">3. Decision gate</Heading>
+      <SectionMessage
+        appearance="information"
+        title={`Recommended: ${gate.decisions[rec.decision]}`}
+      >
         <Text>
-          근거: {gate.rule.reasons.join(' ')} · 결정 출처 {SOURCE_TEXT[rec.source.decision]}
+          {`Why: ${gate.rule.reasons.join(' ')} · decided by ${SOURCE_TEXT[rec.source.decision]}`}
         </Text>
-        {rec.nullHypothesis && <Text>Jev 는 근거 줄이 1순위 원인을 충분히 뒷받침하지 않는다고 봤습니다. 로그만으로 판단 불가일 수 있습니다.</Text>}
+        {rec.nullHypothesis && (
+          <Text>
+            Jev judged that the evidence lines do not sufficiently support the top cause. The log
+            alone may not be enough to decide.
+          </Text>
+        )}
         {rec.lowConfidence.length > 0 && (
-          <Text>사람 판단 필요: {rec.lowConfidence.join(', ')} 는 확신도가 기준보다 낮아 규칙 값을 썼습니다.</Text>
+          <Text>
+            Needs a human call: {rec.lowConfidence.join(', ')} fell below the confidence threshold,
+            so the rule values were used.
+          </Text>
         )}
       </SectionMessage>
       <JevSection judge={gate.judge} />
       <DuplicateList duplicates={gate.duplicates} />
       <HistoryList history={gate.history} />
-      {gate.teams.length > 0 ? <TeamList teams={gate.teams} teamId={rec.teamId} /> : <NoTeamHint />}
+      {gate.teams.length > 0 ? (
+        <TeamList teams={gate.teams} teamId={rec.teamId} />
+      ) : (
+        <Text>
+          Owner team: no team linked to this project was found in Teamwork Graph. Create a team in
+          Teams on Atlassian Home and link it as a team contributing to this project to get a
+          recommendation based on who has resolved this before.
+        </Text>
+      )}
       <Stack space="space.050">
-        <Text weight="bold">결정</Text>
+        <Text weight="bold">Decision</Text>
         <Select
           inputId="gate-decision"
           options={options}
@@ -214,7 +246,7 @@ export const DecisionGate = ({ text, gate, decision, onDecisionChange, onEvidenc
       {decision === 'add' && <AddEvidence text={text} gate={gate} onDone={onEvidenceAdded} />}
       {decision === 'hold' && (
         <Stack space="space.050">
-          <Text>Jira 에 아무것도 쓰지 않습니다. 더 받아야 할 로그:</Text>
+          <Text>Nothing is written to Jira. Logs still needed:</Text>
           {gate.holdHints.map((hint) => (
             <Text key={hint}>· {hint}</Text>
           ))}

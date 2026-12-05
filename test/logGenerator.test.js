@@ -1,5 +1,9 @@
-import { analyzeLog } from '../src/analysis';
-import { generateSeededLog, runSeedBenchmark, SCENARIO_CATALOG } from '../src/analysis/logGenerator';
+import { analyzeLog } from '../src/core/analysis';
+import {
+  generateSeededLog,
+  runSeedBenchmark,
+  SCENARIO_CATALOG,
+} from '../src/core/analysis/logGenerator';
 
 describe('generateSeededLog', () => {
   it('produces identical output for the same seed and different output for different seeds', () => {
@@ -49,7 +53,7 @@ describe('runSeedBenchmark', () => {
       expect.objectContaining({
         total: 4,
         passed: 4,
-      })
+      }),
     );
     expect(report.matchedExpectedRule).toBeGreaterThan(25);
     expect(report.summary).not.toMatch(/100%\s*accurate/i);

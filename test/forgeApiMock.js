@@ -10,7 +10,7 @@ module.exports = {
   route: (strings, ...values) =>
     strings.reduce(
       (acc, s, i) => acc + s + (i < values.length ? encodeURIComponent(values[i]) : ''),
-      ''
+      '',
     ),
   mocks: { requestJira, requestTeamworkGraph, fetch },
 };

@@ -31,19 +31,44 @@ const PORTS = ['HDMI1', 'HDMI2', 'HDMI3'];
 const HIGH_MODES = ['3840x2160@120', '3840x2160@144', '2560x1440@240'];
 
 export const SCENARIO_CATALOG = [
-  { id: 'frl-fallback', expectedRule: 'R4', expectedVerdict: 'issue', label: 'FRL Failure to TMDS Fallback' },
-  { id: 'frl-black', expectedRule: 'R3', expectedVerdict: 'issue', label: 'FRL Failure to Black Screen' },
-  { id: 'edid-fail', expectedRule: 'R2', expectedVerdict: 'issue', label: 'EDID Checksum / Read Failure' },
+  {
+    id: 'frl-fallback',
+    expectedRule: 'R4',
+    expectedVerdict: 'issue',
+    label: 'FRL Failure to TMDS Fallback',
+  },
+  {
+    id: 'frl-black',
+    expectedRule: 'R3',
+    expectedVerdict: 'issue',
+    label: 'FRL Failure to Black Screen',
+  },
+  {
+    id: 'edid-fail',
+    expectedRule: 'R2',
+    expectedVerdict: 'issue',
+    label: 'EDID Checksum / Read Failure',
+  },
   { id: 'hpd-storm', expectedRule: 'R1', expectedVerdict: 'issue', label: 'HPD Hot-Plug Storm' },
-  { id: 'hdcp-fail', expectedRule: 'R5', expectedVerdict: 'issue', label: 'HDCP Authentication Failure' },
+  {
+    id: 'hdcp-fail',
+    expectedRule: 'R5',
+    expectedVerdict: 'issue',
+    label: 'HDCP Authentication Failure',
+  },
   { id: 'no-edid', expectedRule: 'R6', expectedVerdict: 'issue', label: 'No EDID Read After HPD' },
-  { id: 'normal', expectedRule: null, expectedVerdict: 'normal', label: 'Normal Link Bring-Up (Control)' },
+  {
+    id: 'normal',
+    expectedRule: null,
+    expectedVerdict: 'normal',
+    label: 'Normal Link Bring-Up (Control)',
+  },
 ];
 
 /** Deterministic 32-bit string/number seed normalizer */
 export function normalizeSeed(seed = 42) {
   if (typeof seed === 'number' && Number.isFinite(seed)) {
-    return (Math.trunc(seed) >>> 0) || 1;
+    return Math.trunc(seed) >>> 0 || 1;
   }
   const str = String(seed ?? '42');
   let h = 2166136261 >>> 0;
@@ -225,7 +250,11 @@ export function generateSeededLog({
 
   if (noise !== 'none' && events.length >= 2) {
     const insertAt = randInt(rng, 1, events.length - 1);
-    events.splice(insertAt, 0, `${formatTimeMs(clock)} SNK VENDOR_HEARTBEAT seq=${randInt(rng, 10, 99)}`);
+    events.splice(
+      insertAt,
+      0,
+      `${formatTimeMs(clock)} SNK VENDOR_HEARTBEAT seq=${randInt(rng, 10, 99)}`,
+    );
   }
 
   return [...headerLines, ...events].join('\n');

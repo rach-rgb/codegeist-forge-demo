@@ -5,7 +5,7 @@
 modules:
   jira:projectPage:
     - key: hdmi-log-analyzer-page
-      resource: page
+      resource: project-page
       resolver:
         function: resolver
       render: native
@@ -13,7 +13,7 @@ modules:
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
   jira:issuePanel:
     - key: hdmi-analysis-panel
-      resource: panel
+      resource: issue-panel
       resolver:
         function: resolver
       render: native
@@ -23,10 +23,10 @@ modules:
     - key: resolver
       handler: index.handler
 resources:
-  - key: page
-    path: src/frontend/page.jsx
-  - key: panel
-    path: src/frontend/index.jsx
+  - key: project-page
+    path: src/frontend/ProjectPage.jsx
+  - key: issue-panel
+    path: src/frontend/IssuePanel.jsx
 permissions:
   scopes:
     - read:jira-work

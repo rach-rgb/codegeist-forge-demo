@@ -1,5 +1,5 @@
-import { analyzeLog } from '../src/analysis';
-import { assessSourceCoverage, buildHypotheses } from '../src/analysis/hypotheses';
+import { analyzeLog } from '../src/core/analysis';
+import { assessSourceCoverage, buildHypotheses } from '../src/core/analysis/hypotheses';
 
 describe('assessSourceCoverage', () => {
   it('flags source blind spot when log contains only SNK events', () => {
@@ -61,10 +61,9 @@ describe('buildHypotheses', () => {
   });
 
   it('keeps null-check open when evidence has fewer than 3 lines', () => {
-    const log = [
-      '10:00:00.000 SNK HPD state=HIGH',
-      '10:00:03.000 SNK ERROR code=NO_SIGNAL',
-    ].join('\n');
+    const log = ['10:00:00.000 SNK HPD state=HIGH', '10:00:03.000 SNK ERROR code=NO_SIGNAL'].join(
+      '\n',
+    );
 
     const analysis = analyzeLog(log);
     const hypotheses = buildHypotheses(analysis, log);

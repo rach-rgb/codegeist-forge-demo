@@ -24,11 +24,14 @@ export const FRL_RATE_BY_CODE = {
 };
 
 export const CODE_BY_FRL_RATE = Object.fromEntries(
-  Object.entries(FRL_RATE_BY_CODE).map(([code, label]) => [label, Number(code)])
+  Object.entries(FRL_RATE_BY_CODE).map(([code, label]) => [label, Number(code)]),
 );
 
 function hexToBytes(hex = '') {
-  const cleaned = String(hex ?? '').trim().replace(/^0x/i, '').replace(/\s+/g, '');
+  const cleaned = String(hex ?? '')
+    .trim()
+    .replace(/^0x/i, '')
+    .replace(/\s+/g, '');
   if (!cleaned || cleaned.length % 2 !== 0 || !/^[0-9a-fA-F]+$/.test(cleaned)) {
     return null;
   }
@@ -86,7 +89,13 @@ function parsePreferredTiming(bytes) {
 
 function parseCtaExtension(bytes, offset = 128) {
   if (bytes.length < offset + 128 || bytes[offset] !== 0x02) {
-    return { present: false, checksumOk: true, maxFrl: undefined, hfVsdbPresent: false, hdmiVsdbPresent: false };
+    return {
+      present: false,
+      checksumOk: true,
+      maxFrl: undefined,
+      hfVsdbPresent: false,
+      hdmiVsdbPresent: false,
+    };
   }
   const checksumOk = isBlockChecksumValid(bytes, offset);
   const dtdOffset = bytes[offset + 2];
@@ -152,7 +161,13 @@ export function parseEdidHex(hex = '') {
   const hasExtensionBytes = bytes.length >= 256;
   const cta = hasExtensionBytes
     ? parseCtaExtension(bytes, 128)
-    : { present: false, checksumOk: extensionCount === 0, maxFrl: undefined, hfVsdbPresent: false, hdmiVsdbPresent: false };
+    : {
+        present: false,
+        checksumOk: extensionCount === 0,
+        maxFrl: undefined,
+        hfVsdbPresent: false,
+        hdmiVsdbPresent: false,
+      };
 
   const checksumOk = baseChecksumOk && cta.checksumOk;
 

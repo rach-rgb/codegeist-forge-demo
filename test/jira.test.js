@@ -19,7 +19,9 @@ describe('pickIssueType', () => {
   it('Bug 를 먼저, 없으면 Task, 그다음 첫 유형 (하위 작업 제외)', () => {
     expect(pickIssueType([{ name: 'Task' }, { name: 'Bug' }]).name).toBe('Bug');
     expect(pickIssueType([{ name: 'Story' }, { name: 'Task' }]).name).toBe('Task');
-    expect(pickIssueType([{ name: 'Sub-task', subtask: true }, { name: 'Story' }]).name).toBe('Story');
+    expect(pickIssueType([{ name: 'Sub-task', subtask: true }, { name: 'Story' }]).name).toBe(
+      'Story',
+    );
     expect(pickIssueType([])).toBeNull();
   });
 });
@@ -30,7 +32,7 @@ describe('readFieldSupport', () => {
       readFieldSupport([
         { fieldId: 'labels' },
         { fieldId: 'priority', allowedValues: [{ name: 'High' }, { name: 'Medium' }] },
-      ])
+      ]),
     ).toEqual({ labels: true, priorities: ['High', 'Medium'] });
     expect(readFieldSupport([])).toEqual({ labels: false, priorities: null });
   });
@@ -38,9 +40,7 @@ describe('readFieldSupport', () => {
 
 describe('issueUrl', () => {
   it('사이트 주소로 browse 링크를 만든다', () => {
-    expect(issueUrl('https://x.atlassian.net', 'NQ-1')).toBe(
-      'https://x.atlassian.net/browse/NQ-1'
-    );
+    expect(issueUrl('https://x.atlassian.net', 'NQ-1')).toBe('https://x.atlassian.net/browse/NQ-1');
     expect(issueUrl(undefined, 'NQ-1')).toBe('/browse/NQ-1');
   });
 });
@@ -63,7 +63,9 @@ describe('createIssue', () => {
   it('지원하는 필드를 모두 넣어 이슈를 만든다', async () => {
     mockMeta([{ fieldId: 'labels' }, { fieldId: 'priority', allowedValues: [{ name: 'High' }] }]);
     requestJira
-      .mockResolvedValueOnce(ok({ key: 'NQ-7', self: 'https://api.atlassian.com/ex/jira/c/rest/api/3/issue/7' }, 201))
+      .mockResolvedValueOnce(
+        ok({ key: 'NQ-7', self: 'https://api.atlassian.com/ex/jira/c/rest/api/3/issue/7' }, 201),
+      )
       .mockResolvedValueOnce(ok({ baseUrl: 'https://x.atlassian.net' }));
 
     const result = await createIssue(input);
@@ -106,14 +108,18 @@ describe('createIssue', () => {
   });
 
   it('이슈 유형을 못 읽으면 오류를 돌려준다', async () => {
-    requestJira.mockResolvedValueOnce(bad(403, { errorMessages: ['권한 없음'] }));
-    await expect(createIssue(input)).resolves.toEqual({ error: '이슈 유형을 읽지 못했습니다 (권한 없음)' });
+    requestJira.mockResolvedValueOnce(bad(403, { errorMessages: ['Forbidden'] }));
+    await expect(createIssue(input)).resolves.toEqual({
+      error: 'Could not read issue types (Forbidden)',
+    });
   });
 
   it('생성 실패 메시지를 전달한다', async () => {
     mockMeta([]);
-    requestJira.mockResolvedValueOnce(bad(400, { errors: { summary: '너무 김' } }));
-    await expect(createIssue(input)).resolves.toEqual({ error: '이슈를 만들지 못했습니다 (너무 김)' });
+    requestJira.mockResolvedValueOnce(bad(400, { errors: { summary: 'Too long' } }));
+    await expect(createIssue(input)).resolves.toEqual({
+      error: 'Could not create the issue (Too long)',
+    });
   });
 });
 

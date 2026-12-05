@@ -50,17 +50,19 @@ export function assessSourceCoverage(events = [], analysis = {}) {
     snkEvents.length > 0 && (srcEvents.length === 0 || meaningfulSrc.length === 0);
 
   const lastFailLine = resolved
-    .filter((e) => String(e.attrs?.result ?? '').toUpperCase() && String(e.attrs?.result ?? '').toUpperCase() !== 'OK')
+    .filter(
+      (e) =>
+        String(e.attrs?.result ?? '').toUpperCase() &&
+        String(e.attrs?.result ?? '').toUpperCase() !== 'OK',
+    )
     .reduce((max, e) => Math.max(max, e.line ?? 0), 0);
 
   const srcActedAfterFail = srcEvents.some(
-    (e) => (e.line ?? 0) > lastFailLine && ['TMDS_FALLBACK', 'MODE_REQUEST'].includes(e.type)
+    (e) => (e.line ?? 0) > lastFailLine && ['TMDS_FALLBACK', 'MODE_REQUEST'].includes(e.type),
   );
 
   const canRuleOut =
-    !hasR6 &&
-    !hasSourceBlindSpot &&
-    (analysis.verdict === 'normal' || srcActedAfterFail);
+    !hasR6 && !hasSourceBlindSpot && (analysis.verdict === 'normal' || srcActedAfterFail);
 
   return {
     srcCount: srcEvents.length,
@@ -150,7 +152,8 @@ function buildNullHypothesis(analysis) {
       id: 'H-NULL-CHECK',
       kind: 'null-check',
       title: 'Normal Handshake (No Protocol Fault)',
-      summary: 'Connection reached stable VIDEO ON with zero rule violations; no hardware or firmware defect is indicated.',
+      summary:
+        'Connection reached stable VIDEO ON with zero rule violations; no hardware or firmware defect is indicated.',
       canRuleOut: false,
       evidenceLines: [],
     };

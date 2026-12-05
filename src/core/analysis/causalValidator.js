@@ -13,16 +13,33 @@ import { validateEvidence } from './validator';
 export const DEFAULT_MIN_EVIDENCE_LINES = 3;
 
 export const OVERCLAIM_PATTERNS = [
-  { id: 'definitely-caused', pattern: /\bdefinitely\s+caused\s+by\b/i, label: 'definitely caused by' },
+  {
+    id: 'definitely-caused',
+    pattern: /\bdefinitely\s+caused\s+by\b/i,
+    label: 'definitely caused by',
+  },
   { id: 'proves-that', pattern: /\bproves\s+that\b/i, label: 'proves that' },
-  { id: 'root-cause-confirmed', pattern: /\broot\s+cause\s+is\s+confirmed\b/i, label: 'root cause is confirmed' },
+  {
+    id: 'root-cause-confirmed',
+    pattern: /\broot\s+cause\s+is\s+confirmed\b/i,
+    label: 'root cause is confirmed',
+  },
   { id: 'solely-caused', pattern: /\bsolely\s+caused\s+by\b/i, label: 'solely caused by' },
-  { id: 'hundred-percent', pattern: /\b100%\s*(?:confirmed|certain|caused)\b/i, label: '100% confirmed/certain' },
+  {
+    id: 'hundred-percent',
+    pattern: /\b100%\s*(?:confirmed|certain|caused)\b/i,
+    label: '100% confirmed/certain',
+  },
   { id: 'guaranteed-cause', pattern: /\bguaranteed\s+to\s+be\b/i, label: 'guaranteed to be' },
-  { id: 'confirmed-defect', pattern: /\bconfirmed\s+hardware\s+defect\b/i, label: 'confirmed hardware defect' },
+  {
+    id: 'confirmed-defect',
+    pattern: /\bconfirmed\s+hardware\s+defect\b/i,
+    label: 'confirmed hardware defect',
+  },
 ];
 
-export const HOST_EXONERATION_PATTERN = /\b(?:rules\s+out\s+all\s+pc|pc\s+(?:side|gpu|driver)\s+is\s+(?:definitely\s+)?innocent)\b/i;
+export const HOST_EXONERATION_PATTERN =
+  /\b(?:rules\s+out\s+all\s+pc|pc\s+(?:side|gpu|driver)\s+is\s+(?:definitely\s+)?innocent)\b/i;
 
 const LINE_REF_PATTERN = /\bL(\d+)\b|\bline\s+(\d+)\b/gi;
 
@@ -65,7 +82,9 @@ export function validateReport({
   const blockedClaims = [];
 
   if (dropped > 0) {
-    violations.push(`Dropped ${dropped} unverified evidence line(s) that did not match the raw log.`);
+    violations.push(
+      `Dropped ${dropped} unverified evidence line(s) that did not match the raw log.`,
+    );
   }
 
   for (const rawClaim of claims) {

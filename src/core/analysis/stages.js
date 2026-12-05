@@ -10,13 +10,21 @@
  *   missing   도달하지 못함
  */
 
-export const STAGES = [
-  { id: 'hpd', label: 'HPD' },
-  { id: 'edid', label: 'EDID' },
-  { id: 'link', label: '링크 (FRL/TMDS)' },
-  { id: 'hdcp', label: 'HDCP' },
-  { id: 'video', label: 'VIDEO' },
-];
+/** 단계 id → 이름 (순서대로) */
+export const STAGE_LABELS = {
+  hpd: 'HPD',
+  edid: 'EDID',
+  link: 'Link (FRL/TMDS)',
+  hdcp: 'HDCP',
+  video: 'VIDEO',
+};
+export const STAGE_IDS = Object.keys(STAGE_LABELS);
+
+/** 단계 이름 (모르는 id 는 그대로) */
+export const stageLabel = (id) => STAGE_LABELS[id] ?? id;
+
+/** [{ id, label }] */
+export const STAGES = STAGE_IDS.map((id) => ({ id, label: STAGE_LABELS[id] }));
 
 const upper = (value) => String(value ?? '').toUpperCase();
 export const isOk = (event) => upper(event.attrs.result) === 'OK';

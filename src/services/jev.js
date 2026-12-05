@@ -1,5 +1,5 @@
 import { fetch } from '@forge/api';
-import { PRIORITY_ORDER } from '../analysis/rules';
+import { PRIORITY_ORDER } from '../core/analysis/rules';
 
 /**
  * Jev (TypeSafe AI 의 판단 전용 모델) 클라이언트. **기본으로 꺼져 있습니다.**
@@ -41,12 +41,14 @@ export function buildJevQuestions({ duplicates = [], teams = [] } = {}) {
         'Do the cited evidence lines in the state directly support the top-ranked cause, without needing information that is not in the log?',
       criteria: {
         true: 'The evidence lines show the failure itself (e.g. a failed training step followed by no video).',
-        false: 'The evidence is indirect, too short, or the log could be explained by something not captured.',
+        false:
+          'The evidence is indirect, too short, or the log could be explained by something not captured.',
       },
     },
     severity: {
       type: 'score',
-      instructions: 'How severe is this display failure for the user, given the symptom and how far the connection got?',
+      instructions:
+        'How severe is this display failure for the user, given the symptom and how far the connection got?',
       criteria: SEVERITY_LEVELS,
     },
   };
@@ -121,9 +123,11 @@ export function readNoul(answer) {
 /** choice 답 → { value, confidence }. 보기별 확률 맵이나 선택값 + 확신도 모양을 모두 받습니다. */
 export function readChoice(answer) {
   if (!answer) return null;
-  const probabilities = answer.probabilities ?? (typeof answer.choice === 'object' ? answer.choice : null);
+  const probabilities =
+    answer.probabilities ?? (typeof answer.choice === 'object' ? answer.choice : null);
   const best = argmax(probabilities);
-  const value = typeof answer.choice === 'string' ? answer.choice : (answer.value ?? best?.key ?? null);
+  const value =
+    typeof answer.choice === 'string' ? answer.choice : (answer.value ?? best?.key ?? null);
   if (value === null) return null;
   const confidence = num(answer.confidence) ?? num(probabilities?.[value]) ?? best?.p ?? 0;
   return { value, confidence, probabilities: probabilities ?? null };
@@ -162,10 +166,20 @@ export function readAnswers(body, questions) {
 /**
  * Jev 를 한 번 호출합니다. 실패·시간 초과는 throw 하지 않고 { error } 로 돌려줍니다.
  */
-export async function callJev({ state, questions, apiKey, model = DEFAULT_MODEL, timeoutMs = DEFAULT_TIMEOUT_MS, fetchImpl = fetch }) {
+export async function callJev({
+  state,
+  questions,
+  apiKey,
+  model = DEFAULT_MODEL,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+  fetchImpl = fetch,
+}) {
   let timer;
   const timeout = new Promise((resolve) => {
-    timer = setTimeout(() => resolve({ error: `Jev 응답 시간 초과 (${timeoutMs}ms)` }), timeoutMs);
+    timer = setTimeout(
+      () => resolve({ error: `Jev response timed out (${timeoutMs}ms)` }),
+      timeoutMs,
+    );
   });
   const request = (async () => {
     try {
@@ -174,11 +188,11 @@ export async function callJev({ state, questions, apiKey, model = DEFAULT_MODEL,
         headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ model, state, questions }),
       });
-      if (!response.ok) return { error: `Jev 오류 (HTTP ${response.status})` };
+      if (!response.ok) return { error: `Jev error (HTTP ${response.status})` };
       const body = await response.json();
       return { model: body.model ?? model, answers: readAnswers(body, questions) };
     } catch (err) {
-      return { error: `Jev 호출 실패 (${err.message})` };
+      return { error: `Jev call failed (${err.message})` };
     }
   })();
   try {

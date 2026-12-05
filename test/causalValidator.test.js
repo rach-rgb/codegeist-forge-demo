@@ -1,13 +1,15 @@
-import { analyzeLog } from '../src/analysis';
+import { analyzeLog } from '../src/core/analysis';
 import {
   buildInjectedBadClaim,
   extractCitedLineNumbers,
   validateReport,
-} from '../src/analysis/causalValidator';
+} from '../src/core/analysis/causalValidator';
 
 describe('extractCitedLineNumbers', () => {
   it('extracts unique 1-based line citations in order', () => {
-    expect(extractCitedLineNumbers('Evidence at L2, [L7], and line 12 (see L2 again)')).toEqual([2, 7, 12]);
+    expect(extractCitedLineNumbers('Evidence at L2, [L7], and line 12 (see L2 again)')).toEqual([
+      2, 7, 12,
+    ]);
   });
 });
 
@@ -22,7 +24,8 @@ describe('validateReport', () => {
 
   it('passes valid evidence and cautious claims', () => {
     const analysis = analyzeLog(sinkOnlyLog);
-    const cautiousClaim = 'L3 and L4 show repeated EDID read failures; DDC signal quality or EEPROM should be inspected.';
+    const cautiousClaim =
+      'L3 and L4 show repeated EDID read failures; DDC signal quality or EEPROM should be inspected.';
     const res = validateReport({
       hits: analysis.hits,
       claims: [cautiousClaim],

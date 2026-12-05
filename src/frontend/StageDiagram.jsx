@@ -1,6 +1,11 @@
 import React from 'react';
 import { Box, Image, Inline, Lozenge, Stack, Text, xcss } from '@forge/react';
-import { buildStageDiagramSvg, STAGE_LABELS_EN, STATUS_PALETTE, toSvgDataUri } from '../analysis/diagramSvg';
+import {
+  buildStageDiagramSvg,
+  STAGE_LABELS_EN,
+  STATUS_PALETTE,
+  toSvgDataUri,
+} from '../core/analysis/diagramSvg';
 
 /**
  * Protocol stage state-machine presenter.
@@ -74,7 +79,9 @@ export const StageDiagram = ({
         <Image src={src} alt="HDMI protocol state progression" />
         <Text>
           Last passed stage: {lastOkLabel}
-          {firstFailLabel ? ` · First failure / stop: ${firstFailLabel}` : ' · All required stages reached'}
+          {firstFailLabel
+            ? ` · First failure / stop: ${firstFailLabel}`
+            : ' · All required stages reached'}
         </Text>
       </Stack>
     );
@@ -94,7 +101,10 @@ export const StageDiagram = ({
               <Box xcss={boxStyle}>
                 <Stack space="space.050" alignInline="center">
                   <Text weight="bold">{label}</Text>
-                  <Lozenge appearance={palette.lozenge} isBold={stage.status === 'fail' || isBreakPoint}>
+                  <Lozenge
+                    appearance={palette.lozenge}
+                    isBold={stage.status === 'fail' || isBreakPoint}
+                  >
                     {palette.badge}
                   </Lozenge>
                 </Stack>
@@ -106,7 +116,9 @@ export const StageDiagram = ({
       </Inline>
       <Text>
         Last passed stage: {lastOkLabel}
-        {firstFailLabel ? ` · First failure / stop: ${firstFailLabel}` : ' · All required stages reached'}
+        {firstFailLabel
+          ? ` · First failure / stop: ${firstFailLabel}`
+          : ' · All required stages reached'}
       </Text>
     </Stack>
   );

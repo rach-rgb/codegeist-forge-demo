@@ -1,9 +1,22 @@
 {
-  "version": 1,
-  "note": "데모용 가상 이력(Simulated). 기기·브랜드 이름은 내장 샘플 로그와 같은 가상 이름입니다.",
+  "version": 2,
+  "note": "Simulated demo history. Device names are the same fictional names as the built-in sample logs. FRL rates are per lane x lane count.",
   "teams": {
-    "link": { "name": "Display Link Team", "match": "link|링크", "covers": ["link", "hdcp"] },
-    "firmware": { "name": "Display Firmware Team", "match": "firm|펌웨어", "covers": ["edid", "hpd"] }
+    "link": {
+      "name": "Display Link Team",
+      "match": "link",
+      "covers": ["link", "hdcp"]
+    },
+    "firmware": {
+      "name": "Display Firmware Team",
+      "match": "firm",
+      "covers": ["edid", "hpd"]
+    },
+    "source": {
+      "name": "Source Platform Team",
+      "match": "source|platform",
+      "covers": []
+    }
   },
   "items": [
     {
@@ -11,18 +24,18 @@
       "rule": "R4",
       "suffix": "HDMI1, 4K120",
       "resolved": true,
-      "symptom": "Laptop-X14 → Monitor-M27Q(fw 1.08), 절전 복귀 후 화면이 깜빡이고 1080p로 떨어짐",
-      "cause": "Monitor-M27Q 펌웨어 1.08 의 FRL 재학습 타이밍 버그 (LTS3 대기 시간이 규격보다 짧음)",
-      "fix": "펌웨어 1.09 배포. 사내 20회 절전 복귀 재현 0/20 확인"
+      "symptom": "Laptop-Wren14 → Monitor-Kite27 (fw 1.08): after resuming from sleep the screen flickers and drops to 1080p",
+      "cause": "FRL retraining timing bug in Monitor-Kite27 firmware 1.08 (the LTS3 wait is shorter than the spec allows)",
+      "fix": "Released firmware 1.09. In-house test: 0 reproductions in 20 sleep/resume cycles"
     },
     {
       "id": "seed-02",
       "rule": "R4",
       "suffix": "HDMI2, 4K144",
       "resolved": true,
-      "symptom": "Desktop-RTX → Monitor-M27Q, 4K144 설정 시 간헐적으로 TMDS 로 떨어짐",
-      "cause": "\"HDMI 2.1\" 표기만 있고 Ultra High Speed 인증이 없는 케이블의 대역폭 부족",
-      "fix": "인증 Ultra High Speed 케이블로 교체 후 정상. 고객 FAQ 에 케이블 인증 라벨 확인법 추가"
+      "symptom": "Desktop-Finch → Monitor-Kite27: at 4K144 the link intermittently drops to TMDS",
+      "cause": "Cable labeled \"HDMI 2.1\" without Ultra High Speed certification does not have enough bandwidth",
+      "fix": "Normal after switching to a certified Ultra High Speed cable. Added how to check the certification label to the customer FAQ"
     },
     {
       "id": "seed-03",
@@ -30,18 +43,18 @@
       "suffix": "HDMI3, 4K120",
       "resolved": true,
       "relates": ["seed-02"],
-      "symptom": "Console-G5 → TV-OLED65, 4K120 설정 후 화면이 나오지 않음",
-      "cause": "번들 HDMI 2.0 케이블로 48G FRL 학습이 모든 레이트에서 실패",
-      "fix": "48G 인증 케이블 안내, 설명서에 4K120 에 필요한 케이블 문구 추가"
+      "symptom": "Console-Tern → TV-Heron65: no picture after switching to 4K120",
+      "cause": "With the bundled HDMI 2.0 cable, FRL training failed at every rate (10G, 8G and 6G x 4 lanes)",
+      "fix": "Recommended a certified Ultra High Speed cable and added the cable requirement for 4K120 to the manual"
     },
     {
       "id": "seed-04",
       "rule": "R3",
       "suffix": "HDMI1, 8K60",
       "resolved": true,
-      "symptom": "Console-G5 → TV-OLED65, 8K60 출력 시 블랙스크린",
-      "cause": "소스의 FRL 레이트가 40G 고정으로 설정되어 낮은 레이트로 재시도하지 않음",
-      "fix": "소스 설정을 Auto 로 바꾸면 24G 에서 학습 성공. 소스 제조사에 기본값 변경 요청"
+      "symptom": "Console-Tern → TV-Heron65: black screen when outputting 8K60",
+      "cause": "The source FRL rate was fixed at 12G x 4 lanes and never retried a lower rate, while the link only trained at 10G x 4",
+      "fix": "With the source FRL setting on Auto, training succeeds at 10G x 4 lanes. Asked the source vendor to change the default"
     },
     {
       "id": "seed-05",
@@ -49,18 +62,18 @@
       "suffix": "HDMI1, 4K120",
       "resolved": false,
       "relates": ["seed-01", "seed-02"],
-      "symptom": "현장 회수: 펌웨어 1.08 이 남아 있는 Monitor-M27Q 에서 절전 복귀 후 1080p 폴백 재발",
-      "cause": "조사 중. 1.09 미적용 장비로 추정 (seed-01 참고)",
-      "fix": "현장 장비 펌웨어 버전 수집 중"
+      "symptom": "Field return: Monitor-Kite27 units still on firmware 1.08 fall back to 1080p again after resuming from sleep",
+      "cause": "Under investigation. Possibly units that never received 1.09 (see seed-01)",
+      "fix": "Collecting firmware versions from field units"
     },
     {
       "id": "seed-06",
       "rule": "R2",
       "suffix": "HDMI2, 1024x768@60",
       "resolved": true,
-      "symptom": "Monitor-B24 가 Generic PnP Monitor 로 잡히고 해상도 선택지가 적음",
-      "cause": "특정 생산 로트의 EDID EEPROM 체크섬 손상",
-      "fix": "서비스 툴로 EDID 재기록, 해당 로트 출하 전 EDID 검사 추가"
+      "symptom": "Monitor-Robin24 shows up as Generic PnP Monitor with only a few resolutions to pick",
+      "cause": "Corrupted EDID EEPROM checksum in one production lot",
+      "fix": "Rewrote the EDID with the service tool and added an EDID check before shipping that lot"
     },
     {
       "id": "seed-07",
@@ -68,27 +81,28 @@
       "suffix": "HDMI1",
       "resolved": true,
       "relates": ["seed-06"],
-      "symptom": "회의실 5m 케이블 연결 시 EDID 읽기 TIMEOUT 반복",
-      "cause": "5m 패시브 케이블에서 DDC 신호 품질 저하",
-      "fix": "3m 이하 케이블 또는 액티브 케이블 사용 권고"
+      "symptom": "EDID reads time out repeatedly with the 5 m meeting-room cable",
+      "cause": "Degraded DDC signal quality on a 5 m passive cable",
+      "fix": "Recommended a cable of 3 m or shorter, or an active cable"
     },
     {
       "id": "seed-08",
       "rule": "R6",
+      "team": "source",
       "suffix": "HDMI1, 4K60",
       "resolved": true,
-      "symptom": "Mini-PC-N100 재부팅 후 모니터를 다시 꽂아도 화면이 안 나옴",
-      "cause": "소스 그래픽 드라이버가 HPD 를 받고도 EDID 를 읽지 않음 (소스 측 원인)",
-      "fix": "소스 드라이버 업데이트 후 정상. 소스 제조사 이슈로 이관"
+      "symptom": "MiniPC-Quail: no picture after a reboot, even after replugging the monitor",
+      "cause": "The source graphics driver received HPD but never read the EDID (source-side cause)",
+      "fix": "Fixed by a source driver update. Escalated to the source vendor"
     },
     {
       "id": "seed-09",
       "rule": "R1",
       "suffix": "HDMI1",
       "resolved": true,
-      "symptom": "Monitor-P32 화면이 1초 간격으로 꺼졌다 켜짐",
-      "cause": "HDMI1 커넥터 납땜 불량으로 HPD 핀 접촉 불안정",
-      "fix": "해당 로트 RMA 처리, 커넥터 공급사 공정 개선 요청"
+      "symptom": "Monitor-Plover32 turns off and on about once a second",
+      "cause": "A poor solder joint on the HDMI1 connector makes the HPD pin contact unstable",
+      "fix": "RMA for the affected lot. Asked the connector supplier to improve the process"
     },
     {
       "id": "seed-10",
@@ -96,18 +110,18 @@
       "suffix": "HDMI2",
       "resolved": true,
       "relates": ["seed-09"],
-      "symptom": "멀티탭에 연결한 Monitor-P32 가 다른 기기 전원을 켤 때 깜빡임",
-      "cause": "멀티탭 전압 강하로 싱크가 리셋되며 HPD 가 반복 토글",
-      "fix": "벽 콘센트 직결 안내, 설치 가이드에 전원 주의 문구 추가"
+      "symptom": "Monitor-Plover32 on a power strip flickers when another device on the strip is switched on",
+      "cause": "Voltage drop on the power strip resets the sink, which toggles HPD repeatedly",
+      "fix": "Advised connecting directly to a wall outlet and added a power note to the installation guide"
     },
     {
       "id": "seed-11",
       "rule": "R5",
       "suffix": "HDMI1, 4K60",
       "resolved": true,
-      "symptom": "스플리터를 거치면 4K 콘텐츠 재생 시 화면이 꺼짐",
-      "cause": "스플리터가 HDCP 1.4 만 지원해 HDCP 2.3 인증 실패",
-      "fix": "직결 또는 HDCP 2.3 지원 스플리터 사용 안내"
+      "symptom": "The screen goes black when playing 4K content through a splitter",
+      "cause": "The splitter only supports HDCP 1.4, so HDCP 2.3 authentication fails",
+      "fix": "Advised a direct connection or a splitter that supports HDCP 2.3"
     }
   ]
 }

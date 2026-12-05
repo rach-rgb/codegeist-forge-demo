@@ -37,7 +37,7 @@ function matchHpdStorm({ events }) {
     if (end.timeMs - toggles[i].timeMs <= HPD_STORM_WINDOW_MS) {
       // 창 안에 들어오는 전환을 모두 근거로 씁니다.
       return toggles.filter(
-        (t) => t.timeMs >= toggles[i].timeMs && t.timeMs <= toggles[i].timeMs + HPD_STORM_WINDOW_MS
+        (t) => t.timeMs >= toggles[i].timeMs && t.timeMs <= toggles[i].timeMs + HPD_STORM_WINDOW_MS,
       );
     }
   }
@@ -81,91 +81,101 @@ function matchNoEdid({ events }) {
   const hpd = events.find(isHpdHigh);
   if (!hpd) return null;
   const edid = events.find(
-    (e) => e.type === 'EDID_READ' && e.timeMs >= hpd.timeMs && e.timeMs - hpd.timeMs <= EDID_WAIT_MS
+    (e) =>
+      e.type === 'EDID_READ' && e.timeMs >= hpd.timeMs && e.timeMs - hpd.timeMs <= EDID_WAIT_MS,
   );
   return edid ? null : [hpd];
 }
 
+/** 규칙 정의: 단계, 우선순위, 제목·조건·원인 후보·재현 제안 문구, 검사 함수. */
 export const RULES = [
   {
     id: 'R1',
-    title: 'HPD 스톰',
     stage: 'hpd',
     priority: 'High',
-    condition: `HPD 상태가 ${HPD_STORM_WINDOW_MS / 1000}초 안에 ${HPD_STORM_TOGGLES}번 이상 바뀜`,
-    causes: ['커넥터 접촉 불량', '케이블 불량', '싱크 전원 불안정'],
+    title: 'HPD Storm',
+    condition: `HPD state changes ${HPD_STORM_TOGGLES} or more times within ${HPD_STORM_WINDOW_MS / 1000}s`,
+    causes: ['Poor connector contact', 'Faulty cable', 'Unstable sink power'],
     repro: [
-      '케이블을 다른 정품 케이블로 바꾸고 재시도',
-      '싱크의 다른 HDMI 포트로 옮겨 재시도',
-      '싱크 전원을 벽 콘센트에 직접 연결해 재시도',
+      'Retry with a different certified cable',
+      'Retry on another HDMI port of the sink',
+      'Plug the sink directly into a wall outlet and retry',
     ],
     match: matchHpdStorm,
   },
   {
     id: 'R2',
-    title: 'EDID 읽기 실패',
     stage: 'edid',
     priority: 'High',
-    condition: 'EDID_READ 결과가 모두 OK 가 아님 (CRC_FAIL, TIMEOUT 등)',
-    causes: ['DDC 신호 품질 저하', '싱크 EDID 손상'],
+    title: 'EDID Read Failure',
+    condition: 'No EDID_READ result is OK (CHECKSUM_FAIL, TIMEOUT, ...)',
+    causes: ['Degraded DDC signal quality', 'Corrupted sink EDID'],
     repro: [
-      '다른 소스 기기에서 같은 싱크의 EDID 를 읽어 비교',
-      '짧은 케이블로 바꿔 DDC 신호 품질 확인',
+      'Read the same sink EDID from a different source device and compare',
+      'Check DDC signal quality with a shorter cable',
     ],
     match: matchEdidFail,
   },
   {
     id: 'R3',
-    title: 'FRL 학습 실패 후 화면 없음',
     stage: 'link',
     priority: 'Highest',
-    condition: 'FRL_TRAIN 실패 뒤 VIDEO ON 이 없음',
-    causes: ['케이블 대역폭 부족 (Ultra High Speed 미인증)', 'FRL 레이트 협상 오류'],
+    title: 'No Video After FRL Training Failure',
+    condition: 'FRL_TRAIN failed and no VIDEO ON followed',
+    causes: [
+      'Insufficient cable bandwidth (not Ultra High Speed certified)',
+      'FRL rate negotiation error',
+    ],
     repro: [
-      '인증 Ultra High Speed HDMI 케이블로 바꿔 재시도',
-      '소스 출력을 4K60 으로 낮춰 FRL 없이 화면이 나오는지 확인',
-      '절전 복귀를 5회 반복해 재현율 기록',
+      'Retry with a certified Ultra High Speed HDMI cable',
+      'Lower the source output to 4K60 and check whether video appears without FRL',
+      'Repeat sleep/resume 5 times and record the reproduction rate',
     ],
     match: matchFrlBlack,
   },
   {
     id: 'R4',
-    title: 'FRL 학습 실패 후 TMDS 폴백',
     stage: 'link',
     priority: 'Medium',
-    condition: 'FRL_TRAIN 실패 → TMDS_FALLBACK → 낮은 모드로 VIDEO ON',
-    causes: ['케이블 대역폭 부족 (Ultra High Speed 미인증)', '소스 FRL 설정'],
+    title: 'TMDS Fallback After FRL Failure',
+    condition: 'FRL_TRAIN failed → TMDS_FALLBACK → VIDEO ON in a lower mode',
+    causes: [
+      'Insufficient cable bandwidth (not Ultra High Speed certified)',
+      'Source FRL settings',
+    ],
     repro: [
-      '인증 Ultra High Speed HDMI 케이블로 바꿔 재시도',
-      '소스에서 4K60 으로 낮춰 FRL 없이 확인',
-      '절전 복귀를 5회 반복해 재현율 기록',
+      'Retry with a certified Ultra High Speed HDMI cable',
+      'Lower the source to 4K60 and check without FRL',
+      'Repeat sleep/resume 5 times and record the reproduction rate',
     ],
     match: matchFrlFallback,
   },
   {
     id: 'R5',
-    title: 'HDCP 인증 실패',
     stage: 'hdcp',
     priority: 'High',
-    condition: 'HDCP_AUTH 결과가 OK 가 아님',
-    causes: ['HDCP 버전 불일치', '중간 리피터·스플리터'],
+    title: 'HDCP Authentication Failure',
+    condition: 'HDCP_AUTH result is not OK',
+    causes: ['HDCP version mismatch', 'Repeater or splitter in the chain'],
     repro: [
-      '리피터·스플리터 없이 직접 연결해 재시도',
-      '소스와 싱크의 HDCP 버전 설정 확인',
+      'Retry with a direct connection, without repeaters or splitters',
+      'Check the HDCP version settings on the source and the sink',
     ],
     match: matchHdcpFail,
   },
   {
     id: 'R6',
-    title: 'HPD 후 EDID 읽기 없음',
     stage: 'edid',
     priority: 'Medium',
-    condition: `HPD HIGH 뒤 ${EDID_WAIT_MS / 1000}초 안에 EDID_READ 가 없음`,
-    causes: ['소스가 핫플러그를 받지 못함 (소스 측 원인)'],
-    repro: ['소스 드라이버·펌웨어 버전 확인', '소스 재부팅 후 재연결'],
+    title: 'No EDID Read After HPD',
+    condition: `No EDID_READ within ${EDID_WAIT_MS / 1000}s after HPD HIGH`,
+    causes: ['Source did not react to the hot plug (source-side cause)'],
+    repro: ['Check the source driver and firmware versions', 'Reboot the source and reconnect'],
     match: matchNoEdid,
   },
 ];
+
+export const ruleById = (id) => RULES.find((rule) => rule.id === id) ?? null;
 
 const priorityRank = (priority) => {
   const rank = PRIORITY_ORDER.indexOf(priority);
@@ -184,9 +194,9 @@ export function evaluateRules(ctx) {
       order,
       hit: {
         id: rule.id,
-        title: rule.title,
         stage: rule.stage,
         priority: rule.priority,
+        title: rule.title,
         condition: rule.condition,
         causes: rule.causes,
         repro: rule.repro,
@@ -199,6 +209,8 @@ export function evaluateRules(ctx) {
     };
   })
     .filter(Boolean)
-    .sort((a, b) => priorityRank(a.hit.priority) - priorityRank(b.hit.priority) || a.order - b.order)
+    .sort(
+      (a, b) => priorityRank(a.hit.priority) - priorityRank(b.hit.priority) || a.order - b.order,
+    )
     .map(({ hit }) => hit);
 }

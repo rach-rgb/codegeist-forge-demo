@@ -1,14 +1,16 @@
 import React from 'react';
 import { CodeBlock, Heading, Inline, Lozenge, Stack, Text } from '@forge/react';
 
-/** 분석 결과(단계 진행 + 원인 후보)를 그리는 공용 컴포넌트. 프로젝트 페이지와 이슈 패널이 같이 씁니다. */
+/**
+ * 분석 결과(단계 진행 + 원인 후보)를 그리는 공용 컴포넌트. 프로젝트 페이지와 이슈 패널이 같이 씁니다.
+ */
 
 export const STATUS_VIEW = {
-  ok: { appearance: 'success', text: '성공' },
-  degraded: { appearance: 'moved', text: '품질 저하' },
-  fail: { appearance: 'removed', text: '실패' },
-  skipped: { appearance: 'default', text: '건너뜀' },
-  missing: { appearance: 'default', text: '도달 못 함' },
+  ok: { appearance: 'success', text: 'Passed' },
+  degraded: { appearance: 'moved', text: 'Degraded' },
+  fail: { appearance: 'removed', text: 'Failed' },
+  skipped: { appearance: 'default', text: 'Skipped' },
+  missing: { appearance: 'default', text: 'Not reached' },
 };
 
 const PRIORITY_APPEARANCE = { Highest: 'removed', High: 'removed', Medium: 'moved' };
@@ -38,8 +40,8 @@ export const HitCard = ({ hit }) => (
         {hit.id} {hit.title}
       </Text>
     </Inline>
-    <Text>조건: {hit.condition}</Text>
-    <Text>원인 후보: {hit.causes.join(', ')}</Text>
+    <Text>Condition: {hit.condition}</Text>
+    <Text>Candidate causes: {hit.causes.join(', ')}</Text>
     <CodeBlock
       language="text"
       showLineNumbers={false}
@@ -51,16 +53,27 @@ export const HitCard = ({ hit }) => (
 export const AnalysisView = ({ analysis }) => (
   <Stack space="space.200">
     <Stack space="space.050">
-      <Heading as="h4">단계 진행</Heading>
+      <Heading as="h4">Stage progress</Heading>
       <StageRow stages={analysis.stages} />
       <Text>
-        인식한 이벤트 {analysis.eventCount}개
-        {analysis.unknownLines?.length ? ` · 인식 못 한 줄 ${analysis.unknownLines.length}개` : ''}
+        {analysis.eventCount} recognized event(s)
+        {analysis.unknownLines?.length
+          ? ` · ${analysis.unknownLines.length} unrecognized line(s)`
+          : ''}
       </Text>
+      {analysis.validation?.checked > 0 && (
+        <Text>
+          Checked {analysis.validation.verified} of {analysis.validation.checked} evidence lines
+          against the original log
+          {analysis.validation.dropped.length
+            ? ` · removed ${analysis.validation.dropped.length} lines not found in the log`
+            : ''}
+        </Text>
+      )}
     </Stack>
     {analysis.hits.length > 0 && (
       <Stack space="space.150">
-        <Heading as="h4">원인 후보 {analysis.hits.length}개</Heading>
+        <Heading as="h4">Candidate causes ({analysis.hits.length})</Heading>
         {analysis.hits.map((hit) => (
           <HitCard key={hit.id} hit={hit} />
         ))}
