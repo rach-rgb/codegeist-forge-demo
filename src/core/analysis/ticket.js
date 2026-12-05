@@ -1,15 +1,8 @@
-import { PRIORITY_ORDER } from './rules';
+import { HEADER_LABELS } from '../constant/headers';
+import { adapterKindOf } from './signalTelemetry';
+import { STATUS_TEXT } from '../constant/stages';
 
 /** 분석 결과로 Jira 티켓 초안(요약, 우선순위, 라벨, ADF 설명)을 만듭니다. 순수 함수입니다. */
-
-/** 단계 상태 문구 (티켓 본문용) */
-export const STATUS_TEXT = {
-  ok: 'Passed',
-  degraded: 'Passed (degraded)',
-  fail: 'Failed',
-  skipped: 'Not in log (skipped)',
-  missing: 'Not reached',
-};
 
 /** 이 앱이 만든 티켓 표시. 진행 트래커(getTrackedCases)가 이 라벨로 찾습니다. */
 export const TRACKING_LABEL = 'display-evidence';
@@ -17,20 +10,11 @@ export const BASE_LABELS = ['hdmi', TRACKING_LABEL];
 /** 이슈 속성 값 한도(32KB) 안에 들도록 원본 로그는 이 길이까지만 저장합니다. 화면의 길이 경고도 이 값을 씁니다. */
 export const STORED_LOG_CHARS = 12000;
 const SUMMARY_MAX = 255;
-/** 머리줄 키 이름 */
-export const HEADER_LABELS = {
-  source: 'Source',
-  gpu: 'GPU',
-  sink: 'Sink',
-  port: 'Port',
-  cable: 'Cable',
-  fw: 'Firmware',
-  source_fw: 'Source firmware',
-  sink_fw: 'Sink firmware',
-  symptom: 'Symptom',
-};
 /** 머리줄 키 이름 (모르는 키는 그대로) */
 export const headerLabel = (key) => HEADER_LABELS[key] ?? key;
+/** 머리줄 값 표시 (어댑터는 id 대신 이름) */
+export const headerValue = (key, value) =>
+  key === 'adapter' ? (adapterKindOf(value)?.label ?? value) : value;
 
 const text = (value, marks) => ({ type: 'text', text: String(value), ...(marks ? { marks } : {}) });
 const paragraph = (...content) => ({ type: 'paragraph', content });
@@ -49,7 +33,7 @@ const codeBlock = (value) => ({
 export function environmentLines(header = {}) {
   return Object.entries(header)
     .filter(([key]) => key !== 'symptom')
-    .map(([key, value]) => `${headerLabel(key)}: ${value}`);
+    .map(([key, value]) => `${headerLabel(key)}: ${headerValue(key, value)}`);
 }
 
 function shortMode(mode) {
@@ -146,8 +130,6 @@ export function buildTicketDraft(analysis) {
     description: buildDescription(analysis),
   };
 }
-
-export { PRIORITY_ORDER };
 
 /**
  * 기존 티켓에 다는 "근거 추가" 코멘트(ADF). 같은 증상이 다시 나왔다는 사실과 근거 줄만 담습니다.

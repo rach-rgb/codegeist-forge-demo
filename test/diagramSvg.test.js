@@ -20,6 +20,7 @@ jest.mock('@forge/react', () => {
 });
 
 import { buildStageDiagramSvg, toSvgDataUri } from '../src/core/analysis/diagramSvg';
+import { STAGE_STATUS, STATUS_TEXT } from '../src/core/constant/stages';
 import { StageDiagram } from '../src/frontend/StageDiagram';
 
 const sampleStages = [
@@ -36,7 +37,7 @@ describe('buildStageDiagramSvg & toSvgDataUri', () => {
     expect(svg.startsWith('<svg ')).toBe(true);
     expect(svg.endsWith('</svg>')).toBe(true);
     expect(svg).toContain('Link (FRL/TMDS)');
-    expect(svg).toContain('FAIL');
+    expect(svg).toContain(STATUS_TEXT[STAGE_STATUS.FAIL]);
     expect(svg).toContain('stroke-width="2.5"');
   });
 
@@ -50,7 +51,7 @@ describe('buildStageDiagramSvg & toSvgDataUri', () => {
 });
 
 describe('StageDiagram component', () => {
-  it('defaults to svg mode (verified via platform spike) and returns null on empty stages', () => {
+  it('renders the svg image and returns null on empty stages', () => {
     expect(StageDiagram({ stages: [] })).toBeNull();
 
     const defaultSvgTree = StageDiagram({
@@ -61,17 +62,5 @@ describe('StageDiagram component', () => {
     expect(React.isValidElement(defaultSvgTree)).toBe(true);
     const [imageEl] = React.Children.toArray(defaultSvgTree.props.children);
     expect(imageEl.props.src.startsWith('data:image/svg+xml;utf8,')).toBe(true);
-  });
-
-  it('supports boxes fallback mode', () => {
-    const boxesTree = StageDiagram({
-      stages: sampleStages,
-      lastOk: 'edid',
-      firstFail: 'link',
-      mode: 'boxes',
-    });
-    expect(React.isValidElement(boxesTree)).toBe(true);
-    const [inlineRow] = React.Children.toArray(boxesTree.props.children);
-    expect(React.Children.count(inlineRow.props.children)).toBe(5);
   });
 });

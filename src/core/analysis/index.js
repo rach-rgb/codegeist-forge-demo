@@ -2,7 +2,9 @@ import { validateReport } from './causalValidator';
 import { extractEdidFromEvents } from './edid';
 import { assessSourceCoverage, buildHypotheses } from './hypotheses';
 import { parseLog } from './parser';
-import { evaluateStages, STAGES, STAGE_IDS } from './stages';
+import { RULE_ID } from '../constant/rules';
+import { STAGE_STATUS } from '../constant/stages';
+import { evaluateStages, STAGES } from './stages';
 import { evaluateRules } from './rules';
 import { buildTimeline } from './timeline';
 import { validateEvidence } from './validator';
@@ -24,7 +26,7 @@ export function analyzeLog(text) {
       header,
       eventCount: 0,
       unknownLines,
-      stages: STAGES.map((s) => ({ ...s, status: 'missing' })),
+      stages: STAGES.map((s) => ({ ...s, status: STAGE_STATUS.MISSING })),
       lastOk: null,
       firstFail: null,
       hits: [],
@@ -35,7 +37,7 @@ export function analyzeLog(text) {
   }
 
   const hits = evaluateRules({ events, header });
-  const hpdStorm = hits.some((h) => h.id === 'R1');
+  const hpdStorm = hits.some((h) => h.id === RULE_ID.HPD_STORM);
   const { stages, lastOk, firstFail, videoOn } = evaluateStages(events, { hpdStorm });
 
   let verdict = 'unknown';
@@ -97,5 +99,3 @@ export function analyzeAndValidate(text) {
     causalValidation: causalSummary(hits, text, coverage.hasSourceBlindSpot),
   };
 }
-
-export { STAGE_IDS };

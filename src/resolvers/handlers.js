@@ -5,8 +5,10 @@ import {
   runSeedBenchmark,
   SCENARIO_CATALOG,
 } from '../core/analysis/logGenerator';
-import { buildOutcomeComment, buildTicketDraft, PRIORITY_ORDER } from '../core/analysis/ticket';
-import { appendOutcome, OUTCOME_KEYS, OUTCOME_LABELS } from '../core/gate/verdict';
+import { buildOutcomeComment, buildTicketDraft } from '../core/analysis/ticket';
+import { OUTCOME_KEYS, OUTCOME_LABELS } from '../core/constant/outcomes';
+import { PRIORITY_ORDER } from '../core/constant/rules';
+import { appendOutcome } from '../core/gate/verdict';
 import { readVerdict } from '../flows/record';
 import { runGate } from '../flows/runGate';
 import {

@@ -14,6 +14,9 @@ import {
   xcss,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
+import { CASE_STATUS_TEXT, STATUS_CATEGORY } from '../core/constant/cases';
+import { OUTCOME } from '../core/constant/outcomes';
+import { CASE_STAGE_APPEARANCE } from './constant/appearance';
 
 /**
  * Case Confirmation & 4-stage Live Case Status Tracker.
@@ -30,12 +33,6 @@ const CARD_BOX = xcss({
   padding: 'space.150',
 });
 
-const STAGE_APPEARANCE = {
-  done: 'success',
-  warn: 'moved',
-  pending: 'default',
-};
-
 /**
  * Computes the 4-stage lifecycle milestones shared by reporters and QA/engineering teams.
  * Reads `item.lastOutcome?.outcome` returned by `getTrackedCases` (`flows/tracking.js`).
@@ -44,28 +41,24 @@ export function computeCaseTrackingStages(item = {}) {
   const reproText = item.reproCount ? `${item.reproCount} report(s)` : 'Logged';
   const owner = item.assignee || item.team || null;
   // Jira's status category decides "resolved" (getTrackedCases sets done); status names vary by workflow.
-  const isResolved = Boolean(item.done) || item.statusCategory === 'done';
+  const isResolved = Boolean(item.done);
 
   const outcome = item.lastOutcome?.outcome ?? null;
   let invState = 'pending';
   let invLabel = item.status ? `In queue (${item.status})` : 'Awaiting check';
-  if (outcome === 'confirmed') {
+  if (outcome === OUTCOME.CONFIRMED) {
     invState = 'done';
     invLabel = 'Reproduced (Confirmed)';
-  } else if (outcome === 'needs-more-data') {
+  } else if (outcome === OUTCOME.NEEDS_MORE_DATA) {
     invState = 'warn';
     invLabel = 'Action needed (More logs)';
-  } else if (outcome === 'rejected') {
+  } else if (outcome === OUTCOME.REJECTED) {
     invState = 'warn';
     invLabel = 'Not reproduced / Rejected';
   } else if (isResolved) {
     invState = 'done';
     invLabel = 'Completed';
-  } else if (
-    String(item.status ?? '')
-      .toLowerCase()
-      .includes('progress')
-  ) {
+  } else if (item.statusCategory === STATUS_CATEGORY.IN_PROGRESS) {
     invState = 'done';
     invLabel = 'In progress';
   }
@@ -88,7 +81,7 @@ export function computeCaseTrackingStages(item = {}) {
       id: 'resolved',
       step: '4. Resolved',
       state: isResolved ? 'done' : 'pending',
-      detail: item.status || (isResolved ? 'Done' : 'Open'),
+      detail: item.status || (isResolved ? CASE_STATUS_TEXT.DONE : CASE_STATUS_TEXT.OPEN),
     },
   ];
 }
@@ -232,7 +225,7 @@ const CaseTrackerList = ({ cases }) =>
                   <Inline key={st.id} space="space.050" alignBlock="center">
                     <Text>{st.step}:</Text>
                     <Lozenge
-                      appearance={STAGE_APPEARANCE[st.state] ?? 'default'}
+                      appearance={CASE_STAGE_APPEARANCE[st.state] ?? 'default'}
                       isBold={st.state === 'done'}
                     >
                       {st.detail}

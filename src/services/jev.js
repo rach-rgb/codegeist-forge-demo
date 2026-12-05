@@ -1,5 +1,5 @@
 import { fetch } from '@forge/api';
-import { PRIORITY_ORDER } from '../core/analysis/rules';
+import { PRIORITY_ORDER } from '../core/constant/rules';
 
 /**
  * Jev (TypeSafe AI 의 판단 전용 모델) 클라이언트. **기본으로 꺼져 있습니다.**

@@ -1,4 +1,4 @@
-import { PRIORITY_ORDER } from '../analysis/rules';
+import { PRIORITY_ORDER } from '../constant/rules';
 import { buildSummary, summarySuffix, summaryTag } from '../analysis/ticket';
 
 /**

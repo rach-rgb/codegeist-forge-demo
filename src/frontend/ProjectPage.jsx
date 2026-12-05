@@ -16,15 +16,18 @@ import ForgeReconciler, {
   Textfield,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
-import { SCENARIO_CATALOG } from '../core/analysis/logGenerator';
+import { BENCHMARK_COUNT, SCENARIO_CATALOG } from '../core/analysis/logGenerator';
 import { applyHardwareContextOverrides } from '../core/analysis/signalTelemetry';
 import { STORED_LOG_CHARS } from '../core/analysis/ticket';
+import { CASE_STATUS_TEXT } from '../core/constant/cases';
+import { NO_HARDWARE_PICKS } from '../core/constant/hardware';
 import { gateRecordOf } from '../core/gate/verdict';
 import { AnalysisView, deriveEnrichedAnalysis } from './AnalysisView';
 import { CaseConfirmation, LiveCaseTracker } from './CaseTracker';
 import { DecisionGate } from './DecisionGate';
 import { DemoHistory } from './DemoHistory';
-import { HardwareContextPicker, NO_HARDWARE_PICKS } from './HardwareContextPicker';
+import { ErrorMessage } from './ErrorMessage';
+import { HardwareContextPicker } from './HardwareContextPicker';
 import { QuickDemo } from './QuickDemo';
 import { RealDeviceHelper } from './RealDeviceHelper';
 
@@ -41,12 +44,6 @@ const VERDICT_MESSAGE = {
   },
   empty: { appearance: 'warning', text: 'No recognized events. Check the log format.' },
 };
-
-const ErrorMessage = ({ children }) => (
-  <SectionMessage appearance="error">
-    <Text>{children}</Text>
-  </SectionMessage>
-);
 
 const SCENARIO_OPTIONS = SCENARIO_CATALOG.map((s) => ({
   label: `${s.label}${s.expectedRule ? ` (${s.expectedRule})` : ' (Normal)'}`,
@@ -135,7 +132,7 @@ const SeededGeneratorBar = ({ defaultScenarioId, onGenerated }) => {
           Generate seeded log
         </LoadingButton>
         <LoadingButton isLoading={benchmarking} onClick={runBenchmark}>
-          Run 35-seed noise benchmark
+          {`Run ${BENCHMARK_COUNT}-seed noise benchmark`}
         </LoadingButton>
         {benchmark && (
           <Button appearance="subtle" onClick={() => setBenchmark(null)}>
@@ -353,7 +350,7 @@ const App = () => {
         key: built.key,
         url: built.url,
         summary: built.summary,
-        status: 'Open',
+        status: CASE_STATUS_TEXT.OPEN,
         team: built.team,
         reproCount: built.reproCount,
       },

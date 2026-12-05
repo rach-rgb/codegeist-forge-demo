@@ -12,9 +12,11 @@ import ForgeReconciler, {
   Text,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
-import { headerLabel } from '../core/analysis/ticket';
+import { headerLabel, headerValue } from '../core/analysis/ticket';
+import { HEADER_LABELS } from '../core/constant/headers';
 import { AnalysisView } from './AnalysisView';
 import { EmptyPanel } from './EmptyPanel';
+import { ErrorMessage } from './ErrorMessage';
 
 /**
  * 이슈 패널: createTicket 이 이슈 속성(hdmi-analysis)에 저장한 분석 결과와
@@ -75,16 +77,13 @@ const VerdictSection = ({ verdict, outcomes, onRecorded }) => {
           </Button>
         ))}
       </ButtonGroup>
-      {error && (
-        <SectionMessage appearance="error">
-          <Text>{error}</Text>
-        </SectionMessage>
-      )}
+      {error && <ErrorMessage>{error}</ErrorMessage>}
     </Stack>
   );
 };
 
-const HEADER_ORDER = ['symptom', 'source', 'gpu', 'source_fw', 'sink', 'sink_fw', 'port', 'cable'];
+/** 머리줄 표시 순서는 HEADER_LABELS 의 키 순서입니다. */
+const HEADER_ORDER = Object.keys(HEADER_LABELS);
 
 const App = () => {
   const [data, setData] = useState(null);
@@ -129,7 +128,7 @@ const App = () => {
         <Stack space="space.025">
           {header.map(([key, value]) => (
             <Text key={key}>
-              {headerLabel(key)}: {value}
+              {headerLabel(key)}: {headerValue(key, value)}
             </Text>
           ))}
         </Stack>

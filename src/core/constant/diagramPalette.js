@@ -1,0 +1,10 @@
+import { STAGE_STATUS } from './stages';
+
+/** 단계 그림(SVG)의 상태별 색. 문구는 STATUS_TEXT 에서 가져옵니다. */
+export const STATUS_PALETTE = {
+  [STAGE_STATUS.OK]: { bg: '#DCFFF1', border: '#1F845A', text: '#164B35', dash: '' },
+  [STAGE_STATUS.DEGRADED]: { bg: '#FFF7D6', border: '#B65C02', text: '#5F3811', dash: '' },
+  [STAGE_STATUS.FAIL]: { bg: '#FFECEB', border: '#C9372C', text: '#5D1F1A', dash: '' },
+  [STAGE_STATUS.SKIPPED]: { bg: '#F1F2F4', border: '#758195', text: '#44546F', dash: '4 3' },
+  [STAGE_STATUS.MISSING]: { bg: '#F7F8F9', border: '#8590A2', text: '#626F86', dash: '4 3' },
+};

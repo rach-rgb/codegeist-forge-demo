@@ -1,4 +1,5 @@
 import { TRACKING_LABEL } from '../core/analysis/ticket';
+import { STATUS_CATEGORY } from '../core/constant/cases';
 import { verdictSummary } from '../core/gate/verdict';
 import { getSiteUrl, issueUrl, searchTrackedIssues, TRACKED_CASES_LIMIT } from '../services/jira';
 
@@ -19,7 +20,7 @@ export async function trackedCases({ projectKey, limit = TRACKED_CASES_LIMIT }) 
       return {
         ...issue,
         url: issueUrl(siteUrl, issue.key),
-        done: issue.statusCategory === 'done',
+        done: issue.statusCategory === STATUS_CATEGORY.DONE,
         reproCount: summary.reproCount,
         team: summary.team,
         lastDecision: summary.lastDecision,

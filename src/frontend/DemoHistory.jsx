@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Heading, Inline, Link, LoadingButton, SectionMessage, Stack, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
+import { ErrorMessage } from './ErrorMessage';
 
 /**
  * 프로젝트 페이지 맨 위: 데모 이력(가상 과거 티켓) 불러오기와 팀·Confluence 준비 안내.
@@ -54,11 +55,7 @@ export const DemoHistory = () => {
           {error ? 'Try again' : 'Load demo history'}
         </LoadingButton>
       </Inline>
-      {error && (
-        <SectionMessage appearance="error">
-          <Text>{error}</Text>
-        </SectionMessage>
-      )}
+      {error && <ErrorMessage>{error}</ErrorMessage>}
       {result && (
         <SectionMessage
           appearance={result.warnings.length ? 'warning' : 'success'}
