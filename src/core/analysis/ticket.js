@@ -1,7 +1,8 @@
 import { PRIORITY_ORDER } from './rules';
 
-/** Builds a Jira ticket draft (summary, priority, labels, ADF description) from an analysis. Pure functions. */
+/** 분석 결과로 Jira 티켓 초안(요약, 우선순위, 라벨, ADF 설명)을 만듭니다. 순수 함수입니다. */
 
+/** 단계 상태 문구 (티켓 본문용) */
 export const STATUS_TEXT = {
   ok: 'Passed',
   degraded: 'Passed (degraded)',
@@ -12,7 +13,8 @@ export const STATUS_TEXT = {
 
 export const BASE_LABELS = ['hdmi', 'display-evidence'];
 const SUMMARY_MAX = 255;
-const HEADER_LABELS = {
+/** 머리줄 키 이름 */
+export const HEADER_LABELS = {
   source: 'Source',
   gpu: 'GPU',
   sink: 'Sink',
@@ -21,7 +23,10 @@ const HEADER_LABELS = {
   fw: 'Firmware',
   source_fw: 'Source firmware',
   sink_fw: 'Sink firmware',
+  symptom: 'Symptom',
 };
+/** 머리줄 키 이름 (모르는 키는 그대로) */
+export const headerLabel = (key) => HEADER_LABELS[key] ?? key;
 
 const text = (value, marks) => ({ type: 'text', text: String(value), ...(marks ? { marks } : {}) });
 const paragraph = (...content) => ({ type: 'paragraph', content });
@@ -36,11 +41,11 @@ const codeBlock = (value) => ({
   content: [text(value)],
 });
 
-/** Turns header info into "Key: value" lines (symptom goes into its own section). */
+/** 머리줄 정보를 "키: 값" 줄로 바꿉니다 (symptom 은 증상 절에서 따로 씁니다). */
 export function environmentLines(header = {}) {
   return Object.entries(header)
     .filter(([key]) => key !== 'symptom')
-    .map(([key, value]) => `${HEADER_LABELS[key] ?? key}: ${value}`);
+    .map(([key, value]) => `${headerLabel(key)}: ${value}`);
 }
 
 function shortMode(mode) {
@@ -51,13 +56,27 @@ function shortMode(mode) {
   return name ? `${name}${hz}` : `${w}x${h}@${hz}`;
 }
 
+/**
+ * 요약 맨 앞의 규칙 표식. 중복 찾기(요약 접두어)가 이 값으로 같은 규칙의 티켓을 알아봅니다.
+ * 예: "[HDMI R4]"
+ */
+export const summaryTag = (ruleId) => `[HDMI ${ruleId}]`;
+
+/** 요약 끝의 포트·모드 표시 (예: " (HDMI1, 4K120)"). */
+export function summarySuffix(analysis) {
+  const extras = [analysis.header?.port, shortMode(analysis.requestedMode)].filter(Boolean);
+  return extras.length ? ` (${extras.join(', ')})` : '';
+}
+
+/** "[HDMI R4] <단계>: <규칙 제목> (포트, 모드)" */
 export function buildSummary(analysis) {
   const primary = analysis.hits[0];
   if (!primary) return null;
   const stage = analysis.stages.find((s) => s.id === primary.stage);
-  const extras = [analysis.header.port, shortMode(analysis.requestedMode)].filter(Boolean);
-  const suffix = extras.length ? ` (${extras.join(', ')})` : '';
-  return `[HDMI] ${stage?.label ?? primary.stage}: ${primary.title}${suffix}`.slice(0, SUMMARY_MAX);
+  return `${summaryTag(primary.id)} ${stage?.label ?? primary.stage}: ${primary.title}${summarySuffix(analysis)}`.slice(
+    0,
+    SUMMARY_MAX,
+  );
 }
 
 export function buildLabels(analysis) {
@@ -75,17 +94,15 @@ export function buildDescription(analysis) {
   content.push(paragraph(text(analysis.header.symptom ?? 'The log header has no symptom.')));
 
   content.push(heading('Stage progress'));
-  content.push(
-    bulletList(analysis.stages.map((s) => `${s.label}: ${STATUS_TEXT[s.status] ?? s.status}`))
-  );
+  content.push(bulletList(analysis.stages.map((s) => `${s.label}: ${STATUS_TEXT[s.status]}`)));
 
   content.push(heading('Candidate causes'));
   analysis.hits.forEach((hit) => {
     content.push(
       paragraph(
         text(`${hit.id} ${hit.title}`, [{ type: 'strong' }]),
-        text(` · Suggested priority ${hit.priority} · Condition: ${hit.condition}`)
-      )
+        text(` · Suggested priority ${hit.priority} · Condition: ${hit.condition}`),
+      ),
     );
     content.push(bulletList(hit.causes));
     content.push(codeBlock(hit.evidence.map((e) => `L${e.line}  ${e.raw}`).join('\n')));
@@ -107,15 +124,15 @@ export function buildDescription(analysis) {
     paragraph(
       text(
         'Created by HDMI Log Analyzer. Open the HDMI Analysis panel from the app menu next to the issue title to see the analysis (click it once the first time).',
-        [{ type: 'em' }]
-      )
-    )
+        [{ type: 'em' }],
+      ),
+    ),
   );
 
   return { type: 'doc', version: 1, content };
 }
 
-/** Ticket draft. null when the analysis is not an issue. */
+/** 티켓 초안. 이슈가 아니면 null. */
 export function buildTicketDraft(analysis) {
   if (analysis.verdict !== 'issue') return null;
   return {
@@ -129,28 +146,38 @@ export function buildTicketDraft(analysis) {
 export { PRIORITY_ORDER };
 
 /**
- * "Add evidence" comment (ADF) for an existing ticket. Only states that the same symptom came in again, plus the evidence lines.
+ * 기존 티켓에 다는 "근거 추가" 코멘트(ADF). 같은 증상이 다시 나왔다는 사실과 근거 줄만 담습니다.
  */
 export function buildEvidenceComment(analysis, { reproCount = null } = {}) {
   const primary = analysis.hits[0];
   const content = [
     paragraph(
       text('HDMI Log Analyzer: a log with the same symptom came in again', [{ type: 'strong' }]),
-      text(reproCount ? ` (evidence #${reproCount} for this issue)` : '')
+      text(reproCount ? ` (evidence #${reproCount} for this issue)` : ''),
     ),
   ];
-  if (analysis.header?.symptom) content.push(paragraph(text(`Symptom: ${analysis.header.symptom}`)));
+  if (analysis.header?.symptom)
+    content.push(paragraph(text(`Symptom: ${analysis.header.symptom}`)));
   const env = environmentLines(analysis.header);
   if (env.length) content.push(bulletList(env));
   analysis.hits.forEach((hit) => {
-    content.push(paragraph(text(`${hit.id} ${hit.title}`, [{ type: 'strong' }]), text(` · ${hit.evidence.length} evidence lines`)));
+    content.push(
+      paragraph(
+        text(`${hit.id} ${hit.title}`, [{ type: 'strong' }]),
+        text(` · ${hit.evidence.length} evidence lines`),
+      ),
+    );
     content.push(codeBlock(hit.evidence.map((e) => `L${e.line}  ${e.raw}`).join('\n')));
   });
   if (!primary) content.push(paragraph(text('No rule matched.')));
   return { type: 'doc', version: 1, content };
 }
 
-/** Short comment recording the reproduction outcome picked in the issue panel */
+/** 이슈 패널에서 고른 재현 결과를 남기는 짧은 코멘트 */
 export function buildOutcomeComment(label) {
-  return { type: 'doc', version: 1, content: [paragraph(text('Reproduction outcome: ', [{ type: 'strong' }]), text(label))] };
+  return {
+    type: 'doc',
+    version: 1,
+    content: [paragraph(text('Reproduction outcome: ', [{ type: 'strong' }]), text(label))],
+  };
 }

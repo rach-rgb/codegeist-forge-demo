@@ -4,23 +4,23 @@ import ForgeReconciler, {
   ButtonGroup,
   CodeBlock,
   Heading,
-  Inline,
-  LoadingButton,
-  Lozenge,
   SectionMessage,
   Spinner,
   Stack,
   Text,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
+import { headerLabel } from '../core/analysis/ticket';
 import { AnalysisView } from './AnalysisView';
 
 /**
- * Issue panel: shows the analysis createTicket stored in an issue property (hdmi-analysis)
- * and the decision record (hdmi-verdict), and records reproduction outcomes (verdicts).
+ * 이슈 패널: createTicket 이 이슈 속성(hdmi-analysis)에 저장한 분석 결과와
+ * 판정 기록(hdmi-verdict)을 보여주고, 재현 결과(Verdict)를 남깁니다.
  */
 
-const DECISION_TEXT = { new: 'new ticket', add: 'added evidence', hold: 'hold', normal: 'normal' };
+/** 판정 기록에 쓰는 짧은 결정 이름 */
+const DECISION_TEXT = { new: 'New ticket', add: 'Added evidence', hold: 'Hold', normal: 'Normal' };
+const decisionText = (key) => (key ? (DECISION_TEXT[key] ?? key) : '-');
 
 const VerdictSection = ({ verdict, outcomes, onRecorded }) => {
   const [busy, setBusy] = useState(null);
@@ -48,13 +48,17 @@ const VerdictSection = ({ verdict, outcomes, onRecorded }) => {
       {records.length === 0 && <Text>No decisions recorded.</Text>}
       {records.map((r) => (
         <Text key={r.at}>
-          {r.at.slice(0, 16).replace('T', ' ')} · {DECISION_TEXT[r.decision] ?? r.decision}
-          {r.followedRecommendation ? ' (as recommended)' : ` (recommended: ${DECISION_TEXT[r.recommended] ?? r.recommended})`}
+          {r.at.slice(0, 16).replace('T', ' ')} · {decisionText(r.decision)}
+          {r.followedRecommendation
+            ? ' (as recommended)'
+            : ` (recommended: ${decisionText(r.recommended)})`}
           {r.provider === 'jev' ? ` · Jev ${r.jevModel ?? ''}` : ' · rules'}
           {r.team ? ` · owner team ${r.team}` : ''}
         </Text>
       ))}
-      <Text>Evidence recorded: {records.filter((r) => r.decision === 'new' || r.decision === 'add').length} time(s)</Text>
+      <Text>
+        Evidence count: {records.filter((r) => r.decision === 'new' || r.decision === 'add').length}
+      </Text>
       <Heading as="h4">Reproduction outcome (verdict)</Heading>
       {results.map((o) => (
         <Text key={o.at}>
@@ -79,48 +83,6 @@ const VerdictSection = ({ verdict, outcomes, onRecorded }) => {
 
 const HEADER_ORDER = ['symptom', 'source', 'gpu', 'source_fw', 'sink', 'sink_fw', 'port', 'cable'];
 
-/** Empty panel: explains where analyses come from and offers to load the built-in sample into this issue. */
-const EmptyPanel = ({ onLoaded }) => {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
-
-  const load = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      const result = await invoke('loadSampleAnalysis');
-      if (result.error) setError(result.error);
-      else onLoaded(result);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <Stack space="space.100">
-      <Text>
-        This issue has no analysis yet. Tickets created from the project&apos;s HDMI Log Analyzer page show their analysis here.
-      </Text>
-      <Text>
-        To see the panel right away, load the analysis of the built-in sample log into this issue. It is marked as simulated and
-        nothing else is written (no comment, no decision record).
-      </Text>
-      <Inline>
-        <LoadingButton isLoading={busy} onClick={load}>
-          {error ? 'Try again' : 'Load sample analysis into this issue'}
-        </LoadingButton>
-      </Inline>
-      {error && (
-        <SectionMessage appearance="error">
-          <Text>{error}</Text>
-        </SectionMessage>
-      )}
-    </Stack>
-  );
-};
-
 const App = () => {
   const [data, setData] = useState(null);
 
@@ -139,7 +101,12 @@ const App = () => {
     );
   }
   if (!data.analysis) {
-    return <EmptyPanel onLoaded={setData} />;
+    return (
+      <Text>
+        This issue has no analysis. Tickets created from the project&apos;s HDMI Log Analyzer page
+        show their analysis here.
+      </Text>
+    );
   }
 
   const { analysis } = data;
@@ -151,19 +118,11 @@ const App = () => {
 
   return (
     <Stack space="space.200">
-      {analysis.sample && (
-        <Inline space="space.100" alignBlock="center">
-          <Lozenge appearance="new">{analysis.sample.kind ?? 'Simulated'}</Lozenge>
-          <Text>
-            From the built-in sample {`"${analysis.sample.title}"`}: synthetic log, fictional devices.
-          </Text>
-        </Inline>
-      )}
       {header.length > 0 && (
         <Stack space="space.025">
           {header.map(([key, value]) => (
             <Text key={key}>
-              {key}: {value}
+              {headerLabel(key)}: {value}
             </Text>
           ))}
         </Stack>
@@ -175,7 +134,9 @@ const App = () => {
         onRecorded={(verdict) => setData({ ...data, verdict })}
       />
       <Stack space="space.050">
-        <Text weight="bold">Raw log{analysis.logTruncated ? ' (only the beginning was stored)' : ''}</Text>
+        <Text weight="bold">
+          Raw log{analysis.logTruncated ? ' (only the beginning was stored)' : ''}
+        </Text>
         <CodeBlock language="text" text={analysis.log ?? ''} />
       </Stack>
       <Text>Analyzed at: {analysis.analyzedAt}</Text>
@@ -186,5 +147,5 @@ const App = () => {
 ForgeReconciler.render(
   <React.StrictMode>
     <App />
-  </React.StrictMode>
+  </React.StrictMode>,
 );

@@ -1,11 +1,11 @@
-# Forge app manifest: HDMI Log Analyzer
-# - Jira project page: log input → analysis → decision gate (Teamwork Graph context, optional Jev) → new ticket / add evidence / hold
-# - Jira issue panel: shows the analysis stored on the created issue (issue property hdmi-analysis)
-# Changing scopes requires `forge deploy` and then `forge install --upgrade` to re-consent.
+# Forge 앱 매니페스트: HDMI Log Analyzer
+# - Jira project page: 로그 입력 → 분석 → 판정 게이트(Teamwork Graph 맥락, 선택: Jev) → 티켓 생성 / 근거 추가 / 보류
+# - Jira issue panel: 생성된 이슈에 저장된 분석 결과(이슈 속성 hdmi-analysis) 표시
+# scope 를 바꾸면 `forge deploy` 후 `forge install --upgrade` 로 재동의가 필요합니다.
 modules:
   jira:projectPage:
     - key: hdmi-log-analyzer-page
-      resource: page
+      resource: project-page
       resolver:
         function: resolver
       render: native
@@ -13,7 +13,7 @@ modules:
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
   jira:issuePanel:
     - key: hdmi-analysis-panel
-      resource: panel
+      resource: issue-panel
       resolver:
         function: resolver
       render: native
@@ -23,22 +23,22 @@ modules:
     - key: resolver
       handler: index.handler
 resources:
-  - key: page
-    path: src/frontend/page.jsx
-  - key: panel
-    path: src/frontend/index.jsx
+  - key: project-page
+    path: src/frontend/ProjectPage.jsx
+  - key: issue-panel
+    path: src/frontend/IssuePanel.jsx
 permissions:
   scopes:
     - read:jira-work
     - write:jira-work
-    # Teamwork Graph (Preview): duplicate candidates and owner team for the decision gate. Without them: empty results, no error → JQL fallback
+    # Teamwork Graph (Preview): 판정 게이트의 중복 후보·담당 팀. 빠지면 오류 없이 빈 결과 → JQL 폴백
     - read:graph:project:jira
     - read:graph:issue:jira
     - read:graph:team:atlassian
     - read:graph:user:atlassian
-  # Jev (TypeSafe AI's judgement model) is on hold, so no egress is declared.
-  # Only to turn it on: uncomment the lines below and run `forge variables set --encrypt TYPESAFE_API_KEY <key>`.
-  # Adding egress is a major version upgrade (re-consent) and loses Runs on Atlassian eligibility.
+  # Jev(TypeSafe AI 판단 모델)는 보류 중이라 egress 를 선언하지 않습니다.
+  # 켤 때만 아래 주석을 풀고 `forge variables set --encrypt TYPESAFE_API_KEY <키>` 를 실행합니다.
+  # egress 추가는 메이저 버전 업그레이드(재동의)가 되고 Runs on Atlassian 자격을 잃습니다.
   # external:
   #   fetch:
   #     backend:

@@ -1,32 +1,32 @@
 /**
- * Resolution history (pure functions).
- * Orders done tickets of the same stage with the same rule first, and counts who resolved them to recommend an owner team.
+ * 해결 이력 (순수 함수).
+ * 같은 단계의 완료된 티켓을 같은 규칙 먼저 정렬하고, 누가 해결했는지 세어 담당 팀 추천에 씁니다.
  */
 
 export const HISTORY_SHOWN = 5;
-/** How many history items also load their action note (last comment) */
+/** 조치 문구(마지막 코멘트)를 읽어 올 이력 수 */
 export const HISTORY_WITH_NOTES = 3;
 const NOTE_MAX = 240;
 
 const primaryOf = (analysis) => analysis?.hits?.[0] ?? null;
 
-/** Labels for the history search: the stage of the top rule (other rules of the same stage are useful too, so the rule is only used for ordering). */
+/** 해결 이력 검색 라벨: 1순위 규칙의 단계 (같은 단계의 다른 규칙도 참고가 되므로 규칙은 정렬에만 씁니다). */
 export function historyLabels(analysis) {
   const primary = primaryOf(analysis);
   return primary ? [`stage-${primary.stage}`] : [];
 }
 
-/** Puts history with the same rule label first (within a group, the original order = most recently resolved). */
+/** 같은 규칙 라벨이 있는 이력을 앞으로 (그 안에서는 원래 순서 = 최근 해결 순). */
 export function rankHistory(analysis, items = []) {
   const primary = primaryOf(analysis);
   const ruleLabel = primary ? `rule-${primary.id.toLowerCase()}` : null;
-  // Array.prototype.sort is stable, so the original order is kept inside each group.
+  // Array.prototype.sort 는 안정 정렬이라 같은 그룹 안에서는 원래 순서가 유지됩니다.
   return items
     .map((item) => ({ ...item, sameRule: Boolean(ruleLabel && item.labels?.includes(ruleLabel)) }))
     .sort((a, b) => Number(b.sameRule) - Number(a.sameRule));
 }
 
-/** Count per resolver, most first. History without an assignee is not counted. */
+/** 해결자별 건수, 많은 순. 담당자 없는 이력은 세지 않습니다. */
 export function countResolvers(items = []) {
   const byId = new Map();
   for (const item of items) {
@@ -40,22 +40,27 @@ export function countResolvers(items = []) {
 }
 
 /**
- * Adds each member's same-stage resolved count (solved) and puts teams with the highest total first (ties keep the original order).
- * The decision gate recommends teams[0], so with history the team that has actually fixed this kind of failure is recommended.
+ * 팀원마다 같은 단계 해결 건수(solved)를 붙이고, 팀 합계가 많은 팀을 앞으로 둡니다 (같으면 원래 순서).
+ * 판정 게이트는 teams[0] 을 담당 팀으로 추천하므로, 이력이 있으면 "실제로 고쳐 본 팀" 이 추천됩니다.
  */
 export function rankTeamsByHistory(teams = [], resolvers = []) {
   const solvedBy = new Map(resolvers.map((r) => [r.accountId, r.count]));
   return teams
     .map((team) => {
-      const members = (team.members ?? []).map((m) => ({ ...m, solved: solvedBy.get(m.accountId) ?? 0 }));
+      const members = (team.members ?? []).map((m) => ({
+        ...m,
+        solved: solvedBy.get(m.accountId) ?? 0,
+      }));
       return { ...team, members, solved: members.reduce((sum, m) => sum + m.solved, 0) };
     })
     .sort((a, b) => b.solved - a.solved);
 }
 
-/** Shortens the last comment into one paragraph for display. */
+/** 마지막 코멘트를 화면용 한 단락으로 줄입니다. */
 export function shortNote(note) {
   if (!note) return null;
-  const flat = String(note).replace(/\s*\n\s*/g, ' · ').trim();
+  const flat = String(note)
+    .replace(/\s*\n\s*/g, ' · ')
+    .trim();
   return flat.length > NOTE_MAX ? `${flat.slice(0, NOTE_MAX - 1)}…` : flat;
 }

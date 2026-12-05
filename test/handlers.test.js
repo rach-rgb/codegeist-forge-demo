@@ -1,16 +1,14 @@
 import {
   analyzeLog,
-  createDemoIssue,
   createTicket,
-  DEMO_ISSUE_LABEL,
   getIssueAnalysis,
   getSamples,
-  loadSampleAnalysis,
   STORED_LOG_CHARS,
+  STORED_VERSION,
   toStoredAnalysis,
 } from '../src/resolvers/handlers';
-import { analyzeLog as runAnalysis } from '../src/analysis';
-import { SAMPLES } from '../src/samples';
+import { analyzeAndValidate, analyzeLog as runAnalysis } from '../src/core/analysis';
+import { sampleText } from '../src/data/samples';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
 
@@ -19,46 +17,54 @@ const ok = (body, status = 200) => ({ ok: true, status, json: async () => body }
 
 const projectContext = { context: { extension: { project: { key: 'NQ' } } } };
 const issueContext = { context: { extension: { issue: { key: 'NQ-1' } } } };
-const demoLog = SAMPLES.find((s) => s.id === 'frl-fallback').text;
-const normalLog = SAMPLES.find((s) => s.id === 'normal').text;
+const demoLog = sampleText('frl-fallback');
+const normalLog = sampleText('normal');
 
 const mockCreateFlow = () => {
   requestJira
     .mockResolvedValueOnce(ok({ issueTypes: [{ id: '1', name: 'Bug' }] }))
     .mockResolvedValueOnce(
-      ok({ fields: [{ fieldId: 'labels' }, { fieldId: 'priority', allowedValues: [{ name: 'High' }, { name: 'Medium' }] }] })
+      ok({
+        fields: [
+          { fieldId: 'labels' },
+          { fieldId: 'priority', allowedValues: [{ name: 'High' }, { name: 'Medium' }] },
+        ],
+      }),
     )
-    .mockResolvedValueOnce(ok({ key: 'NQ-9', self: 'https://api.atlassian.com/ex/jira/c/rest/api/3/issue/9' }, 201))
+    .mockResolvedValueOnce(
+      ok({ key: 'NQ-9', self: 'https://api.atlassian.com/ex/jira/c/rest/api/3/issue/9' }, 201),
+    )
     .mockResolvedValueOnce(ok({ baseUrl: 'https://x.atlassian.net' }))
     .mockResolvedValueOnce(ok({}, 200));
 };
 
 beforeEach(() => {
   jest.resetAllMocks();
-  // Calls after the prepared responses (such as saving the decision record) succeed.
+  // 순서대로 준비한 응답 뒤의 호출(판정 기록 저장 등)은 성공으로 봅니다.
   requestJira.mockResolvedValue(ok({}));
 });
 
 describe('getSamples', () => {
-  it('returns the 5 samples', async () => {
+  it('샘플 5종을 돌려준다', async () => {
     const { samples } = await getSamples();
-    expect(samples.map((s) => s.id)).toEqual(['frl-fallback', 'frl-black', 'edid-fail', 'hpd-storm', 'normal']);
-  });
-
-  it('turns on the temporary image spike only when SPIKE_IMAGE is 1', async () => {
-    expect((await getSamples(undefined, {})).spikeImage).toBe(false);
-    expect((await getSamples(undefined, { SPIKE_IMAGE: '1' })).spikeImage).toBe(true);
+    expect(samples.map((s) => s.id)).toEqual([
+      'frl-fallback',
+      'frl-black',
+      'edid-fail',
+      'hpd-storm',
+      'normal',
+    ]);
   });
 });
 
 describe('analyzeLog', () => {
-  it('errors on empty input', async () => {
+  it('빈 입력이면 오류', async () => {
     await expect(analyzeLog({ payload: { text: '  ' } })).resolves.toEqual({
       error: 'Paste a log or pick a sample.',
     });
   });
 
-  it('returns the analysis and ticket draft without calling Jira', async () => {
+  it('분석 결과와 티켓 초안을 돌려주고 Jira 는 부르지 않는다', async () => {
     const result = await analyzeLog({ payload: { text: demoLog } });
     expect(result.analysis.verdict).toBe('issue');
     expect(result.draft.priority).toBe('Medium');
@@ -68,18 +74,18 @@ describe('analyzeLog', () => {
 });
 
 describe('createTicket', () => {
-  it('errors without a project context', async () => {
+  it('프로젝트 컨텍스트가 없으면 오류', async () => {
     const result = await createTicket({ payload: { text: demoLog }, context: {} });
     expect(result.error).toMatch('Could not find the project');
   });
 
-  it('creates nothing for a normal log', async () => {
+  it('정상 로그면 만들지 않는다', async () => {
     const result = await createTicket({ payload: { text: normalLog }, ...projectContext });
     expect(result.error).toMatch('No problem was found');
     expect(requestJira).not.toHaveBeenCalled();
   });
 
-  it('creates the issue with the edited summary and priority and stores the analysis', async () => {
+  it('화면에서 고친 요약·우선순위로 이슈를 만들고 분석 결과를 저장한다', async () => {
     mockCreateFlow();
 
     const result = await createTicket({
@@ -87,7 +93,11 @@ describe('createTicket', () => {
       ...projectContext,
     });
 
-    expect(result).toMatchObject({ key: 'NQ-9', url: 'https://x.atlassian.net/browse/NQ-9', warnings: [] });
+    expect(result).toMatchObject({
+      key: 'NQ-9',
+      url: 'https://x.atlassian.net/browse/NQ-9',
+      warnings: [],
+    });
     const fields = JSON.parse(requestJira.mock.calls[2][1].body).fields;
     expect(fields.summary).toBe('Edited summary');
     expect(fields.priority).toEqual({ name: 'High' });
@@ -96,25 +106,35 @@ describe('createTicket', () => {
     const [propPath, propOptions] = requestJira.mock.calls[4];
     expect(propPath).toBe('/rest/api/3/issue/NQ-9/properties/hdmi-analysis');
     const stored = JSON.parse(propOptions.body);
-    expect(stored).toMatchObject({ version: 1, verdict: 'issue', log: demoLog, logTruncated: false });
+    expect(stored).toMatchObject({
+      version: 2,
+      verdict: 'issue',
+      log: demoLog,
+      logTruncated: false,
+    });
     expect(stored.hits[0].id).toBe('R4');
 
     const [verdictPath, verdictOptions] = requestJira.mock.calls[5];
     expect(verdictPath).toBe('/rest/api/3/issue/NQ-9/properties/hdmi-verdict');
     const verdict = JSON.parse(verdictOptions.body);
     expect(verdict.records).toHaveLength(1);
-    expect(verdict.records[0]).toMatchObject({ decision: 'new', ruleRecommended: 'new', provider: 'none', rules: ['R4'] });
+    expect(verdict.records[0]).toMatchObject({
+      decision: 'new',
+      ruleRecommended: 'new',
+      provider: 'none',
+      rules: ['R4'],
+    });
   });
 
-  it('replaces an unknown priority with the draft value', async () => {
+  it('모르는 우선순위는 초안 값으로 바꾼다', async () => {
     mockCreateFlow();
     await createTicket({ payload: { text: demoLog, priority: 'Urgent!' }, ...projectContext });
     const fields = JSON.parse(requestJira.mock.calls[2][1].body).fields;
     expect(fields.priority).toEqual({ name: 'Medium' });
-    expect(fields.summary).toMatch('[HDMI]');
+    expect(fields.summary).toMatch('[HDMI R4]');
   });
 
-  it('still returns the issue with a warning when saving the property fails', async () => {
+  it('속성 저장이 실패해도 이슈는 돌려주고 경고를 붙인다', async () => {
     requestJira
       .mockResolvedValueOnce(ok({ issueTypes: [{ id: '1', name: 'Bug' }] }))
       .mockResolvedValueOnce(ok({ fields: [] }))
@@ -128,83 +148,43 @@ describe('createTicket', () => {
   });
 });
 
-describe('createDemoIssue', () => {
-  it('errors without a project context, and on an unknown sample without calling Jira', async () => {
-    expect((await createDemoIssue({ payload: {}, context: {} })).error).toMatch('Could not find the project');
-    expect((await createDemoIssue({ payload: { sampleId: 'nope' }, ...projectContext })).error).toBe('Unknown sample.');
-    expect(requestJira).not.toHaveBeenCalled();
-  });
-
-  it('creates a ticket from the default sample, marked as a simulated demo', async () => {
-    mockCreateFlow();
-    const result = await createDemoIssue({ payload: undefined, ...projectContext });
-
-    expect(result).toMatchObject({ key: 'NQ-9', warnings: [], sample: { id: 'frl-fallback', kind: 'Simulated' } });
-    const fields = JSON.parse(requestJira.mock.calls[2][1].body).fields;
-    expect(fields.summary).toBe('[HDMI] Link (FRL/TMDS): TMDS Fallback After FRL Failure (HDMI1, 4K120)');
-    expect(fields.labels).toEqual(expect.arrayContaining(['rule-r4', DEMO_ISSUE_LABEL]));
-    expect(fields.description.content[0].content[0].text).toMatch('Demo issue from the built-in sample');
-
-    const stored = JSON.parse(requestJira.mock.calls[4][1].body);
-    expect(stored.sample).toEqual({ id: 'frl-fallback', title: SAMPLES[0].title, kind: 'Simulated' });
-    expect(stored.log).toBe(demoLog);
-    const verdict = JSON.parse(requestJira.mock.calls[5][1].body);
-    expect(verdict.records[0]).toMatchObject({ decision: 'new', ruleRecommended: 'new' });
-  });
-
-  it('does not create a ticket from the normal sample', async () => {
-    expect((await createDemoIssue({ payload: { sampleId: 'normal' }, ...projectContext })).error).toMatch('No problem was found');
-    expect(requestJira).not.toHaveBeenCalled();
-  });
-});
-
-describe('loadSampleAnalysis', () => {
-  const notFound = { ok: false, status: 404, json: async () => ({}) };
-
-  it('errors without an issue context or on an unknown sample', async () => {
-    expect((await loadSampleAnalysis({ payload: {}, context: {} })).error).toBe('Could not find the issue context.');
-    expect((await loadSampleAnalysis({ payload: { sampleId: 'nope' }, ...issueContext })).error).toBe('Unknown sample.');
-    expect(requestJira).not.toHaveBeenCalled();
-  });
-
-  it('never overwrites an existing analysis', async () => {
-    requestJira.mockResolvedValueOnce(ok({ value: { verdict: 'issue' } })).mockResolvedValueOnce(notFound);
-    const result = await loadSampleAnalysis({ payload: {}, ...issueContext });
-    expect(result.error).toMatch('already has an analysis');
-    expect(requestJira.mock.calls.some(([, o]) => o?.method === 'PUT')).toBe(false);
-  });
-
-  it('stores the sample analysis on the current issue and writes nothing else', async () => {
-    requestJira.mockResolvedValueOnce(notFound).mockResolvedValueOnce(notFound).mockResolvedValueOnce(ok({}));
-    const result = await loadSampleAnalysis({ payload: {}, ...issueContext });
-
-    expect(result).toMatchObject({ issueKey: 'NQ-1', verdict: null, analysis: { verdict: 'issue', sample: { id: 'frl-fallback' } } });
-    expect(Object.keys(result.outcomes)).toEqual(['confirmed', 'rejected', 'needs-more-data']);
-    const writes = requestJira.mock.calls.filter(([, o]) => o?.method);
-    expect(writes).toHaveLength(1);
-    expect(writes[0][0]).toBe('/rest/api/3/issue/NQ-1/properties/hdmi-analysis');
-    expect(JSON.parse(writes[0][1].body).hits[0].id).toBe('R4');
-  });
-});
-
 describe('toStoredAnalysis', () => {
-  it('truncates long logs and stays within 32KB', () => {
+  it('긴 로그는 잘라서 저장하고 32KB 안에 든다', () => {
     const long = `${demoLog}\n${'x'.repeat(50000)}`;
     const stored = toStoredAnalysis(runAnalysis(long), long);
     expect(stored.log).toHaveLength(STORED_LOG_CHARS);
     expect(stored.logTruncated).toBe(true);
     expect(Buffer.byteLength(JSON.stringify(stored))).toBeLessThan(32 * 1024);
   });
+
+  it('v2: 타임라인과 근거 확인 결과를 저장한다', () => {
+    const stored = toStoredAnalysis(analyzeAndValidate(demoLog), demoLog);
+    expect(stored.version).toBe(STORED_VERSION);
+    expect(stored.timeline.events.length).toBeGreaterThan(0);
+    expect(stored.validation).toMatchObject({ dropped: [] });
+    expect(stored.hits[0].evidence[0].verified).toBe(true);
+  });
+
+  it('이벤트가 아주 많아도 타임라인을 줄여 32KB 안에 든다', () => {
+    const many = Array.from(
+      { length: 3000 },
+      (_, i) =>
+        `10:00:${String(i % 60).padStart(2, '0')}.000 SNK HPD state=${i % 2 ? 'LOW' : 'HIGH'} port=HDMI1 extra=${'y'.repeat(40)}`,
+    ).join('\n');
+    const stored = toStoredAnalysis(analyzeAndValidate(many), many);
+    expect(stored.timeline.truncated).toBe(true);
+    expect(Buffer.byteLength(JSON.stringify(stored))).toBeLessThan(32 * 1024);
+  });
 });
 
 describe('getIssueAnalysis', () => {
-  it('errors without an issue context', async () => {
+  it('이슈 컨텍스트가 없으면 오류', async () => {
     await expect(getIssueAnalysis({ context: {} })).resolves.toEqual({
       error: 'Could not find the issue context.',
     });
   });
 
-  it('returns null when there is no stored analysis', async () => {
+  it('저장된 분석 결과가 없으면 null', async () => {
     requestJira.mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({}) });
     requestJira.mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({}) });
     const result = await getIssueAnalysis(issueContext);

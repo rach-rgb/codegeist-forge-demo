@@ -1,7 +1,7 @@
 import { isFail, isHpdHigh, isVideoOn } from './stages';
 
 /**
- * The six analysis rules. Each rule's match(ctx) returns the evidence events when it matches, otherwise null.
+ * 분석 규칙 6개. 각 규칙의 match(ctx) 는 걸리면 근거 이벤트 배열을, 아니면 null 을 돌려줍니다.
  * ctx = { events, header }
  */
 
@@ -16,7 +16,7 @@ const ofType = (events, type) => events.filter((e) => e.type === type);
 const firstIndex = (events, predicate) => events.findIndex(predicate);
 const frlFails = (events) => ofType(events, 'FRL_TRAIN').filter(isFail);
 
-/** Collects only the HPD events where the state changed (repeats of the same state count once). */
+/** HPD 상태가 바뀐 이벤트만 모읍니다 (같은 상태가 반복되면 하나로 봅니다). */
 export function hpdToggles(events) {
   const toggles = [];
   let previous = null;
@@ -35,9 +35,9 @@ function matchHpdStorm({ events }) {
   for (let i = 0; i + HPD_STORM_TOGGLES - 1 < toggles.length; i += 1) {
     const end = toggles[i + HPD_STORM_TOGGLES - 1];
     if (end.timeMs - toggles[i].timeMs <= HPD_STORM_WINDOW_MS) {
-      // Every toggle inside the window becomes evidence.
+      // 창 안에 들어오는 전환을 모두 근거로 씁니다.
       return toggles.filter(
-        (t) => t.timeMs >= toggles[i].timeMs && t.timeMs <= toggles[i].timeMs + HPD_STORM_WINDOW_MS
+        (t) => t.timeMs >= toggles[i].timeMs && t.timeMs <= toggles[i].timeMs + HPD_STORM_WINDOW_MS,
       );
     }
   }
@@ -81,17 +81,19 @@ function matchNoEdid({ events }) {
   const hpd = events.find(isHpdHigh);
   if (!hpd) return null;
   const edid = events.find(
-    (e) => e.type === 'EDID_READ' && e.timeMs >= hpd.timeMs && e.timeMs - hpd.timeMs <= EDID_WAIT_MS
+    (e) =>
+      e.type === 'EDID_READ' && e.timeMs >= hpd.timeMs && e.timeMs - hpd.timeMs <= EDID_WAIT_MS,
   );
   return edid ? null : [hpd];
 }
 
+/** 규칙 정의: 단계, 우선순위, 제목·조건·원인 후보·재현 제안 문구, 검사 함수. */
 export const RULES = [
   {
     id: 'R1',
-    title: 'HPD Storm',
     stage: 'hpd',
     priority: 'High',
+    title: 'HPD Storm',
     condition: `HPD state changes ${HPD_STORM_TOGGLES} or more times within ${HPD_STORM_WINDOW_MS / 1000}s`,
     causes: ['Poor connector contact', 'Faulty cable', 'Unstable sink power'],
     repro: [
@@ -103,24 +105,27 @@ export const RULES = [
   },
   {
     id: 'R2',
-    title: 'EDID Read Failure',
     stage: 'edid',
     priority: 'High',
+    title: 'EDID Read Failure',
     condition: 'No EDID_READ result is OK (CHECKSUM_FAIL, TIMEOUT, ...)',
     causes: ['Degraded DDC signal quality', 'Corrupted sink EDID'],
     repro: [
       'Read the same sink EDID from a different source device and compare',
-      'Swap to a shorter cable to check DDC signal quality',
+      'Check DDC signal quality with a shorter cable',
     ],
     match: matchEdidFail,
   },
   {
     id: 'R3',
-    title: 'No Video After FRL Training Failure',
     stage: 'link',
     priority: 'Highest',
+    title: 'No Video After FRL Training Failure',
     condition: 'FRL_TRAIN failed and no VIDEO ON followed',
-    causes: ['Insufficient cable bandwidth (not Ultra High Speed certified)', 'FRL rate negotiation error'],
+    causes: [
+      'Insufficient cable bandwidth (not Ultra High Speed certified)',
+      'FRL rate negotiation error',
+    ],
     repro: [
       'Retry with a certified Ultra High Speed HDMI cable',
       'Lower the source output to 4K60 and check whether video appears without FRL',
@@ -130,11 +135,14 @@ export const RULES = [
   },
   {
     id: 'R4',
-    title: 'TMDS Fallback After FRL Failure',
     stage: 'link',
     priority: 'Medium',
+    title: 'TMDS Fallback After FRL Failure',
     condition: 'FRL_TRAIN failed → TMDS_FALLBACK → VIDEO ON in a lower mode',
-    causes: ['Insufficient cable bandwidth (not Ultra High Speed certified)', 'Source FRL settings'],
+    causes: [
+      'Insufficient cable bandwidth (not Ultra High Speed certified)',
+      'Source FRL settings',
+    ],
     repro: [
       'Retry with a certified Ultra High Speed HDMI cable',
       'Lower the source to 4K60 and check without FRL',
@@ -144,9 +152,9 @@ export const RULES = [
   },
   {
     id: 'R5',
-    title: 'HDCP Authentication Failure',
     stage: 'hdcp',
     priority: 'High',
+    title: 'HDCP Authentication Failure',
     condition: 'HDCP_AUTH result is not OK',
     causes: ['HDCP version mismatch', 'Repeater or splitter in the chain'],
     repro: [
@@ -157,9 +165,9 @@ export const RULES = [
   },
   {
     id: 'R6',
-    title: 'No EDID Read After HPD',
     stage: 'edid',
     priority: 'Medium',
+    title: 'No EDID Read After HPD',
     condition: `No EDID_READ within ${EDID_WAIT_MS / 1000}s after HPD HIGH`,
     causes: ['Source did not react to the hot plug (source-side cause)'],
     repro: ['Check the source driver and firmware versions', 'Reboot the source and reconnect'],
@@ -167,14 +175,16 @@ export const RULES = [
   },
 ];
 
+export const ruleById = (id) => RULES.find((rule) => rule.id === id) ?? null;
+
 const priorityRank = (priority) => {
   const rank = PRIORITY_ORDER.indexOf(priority);
   return rank < 0 ? PRIORITY_ORDER.length : rank;
 };
 
 /**
- * Checks every rule and returns the matched rules in priority order.
- * Each returned evidence is an array of evidence events (line number and raw text).
+ * 모든 규칙을 검사해 걸린 규칙을 우선순위 순으로 돌려줍니다.
+ * 반환값의 evidence 는 근거 이벤트(줄 번호·원문) 배열입니다.
  */
 export function evaluateRules(ctx) {
   return RULES.map((rule, order) => {
@@ -184,9 +194,9 @@ export function evaluateRules(ctx) {
       order,
       hit: {
         id: rule.id,
-        title: rule.title,
         stage: rule.stage,
         priority: rule.priority,
+        title: rule.title,
         condition: rule.condition,
         causes: rule.causes,
         repro: rule.repro,
@@ -199,6 +209,8 @@ export function evaluateRules(ctx) {
     };
   })
     .filter(Boolean)
-    .sort((a, b) => priorityRank(a.hit.priority) - priorityRank(b.hit.priority) || a.order - b.order)
+    .sort(
+      (a, b) => priorityRank(a.hit.priority) - priorityRank(b.hit.priority) || a.order - b.order,
+    )
     .map(({ hit }) => hit);
 }

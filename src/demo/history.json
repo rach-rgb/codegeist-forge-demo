@@ -1,10 +1,17 @@
 {
-  "version": 2,
-  "note": "Simulated demo history. Device names are the same fictional names as the built-in sample logs. FRL rates are per lane x lane count.",
+  "version": 1,
+  "note": "Simulated demo history. Device and brand names are the same fictional names as the built-in sample logs.",
   "teams": {
-    "link": { "name": "Display Link Team", "match": "link", "covers": ["link", "hdcp"] },
-    "firmware": { "name": "Display Firmware Team", "match": "firm", "covers": ["edid", "hpd"] },
-    "source": { "name": "Source Platform Team", "match": "source|platform", "covers": [] }
+    "link": {
+      "name": "Display Link Team",
+      "match": "link|링크",
+      "covers": ["link", "hdcp"]
+    },
+    "firmware": {
+      "name": "Display Firmware Team",
+      "match": "firm|펌웨어",
+      "covers": ["edid", "hpd"]
+    }
   },
   "items": [
     {
@@ -12,18 +19,18 @@
       "rule": "R4",
       "suffix": "HDMI1, 4K120",
       "resolved": true,
-      "symptom": "Laptop-Wren14 → Monitor-Kite27 (fw 1.08): after resuming from sleep the screen flickers and drops to 1080p",
-      "cause": "FRL retraining timing bug in Monitor-Kite27 firmware 1.08 (the LTS3 wait is shorter than the spec allows)",
-      "fix": "Released firmware 1.09. In-house test: 0 reproductions in 20 sleep/resume cycles"
+      "symptom": "Laptop-X14 → Monitor-M27Q (fw 1.08): screen flickers after waking from sleep and drops to 1080p",
+      "cause": "FRL retraining timing bug in Monitor-M27Q firmware 1.08 (LTS3 wait shorter than the spec)",
+      "fix": "Shipped firmware 1.09. In-house test: 0/20 reproductions over 20 sleep/wake cycles"
     },
     {
       "id": "seed-02",
       "rule": "R4",
       "suffix": "HDMI2, 4K144",
       "resolved": true,
-      "symptom": "Desktop-Finch → Monitor-Kite27: at 4K144 the link intermittently drops to TMDS",
-      "cause": "Cable labeled \"HDMI 2.1\" without Ultra High Speed certification does not have enough bandwidth",
-      "fix": "Normal after switching to a certified Ultra High Speed cable. Added how to check the certification label to the customer FAQ"
+      "symptom": "Desktop-RTX → Monitor-M27Q: intermittently drops to TMDS at 4K144",
+      "cause": "Cable labeled \"HDMI 2.1\" without Ultra High Speed certification lacks bandwidth",
+      "fix": "Works after switching to a certified Ultra High Speed cable. Added how to check the cable certification label to the customer FAQ"
     },
     {
       "id": "seed-03",
@@ -31,18 +38,18 @@
       "suffix": "HDMI3, 4K120",
       "resolved": true,
       "relates": ["seed-02"],
-      "symptom": "Console-Tern → TV-Heron65: no picture after switching to 4K120",
-      "cause": "With the bundled HDMI 2.0 cable, FRL training failed at every rate (10G, 8G and 6G x 4 lanes)",
-      "fix": "Recommended a certified Ultra High Speed cable and added the cable requirement for 4K120 to the manual"
+      "symptom": "Console-G5 → TV-OLED65: no picture after setting 4K120",
+      "cause": "48G FRL training fails at every rate with the bundled HDMI 2.0 cable",
+      "fix": "Recommended a 48G certified cable and added the cable requirement for 4K120 to the manual"
     },
     {
       "id": "seed-04",
       "rule": "R3",
       "suffix": "HDMI1, 8K60",
       "resolved": true,
-      "symptom": "Console-Tern → TV-Heron65: black screen when outputting 8K60",
-      "cause": "The source FRL rate was fixed at 12G x 4 lanes and never retried a lower rate, while the link only trained at 10G x 4",
-      "fix": "With the source FRL setting on Auto, training succeeds at 10G x 4 lanes. Asked the source vendor to change the default"
+      "symptom": "Console-G5 → TV-OLED65: black screen at 8K60",
+      "cause": "Source FRL rate fixed at 40G, so it never retries at a lower rate",
+      "fix": "Training succeeds at 24G with the source set to Auto. Asked the source vendor to change the default"
     },
     {
       "id": "seed-05",
@@ -50,8 +57,8 @@
       "suffix": "HDMI1, 4K120",
       "resolved": false,
       "relates": ["seed-01", "seed-02"],
-      "symptom": "Field return: Monitor-Kite27 units still on firmware 1.08 fall back to 1080p again after resuming from sleep",
-      "cause": "Under investigation. Possibly units that never received 1.09 (see seed-01)",
+      "symptom": "Field return: 1080p fallback after sleep/wake again on Monitor-M27Q units still on firmware 1.08",
+      "cause": "Under investigation. Likely units without 1.09 (see seed-01)",
       "fix": "Collecting firmware versions from field units"
     },
     {
@@ -59,9 +66,9 @@
       "rule": "R2",
       "suffix": "HDMI2, 1024x768@60",
       "resolved": true,
-      "symptom": "Monitor-Robin24 shows up as Generic PnP Monitor with only a few resolutions to pick",
+      "symptom": "Monitor-B24 shows up as Generic PnP Monitor with few resolution options",
       "cause": "Corrupted EDID EEPROM checksum in one production lot",
-      "fix": "Rewrote the EDID with the service tool and added an EDID check before shipping that lot"
+      "fix": "Rewrote EDID with the service tool and added an EDID check before shipping that lot"
     },
     {
       "id": "seed-07",
@@ -69,28 +76,27 @@
       "suffix": "HDMI1",
       "resolved": true,
       "relates": ["seed-06"],
-      "symptom": "EDID reads time out repeatedly with the 5 m meeting-room cable",
-      "cause": "Degraded DDC signal quality on a 5 m passive cable",
-      "fix": "Recommended a cable of 3 m or shorter, or an active cable"
+      "symptom": "Repeated EDID read TIMEOUT with the 5 m meeting-room cable",
+      "cause": "Poor DDC signal quality over a 5 m passive cable",
+      "fix": "Recommend cables of 3 m or less, or an active cable"
     },
     {
       "id": "seed-08",
       "rule": "R6",
-      "team": "source",
       "suffix": "HDMI1, 4K60",
       "resolved": true,
-      "symptom": "MiniPC-Quail: no picture after a reboot, even after replugging the monitor",
-      "cause": "The source graphics driver received HPD but never read the EDID (source-side cause)",
-      "fix": "Fixed by a source driver update. Escalated to the source vendor"
+      "symptom": "Mini-PC-N100: no picture after reboot even when the monitor is replugged",
+      "cause": "Source graphics driver gets HPD but never reads EDID (source-side cause)",
+      "fix": "Fixed by a source driver update. Moved to the source vendor as their issue"
     },
     {
       "id": "seed-09",
       "rule": "R1",
       "suffix": "HDMI1",
       "resolved": true,
-      "symptom": "Monitor-Plover32 turns off and on about once a second",
-      "cause": "A poor solder joint on the HDMI1 connector makes the HPD pin contact unstable",
-      "fix": "RMA for the affected lot. Asked the connector supplier to improve the process"
+      "symptom": "Monitor-P32 turns off and on every second",
+      "cause": "Bad solder on the HDMI1 connector makes the HPD pin contact unstable",
+      "fix": "RMA for the affected lot; asked the connector supplier to fix their process"
     },
     {
       "id": "seed-10",
@@ -98,18 +104,18 @@
       "suffix": "HDMI2",
       "resolved": true,
       "relates": ["seed-09"],
-      "symptom": "Monitor-Plover32 on a power strip flickers when another device on the strip is switched on",
-      "cause": "Voltage drop on the power strip resets the sink, which toggles HPD repeatedly",
-      "fix": "Advised connecting directly to a wall outlet and added a power note to the installation guide"
+      "symptom": "Monitor-P32 on a power strip flickers when another device is switched on",
+      "cause": "Voltage drop on the power strip resets the sink and HPD toggles repeatedly",
+      "fix": "Advised plugging into a wall outlet and added a power note to the install guide"
     },
     {
       "id": "seed-11",
       "rule": "R5",
       "suffix": "HDMI1, 4K60",
       "resolved": true,
-      "symptom": "The screen goes black when playing 4K content through a splitter",
-      "cause": "The splitter only supports HDCP 1.4, so HDCP 2.3 authentication fails",
-      "fix": "Advised a direct connection or a splitter that supports HDCP 2.3"
+      "symptom": "Screen goes off when playing 4K content through a splitter",
+      "cause": "Splitter only supports HDCP 1.4, so HDCP 2.3 authentication fails",
+      "fix": "Advised a direct connection or a splitter with HDCP 2.3 support"
     }
   ]
 }

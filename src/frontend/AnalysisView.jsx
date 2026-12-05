@@ -1,7 +1,9 @@
 import React from 'react';
 import { CodeBlock, Heading, Inline, Lozenge, Stack, Text } from '@forge/react';
 
-/** Shared component that draws an analysis (stage progress + candidate causes). Used by the project page and the issue panel. */
+/**
+ * 분석 결과(단계 진행 + 원인 후보)를 그리는 공용 컴포넌트. 프로젝트 페이지와 이슈 패널이 같이 씁니다.
+ */
 
 export const STATUS_VIEW = {
   ok: { appearance: 'success', text: 'Passed' },
@@ -55,8 +57,19 @@ export const AnalysisView = ({ analysis }) => (
       <StageRow stages={analysis.stages} />
       <Text>
         {analysis.eventCount} recognized event(s)
-        {analysis.unknownLines?.length ? ` · ${analysis.unknownLines.length} unrecognized line(s)` : ''}
+        {analysis.unknownLines?.length
+          ? ` · ${analysis.unknownLines.length} unrecognized line(s)`
+          : ''}
       </Text>
+      {analysis.validation?.checked > 0 && (
+        <Text>
+          Checked {analysis.validation.verified} of {analysis.validation.checked} evidence lines
+          against the original log
+          {analysis.validation.dropped.length
+            ? ` · removed ${analysis.validation.dropped.length} lines not found in the log`
+            : ''}
+        </Text>
+      )}
     </Stack>
     {analysis.hits.length > 0 && (
       <Stack space="space.150">

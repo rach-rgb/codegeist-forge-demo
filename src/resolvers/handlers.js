@@ -1,71 +1,65 @@
-import { analyzeLog as runAnalysis } from '../analysis';
-import { buildEvidenceComment, buildOutcomeComment, buildTicketDraft, PRIORITY_ORDER } from '../analysis/ticket';
-import { validateEvidence } from '../analysis/validator';
-import { DECISIONS, holdHints, matchDuplicates, mergeJudgement, ruleRecommendation } from '../gate/recommend';
-import { countResolvers, HISTORY_SHOWN, HISTORY_WITH_NOTES, historyLabels, rankHistory, rankTeamsByHistory, shortNote } from '../gate/history';
-import { appendOutcome, appendRecord, buildRecord, OUTCOMES, reproCount } from '../gate/verdict';
-import { SAMPLES } from '../samples';
+import { analyzeAndValidate } from '../core/analysis';
+import { trimTimeline } from '../core/analysis/timeline';
+import {
+  buildEvidenceComment,
+  buildOutcomeComment,
+  buildTicketDraft,
+  PRIORITY_ORDER,
+} from '../core/analysis/ticket';
+import { appendOutcome, OUTCOME_KEYS, OUTCOME_LABELS, reproCount } from '../core/gate/verdict';
+import { readVerdict, recordDecision } from '../flows/record';
+import { runGate } from '../flows/runGate';
+import { SAMPLES } from '../data/samples';
 import { loadDemoHistory as runLoadDemoHistory } from '../demo/loader';
 import {
   addComment,
   createIssue,
   getIssueProperty,
-  getLastCommentText,
   getSiteUrl,
   issueUrl,
-  searchOpenIssuesByLabels,
-  searchResolvedIssuesByLabels,
   setIssueProperty,
   VERDICT_PROPERTY,
 } from '../services/jira';
-import { judge } from '../services/judge';
-import { getTeamContext, PAGE_SIZE } from '../services/teamworkGraph';
 
-/** The raw log is stored up to this length so the issue property stays within its size limit (32KB). */
+/** 이슈 속성 값 한도(32KB) 안에 들도록 원본 로그는 이 길이까지만 저장합니다. */
 export const STORED_LOG_CHARS = 12000;
+/** 저장하는 타임라인 이벤트 수. 그래도 크면 STORED_BUDGET_BYTES 안에 들 때까지 줄입니다. */
+export const STORED_TIMELINE_EVENTS = 120;
+const STORED_BUDGET_BYTES = 30 * 1024;
+export const STORED_VERSION = 2;
 const SUMMARY_MAX = 255;
 const ISSUE_KEY = /^[A-Z][A-Z0-9_]*-\d+$/;
-/** Includes localized status names, because Jira returns status names in the site language (e.g. Korean sites). */
-const CLOSED_STATUS = /done|closed|resolved|완료|닫힘|해결/i;
-
-const NO_PROJECT = 'Could not find the project. Run this from the project page.';
-const NO_ISSUE = 'Could not find the issue context.';
-const NO_LOG = 'Paste a log or pick a sample.';
 
 const fail = (error) => ({ error });
+const NO_PROJECT = 'Could not find the project. Run this from the project page.';
+const NO_LOG = 'Paste a log or pick a sample.';
+const NO_ISSUE = 'Could not find the issue context.';
+/** 프로젝트 페이지 context 의 프로젝트 ({ key, id }), 없으면 null */
+const projectOf = (context) =>
+  context?.extension?.project?.key ? context.extension.project : null;
+const issueKeyOf = (context) => context?.extension?.issue?.key ?? null;
 
-/**
- * invoke('getSamples'): built-in sample logs.
- * spikeImage: TEMPORARY. true only when the Forge variable SPIKE_IMAGE is 1, to show the SVG image check on the project page.
- */
-export async function getSamples(_request, env = process.env) {
-  return { samples: SAMPLES, spikeImage: env.SPIKE_IMAGE === '1' };
+/** invoke('getSamples'): 내장 샘플 로그 목록 */
+export async function getSamples() {
+  return { samples: SAMPLES };
 }
 
-/** invoke('analyzeLog', { text }): returns the analysis and the ticket draft without storing anything. */
+/** invoke('analyzeLog', { text }): 저장 없이 분석 결과와 티켓 초안만 돌려줍니다. */
 export async function analyzeLog({ payload }) {
   const text = payload?.text ?? '';
   if (!text.trim()) return fail(NO_LOG);
-  const analysis = runAnalysis(text);
+  const analysis = analyzeAndValidate(text);
   return { analysis, draft: buildTicketDraft(analysis), priorities: PRIORITY_ORDER };
 }
 
-/** Sample used by the one-click demos when none is given */
-export const DEFAULT_SAMPLE_ID = 'frl-fallback';
-/** Label on issues created by the one-click demo, so they are easy to find and clean up */
-export const DEMO_ISSUE_LABEL = 'hdmi-demo-sample';
-
-/** Built-in sample by id (the default sample when none is given). null for an unknown id. */
-const findSample = (sampleId) => SAMPLES.find((s) => s.id === (sampleId ?? DEFAULT_SAMPLE_ID)) ?? null;
-
-/** Marks stored analyses that came from a built-in sample, so the panel can show they are simulated. */
-const sampleInfo = (sample) => ({ id: sample.id, title: sample.title, kind: sample.kind });
-
-/** Just enough of the analysis for the panel to redraw it (stored in an issue property) */
-export function toStoredAnalysis(analysis, text, { sample = null } = {}) {
-  return {
-    ...(sample ? { sample: sampleInfo(sample) } : {}),
-    version: 1,
+/**
+ * 패널이 다시 그릴 수 있을 만큼만 남긴 분석 결과 (이슈 속성 저장용).
+ * v2: timeline(이벤트 흐름)과 validation(근거 확인 결과), 근거별 verified 를 더했습니다.
+ * v1(이전에 만든 티켓)에는 이 둘이 없으므로 화면은 없을 때를 견뎌야 합니다.
+ */
+export function toStoredAnalysis(analysis, text) {
+  let stored = {
+    version: STORED_VERSION,
     analyzedAt: new Date().toISOString(),
     verdict: analysis.verdict,
     header: analysis.header,
@@ -83,234 +77,115 @@ export function toStoredAnalysis(analysis, text, { sample = null } = {}) {
       causes,
       evidence,
     })),
+    timeline: trimTimeline(analysis.timeline ?? null, STORED_TIMELINE_EVENTS),
+    validation: analysis.validation ?? null,
     log: text.slice(0, STORED_LOG_CHARS),
     logTruncated: text.length > STORED_LOG_CHARS,
   };
-}
-
-/** Re-analyzes on the server and checks the evidence lines with the Validator. */
-function analyzeAndValidate(text) {
-  const analysis = runAnalysis(text);
-  const { hits, dropped } = validateEvidence(analysis.hits, text);
-  return { analysis: { ...analysis, hits }, dropped };
-}
-
-const droppedWarning = (dropped) => `The Validator removed ${dropped} evidence line(s) that are not in the log.`;
-
-const duplicateLabels = (analysis) => {
-  const primary = analysis.hits[0];
-  return primary ? [`stage-${primary.stage}`, `rule-${primary.id.toLowerCase()}`] : [];
-};
-
-/**
- * Duplicate candidates: Teamwork Graph (same summary prefix among the project's 25 most recent work items) → if that fails or is empty, JQL (open issues with the same labels).
- */
-async function findDuplicates(analysis, projectKey, twg) {
-  if (twg.items?.length) {
-    const items = matchDuplicates(analysis, twg.items).filter((i) => !CLOSED_STATUS.test(i.status ?? ''));
-    return { source: 'twg', items, note: `Teamwork Graph · among the ${PAGE_SIZE} most recently updated items in this project` };
-  }
-  const reason = twg.error ? `Teamwork Graph is unavailable (${twg.error}),` : 'Teamwork Graph returned nothing,';
-  const jql = await searchOpenIssuesByLabels(projectKey, duplicateLabels(analysis));
-  if (jql.error) {
-    console.warn(`[getDecision] JQL fallback failed: ${jql.error}`);
-    return { source: null, items: [], note: `${reason} and the JQL fallback also failed: ${jql.error}` };
-  }
-  return { source: 'jql', items: jql.items, note: `${reason} so JQL was used (open issues with the same stage and rule labels)` };
-}
-
-/**
- * Resolution history: done tickets of the same stage (same rule first) and who resolved them; the first few also include the last comment (the action taken).
- * The decision gate continues even if this fails.
- */
-async function findHistory(analysis, projectKey) {
-  const labels = historyLabels(analysis);
-  if (!labels.length) return { items: [], resolvers: [], note: null };
-  const found = await searchResolvedIssuesByLabels(projectKey, labels);
-  if (found.error) {
-    console.warn(`[getDecision] resolution history search failed: ${found.error}`);
-    return { items: [], resolvers: [], note: found.error };
-  }
-  const ranked = rankHistory(analysis, found.items);
-  const shown = ranked.slice(0, HISTORY_SHOWN);
-  const [siteUrl, notes] = await Promise.all([
-    getSiteUrl(),
-    Promise.all(shown.slice(0, HISTORY_WITH_NOTES).map((item) => getLastCommentText(item.key))),
-  ]);
-  return {
-    items: shown.map((item, i) => ({ ...item, url: issueUrl(siteUrl, item.key), note: shortNote(notes[i]) })),
-    resolvers: countResolvers(ranked),
-    total: ranked.length,
-    note: `Done tickets of the same stage (${labels.join(', ')}), same rule first`,
-  };
-}
-
-/**
- * invoke('getDecision', { text }): decision gate.
- * Combines the rule recommendation, Teamwork Graph context and (if configured) Jev into a recommended decision. Does not write to Jira.
- */
-export async function getDecision({ payload, context }) {
-  const project = context?.extension?.project;
-  if (!project?.key) return fail(NO_PROJECT);
-  const text = payload?.text ?? '';
-  if (!text.trim()) return fail(NO_LOG);
-
-  const analysis = runAnalysis(text);
-  if (analysis.verdict === 'normal') {
-    const rule = ruleRecommendation(analysis);
-    return {
-      gate: {
-        recommendation: mergeJudgement(rule, null),
-        rule,
-        judge: { provider: 'skipped' },
-        duplicates: { source: null, items: [], note: null },
-        history: { items: [], resolvers: [], note: null },
-        teams: [],
-        holdHints: [],
-      },
+  // 32KB 한도: 넘으면 타임라인을 반씩 줄입니다.
+  while (
+    stored.timeline?.events.length &&
+    Buffer.byteLength(JSON.stringify(stored)) > STORED_BUDGET_BYTES
+  ) {
+    stored = {
+      ...stored,
+      timeline: trimTimeline(stored.timeline, Math.floor(stored.timeline.events.length / 2)),
     };
   }
+  return stored;
+}
 
-  const [twg, history] = await Promise.all([
-    getTeamContext({ cloudId: context?.cloudId, projectId: project.id }),
-    findHistory(analysis, project.key),
-  ]);
-  const duplicates = await findDuplicates(analysis, project.key, twg);
-  // Teams whose members have actually resolved this stage come first (teams[0] is the recommended owner team)
-  const teams = rankTeamsByHistory(twg.teams ?? [], history.resolvers);
-  const rule = ruleRecommendation(analysis, duplicates.items);
-  const judgement = await judge(analysis, { duplicates: duplicates.items, teams });
-  const recommendation = mergeJudgement(rule, judgement, {
-    threshold: judgement.threshold,
-    duplicates: duplicates.items,
-    teams,
+/** 서버에서 다시 분석하고 Validator 로 근거 줄을 확인합니다. dropped = 뺀 근거 줄 수 */
+function analyzeChecked(text) {
+  const analysis = analyzeAndValidate(text);
+  return { analysis, dropped: analysis.validation.dropped.length };
+}
+
+/**
+ * invoke('getDecision', { text }): 판정 게이트. 흐름은 flows/runGate 에 있고 여기서는 context 만 읽습니다.
+ */
+export async function getDecision({ payload, context }) {
+  const project = projectOf(context);
+  if (!project) return fail(NO_PROJECT);
+  const text = payload?.text ?? '';
+  if (!text.trim()) return fail(NO_LOG);
+  const { gate } = await runGate({
+    text,
+    projectKey: project.key,
+    projectId: project.id,
+    cloudId: context?.cloudId,
   });
-
-  return {
-    gate: {
-      recommendation,
-      rule,
-      judge: {
-        provider: judgement.provider,
-        status: judgement.provider === 'none' ? 'off' : judgement.error ? 'error' : 'ok',
-        error: judgement.error ?? null,
-        model: judgement.model ?? null,
-        threshold: judgement.threshold,
-        answers: judgement.answers ?? null,
-      },
-      duplicates,
-      history,
-      teams,
-      teamworkGraphError: twg.error ?? null,
-      holdHints: holdHints(analysis),
-      decisions: DECISIONS,
-    },
-  };
+  return { gate };
 }
 
 /**
  * invoke('createTicket', { text, summary?, priority?, gate? }):
- * Re-analyzes the log on the server, creates the issue, and stores the analysis and the decision record in issue properties.
- * From the UI it only takes the summary, priority and gate info (for the record).
+ * 서버에서 로그를 다시 분석해 이슈를 만들고, 분석 결과와 판정 기록을 이슈 속성에 저장합니다.
+ * 화면에서는 요약·우선순위와 판정 정보(기록용)만 받습니다.
  */
 export async function createTicket({ payload, context }) {
-  const projectKey = context?.extension?.project?.key;
+  const projectKey = projectOf(context)?.key;
   if (!projectKey) return fail(NO_PROJECT);
-  return createTicketFromLog({
-    projectKey,
-    text: payload?.text ?? '',
-    summary: payload?.summary,
-    priority: payload?.priority,
-    gate: payload?.gate,
-    accountId: context?.accountId,
-  });
-}
 
-/** Shared by createTicket and createDemoIssue: analyze, validate, create the issue, store the analysis and the decision record. */
-async function createTicketFromLog({ projectKey, text, summary: wanted, priority: wantedPriority, gate, accountId, sample = null }) {
-  const { analysis, dropped } = analyzeAndValidate(text);
+  const text = payload?.text ?? '';
+  const { analysis, dropped } = analyzeChecked(text);
   const draft = buildTicketDraft(analysis);
   if (!draft) return fail('No problem was found in this log, so no ticket was created.');
 
-  const summary = String(wanted ?? '').trim().slice(0, SUMMARY_MAX) || draft.summary;
-  const priority = PRIORITY_ORDER.includes(wantedPriority) ? wantedPriority : draft.priority;
-  const description = sample
-    ? {
-        ...draft.description,
-        content: [
-          {
-            type: 'paragraph',
-            content: [
-              {
-                type: 'text',
-                text: `Demo issue from the built-in sample "${sample.title}" (${sample.kind}). The log is synthetic and the devices are fictional.`,
-                marks: [{ type: 'em' }],
-              },
-            ],
-          },
-          ...draft.description.content,
-        ],
-      }
-    : draft.description;
+  const summary =
+    String(payload?.summary ?? '')
+      .trim()
+      .slice(0, SUMMARY_MAX) || draft.summary;
+  const priority = PRIORITY_ORDER.includes(payload?.priority) ? payload.priority : draft.priority;
 
   const created = await createIssue({
     projectKey,
     summary,
     priority,
-    labels: sample ? [...draft.labels, DEMO_ISSUE_LABEL] : draft.labels,
-    description,
+    labels: draft.labels,
+    description: draft.description,
   });
   if (created.error) return created;
 
   const warnings = [...created.warnings];
-  if (dropped) warnings.push(droppedWarning(dropped));
+  if (dropped)
+    warnings.push(`The Validator removed ${dropped} evidence line(s) that are not in the log.`);
 
-  const saved = await setIssueProperty(created.key, toStoredAnalysis(analysis, text, { sample }));
+  const saved = await setIssueProperty(created.key, toStoredAnalysis(analysis, text));
   if (saved.error) warnings.push(`${saved.error}. The panel will not show the analysis.`);
 
-  const record = buildRecord({
+  const verdictSaved = await recordDecision({
+    issueKey: created.key,
     decision: 'new',
-    gate,
-    ruleDecision: ruleRecommendation(analysis).decision,
     analysis,
-    accountId,
+    gate: payload?.gate,
+    accountId: context?.accountId,
   });
-  const verdictSaved = await setIssueProperty(created.key, appendRecord(null, record), VERDICT_PROPERTY);
-  if (verdictSaved.error) warnings.push(`Could not save the decision record (${verdictSaved.error}).`);
+  if (verdictSaved.error)
+    warnings.push(`Could not save the decision record (${verdictSaved.error}).`);
 
   return { ...created, warnings };
 }
 
 /**
- * invoke('createDemoIssue', { sampleId? }): one-click demo on the project page.
- * Creates a ticket from a built-in sample (default: the FRL fallback sample) with the same flow as createTicket,
- * skipping the decision gate. The sample is picked on the server; the UI sends only its id.
- */
-export async function createDemoIssue({ payload, context }) {
-  const projectKey = context?.extension?.project?.key;
-  if (!projectKey) return fail(NO_PROJECT);
-  const sample = findSample(payload?.sampleId);
-  if (!sample) return fail('Unknown sample.');
-  const created = await createTicketFromLog({ projectKey, text: sample.text, accountId: context?.accountId, sample });
-  return created.error ? created : { ...created, sample: sampleInfo(sample) };
-}
-
-/**
- * invoke('addEvidence', { text, issueKey, gate? }): "add evidence to an existing ticket".
- * Comments only on issues of the same project and appends to the decision record.
+ * invoke('addEvidence', { text, issueKey, gate? }): "기존 티켓에 근거 추가".
+ * 같은 프로젝트의 이슈에만 코멘트를 달고 판정 기록을 덧붙입니다.
  */
 export async function addEvidence({ payload, context }) {
-  const projectKey = context?.extension?.project?.key;
+  const projectKey = projectOf(context)?.key;
   if (!projectKey) return fail(NO_PROJECT);
-  const issueKey = String(payload?.issueKey ?? '').trim().toUpperCase();
+  const issueKey = String(payload?.issueKey ?? '')
+    .trim()
+    .toUpperCase();
   if (!ISSUE_KEY.test(issueKey) || !issueKey.startsWith(`${projectKey}-`)) {
     return fail(`Pick an issue key from this project (${projectKey}).`);
   }
 
-  const { analysis, dropped } = analyzeAndValidate(payload?.text ?? '');
-  if (analysis.verdict !== 'issue') return fail('No problem was found in this log, so no evidence was added.');
+  const { analysis, dropped } = analyzeChecked(payload?.text ?? '');
+  if (analysis.verdict !== 'issue')
+    return fail('No problem was found in this log, so no evidence was added.');
 
-  const existing = await getIssueProperty(issueKey, VERDICT_PROPERTY);
+  const existing = await readVerdict(issueKey);
   if (existing.error) return existing;
   const count = reproCount(existing.value) + 1;
 
@@ -318,65 +193,47 @@ export async function addEvidence({ payload, context }) {
   if (comment.error) return comment;
 
   const warnings = [];
-  if (dropped) warnings.push(droppedWarning(dropped));
-  const record = buildRecord({
+  if (dropped)
+    warnings.push(`The Validator removed ${dropped} evidence line(s) that are not in the log.`);
+  const saved = await recordDecision({
+    issueKey,
     decision: 'add',
-    gate: payload?.gate,
-    ruleDecision: ruleRecommendation(analysis).decision,
     analysis,
+    gate: payload?.gate,
     accountId: context?.accountId,
+    existing: existing.value,
   });
-  const saved = await setIssueProperty(issueKey, appendRecord(existing.value, record), VERDICT_PROPERTY);
   if (saved.error) warnings.push(`Could not save the decision record (${saved.error}).`);
 
   const siteUrl = await getSiteUrl();
   return { key: issueKey, url: issueUrl(siteUrl, issueKey), reproCount: count, warnings };
 }
 
-/** invoke('getIssueAnalysis'): for the issue panel. The stored analysis and decision record (null if none) */
+/** invoke('getIssueAnalysis'): 이슈 패널용. 저장된 분석 결과와 판정 기록 (없으면 null) */
 export async function getIssueAnalysis({ context }) {
-  const issueKey = context?.extension?.issue?.key;
+  const issueKey = issueKeyOf(context);
   if (!issueKey) return fail(NO_ISSUE);
   const [analysis, verdict] = await Promise.all([
     getIssueProperty(issueKey),
-    getIssueProperty(issueKey, VERDICT_PROPERTY),
+    readVerdict(issueKey),
   ]);
   if (analysis.error) return analysis;
-  return { issueKey, analysis: analysis.value, verdict: verdict.error ? null : verdict.value, outcomes: OUTCOMES };
+  return {
+    issueKey,
+    analysis: analysis.value,
+    verdict: verdict.error ? null : verdict.value,
+    outcomes: OUTCOME_LABELS,
+  };
 }
 
-/**
- * invoke('loadSampleAnalysis', { sampleId? }): one-click demo in an empty issue panel.
- * Stores the analysis of a built-in sample on the current issue, marked as simulated. Never overwrites an existing analysis,
- * and writes nothing else (no comment, no decision record). Returns the same shape as getIssueAnalysis.
- */
-export async function loadSampleAnalysis({ payload, context }) {
-  const issueKey = context?.extension?.issue?.key;
-  if (!issueKey) return fail(NO_ISSUE);
-  const sample = findSample(payload?.sampleId);
-  if (!sample) return fail('Unknown sample.');
-
-  const [existing, verdict] = await Promise.all([
-    getIssueProperty(issueKey),
-    getIssueProperty(issueKey, VERDICT_PROPERTY),
-  ]);
-  if (existing.error) return existing;
-  if (existing.value) return fail('This issue already has an analysis, so the sample was not loaded.');
-
-  const stored = toStoredAnalysis(runAnalysis(sample.text), sample.text, { sample });
-  const saved = await setIssueProperty(issueKey, stored);
-  if (saved.error) return saved;
-  return { issueKey, analysis: stored, verdict: verdict.error ? null : verdict.value, outcomes: OUTCOMES };
-}
-
-/** invoke('recordOutcome', { outcome }): records a reproduction outcome (verdict) from the issue panel. */
+/** invoke('recordOutcome', { outcome }): 이슈 패널에서 재현 결과(Verdict)를 남깁니다. */
 export async function recordOutcome({ payload, context }) {
-  const issueKey = context?.extension?.issue?.key;
+  const issueKey = issueKeyOf(context);
   if (!issueKey) return fail(NO_ISSUE);
   const outcome = payload?.outcome;
-  if (!OUTCOMES[outcome]) return fail('Pick a reproduction outcome.');
+  if (!OUTCOME_KEYS.includes(outcome)) return fail('Pick a reproduction outcome.');
 
-  const existing = await getIssueProperty(issueKey, VERDICT_PROPERTY);
+  const existing = await readVerdict(issueKey);
   if (existing.error) return existing;
   const verdict = appendOutcome(existing.value, {
     at: new Date().toISOString(),
@@ -386,17 +243,17 @@ export async function recordOutcome({ payload, context }) {
   const saved = await setIssueProperty(issueKey, verdict, VERDICT_PROPERTY);
   if (saved.error) return saved;
 
-  const comment = await addComment(issueKey, buildOutcomeComment(OUTCOMES[outcome]));
+  const comment = await addComment(issueKey, buildOutcomeComment(OUTCOME_LABELS[outcome]));
   return { verdict, warnings: comment.error ? [comment.error] : [] };
 }
 
 /**
- * invoke('loadDemoHistory'): "Load demo history" on the project page.
- * Creates simulated past tickets (skipping ones that exist) and moves resolved ones to done with a cause/action comment.
+ * invoke('loadDemoHistory'): 프로젝트 페이지의 "데모 이력 불러오기".
+ * 가상 과거 티켓을 만들고(이미 있으면 건너뜀), 해결된 것은 원인·조치 코멘트와 함께 완료 처리합니다.
  */
 export async function loadDemoHistory({ context }) {
-  const project = context?.extension?.project;
-  if (!project?.key) return fail(NO_PROJECT);
+  const project = projectOf(context);
+  if (!project) return fail(NO_PROJECT);
   return runLoadDemoHistory({
     projectKey: project.key,
     cloudId: context?.cloudId,

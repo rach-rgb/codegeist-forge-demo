@@ -16,31 +16,31 @@ const bad = (status, body = {}) => ({ ok: false, status, json: async () => body 
 beforeEach(() => jest.clearAllMocks());
 
 describe('pickIssueType', () => {
-  it('prefers Bug, then Task, then the first type (excluding sub-tasks)', () => {
+  it('Bug 를 먼저, 없으면 Task, 그다음 첫 유형 (하위 작업 제외)', () => {
     expect(pickIssueType([{ name: 'Task' }, { name: 'Bug' }]).name).toBe('Bug');
     expect(pickIssueType([{ name: 'Story' }, { name: 'Task' }]).name).toBe('Task');
-    expect(pickIssueType([{ name: 'Sub-task', subtask: true }, { name: 'Story' }]).name).toBe('Story');
+    expect(pickIssueType([{ name: 'Sub-task', subtask: true }, { name: 'Story' }]).name).toBe(
+      'Story',
+    );
     expect(pickIssueType([])).toBeNull();
   });
 });
 
 describe('readFieldSupport', () => {
-  it('reads labels and priority support', () => {
+  it('labels·priority 지원 여부를 읽는다', () => {
     expect(
       readFieldSupport([
         { fieldId: 'labels' },
         { fieldId: 'priority', allowedValues: [{ name: 'High' }, { name: 'Medium' }] },
-      ])
+      ]),
     ).toEqual({ labels: true, priorities: ['High', 'Medium'] });
     expect(readFieldSupport([])).toEqual({ labels: false, priorities: null });
   });
 });
 
 describe('issueUrl', () => {
-  it('builds a browse link from the site address', () => {
-    expect(issueUrl('https://x.atlassian.net', 'NQ-1')).toBe(
-      'https://x.atlassian.net/browse/NQ-1'
-    );
+  it('사이트 주소로 browse 링크를 만든다', () => {
+    expect(issueUrl('https://x.atlassian.net', 'NQ-1')).toBe('https://x.atlassian.net/browse/NQ-1');
     expect(issueUrl(undefined, 'NQ-1')).toBe('/browse/NQ-1');
   });
 });
@@ -60,10 +60,12 @@ describe('createIssue', () => {
       .mockResolvedValueOnce(ok({ fields }));
   };
 
-  it('creates the issue with every supported field', async () => {
+  it('지원하는 필드를 모두 넣어 이슈를 만든다', async () => {
     mockMeta([{ fieldId: 'labels' }, { fieldId: 'priority', allowedValues: [{ name: 'High' }] }]);
     requestJira
-      .mockResolvedValueOnce(ok({ key: 'NQ-7', self: 'https://api.atlassian.com/ex/jira/c/rest/api/3/issue/7' }, 201))
+      .mockResolvedValueOnce(
+        ok({ key: 'NQ-7', self: 'https://api.atlassian.com/ex/jira/c/rest/api/3/issue/7' }, 201),
+      )
       .mockResolvedValueOnce(ok({ baseUrl: 'https://x.atlassian.net' }));
 
     const result = await createIssue(input);
@@ -90,7 +92,7 @@ describe('createIssue', () => {
     });
   });
 
-  it('leaves out priority and labels with warnings when the project lacks them', async () => {
+  it('priority·labels 가 없는 프로젝트면 빼고 경고한다', async () => {
     mockMeta([]);
     requestJira
       .mockResolvedValueOnce(ok({ key: 'NQ-8', self: '' }, 201))
@@ -105,20 +107,24 @@ describe('createIssue', () => {
     expect(result.warnings).toHaveLength(2);
   });
 
-  it('returns an error when issue types cannot be read', async () => {
-    requestJira.mockResolvedValueOnce(bad(403, { errorMessages: ['No permission'] }));
-    await expect(createIssue(input)).resolves.toEqual({ error: 'Could not read issue types (No permission)' });
+  it('이슈 유형을 못 읽으면 오류를 돌려준다', async () => {
+    requestJira.mockResolvedValueOnce(bad(403, { errorMessages: ['Forbidden'] }));
+    await expect(createIssue(input)).resolves.toEqual({
+      error: 'Could not read issue types (Forbidden)',
+    });
   });
 
-  it('passes on the creation error message', async () => {
+  it('생성 실패 메시지를 전달한다', async () => {
     mockMeta([]);
     requestJira.mockResolvedValueOnce(bad(400, { errors: { summary: 'Too long' } }));
-    await expect(createIssue(input)).resolves.toEqual({ error: 'Could not create the issue (Too long)' });
+    await expect(createIssue(input)).resolves.toEqual({
+      error: 'Could not create the issue (Too long)',
+    });
   });
 });
 
 describe('issue property', () => {
-  it('stores with PUT', async () => {
+  it('PUT 으로 저장한다', async () => {
     requestJira.mockResolvedValueOnce(ok({}, 200));
     await expect(setIssueProperty('NQ-1', { a: 1 })).resolves.toEqual({ ok: true });
     const [path, options] = requestJira.mock.calls[0];
@@ -126,12 +132,12 @@ describe('issue property', () => {
     expect(options).toMatchObject({ method: 'PUT', body: '{"a":1}' });
   });
 
-  it('returns value null when missing', async () => {
+  it('없으면 value null', async () => {
     requestJira.mockResolvedValueOnce(bad(404));
     await expect(getIssueProperty('NQ-1')).resolves.toEqual({ value: null });
   });
 
-  it('returns the value when present', async () => {
+  it('있으면 value 를 돌려준다', async () => {
     requestJira.mockResolvedValueOnce(ok({ key: 'hdmi-analysis', value: { verdict: 'issue' } }));
     await expect(getIssueProperty('NQ-1')).resolves.toEqual({ value: { verdict: 'issue' } });
   });

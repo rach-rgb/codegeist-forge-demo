@@ -1,14 +1,14 @@
 import { buildJevQuestions, buildJevState, callJev, DEFAULT_MODEL } from './jev';
-import { DEFAULT_THRESHOLD } from '../gate/recommend';
+import { DEFAULT_THRESHOLD } from '../core/gate/recommend';
 
 /**
- * Connection point for the decision gate's judgement provider.
+ * 판정 게이트의 판단 제공자 연결 지점.
  *
- * - Default: "no judgement" (provider 'none'). The Jev step is skipped and only the rule-based recommendation is used.
- * - If the Forge variable TYPESAFE_API_KEY is set, Jev is called. Without egress in the manifest the call fails,
- *   is shown as "No response from Jev", and the gate again continues with the rule-based recommendation.
+ * - 기본: "판단 없음"(provider 'none'). Jev 단계를 건너뛰고 규칙 기반 추천만 씁니다.
+ * - Forge 변수 TYPESAFE_API_KEY 가 있으면 Jev 를 부릅니다. 매니페스트에 egress 가 없으면 호출이 실패해
+ *   "Jev 응답 없음" 으로 표시되고 역시 규칙 기반 추천으로 진행합니다.
  *
- * Optional variables: JEV_MODEL (default jev-latest), JEV_THRESHOLD (default 0.8), JEV_TIMEOUT_MS (default 3000)
+ * 선택 변수: JEV_MODEL (기본 jev-latest), JEV_THRESHOLD (기본 0.8), JEV_TIMEOUT_MS (기본 3000)
  */
 
 export function judgeConfig(env = process.env) {
@@ -43,5 +43,10 @@ export async function judge(analysis, context = {}, { env = process.env, call = 
     console.warn(`[judge] Jev skipped: ${result.error}`);
     return { provider: 'jev', threshold: config.threshold, error: result.error };
   }
-  return { provider: 'jev', model: result.model, threshold: config.threshold, answers: result.answers };
+  return {
+    provider: 'jev',
+    model: result.model,
+    threshold: config.threshold,
+    answers: result.answers,
+  };
 }

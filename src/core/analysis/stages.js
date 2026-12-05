@@ -1,22 +1,30 @@
 /**
- * HDMI connection stage evaluation.
- * Decides the status of each stage in order: HPD → EDID → Link (FRL or TMDS) → HDCP → VIDEO.
+ * HDMI 연결 단계 판정.
+ * HPD → EDID → 링크(FRL 또는 TMDS) → HDCP → VIDEO 순서로 각 단계의 상태를 정합니다.
  *
- * Status values
- *   ok        succeeded
- *   degraded  succeeded at a lower quality (e.g. TMDS fallback after FRL failure)
- *   fail      failed
- *   skipped   not in the log, but a later stage succeeded so it was skipped (e.g. content without HDCP)
- *   missing   never reached
+ * 상태 값
+ *   ok        성공
+ *   degraded  성공했지만 낮은 품질로 (예: FRL 실패 후 TMDS 폴백)
+ *   fail      실패
+ *   skipped   로그에 없지만 다음 단계가 성공해 건너뛴 것으로 봄 (예: HDCP 없는 콘텐츠)
+ *   missing   도달하지 못함
  */
 
-export const STAGES = [
-  { id: 'hpd', label: 'HPD' },
-  { id: 'edid', label: 'EDID' },
-  { id: 'link', label: 'Link (FRL/TMDS)' },
-  { id: 'hdcp', label: 'HDCP' },
-  { id: 'video', label: 'VIDEO' },
-];
+/** 단계 id → 이름 (순서대로) */
+export const STAGE_LABELS = {
+  hpd: 'HPD',
+  edid: 'EDID',
+  link: 'Link (FRL/TMDS)',
+  hdcp: 'HDCP',
+  video: 'VIDEO',
+};
+export const STAGE_IDS = Object.keys(STAGE_LABELS);
+
+/** 단계 이름 (모르는 id 는 그대로) */
+export const stageLabel = (id) => STAGE_LABELS[id] ?? id;
+
+/** [{ id, label }] */
+export const STAGES = STAGE_IDS.map((id) => ({ id, label: STAGE_LABELS[id] }));
 
 const upper = (value) => String(value ?? '').toUpperCase();
 export const isOk = (event) => upper(event.attrs.result) === 'OK';
@@ -45,7 +53,7 @@ function linkStatus(events, videoOn) {
     if (fallback && videoOn) return 'degraded';
     return 'fail';
   }
-  // TMDS link without an FRL attempt: if a later stage progressed, treat it as ok.
+  // FRL 을 시도하지 않은 TMDS 연결: 다음 단계가 진행됐으면 성공으로 봅니다.
   if (fallback || videoOn || ofType(events, 'HDCP_AUTH').length > 0) return 'ok';
   return 'missing';
 }
@@ -57,9 +65,9 @@ function hdcpStatus(events, videoOn) {
 }
 
 /**
- * Returns the status of each stage plus the "last passed stage" and "first failed stage".
- * @param {Array} events events from parseLog
- * @param {{ hpdStorm?: boolean }} options result of R1 (HPD storm)
+ * 단계별 상태와 "마지막 성공 단계 / 처음 실패한 단계" 를 돌려줍니다.
+ * @param {Array} events parseLog 의 events
+ * @param {{ hpdStorm?: boolean }} options R1(HPD 스톰) 판정 결과
  */
 export function evaluateStages(events, { hpdStorm = false } = {}) {
   const videoOn = events.some(isVideoOn);

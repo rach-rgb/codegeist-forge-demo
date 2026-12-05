@@ -1,17 +1,17 @@
 import { fetch } from '@forge/api';
-import { PRIORITY_ORDER } from '../analysis/rules';
+import { PRIORITY_ORDER } from '../core/analysis/rules';
 
 /**
- * Client for Jev (TypeSafe AI's judgement-only model). **Off by default.**
+ * Jev (TypeSafe AI 의 판단 전용 모델) 클라이언트. **기본으로 꺼져 있습니다.**
  *
- * To turn it on (both are needed):
- *   1. Uncomment api.typesafe.ai under permissions.external.fetch.backend in manifest.yml
- *      (adding egress → major version upgrade and re-consent, and the app loses Runs on Atlassian eligibility)
- *   2. forge variables set --encrypt TYPESAFE_API_KEY <key>
+ * 켜는 방법 (둘 다 필요):
+ *   1. manifest.yml 의 permissions.external.fetch.backend 에 api.typesafe.ai 주석을 풉니다
+ *      (egress 추가 → 메이저 버전 업그레이드·재동의, Runs on Atlassian 자격 상실)
+ *   2. forge variables set --encrypt TYPESAFE_API_KEY <키>
  *
- * Request: POST /v1/systemone { model, state, questions } → { answers: { <question name>: {...} } }
- * Question types: noul (yes/no probability), choice (one option + confidence), score (ordered levels).
- * Response field names follow the public docs example (noul); choice/score are read accepting several shapes.
+ * 요청: POST /v1/systemone { model, state, questions } → { answers: { <질문 이름>: {...} } }
+ * 질문 유형: noul(예/아니오 확률), choice(보기 중 하나 + 확신도), score(순서 있는 단계).
+ * 응답 필드 이름은 공개 문서 예시(noul) 기준이고, choice/score 는 여러 모양을 받아들이도록 읽습니다.
  */
 
 export const JEV_URL = 'https://api.typesafe.ai/v1/systemone';
@@ -20,8 +20,8 @@ export const DEFAULT_TIMEOUT_MS = 3000;
 const SEVERITY_LEVELS = [...PRIORITY_ORDER].reverse(); // Lowest → Highest
 
 /**
- * The decision gate's five questions. Option names are the answer values.
- * Question names are not sent to the model, so instructions carry the full meaning.
+ * 판정 게이트의 다섯 질문. 보기 이름이 곧 답의 값입니다.
+ * 질문 이름은 모델에 전달되지 않으므로 instructions 에 뜻을 모두 적습니다.
  */
 export function buildJevQuestions({ duplicates = [], teams = [] } = {}) {
   const questions = {
@@ -41,12 +41,14 @@ export function buildJevQuestions({ duplicates = [], teams = [] } = {}) {
         'Do the cited evidence lines in the state directly support the top-ranked cause, without needing information that is not in the log?',
       criteria: {
         true: 'The evidence lines show the failure itself (e.g. a failed training step followed by no video).',
-        false: 'The evidence is indirect, too short, or the log could be explained by something not captured.',
+        false:
+          'The evidence is indirect, too short, or the log could be explained by something not captured.',
       },
     },
     severity: {
       type: 'score',
-      instructions: 'How severe is this display failure for the user, given the symptom and how far the connection got?',
+      instructions:
+        'How severe is this display failure for the user, given the symptom and how far the connection got?',
       criteria: SEVERITY_LEVELS,
     },
   };
@@ -78,8 +80,8 @@ export function buildJevQuestions({ duplicates = [], teams = [] } = {}) {
 }
 
 /**
- * State sent to Jev. Only the analysis summary is sent, not the raw log, and no people's names or accountIds.
- * Jev is weak at counting, so numbers such as the evidence line count are precomputed.
+ * Jev 에 보낼 state. 원본 로그 대신 분석 요약만 보내고, 사람 이름·accountId 는 넣지 않습니다.
+ * Jev 는 개수 세기에 약하므로 근거 줄 수 같은 수치는 미리 계산해 넣습니다.
  */
 export function buildJevState(analysis, { duplicates = [], teams = [] } = {}) {
   return {
@@ -111,25 +113,27 @@ function argmax(probabilities) {
   return best;
 }
 
-/** noul answer → { value: boolean, confidence } */
+/** noul 답 → { value: boolean, confidence } */
 export function readNoul(answer) {
   const p = num(answer?.noul ?? answer?.probability);
   if (p === null) return null;
   return { value: p >= 0.5, confidence: Math.max(p, 1 - p), probability: p };
 }
 
-/** choice answer → { value, confidence }. Accepts either a per-option probability map or a choice + confidence. */
+/** choice 답 → { value, confidence }. 보기별 확률 맵이나 선택값 + 확신도 모양을 모두 받습니다. */
 export function readChoice(answer) {
   if (!answer) return null;
-  const probabilities = answer.probabilities ?? (typeof answer.choice === 'object' ? answer.choice : null);
+  const probabilities =
+    answer.probabilities ?? (typeof answer.choice === 'object' ? answer.choice : null);
   const best = argmax(probabilities);
-  const value = typeof answer.choice === 'string' ? answer.choice : (answer.value ?? best?.key ?? null);
+  const value =
+    typeof answer.choice === 'string' ? answer.choice : (answer.value ?? best?.key ?? null);
   if (value === null) return null;
   const confidence = num(answer.confidence) ?? num(probabilities?.[value]) ?? best?.p ?? 0;
   return { value, confidence, probabilities: probabilities ?? null };
 }
 
-/** score answer → { value: level name, confidence } */
+/** score 답 → { value: 단계 이름, confidence } */
 export function readScore(answer, levels = SEVERITY_LEVELS) {
   if (!answer) return null;
   const probabilities = answer.probabilities ?? null;
@@ -137,7 +141,7 @@ export function readScore(answer, levels = SEVERITY_LEVELS) {
   let value = typeof answer.level === 'string' ? answer.level : (best?.key ?? null);
   const score = num(answer.score ?? answer.value);
   if (!value && score !== null) {
-    // Maps a continuous value in 0..1 or 0..(levels-1) to the nearest level.
+    // 0~1 또는 0~(단계 수-1) 연속값을 가장 가까운 단계로 옮깁니다.
     const max = levels.length - 1;
     const index = score <= 1 ? Math.round(score * max) : Math.round(score);
     value = levels[Math.min(max, Math.max(0, index))];
@@ -149,7 +153,7 @@ export function readScore(answer, levels = SEVERITY_LEVELS) {
 
 const READERS = { noul: readNoul, choice: readChoice, score: (a) => readScore(a) };
 
-/** Turns the response body into { value, confidence } per question name. Unreadable answers are left out. */
+/** 응답 본문을 질문 이름별 { value, confidence } 로 바꿉니다. 읽지 못한 답은 빠집니다. */
 export function readAnswers(body, questions) {
   const answers = {};
   for (const [name, question] of Object.entries(questions)) {
@@ -160,12 +164,22 @@ export function readAnswers(body, questions) {
 }
 
 /**
- * Calls Jev once. Failures and timeouts are returned as { error } instead of thrown.
+ * Jev 를 한 번 호출합니다. 실패·시간 초과는 throw 하지 않고 { error } 로 돌려줍니다.
  */
-export async function callJev({ state, questions, apiKey, model = DEFAULT_MODEL, timeoutMs = DEFAULT_TIMEOUT_MS, fetchImpl = fetch }) {
+export async function callJev({
+  state,
+  questions,
+  apiKey,
+  model = DEFAULT_MODEL,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+  fetchImpl = fetch,
+}) {
   let timer;
   const timeout = new Promise((resolve) => {
-    timer = setTimeout(() => resolve({ error: `Jev response timed out (${timeoutMs}ms)` }), timeoutMs);
+    timer = setTimeout(
+      () => resolve({ error: `Jev response timed out (${timeoutMs}ms)` }),
+      timeoutMs,
+    );
   });
   const request = (async () => {
     try {

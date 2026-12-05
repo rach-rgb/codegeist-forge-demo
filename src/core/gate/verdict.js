@@ -1,26 +1,29 @@
 import { DECISION_KEYS } from './recommend';
 
 /**
- * Decision records (issue property hdmi-verdict). Pure functions.
- * Each issue holds one { version, records: [decisions], outcomes: [reproduction outcomes] }.
- * To stay within the issue property size limit (32KB), each list keeps only the latest MAX_ENTRIES entries.
+ * 판정 기록(이슈 속성 hdmi-verdict) 다루기. 순수 함수입니다.
+ * { version, records: [판정], outcomes: [재현 결과] } 를 이슈마다 하나 둡니다.
+ * 이슈 속성 값 한도(32KB) 안에 들도록 각 목록은 최근 MAX_ENTRIES 건만 남깁니다.
  */
 
-export const OUTCOMES = {
+/** 재현 결과 키 → 이름 */
+export const OUTCOME_LABELS = {
   confirmed: 'Confirmed (reproduced, cause is right)',
   rejected: 'Rejected (not the cause)',
   'needs-more-data': 'Needs more data',
 };
+export const OUTCOME_KEYS = Object.keys(OUTCOME_LABELS);
 export const MAX_ENTRIES = 50;
 
 export const emptyVerdict = () => ({ version: 1, records: [], outcomes: [] });
 
 const pick = (value, allowed, fallback = null) => (allowed.includes(value) ? value : fallback);
-const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 1000) / 1000 : null);
+const num = (v) =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 1000) / 1000 : null;
 
 /**
- * Cleans the gate info sent by the UI for the record. UI values are not trusted; only their shape is kept.
- * (The rule recommendation uses the value recomputed on the server.)
+ * 화면이 보낸 판정 정보를 기록용으로 정리합니다. 화면 값은 믿지 않고 형식만 남깁니다.
+ * (규칙 추천은 서버가 다시 계산한 값을 씁니다.)
  */
 export function sanitizeGateInput(gate = {}) {
   const answers = {};
@@ -40,7 +43,14 @@ export function sanitizeGateInput(gate = {}) {
   };
 }
 
-export function buildRecord({ decision, gate, ruleDecision, analysis, accountId, at = new Date().toISOString() }) {
+export function buildRecord({
+  decision,
+  gate,
+  ruleDecision,
+  analysis,
+  accountId,
+  at = new Date().toISOString(),
+}) {
   const clean = sanitizeGateInput(gate);
   return {
     at,
@@ -74,5 +84,6 @@ export function appendOutcome(value, outcome) {
   return { ...v, outcomes: [...v.outcomes, outcome].slice(-MAX_ENTRIES) };
 }
 
-/** How many times evidence was recorded on this issue (1 for the new ticket + each added evidence) */
-export const reproCount = (value) => normalize(value).records.filter((r) => r.decision === 'new' || r.decision === 'add').length;
+/** 이 이슈에 근거가 몇 번 쌓였는지 (새 티켓 1 + 근거 추가 횟수) */
+export const reproCount = (value) =>
+  normalize(value).records.filter((r) => r.decision === 'new' || r.decision === 'add').length;

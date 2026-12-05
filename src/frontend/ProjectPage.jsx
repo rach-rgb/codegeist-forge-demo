@@ -19,13 +19,19 @@ import { invoke } from '@forge/bridge';
 import { AnalysisView } from './AnalysisView';
 import { DecisionGate, gateRecord } from './DecisionGate';
 import { DemoHistory } from './DemoHistory';
-import { ImageSpike } from './ImageSpike';
 
-/** Project page: log input → analysis → decision gate → new ticket / add evidence to an existing ticket / hold */
+/** 프로젝트 페이지: 로그 입력 → 분석 → 판정 게이트 → 새 티켓 / 기존 티켓에 근거 추가 / 보류 */
 
+/** 이슈가 아닌 판정의 안내 */
 const VERDICT_MESSAGE = {
-  normal: { appearance: 'success', text: 'Normal connection (reached VIDEO ON, no rule matched). No ticket needed.' },
-  unknown: { appearance: 'warning', text: 'No rule matched, but there is no VIDEO ON either. Check that the log is complete.' },
+  normal: {
+    appearance: 'success',
+    text: 'Normal connection (reached VIDEO ON, no rule matched). No ticket needed.',
+  },
+  unknown: {
+    appearance: 'warning',
+    text: 'No rule matched, but there is no VIDEO ON either. Check that the log is complete.',
+  },
   empty: { appearance: 'warning', text: 'No recognized events. Check the log format.' },
 };
 
@@ -34,57 +40,6 @@ const ErrorMessage = ({ children }) => (
     <Text>{children}</Text>
   </SectionMessage>
 );
-
-/** One-click demo for first-time visitors: creates a ticket from the default sample, skipping the decision gate. */
-const QuickDemo = () => {
-  const [busy, setBusy] = useState(false);
-  const [created, setCreated] = useState(null);
-  const [error, setError] = useState(null);
-
-  const create = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      const result = await invoke('createDemoIssue');
-      if (result.error) setError(result.error);
-      else setCreated(result);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <Stack space="space.100">
-      <Heading as="h3">Quick start</Heading>
-      <Text>
-        Create a ticket from the built-in sample log in one click to see what the app writes to Jira. The full flow below adds the
-        decision gate (duplicates, resolution history and owner team from Teamwork Graph) before anything is written.
-      </Text>
-      <Inline>
-        <LoadingButton appearance="primary" isLoading={busy} onClick={create}>
-          {error ? 'Try again' : 'Create demo issue (1 click)'}
-        </LoadingButton>
-      </Inline>
-      {error && <ErrorMessage>{error}</ErrorMessage>}
-      {created && (
-        <SectionMessage appearance={created.warnings.length ? 'warning' : 'success'} title="Demo issue created">
-          <Text>
-            <Link href={created.url} openNewTab>
-              {created.key}
-            </Link>{' '}
-            from the sample {`"${created.sample.title}"`} ({created.sample.kind}). Open it and click {'"HDMI Analysis"'} once in the
-            app menu next to the title to see the analysis panel.
-          </Text>
-          {created.warnings.map((warning) => (
-            <Text key={warning}>{warning}</Text>
-          ))}
-        </SectionMessage>
-      )}
-    </Stack>
-  );
-};
 
 const TicketPreview = ({ text, draft, priorities, gate, onCreated }) => {
   const [summary, setSummary] = useState(draft.summary);
@@ -140,7 +95,10 @@ const TicketPreview = ({ text, draft, priorities, gate, onCreated }) => {
           ))}
         </TagGroup>
       </Stack>
-      <Text>The description includes the symptom, stage progress, candidate causes with evidence lines, environment and suggested reproduction.</Text>
+      <Text>
+        The description includes the symptom, stage progress, candidate causes with evidence lines,
+        environment and suggested reproduction.
+      </Text>
       {error && <ErrorMessage>{error}</ErrorMessage>}
       <Inline>
         <LoadingButton appearance="primary" isLoading={creating} onClick={create}>
@@ -153,7 +111,6 @@ const TicketPreview = ({ text, draft, priorities, gate, onCreated }) => {
 
 const App = () => {
   const [samples, setSamples] = useState([]);
-  const [spikeImage, setSpikeImage] = useState(false);
   const [sampleId, setSampleId] = useState(null);
   const [text, setText] = useState('');
   const [result, setResult] = useState(null);
@@ -168,10 +125,7 @@ const App = () => {
 
   useEffect(() => {
     invoke('getSamples')
-      .then((data) => {
-        setSamples(data.samples ?? []);
-        setSpikeImage(Boolean(data.spikeImage));
-      })
+      .then((data) => setSamples(data.samples ?? []))
       .catch(() => setSamples([]));
   }, []);
 
@@ -185,7 +139,7 @@ const App = () => {
     setEvidenceAdded(null);
   };
 
-  /** Decision gate: Teamwork Graph context + (if configured) Jev. If it fails, the rule-based preview still works. */
+  /** 판정 게이트: Teamwork Graph 맥락 + (설정된 경우) Jev. 실패해도 규칙 기준 미리보기로 진행합니다. */
   const loadGate = async () => {
     setGateLoading(true);
     try {
@@ -231,20 +185,20 @@ const App = () => {
   };
 
   const sampleOptions = samples.map((s) => ({ label: `${s.title} · ${s.kind}`, value: s.id }));
-  const message = result && VERDICT_MESSAGE[result.analysis.verdict];
+  const message = VERDICT_MESSAGE[result?.analysis.verdict] ?? null;
 
   return (
     <Stack space="space.300">
-      <QuickDemo />
       <DemoHistory />
       <Stack space="space.100">
         <Heading as="h3">1. Log input</Heading>
         <Text>
-          Paste an HDMI log or pick a sample. Each line is {'"time SRC|SNK EVENT key=value"'}, and device info header lines are{' '}
-          {'"# key=value"'}.
+          {
+            'Paste an HDMI log or pick a sample. Each line is "time SRC|SNK EVENT key=value", and device info goes in "# key=value" header lines.'
+          }
         </Text>
         <Select
-          placeholder="Pick a sample log"
+          placeholder={'Pick a sample log'}
           options={sampleOptions}
           value={sampleOptions.find((o) => o.value === sampleId) ?? null}
           onChange={pickSample}
@@ -285,10 +239,12 @@ const App = () => {
         </Stack>
       )}
 
-      {gateLoading && <Spinner label="Preparing the decision gate (checking Teamwork Graph)" />}
+      {gateLoading && <Spinner label={'Preparing the decision gate (checking Teamwork Graph)'} />}
       {gateError && (
         <SectionMessage appearance="warning">
-          <Text>Could not load the decision gate, so continuing on the rules alone ({gateError}).</Text>
+          <Text>
+            Could not load the decision gate, so continuing on the rules alone ({gateError}).
+          </Text>
         </SectionMessage>
       )}
       {gate && !created && !evidenceAdded && (
@@ -312,17 +268,18 @@ const App = () => {
         />
       )}
       {result && !result.draft && decision === 'new' && (
-        <Text>No rule matched in this log, so a new ticket cannot be created. Pick hold instead.</Text>
+        <Text>
+          No rule matched in this log, so a new ticket cannot be created. Pick hold instead.
+        </Text>
       )}
 
       {evidenceAdded && (
-        <SectionMessage appearance="success" title="Evidence added to the existing ticket">
+        <SectionMessage appearance="success" title={'Evidence added to the existing ticket'}>
           <Text>
-            Commented on{' '}
             <Link href={evidenceAdded.url} openNewTab>
               {evidenceAdded.key}
-            </Link>
-            . This issue now has {evidenceAdded.reproCount} piece(s) of evidence.
+            </Link>{' '}
+            got a comment. This issue now has {evidenceAdded.reproCount} pieces of evidence.
           </Text>
           {evidenceAdded.warnings.map((warning) => (
             <Text key={warning}>{warning}</Text>
@@ -331,21 +288,18 @@ const App = () => {
       )}
 
       {created && (
-        <SectionMessage appearance="success" title="Ticket created">
+        <SectionMessage appearance="success" title={'Ticket created'}>
           <Text>
             <Link href={created.url} openNewTab>
               {created.key}
             </Link>{' '}
-            ({created.issueType}). Open the issue and click {'"HDMI Analysis"'} once in the app menu next to the title to open the
-            panel with the analysis and decision record.
+            {`(${created.issueType}). Open the issue and click "HDMI Analysis" once in the app menu next to the title to open the panel with the analysis and decision record.`}
           </Text>
           {created.warnings.map((warning) => (
             <Text key={warning}>{warning}</Text>
           ))}
         </SectionMessage>
       )}
-
-      {spikeImage && <ImageSpike />}
     </Stack>
   );
 };
@@ -353,5 +307,5 @@ const App = () => {
 ForgeReconciler.render(
   <React.StrictMode>
     <App />
-  </React.StrictMode>
+  </React.StrictMode>,
 );
