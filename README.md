@@ -77,7 +77,7 @@ src/demo/                        Idempotent demo history seeder (11 synthetic pa
 src/data/samples.js              5 built-in synthetic HDMI + SCDC + EDID hex samples
 src/resolvers/                   Forge UI Kit backend resolvers
 src/services/                    Jira REST, Teamwork Graph (asUser), optional judge adapter
-src/frontend/                    Forge UI Kit React components (ProjectPage, IssuePanel, AnalysisView, StageDiagram, CaseTracker, DecisionGate, DemoHistory, QuickDemo, EmptyPanel)
+src/frontend/                    Forge UI Kit React components (ProjectPage, IssuePanel, AnalysisView, StageDiagram, CaseTracker, HardwareContextPicker, RealDeviceHelper, DecisionGate, DemoHistory, QuickDemo, EmptyPanel, ErrorMessage)
 test/                            Jest unit test suites
 ```
 

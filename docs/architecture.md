@@ -51,7 +51,7 @@ src/flows/              서비스를 불러 한 업무를 끝내는 흐름: runG
 src/services/           외부 호출: jira.js(REST), teamworkGraph.js(GraphQL), judge.js(판단 제공자 연결 지점), jev.js(Jev 클라이언트)
 src/demo/               데모 이력: history.json(데이터), seed.js(순수: 이슈 필드·담당자 계획), loader.js(Jira 쓰기)
 src/data/samples.js     내장 샘플 로그 5종 (Simulated)
-src/frontend/           UI Kit 화면: ProjectPage.jsx, IssuePanel.jsx, 공용 AnalysisView, DecisionGate, DemoHistory, QuickDemo, EmptyPanel
+src/frontend/           UI Kit 화면: ProjectPage.jsx, IssuePanel.jsx, 공용 AnalysisView(StageDiagram 포함), DecisionGate, CaseTracker, HardwareContextPicker, RealDeviceHelper, DemoHistory, QuickDemo, EmptyPanel, ErrorMessage
 test/                   Jest 단위 테스트. @forge/api 는 test/forgeApiMock.js 로 목
 ```
 

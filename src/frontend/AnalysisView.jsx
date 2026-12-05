@@ -20,19 +20,12 @@ import { extractEdidFromEvents } from '../core/analysis/edid';
 import { assessSourceCoverage, buildHypotheses } from '../core/analysis/hypotheses';
 import { parseLog } from '../core/analysis/parser';
 import { derivePinAndSignalCheck, deriveTopologyAndCable } from '../core/analysis/signalTelemetry';
+import { ErrorMessage } from './ErrorMessage';
 import { StageDiagram } from './StageDiagram';
 
 /**
  * Shared analysis presenter used by both the Project Page and the Issue Panel.
  */
-
-export const STATUS_VIEW = {
-  ok: { appearance: 'success', text: 'Passed' },
-  degraded: { appearance: 'moved', text: 'Degraded' },
-  fail: { appearance: 'removed', text: 'Failed' },
-  skipped: { appearance: 'default', text: 'Skipped' },
-  missing: { appearance: 'default', text: 'Not reached' },
-};
 
 const PRIORITY_APPEARANCE = { Highest: 'removed', High: 'removed', Medium: 'moved' };
 
@@ -41,23 +34,6 @@ const HYPOTHESIS_BADGE = (h) => {
   if (h.canRuleOut) return { appearance: 'success', text: 'Ruled out' };
   return { appearance: 'removed', text: 'Cannot rule out' };
 };
-
-export const StageRow = ({ stages }) => (
-  <Inline space="space.100" alignBlock="center" shouldWrap>
-    {stages.map((stage, index) => {
-      const view = STATUS_VIEW[stage.status] ?? STATUS_VIEW.missing;
-      return (
-        <Inline key={stage.id} space="space.050" alignBlock="center">
-          <Text>{stage.label}</Text>
-          <Lozenge appearance={view.appearance} isBold={stage.status === 'fail'}>
-            {view.text}
-          </Lozenge>
-          {index < stages.length - 1 && <Text>→</Text>}
-        </Inline>
-      );
-    })}
-  </Inline>
-);
 
 export const HitCard = ({ hit }) => (
   <Stack space="space.050">
@@ -271,11 +247,7 @@ const ValidatorView = ({ baseValidation, injected, busy, error, onInject, onClea
         </Button>
       )}
     </Inline>
-    {error && (
-      <SectionMessage appearance="error">
-        <Text>{error}</Text>
-      </SectionMessage>
-    )}
+    {error && <ErrorMessage>{error}</ErrorMessage>}
     {injected && (
       <Stack space="space.075">
         <CodeBlock language="text" showLineNumbers={false} text={injected.injectedClaim} />
@@ -380,7 +352,7 @@ export function deriveEnrichedAnalysis(analysis = {}, rawText = '') {
   };
 }
 
-export const AnalysisView = ({ analysis, rawText = '', diagramMode = 'svg' }) => {
+export const AnalysisView = ({ analysis, rawText = '' }) => {
   const {
     effectiveLog,
     edid,
@@ -402,7 +374,6 @@ export const AnalysisView = ({ analysis, rawText = '', diagramMode = 'svg' }) =>
           stages={analysis.stages}
           lastOk={analysis.lastOk}
           firstFail={analysis.firstFail}
-          mode={diagramMode}
         />
         <Text>
           {analysis.eventCount} recognized event(s)

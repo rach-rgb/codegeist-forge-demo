@@ -15,6 +15,7 @@ import { invoke } from '@forge/bridge';
 import { headerLabel } from '../core/analysis/ticket';
 import { AnalysisView } from './AnalysisView';
 import { EmptyPanel } from './EmptyPanel';
+import { ErrorMessage } from './ErrorMessage';
 
 /**
  * 이슈 패널: createTicket 이 이슈 속성(hdmi-analysis)에 저장한 분석 결과와
@@ -75,11 +76,7 @@ const VerdictSection = ({ verdict, outcomes, onRecorded }) => {
           </Button>
         ))}
       </ButtonGroup>
-      {error && (
-        <SectionMessage appearance="error">
-          <Text>{error}</Text>
-        </SectionMessage>
-      )}
+      {error && <ErrorMessage>{error}</ErrorMessage>}
     </Stack>
   );
 };

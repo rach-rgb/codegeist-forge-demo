@@ -24,6 +24,7 @@ import { AnalysisView, deriveEnrichedAnalysis } from './AnalysisView';
 import { CaseConfirmation, LiveCaseTracker } from './CaseTracker';
 import { DecisionGate } from './DecisionGate';
 import { DemoHistory } from './DemoHistory';
+import { ErrorMessage } from './ErrorMessage';
 import { HardwareContextPicker, NO_HARDWARE_PICKS } from './HardwareContextPicker';
 import { QuickDemo } from './QuickDemo';
 import { RealDeviceHelper } from './RealDeviceHelper';
@@ -41,12 +42,6 @@ const VERDICT_MESSAGE = {
   },
   empty: { appearance: 'warning', text: 'No recognized events. Check the log format.' },
 };
-
-const ErrorMessage = ({ children }) => (
-  <SectionMessage appearance="error">
-    <Text>{children}</Text>
-  </SectionMessage>
-);
 
 const SCENARIO_OPTIONS = SCENARIO_CATALOG.map((s) => ({
   label: `${s.label}${s.expectedRule ? ` (${s.expectedRule})` : ' (Normal)'}`,

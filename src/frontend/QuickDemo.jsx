@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Heading, Inline, Link, LoadingButton, SectionMessage, Stack, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
+import { ErrorMessage } from './ErrorMessage';
 
 /** 처음 온 사람을 위한 원클릭 데모: 기본 샘플로 판정 게이트 없이 티켓을 만듭니다. */
 export const QuickDemo = () => {
@@ -35,11 +36,7 @@ export const QuickDemo = () => {
           {error ? 'Try again' : 'Create demo issue (1 click)'}
         </LoadingButton>
       </Inline>
-      {error && (
-        <SectionMessage appearance="error">
-          <Text>{error}</Text>
-        </SectionMessage>
-      )}
+      {error && <ErrorMessage>{error}</ErrorMessage>}
       {created && (
         <SectionMessage
           appearance={created.warnings.length ? 'warning' : 'success'}

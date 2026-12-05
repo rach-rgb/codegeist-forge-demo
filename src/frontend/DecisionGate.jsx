@@ -12,6 +12,7 @@ import {
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { gateRecordOf } from '../core/gate/verdict';
+import { ErrorMessage } from './ErrorMessage';
 
 /**
  * 판정 게이트 카드: 추천 결정(규칙 기준, Jev 가 켜져 있으면 확신도 높은 답 반영)을 보여주고
@@ -167,11 +168,7 @@ const AddEvidence = ({ text, gate, onDone }) => {
         Adds a comment with the evidence lines to the target ticket and increases its reproduction
         count by one.
       </Text>
-      {error && (
-        <SectionMessage appearance="error">
-          <Text>{error}</Text>
-        </SectionMessage>
-      )}
+      {error && <ErrorMessage>{error}</ErrorMessage>}
       <Inline>
         <LoadingButton appearance="primary" isLoading={busy} isDisabled={!target} onClick={run}>
           {error ? 'Try again' : 'Add evidence to existing ticket'}
