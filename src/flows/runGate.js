@@ -1,7 +1,6 @@
 import { analyzeAndValidate } from '../core/analysis';
-import { t } from '../i18n';
 import {
-  decisionLabels,
+  DECISION_LABELS,
   holdHints,
   matchDuplicates,
   mergeJudgement,
@@ -46,15 +45,29 @@ export async function findDuplicates(analysis, projectKey, twg) {
     const items = matchDuplicates(analysis, twg.items).filter(
       (i) => !CLOSED_STATUS.test(i.status ?? ''),
     );
-    return { source: 'twg', items, note: t('gate.dup.twg', { count: PAGE_SIZE }) };
+    return {
+      source: 'twg',
+      items,
+      note: `Teamwork Graph · among the ${PAGE_SIZE} most recently updated items in this project`,
+    };
   }
-  const reason = twg.error ? t('gate.dup.twgError', { error: twg.error }) : t('gate.dup.twgEmpty');
+  const reason = twg.error
+    ? `Teamwork Graph is unavailable (${twg.error}), so`
+    : 'Teamwork Graph returned nothing, so';
   const jql = await searchOpenIssuesByLabels(projectKey, duplicateLabels(analysis));
   if (jql.error) {
     console.warn(`[getDecision] JQL fallback failed: ${jql.error}`);
-    return { source: null, items: [], note: t('gate.dup.jqlFailed', { reason, error: jql.error }) };
+    return {
+      source: null,
+      items: [],
+      note: `${reason} a JQL search was tried and failed: ${jql.error}`,
+    };
   }
-  return { source: 'jql', items: jql.items, note: t('gate.dup.jql', { reason }) };
+  return {
+    source: 'jql',
+    items: jql.items,
+    note: `${reason} found with JQL (open issues with the same stage and rule labels)`,
+  };
 }
 
 /**
@@ -83,7 +96,7 @@ export async function findHistory(analysis, projectKey) {
     })),
     resolvers: countResolvers(ranked),
     total: ranked.length,
-    note: t('gate.history.note', { labels: labels.join(', ') }),
+    note: `Done tickets of the same stage (${labels.join(', ')}), same rule first`,
   };
 }
 
@@ -150,7 +163,7 @@ export async function runGate({
       teams,
       teamworkGraphError: twg.error ?? null,
       holdHints: holdHints(analysis),
-      decisions: decisionLabels(),
+      decisions: DECISION_LABELS,
     },
   };
 }

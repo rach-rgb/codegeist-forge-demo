@@ -2,6 +2,7 @@ import { existingSeedKeys, loadDemoHistory } from '../src/demo/loader';
 import { matchSeedTeams, planAssignees, seedIssues, SEED_LABEL } from '../src/demo/seed';
 import { matchDuplicates } from '../src/core/gate/recommend';
 import { analyzeLog as runAnalysis } from '../src/core/analysis';
+import { buildSummary } from '../src/core/analysis/ticket';
 import { sampleText } from '../src/data/samples';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
@@ -22,7 +23,7 @@ describe('데모 이력 데이터', () => {
   it('요약·라벨이 앱이 만드는 티켓 형식과 같다', () => {
     const issue = seedIssues().find((i) => i.id === 'seed-01');
     expect(issue.summary).toBe(
-      '[HDMI R4] 링크 (FRL/TMDS): FRL 학습 실패 후 TMDS 폴백 (HDMI1, 4K120)',
+      '[HDMI R4] Link (FRL/TMDS): TMDS Fallback After FRL Failure (HDMI1, 4K120)',
     );
     expect(issue.labels).toEqual([
       'hdmi',
@@ -43,13 +44,39 @@ describe('데모 이력 데이터', () => {
     expect(matchDuplicates(analysis, open).map((i) => i.key)).toEqual(['seed-05']);
   });
 
-  it('팀 이름으로 링크·펌웨어 팀을 고르고, 없으면 순서대로', () => {
+  it('실패 샘플마다 같은 요약의 데모 이력이 있어 판정 게이트에 보여줄 것이 있다', () => {
+    const summaryOf = (id) => buildSummary(runAnalysis(sampleText(id)));
+    const seed = (id) => seedIssues().find((i) => i.id === id);
+    // 기본 데모: 열린 seed-05 가 정확한 중복(근거 추가), seed-01 은 해결된 선례
+    expect(seed('seed-05')).toMatchObject({ summary: summaryOf('frl-fallback'), resolved: false });
+    expect(seed('seed-01')).toMatchObject({ summary: summaryOf('frl-fallback'), resolved: true });
+    // 블랙스크린: 해결 이력만 있음(케이블 원인) → 새 티켓 + 이력
+    expect(seed('seed-03')).toMatchObject({ summary: summaryOf('frl-black'), resolved: true });
+    expect(
+      seedIssues()
+        .filter((i) => i.ruleId === 'R3')
+        .every((i) => i.resolved),
+    ).toBe(true);
+    expect(seed('seed-06')).toMatchObject({ summary: summaryOf('edid-fail'), resolved: true });
+    expect(seed('seed-09')).toMatchObject({ summary: summaryOf('hpd-storm'), resolved: true });
+  });
+
+  it('소스 측 원인(seed-08)은 소스 팀, 나머지는 단계로 팀을 정한다', () => {
+    const seed = (id) => seedIssues().find((i) => i.id === id);
+    expect(seed('seed-08')).toMatchObject({ ruleId: 'R6', stage: 'edid', team: 'source' });
+    expect(seed('seed-06').team).toBe('firmware');
+    expect(seed('seed-11').team).toBe('link');
+  });
+
+  it('팀 이름으로 링크·펌웨어·소스 팀을 고르고, 없으면 순서대로', () => {
     const fw = { id: 'f', name: 'Display Firmware Team' };
-    const link = { id: 'l', name: 'HDMI 링크팀' };
-    expect(matchSeedTeams([fw, link])).toEqual({ link, firmware: fw });
-    const only = { id: 'x', name: 'HDMI 디스플레이팀' };
-    expect(matchSeedTeams([only])).toEqual({ link: only, firmware: only });
-    expect(matchSeedTeams([])).toEqual({ link: null, firmware: null });
+    const link = { id: 'l', name: 'HDMI Link Squad' };
+    const src = { id: 's', name: 'Source Platform Team' };
+    expect(matchSeedTeams([fw, link, src])).toEqual({ link, firmware: fw, source: src });
+    expect(matchSeedTeams([fw, link])).toEqual({ link, firmware: fw, source: fw });
+    const only = { id: 'x', name: 'HDMI Display Squad' };
+    expect(matchSeedTeams([only])).toEqual({ link: only, firmware: only, source: only });
+    expect(matchSeedTeams([])).toEqual({ link: null, firmware: null, source: null });
   });
 
   it('담당자는 팀원을 돌아가며, 팀원이 없으면 누른 사람', () => {
@@ -256,19 +283,19 @@ describe('loadDemoHistory', () => {
     expect(result.created).toHaveLength(11);
     expect(created.every((c) => !c.fields.assignee)).toBe(true);
     expect(result.warnings).toHaveLength(1);
-    expect(result.warnings[0]).toMatch('담당자');
+    expect(result.warnings[0]).toMatch('without an assignee');
   });
 
   it('완료 전환이 없으면 경고만 하고 계속한다', async () => {
     routes({ transitions: [] });
     const result = await loadDemoHistory(ctx);
     expect(result.created).toHaveLength(11);
-    expect(result.warnings[0]).toMatch('완료 상태로 가는 전환');
+    expect(result.warnings[0]).toMatch('No transition into a done status');
   });
 
   it('라벨을 못 쓰는 프로젝트면 만들지 않는다', async () => {
     routes({ labels: false });
-    expect((await loadDemoHistory(ctx)).error).toMatch('라벨');
+    expect((await loadDemoHistory(ctx)).error).toMatch('does not support labels');
     expect(created).toHaveLength(0);
   });
 });

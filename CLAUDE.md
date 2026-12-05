@@ -10,12 +10,11 @@ HDMI Display Evidence Agent: an Atlassian Forge app (Jira project page + issue p
 - `src/index.js` → `src/resolvers/` — `index.js` registers invoke names, `handlers.js` holds resolvers. The only layer that reads Forge `context`.
 - `src/core/` — pure functions only (no `@forge/api`, no I/O). `analysis/`: parser, stages, rules, timeline, ticket draft (ADF), validator; `analyzeAndValidate` is the entry point for every resolver. `gate/`: `recommend`, `history`, `verdict`.
 - `src/flows/` — one business task each, built by calling `services/`: `runGate.js` (decision gate) and `record.js` (verdict property read/write). They take plain values, never the Forge context, so resolvers and future Rovo actions share them.
-- `src/i18n/` — message catalog: `messages/{en,ko}.js`, `catalog.js` (pure, also bundled into the UI), `index.js` (per-request server locale via `withLocale` / `t()`).
 - `src/services/` — external calls: Jira REST (`jira.js`), Teamwork Graph (`teamworkGraph.js`), judge provider hook (`judge.js`, `jev.js`).
 - `src/demo/` — the demo-history feature as one unit: seed data (`history.json`), pure conversion (`seed.js`), Jira writes (`loader.js`).
 - `src/data/` — static input values: `samples.js` (built-in Simulated sample logs).
-- `src/frontend/` — UI Kit screens: `ProjectPage.jsx` (`jira:projectPage`), `IssuePanel.jsx` (`jira:issuePanel`), shared components, `i18n.js` (`useI18n()`: translations + `call()` that adds `locale` to `invoke`).
-- `test/` — Jest tests, one file per area; `test/forgeApiMock.js` mocks `@forge/api`, `test/setupLocale.js` sets the fallback locale to `ko`.
+- `src/frontend/` — UI Kit screens: `ProjectPage.jsx` (`jira:projectPage`), `IssuePanel.jsx` (`jira:issuePanel`), shared components.
+- `test/` — Jest tests, one file per area; `test/forgeApiMock.js` mocks `@forge/api`.
 - `docs/` — design documents (Korean).
 
 ## Coding rules
@@ -25,8 +24,8 @@ HDMI Display Evidence Agent: an Atlassian Forge app (Jira project page + issue p
 - Do not add shallow abstractions in anticipation of future extension.
 - Declare constants (limits, thresholds, property keys) at the top of the file and export them when tests or other modules need them.
 - Define each magic string (decision keys, outcomes, property keys, label prefixes, priority order, stage and rule ids) in exactly one place and import it everywhere else.
-- User-facing text lives in `src/i18n/messages/{en,ko}.js` under one key, never inline. Server code uses `t()` from `src/i18n`; screens use `t` and `call` from `useI18n()` instead of raw `invoke`. Keep `src/i18n/catalog.js` free of Node-only modules.
-- Layers import downward only: `frontend → resolvers → flows → services`, and `core/` (plus `i18n/`) is shared by all of them. `core/` never imports `flows`, `services`, `resolvers` or `frontend`; avoid folder-level cycles.
+- The app is English-only: write user-facing text in English, next to the code that uses it. Text tied to a fixed key (stage, status, rule, decision, outcome) lives in that key's map in `core/` (`STAGE_LABELS`, `STATUS_TEXT`, `HEADER_LABELS`, `RULES`, `DECISION_LABELS`, `OUTCOME_LABELS`) and is imported, not repeated. Korean appears only where it matches names on a Korean-language Jira site (preferred issue types, done-status and link-type patterns).
+- Layers import downward only: `frontend → resolvers → flows → services`, and `core/` is shared by all of them. `core/` never imports `flows`, `services`, `resolvers` or `frontend`; avoid folder-level cycles.
 - Place code by what it does. No `@forge/api` and no I/O: `core/`. Calls an external system: `services/`, as a thin client with no business judgment or user-facing text. Combines services to finish one business task: `flows/`; it takes plain values (project key, log text), never the Forge `context`, so resolvers and future Rovo actions can share it. Reads `context` and orchestrates: `resolvers/`.
 - Add a folder only when it enforces a layer boundary (like `flows/` keeping `core/` pure) or holds one removable feature (like `demo/`). Do not create folders for one or two files otherwise. Static input values go in `data/`.
 - Name Forge entry points after the Forge concept (`resolvers/`; a future Rovo action or trigger gets its own folder, not `resolvers/`). Name UI entry files after the module they serve (`ProjectPage.jsx`, `IssuePanel.jsx`) and keep `manifest.yml` resource keys in step (`project-page`, `issue-panel`). Avoid generic names such as `page.jsx` or `index.jsx` except for required entry files (`src/index.js`) and re-exports.

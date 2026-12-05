@@ -15,7 +15,9 @@ import { sampleText } from '../src/data/samples';
 jest.mock('@forge/api', () => require('./forgeApiMock'));
 
 const demo = analyzeLog(sampleText('frl-fallback'));
-const dup = [{ key: 'NQ-7', summary: '[HDMI] 링크 (FRL/TMDS): FRL 학습 실패 후 TMDS 폴백' }];
+const dup = [
+  { key: 'NQ-7', summary: '[HDMI R4] Link (FRL/TMDS): TMDS Fallback After FRL Failure' },
+];
 const teams = [
   { id: 'ari:team/a', name: 'Display' },
   { id: 'ari:team/b', name: 'Firmware' },
@@ -40,7 +42,7 @@ describe('질문과 state', () => {
   it('state 에 원본 로그·사람 정보 없이 분석 요약과 미리 센 수치를 넣는다', () => {
     const state = buildJevState(demo, { duplicates: dup, teams });
     expect(state.rule_hits[0]).toMatchObject({
-      rule: 'R4 FRL 학습 실패 후 TMDS 폴백',
+      rule: 'R4 TMDS Fallback After FRL Failure',
       evidence_line_count: 5,
     });
     expect(state.candidate_teams).toEqual(['Display', 'Firmware']);
@@ -122,7 +124,7 @@ describe('callJev', () => {
         apiKey: 'k',
         fetchImpl: async () => ({ ok: false, status: 401 }),
       }),
-    ).resolves.toEqual({ error: 'Jev 오류 (HTTP 401)' });
+    ).resolves.toEqual({ error: 'Jev error (HTTP 401)' });
     await expect(
       callJev({
         state: {},
@@ -132,11 +134,11 @@ describe('callJev', () => {
           throw new Error('egress denied');
         },
       }),
-    ).resolves.toEqual({ error: 'Jev 호출 실패 (egress denied)' });
+    ).resolves.toEqual({ error: 'Jev call failed (egress denied)' });
     const slow = () => new Promise(() => {});
     await expect(
       callJev({ state: {}, questions: q, apiKey: 'k', timeoutMs: 10, fetchImpl: slow }),
-    ).resolves.toEqual({ error: 'Jev 응답 시간 초과 (10ms)' });
+    ).resolves.toEqual({ error: 'Jev response timed out (10ms)' });
   });
 });
 
@@ -166,10 +168,10 @@ describe('judge (연결 지점)', () => {
   });
 
   it('Jev 오류는 error 로 남긴다', async () => {
-    const call = jest.fn().mockResolvedValue({ error: 'Jev 오류 (HTTP 500)' });
+    const call = jest.fn().mockResolvedValue({ error: 'Jev error (HTTP 500)' });
     await expect(judge(demo, {}, { env: { TYPESAFE_API_KEY: 'k' }, call })).resolves.toMatchObject({
       provider: 'jev',
-      error: 'Jev 오류 (HTTP 500)',
+      error: 'Jev error (HTTP 500)',
     });
   });
 

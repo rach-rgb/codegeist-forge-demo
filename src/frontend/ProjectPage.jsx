@@ -15,15 +15,26 @@ import ForgeReconciler, {
   TextArea,
   Textfield,
 } from '@forge/react';
+import { invoke } from '@forge/bridge';
 import { AnalysisView } from './AnalysisView';
 import { DecisionGate, gateRecord } from './DecisionGate';
 import { DemoHistory } from './DemoHistory';
-import { useI18n } from './i18n';
+import { QuickDemo } from './QuickDemo';
 
-/** 프로젝트 페이지 (문구는 i18n 카탈로그의 ui.*): 로그 입력 → 분석 → 판정 게이트 → 새 티켓 / 기존 티켓에 근거 추가 / 보류 */
+/** 프로젝트 페이지: 로그 입력 → 분석 → 판정 게이트 → 새 티켓 / 기존 티켓에 근거 추가 / 보류 */
 
-/** 이슈가 아닌 판정의 안내 (문구는 ui.verdict.<판정>) */
-const VERDICT_APPEARANCE = { normal: 'success', unknown: 'warning', empty: 'warning' };
+/** 이슈가 아닌 판정의 안내 */
+const VERDICT_MESSAGE = {
+  normal: {
+    appearance: 'success',
+    text: 'Normal connection (reached VIDEO ON, no rule matched). No ticket needed.',
+  },
+  unknown: {
+    appearance: 'warning',
+    text: 'No rule matched, but there is no VIDEO ON either. Check that the log is complete.',
+  },
+  empty: { appearance: 'warning', text: 'No recognized events. Check the log format.' },
+};
 
 const ErrorMessage = ({ children }) => (
   <SectionMessage appearance="error">
@@ -31,7 +42,7 @@ const ErrorMessage = ({ children }) => (
   </SectionMessage>
 );
 
-const TicketPreview = ({ text, draft, priorities, gate, onCreated, t, call }) => {
+const TicketPreview = ({ text, draft, priorities, gate, onCreated }) => {
   const [summary, setSummary] = useState(draft.summary);
   const [priority, setPriority] = useState(gate?.recommendation.priority ?? draft.priority);
   const [creating, setCreating] = useState(false);
@@ -41,7 +52,7 @@ const TicketPreview = ({ text, draft, priorities, gate, onCreated, t, call }) =>
     setCreating(true);
     setError(null);
     try {
-      const result = await call('createTicket', {
+      const result = await invoke('createTicket', {
         text,
         summary,
         priority,
@@ -58,9 +69,9 @@ const TicketPreview = ({ text, draft, priorities, gate, onCreated, t, call }) =>
 
   return (
     <Stack space="space.150">
-      <Heading as="h3">{t('ui.ticket.heading')}</Heading>
+      <Heading as="h3">4. Ticket preview</Heading>
       <Stack space="space.050">
-        <Label labelFor="ticket-summary">{t('ui.ticket.summary')}</Label>
+        <Label labelFor="ticket-summary">Summary</Label>
         <Textfield
           id="ticket-summary"
           value={summary}
@@ -69,7 +80,7 @@ const TicketPreview = ({ text, draft, priorities, gate, onCreated, t, call }) =>
         />
       </Stack>
       <Stack space="space.050">
-        <Label labelFor="ticket-priority">{t('ui.ticket.priority')}</Label>
+        <Label labelFor="ticket-priority">Priority</Label>
         <Select
           inputId="ticket-priority"
           options={priorities.map((p) => ({ label: p, value: p }))}
@@ -78,18 +89,21 @@ const TicketPreview = ({ text, draft, priorities, gate, onCreated, t, call }) =>
         />
       </Stack>
       <Stack space="space.050">
-        <Text>{t('ui.ticket.labels')}</Text>
+        <Text>Labels</Text>
         <TagGroup>
           {draft.labels.map((label) => (
             <Tag key={label} text={label} />
           ))}
         </TagGroup>
       </Stack>
-      <Text>{t('ui.ticket.descriptionHelp')}</Text>
+      <Text>
+        The description includes the symptom, stage progress, candidate causes with evidence lines,
+        environment and suggested reproduction.
+      </Text>
       {error && <ErrorMessage>{error}</ErrorMessage>}
       <Inline>
         <LoadingButton appearance="primary" isLoading={creating} onClick={create}>
-          {error ? t('ui.common.retry') : t('ui.ticket.create')}
+          {error ? 'Try again' : 'Create Jira ticket'}
         </LoadingButton>
       </Inline>
     </Stack>
@@ -97,7 +111,6 @@ const TicketPreview = ({ text, draft, priorities, gate, onCreated, t, call }) =>
 };
 
 const App = () => {
-  const { t, call, ready } = useI18n();
   const [samples, setSamples] = useState([]);
   const [sampleId, setSampleId] = useState(null);
   const [text, setText] = useState('');
@@ -112,11 +125,10 @@ const App = () => {
   const [evidenceAdded, setEvidenceAdded] = useState(null);
 
   useEffect(() => {
-    if (!ready) return;
-    call('getSamples')
+    invoke('getSamples')
       .then((data) => setSamples(data.samples ?? []))
       .catch(() => setSamples([]));
-  }, [ready, call]);
+  }, []);
 
   const reset = () => {
     setResult(null);
@@ -132,7 +144,7 @@ const App = () => {
   const loadGate = async () => {
     setGateLoading(true);
     try {
-      const data = await call('getDecision', { text });
+      const data = await invoke('getDecision', { text });
       if (data.error) {
         setGateError(data.error);
         setDecision('new');
@@ -160,7 +172,7 @@ const App = () => {
     setAnalyzing(true);
     reset();
     try {
-      const data = await call('analyzeLog', { text });
+      const data = await invoke('analyzeLog', { text });
       if (data.error) setError(data.error);
       else {
         setResult(data);
@@ -174,21 +186,21 @@ const App = () => {
   };
 
   const sampleOptions = samples.map((s) => ({ label: `${s.title} · ${s.kind}`, value: s.id }));
-  const verdict = result?.analysis.verdict;
-  const message = VERDICT_APPEARANCE[verdict]
-    ? { appearance: VERDICT_APPEARANCE[verdict], text: t(`ui.verdict.${verdict}`) }
-    : null;
-
-  if (!ready) return <Spinner />;
+  const message = VERDICT_MESSAGE[result?.analysis.verdict] ?? null;
 
   return (
     <Stack space="space.300">
-      <DemoHistory t={t} call={call} />
+      <QuickDemo />
+      <DemoHistory />
       <Stack space="space.100">
-        <Heading as="h3">{t('ui.input.heading')}</Heading>
-        <Text>{t('ui.input.help')}</Text>
+        <Heading as="h3">1. Log input</Heading>
+        <Text>
+          {
+            'Paste an HDMI log or pick a sample. Each line is "time SRC|SNK EVENT key=value", and device info goes in "# key=value" header lines.'
+          }
+        </Text>
         <Select
-          placeholder={t('ui.input.pickSample')}
+          placeholder={'Pick a sample log'}
           options={sampleOptions}
           value={sampleOptions.find((o) => o.value === sampleId) ?? null}
           onChange={pickSample}
@@ -211,7 +223,7 @@ const App = () => {
             isDisabled={!text.trim()}
             onClick={analyze}
           >
-            {t('ui.input.analyze')}
+            Analyze
           </LoadingButton>
         </Inline>
         {error && <ErrorMessage>{error}</ErrorMessage>}
@@ -219,8 +231,8 @@ const App = () => {
 
       {result && (
         <Stack space="space.100">
-          <Heading as="h3">{t('ui.analysis.heading')}</Heading>
-          <AnalysisView analysis={result.analysis} t={t} />
+          <Heading as="h3">2. Analysis</Heading>
+          <AnalysisView analysis={result.analysis} />
           {message && (
             <SectionMessage appearance={message.appearance}>
               <Text>{message.text}</Text>
@@ -229,10 +241,12 @@ const App = () => {
         </Stack>
       )}
 
-      {gateLoading && <Spinner label={t('ui.gate.loading')} />}
+      {gateLoading && <Spinner label={'Preparing the decision gate (checking Teamwork Graph)'} />}
       {gateError && (
         <SectionMessage appearance="warning">
-          <Text>{t('ui.gate.loadFailed', { error: gateError })}</Text>
+          <Text>
+            Could not load the decision gate, so continuing on the rules alone ({gateError}).
+          </Text>
         </SectionMessage>
       )}
       {gate && !created && !evidenceAdded && (
@@ -242,8 +256,6 @@ const App = () => {
           decision={decision}
           onDecisionChange={setDecision}
           onEvidenceAdded={setEvidenceAdded}
-          t={t}
-          call={call}
         />
       )}
 
@@ -255,19 +267,21 @@ const App = () => {
           priorities={result.priorities}
           gate={gate}
           onCreated={setCreated}
-          t={t}
-          call={call}
         />
       )}
-      {result && !result.draft && decision === 'new' && <Text>{t('ui.ticket.noRule')}</Text>}
+      {result && !result.draft && decision === 'new' && (
+        <Text>
+          No rule matched in this log, so a new ticket cannot be created. Pick hold instead.
+        </Text>
+      )}
 
       {evidenceAdded && (
-        <SectionMessage appearance="success" title={t('ui.evidence.addedTitle')}>
+        <SectionMessage appearance="success" title={'Evidence added to the existing ticket'}>
           <Text>
             <Link href={evidenceAdded.url} openNewTab>
               {evidenceAdded.key}
             </Link>{' '}
-            {t('ui.evidence.added', { count: evidenceAdded.reproCount })}
+            got a comment. This issue now has {evidenceAdded.reproCount} pieces of evidence.
           </Text>
           {evidenceAdded.warnings.map((warning) => (
             <Text key={warning}>{warning}</Text>
@@ -276,12 +290,12 @@ const App = () => {
       )}
 
       {created && (
-        <SectionMessage appearance="success" title={t('ui.created.title')}>
+        <SectionMessage appearance="success" title={'Ticket created'}>
           <Text>
             <Link href={created.url} openNewTab>
               {created.key}
             </Link>{' '}
-            {t('ui.created.body', { issueType: created.issueType })}
+            {`(${created.issueType}). Open the issue and click "HDMI Analysis" once in the app menu next to the title to open the panel with the analysis and decision record.`}
           </Text>
           {created.warnings.map((warning) => (
             <Text key={warning}>{warning}</Text>

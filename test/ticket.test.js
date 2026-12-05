@@ -8,7 +8,7 @@ describe('buildTicketDraft', () => {
   it('기본 데모 샘플로 요약·우선순위·라벨을 만든다', () => {
     const draft = buildTicketDraft(analyzeLog(sample('frl-fallback')));
     expect(draft.summary).toBe(
-      '[HDMI R4] 링크 (FRL/TMDS): FRL 학습 실패 후 TMDS 폴백 (HDMI1, 4K120)',
+      '[HDMI R4] Link (FRL/TMDS): TMDS Fallback After FRL Failure (HDMI1, 4K120)',
     );
     expect(draft.priority).toBe('Medium');
     expect(draft.labels).toEqual(['hdmi', 'display-evidence', 'stage-link', 'rule-r4']);
@@ -20,17 +20,24 @@ describe('buildTicketDraft', () => {
     const headings = description.content
       .filter((n) => n.type === 'heading')
       .map((n) => n.content[0].text);
-    expect(headings).toEqual(['증상', '단계 진행', '원인 후보', '환경', '재현 제안']);
+    expect(headings).toEqual([
+      'Symptom',
+      'Stage progress',
+      'Candidate causes',
+      'Environment',
+      'Suggested reproduction',
+    ]);
     const code = description.content.find((n) => n.type === 'codeBlock').content[0].text;
     expect(code).toContain('L8  09:14:02.900 SNK FRL_TRAIN');
     const env = JSON.stringify(
       description.content[
-        description.content.findIndex((n) => n.type === 'heading' && n.content[0].text === '환경') +
-          1
+        description.content.findIndex(
+          (n) => n.type === 'heading' && n.content[0].text === 'Environment',
+        ) + 1
       ],
     );
-    expect(env).toContain('소스 펌웨어: 31.0.101');
-    expect(env).toContain('싱크 펌웨어: 1.08');
+    expect(env).toContain('Source firmware: 31.0.101');
+    expect(env).toContain('Sink firmware: 1.08');
   });
 
   it('정상 로그는 초안을 만들지 않는다', () => {
@@ -47,7 +54,7 @@ describe('buildTicketDraft', () => {
 describe('environmentLines', () => {
   it('symptom 을 빼고 한국어 이름으로 바꾼다', () => {
     expect(environmentLines({ sink: 'M', symptom: 'x', foo: 'bar' })).toEqual([
-      '싱크: M',
+      'Sink: M',
       'foo: bar',
     ]);
   });

@@ -1,4 +1,3 @@
-import { t } from '../../i18n';
 import { isFail, isHpdHigh, isVideoOn } from './stages';
 
 /**
@@ -88,40 +87,93 @@ function matchNoEdid({ events }) {
   return edid ? null : [hpd];
 }
 
-/**
- * 규칙 정의. 제목·조건·원인 후보·재현 제안 문구는 카탈로그(rule.<id>.*)에 있고
- * 여기에는 언어와 무관한 값만 둡니다. conditionParams 는 조건 문구의 {자리} 값입니다.
- */
+/** 규칙 정의: 단계, 우선순위, 제목·조건·원인 후보·재현 제안 문구, 검사 함수. */
 export const RULES = [
   {
     id: 'R1',
     stage: 'hpd',
     priority: 'High',
-    conditionParams: { seconds: HPD_STORM_WINDOW_MS / 1000, toggles: HPD_STORM_TOGGLES },
+    title: 'HPD Storm',
+    condition: `HPD state changes ${HPD_STORM_TOGGLES} or more times within ${HPD_STORM_WINDOW_MS / 1000}s`,
+    causes: ['Poor connector contact', 'Faulty cable', 'Unstable sink power'],
+    repro: [
+      'Retry with a different certified cable',
+      'Retry on another HDMI port of the sink',
+      'Plug the sink directly into a wall outlet and retry',
+    ],
     match: matchHpdStorm,
   },
-  { id: 'R2', stage: 'edid', priority: 'High', match: matchEdidFail },
-  { id: 'R3', stage: 'link', priority: 'Highest', match: matchFrlBlack },
-  { id: 'R4', stage: 'link', priority: 'Medium', match: matchFrlFallback },
-  { id: 'R5', stage: 'hdcp', priority: 'High', match: matchHdcpFail },
+  {
+    id: 'R2',
+    stage: 'edid',
+    priority: 'High',
+    title: 'EDID Read Failure',
+    condition: 'No EDID_READ result is OK (CHECKSUM_FAIL, TIMEOUT, ...)',
+    causes: ['Degraded DDC signal quality', 'Corrupted sink EDID'],
+    repro: [
+      'Read the same sink EDID from a different source device and compare',
+      'Check DDC signal quality with a shorter cable',
+    ],
+    match: matchEdidFail,
+  },
+  {
+    id: 'R3',
+    stage: 'link',
+    priority: 'Highest',
+    title: 'No Video After FRL Training Failure',
+    condition: 'FRL_TRAIN failed and no VIDEO ON followed',
+    causes: [
+      'Insufficient cable bandwidth (not Ultra High Speed certified)',
+      'FRL rate negotiation error',
+    ],
+    repro: [
+      'Retry with a certified Ultra High Speed HDMI cable',
+      'Lower the source output to 4K60 and check whether video appears without FRL',
+      'Repeat sleep/resume 5 times and record the reproduction rate',
+    ],
+    match: matchFrlBlack,
+  },
+  {
+    id: 'R4',
+    stage: 'link',
+    priority: 'Medium',
+    title: 'TMDS Fallback After FRL Failure',
+    condition: 'FRL_TRAIN failed → TMDS_FALLBACK → VIDEO ON in a lower mode',
+    causes: [
+      'Insufficient cable bandwidth (not Ultra High Speed certified)',
+      'Source FRL settings',
+    ],
+    repro: [
+      'Retry with a certified Ultra High Speed HDMI cable',
+      'Lower the source to 4K60 and check without FRL',
+      'Repeat sleep/resume 5 times and record the reproduction rate',
+    ],
+    match: matchFrlFallback,
+  },
+  {
+    id: 'R5',
+    stage: 'hdcp',
+    priority: 'High',
+    title: 'HDCP Authentication Failure',
+    condition: 'HDCP_AUTH result is not OK',
+    causes: ['HDCP version mismatch', 'Repeater or splitter in the chain'],
+    repro: [
+      'Retry with a direct connection, without repeaters or splitters',
+      'Check the HDCP version settings on the source and the sink',
+    ],
+    match: matchHdcpFail,
+  },
   {
     id: 'R6',
     stage: 'edid',
     priority: 'Medium',
-    conditionParams: { seconds: EDID_WAIT_MS / 1000 },
+    title: 'No EDID Read After HPD',
+    condition: `No EDID_READ within ${EDID_WAIT_MS / 1000}s after HPD HIGH`,
+    causes: ['Source did not react to the hot plug (source-side cause)'],
+    repro: ['Check the source driver and firmware versions', 'Reboot the source and reconnect'],
     match: matchNoEdid,
   },
 ];
-
-/** 규칙 문구 (현재 요청 언어): { title, condition, causes, repro } */
-export function ruleText(rule) {
-  return {
-    title: t(`rule.${rule.id}.title`),
-    condition: t(`rule.${rule.id}.condition`, rule.conditionParams),
-    causes: t(`rule.${rule.id}.causes`),
-    repro: t(`rule.${rule.id}.repro`),
-  };
-}
 
 export const ruleById = (id) => RULES.find((rule) => rule.id === id) ?? null;
 
@@ -144,7 +196,10 @@ export function evaluateRules(ctx) {
         id: rule.id,
         stage: rule.stage,
         priority: rule.priority,
-        ...ruleText(rule),
+        title: rule.title,
+        condition: rule.condition,
+        causes: rule.causes,
+        repro: rule.repro,
         evidence: evidence
           .slice()
           .sort((a, b) => a.line - b.line)

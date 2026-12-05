@@ -1,6 +1,7 @@
 import { analyzeLog } from '../src/core/analysis';
 import { parseLog, parseAttrs } from '../src/core/analysis/parser';
-import { sampleText } from '../src/data/samples';
+import { sampleText, SAMPLES } from '../src/data/samples';
+import HISTORY from '../src/demo/history.json';
 
 const sample = (id) => sampleText(id);
 const statusOf = (analysis) => Object.fromEntries(analysis.stages.map((s) => [s.id, s.status]));
@@ -32,9 +33,9 @@ describe('parseLog 머리줄', () => {
   it('소스·싱크 펌웨어를 따로 저장한다', () => {
     const { header } = parseLog(sampleText('frl-fallback'));
     expect(header).toMatchObject({
-      source: 'Laptop-X14',
+      source: 'Laptop-Wren14',
       source_fw: '31.0.101',
-      sink: 'Monitor-M27Q',
+      sink: 'Monitor-Kite27',
       sink_fw: '1.08',
       port: 'HDMI1',
     });
@@ -134,5 +135,39 @@ describe('analyzeLog: 그 밖의 규칙과 판정', () => {
     const a = analyzeLog('그냥 텍스트');
     expect(a.verdict).toBe('empty');
     expect(a.unknownLines).toEqual([1]);
+  });
+});
+
+/** 공유 데이터 규칙: 샘플 로그와 데모 이력이 따릅니다. */
+describe('데이터 규칙: 샘플과 데모 이력', () => {
+  const sampleEvents = SAMPLES.flatMap((s) => parseLog(s.text).events);
+  const historyText = JSON.stringify(HISTORY.items);
+  // HDMI 2.1 FRL 레이트: 레인당 레이트 x 레인 수
+  const VALID_FRL = ['3G/3', '6G/3', '6G/4', '8G/4', '10G/4', '12G/4'];
+  const VALID_MAX_FRL = ['3G', '6G', '8G', '10G', '12G'];
+
+  it('FRL 레이트는 레인당 값과 레인 수로 쓴다', () => {
+    const trains = sampleEvents.filter((e) => e.type === 'FRL_TRAIN');
+    expect(trains.length).toBeGreaterThan(0);
+    trains.forEach((e) => expect(VALID_FRL).toContain(`${e.attrs.rate}/${e.attrs.lanes}`));
+    sampleEvents
+      .filter((e) => e.attrs.max_frl)
+      .forEach((e) => expect(VALID_MAX_FRL).toContain(e.attrs.max_frl));
+    // 데모 이력에도 24G, 40G, 48G 같은 합산 레이트가 없다
+    expect(historyText).not.toMatch(/\b(1[3-9]|[2-9]\d)G\b/);
+  });
+
+  it('EDID 오류는 CHECKSUM_FAIL, TMDS 폴백은 소스가 정한다', () => {
+    expect(SAMPLES.map((s) => s.text).join('\n')).not.toMatch('CRC');
+    sampleEvents
+      .filter((e) => e.type === 'TMDS_FALLBACK')
+      .forEach((e) => expect(e.source).toBe('SRC'));
+  });
+
+  it('가상 기기 이름만 쓴다', () => {
+    const all = `${SAMPLES.map((s) => s.text).join('\n')}\n${historyText}`;
+    ['M27Q', 'RTX', 'N100', 'OLED65', 'X14', 'G5', 'B24', 'P32', '566.14'].forEach((name) =>
+      expect(all).not.toContain(name),
+    );
   });
 });

@@ -1,16 +1,32 @@
-import { t } from '../../i18n';
 import { PRIORITY_ORDER } from './rules';
 
 /** 분석 결과로 Jira 티켓 초안(요약, 우선순위, 라벨, ADF 설명)을 만듭니다. 순수 함수입니다. */
 
-/** 단계 상태 문구 (티켓 본문용, 현재 요청 언어) */
-export const statusText = (status) => t(`status.${status}`);
+/** 단계 상태 문구 (티켓 본문용) */
+export const STATUS_TEXT = {
+  ok: 'Passed',
+  degraded: 'Passed (degraded)',
+  fail: 'Failed',
+  skipped: 'Not in log (skipped)',
+  missing: 'Not reached',
+};
 
 export const BASE_LABELS = ['hdmi', 'display-evidence'];
 const SUMMARY_MAX = 255;
-const HEADER_KEYS = ['source', 'gpu', 'sink', 'port', 'cable', 'fw', 'source_fw', 'sink_fw'];
+/** 머리줄 키 이름 */
+export const HEADER_LABELS = {
+  source: 'Source',
+  gpu: 'GPU',
+  sink: 'Sink',
+  port: 'Port',
+  cable: 'Cable',
+  fw: 'Firmware',
+  source_fw: 'Source firmware',
+  sink_fw: 'Sink firmware',
+  symptom: 'Symptom',
+};
 /** 머리줄 키 이름 (모르는 키는 그대로) */
-export const headerLabel = (key) => (HEADER_KEYS.includes(key) ? t(`header.${key}`) : key);
+export const headerLabel = (key) => HEADER_LABELS[key] ?? key;
 
 const text = (value, marks) => ({ type: 'text', text: String(value), ...(marks ? { marks } : {}) });
 const paragraph = (...content) => ({ type: 'paragraph', content });
@@ -41,18 +57,18 @@ function shortMode(mode) {
 }
 
 /**
- * 요약 맨 앞의 언어와 무관한 표식. 중복 찾기(요약 접두어)가 이 값으로 같은 규칙의 티켓을 알아봅니다.
+ * 요약 맨 앞의 규칙 표식. 중복 찾기(요약 접두어)가 이 값으로 같은 규칙의 티켓을 알아봅니다.
  * 예: "[HDMI R4]"
  */
 export const summaryTag = (ruleId) => `[HDMI ${ruleId}]`;
 
-/** 요약 끝의 포트·모드 표시 (예: " (HDMI1, 4K120)"). 언어와 무관합니다. */
+/** 요약 끝의 포트·모드 표시 (예: " (HDMI1, 4K120)"). */
 export function summarySuffix(analysis) {
   const extras = [analysis.header?.port, shortMode(analysis.requestedMode)].filter(Boolean);
   return extras.length ? ` (${extras.join(', ')})` : '';
 }
 
-/** "[HDMI R4] <단계>: <규칙 제목> (포트, 모드)" — 단계·제목만 요청 언어를 따릅니다. */
+/** "[HDMI R4] <단계>: <규칙 제목> (포트, 모드)" */
 export function buildSummary(analysis) {
   const primary = analysis.hits[0];
   if (!primary) return null;
@@ -74,18 +90,18 @@ export function buildLabels(analysis) {
 export function buildDescription(analysis) {
   const content = [];
 
-  content.push(heading(t('ticket.h.symptom')));
-  content.push(paragraph(text(analysis.header.symptom ?? t('ticket.noSymptom'))));
+  content.push(heading('Symptom'));
+  content.push(paragraph(text(analysis.header.symptom ?? 'The log header has no symptom.')));
 
-  content.push(heading(t('ticket.h.stages')));
-  content.push(bulletList(analysis.stages.map((s) => `${s.label}: ${statusText(s.status)}`)));
+  content.push(heading('Stage progress'));
+  content.push(bulletList(analysis.stages.map((s) => `${s.label}: ${STATUS_TEXT[s.status]}`)));
 
-  content.push(heading(t('ticket.h.causes')));
+  content.push(heading('Candidate causes'));
   analysis.hits.forEach((hit) => {
     content.push(
       paragraph(
         text(`${hit.id} ${hit.title}`, [{ type: 'strong' }]),
-        text(t('ticket.hitMeta', { priority: hit.priority, condition: hit.condition })),
+        text(` · Suggested priority ${hit.priority} · Condition: ${hit.condition}`),
       ),
     );
     content.push(bulletList(hit.causes));
@@ -94,17 +110,24 @@ export function buildDescription(analysis) {
 
   const env = environmentLines(analysis.header);
   if (env.length) {
-    content.push(heading(t('ticket.h.env')));
+    content.push(heading('Environment'));
     content.push(bulletList(env));
   }
 
   const repro = [...new Set(analysis.hits.flatMap((hit) => hit.repro))];
   if (repro.length) {
-    content.push(heading(t('ticket.h.repro')));
+    content.push(heading('Suggested reproduction'));
     content.push(bulletList(repro));
   }
 
-  content.push(paragraph(text(t('ticket.footer'), [{ type: 'em' }])));
+  content.push(
+    paragraph(
+      text(
+        'Created by HDMI Log Analyzer. Open the HDMI Analysis panel from the app menu next to the issue title to see the analysis (click it once the first time).',
+        [{ type: 'em' }],
+      ),
+    ),
+  );
 
   return { type: 'doc', version: 1, content };
 }
@@ -129,24 +152,24 @@ export function buildEvidenceComment(analysis, { reproCount = null } = {}) {
   const primary = analysis.hits[0];
   const content = [
     paragraph(
-      text(t('comment.evidence.title'), [{ type: 'strong' }]),
-      text(reproCount ? t('comment.evidence.count', { count: reproCount }) : ''),
+      text('HDMI Log Analyzer: a log with the same symptom came in again', [{ type: 'strong' }]),
+      text(reproCount ? ` (evidence #${reproCount} for this issue)` : ''),
     ),
   ];
   if (analysis.header?.symptom)
-    content.push(paragraph(text(t('comment.symptom', { symptom: analysis.header.symptom }))));
+    content.push(paragraph(text(`Symptom: ${analysis.header.symptom}`)));
   const env = environmentLines(analysis.header);
   if (env.length) content.push(bulletList(env));
   analysis.hits.forEach((hit) => {
     content.push(
       paragraph(
         text(`${hit.id} ${hit.title}`, [{ type: 'strong' }]),
-        text(t('comment.evidenceLines', { count: hit.evidence.length })),
+        text(` · ${hit.evidence.length} evidence lines`),
       ),
     );
     content.push(codeBlock(hit.evidence.map((e) => `L${e.line}  ${e.raw}`).join('\n')));
   });
-  if (!primary) content.push(paragraph(text(t('comment.noHits'))));
+  if (!primary) content.push(paragraph(text('No rule matched.')));
   return { type: 'doc', version: 1, content };
 }
 
@@ -155,6 +178,6 @@ export function buildOutcomeComment(label) {
   return {
     type: 'doc',
     version: 1,
-    content: [paragraph(text(t('comment.outcome'), [{ type: 'strong' }]), text(label))],
+    content: [paragraph(text('Reproduction outcome: ', [{ type: 'strong' }]), text(label))],
   };
 }

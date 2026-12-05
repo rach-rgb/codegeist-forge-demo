@@ -1,14 +1,17 @@
 import {
   analyzeLog,
+  createDemoIssue,
   createTicket,
+  DEMO_ISSUE_LABEL,
   getIssueAnalysis,
   getSamples,
+  loadSampleAnalysis,
   STORED_LOG_CHARS,
   STORED_VERSION,
   toStoredAnalysis,
 } from '../src/resolvers/handlers';
 import { analyzeAndValidate, analyzeLog as runAnalysis } from '../src/core/analysis';
-import { sampleText } from '../src/data/samples';
+import { sampleText, SAMPLES } from '../src/data/samples';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
 
@@ -60,7 +63,7 @@ describe('getSamples', () => {
 describe('analyzeLog', () => {
   it('빈 입력이면 오류', async () => {
     await expect(analyzeLog({ payload: { text: '  ' } })).resolves.toEqual({
-      error: '로그를 입력하거나 샘플을 고르세요.',
+      error: 'Paste a log or pick a sample.',
     });
   });
 
@@ -76,12 +79,12 @@ describe('analyzeLog', () => {
 describe('createTicket', () => {
   it('프로젝트 컨텍스트가 없으면 오류', async () => {
     const result = await createTicket({ payload: { text: demoLog }, context: {} });
-    expect(result.error).toMatch('프로젝트 정보');
+    expect(result.error).toMatch('Could not find the project');
   });
 
   it('정상 로그면 만들지 않는다', async () => {
     const result = await createTicket({ payload: { text: normalLog }, ...projectContext });
-    expect(result.error).toMatch('문제를 찾지 못해');
+    expect(result.error).toMatch('No problem was found');
     expect(requestJira).not.toHaveBeenCalled();
   });
 
@@ -89,7 +92,7 @@ describe('createTicket', () => {
     mockCreateFlow();
 
     const result = await createTicket({
-      payload: { text: demoLog, summary: '  고친 요약  ', priority: 'High' },
+      payload: { text: demoLog, summary: '  Edited summary  ', priority: 'High' },
       ...projectContext,
     });
 
@@ -99,7 +102,7 @@ describe('createTicket', () => {
       warnings: [],
     });
     const fields = JSON.parse(requestJira.mock.calls[2][1].body).fields;
-    expect(fields.summary).toBe('고친 요약');
+    expect(fields.summary).toBe('Edited summary');
     expect(fields.priority).toEqual({ name: 'High' });
     expect(fields.labels).toContain('rule-r4');
 
@@ -144,7 +147,7 @@ describe('createTicket', () => {
 
     const result = await createTicket({ payload: { text: demoLog }, ...projectContext });
     expect(result.key).toBe('NQ-10');
-    expect(result.warnings.at(-1)).toMatch('분석 결과를 저장하지 못했습니다');
+    expect(result.warnings.at(-1)).toMatch('Could not save the analysis');
   });
 });
 
@@ -180,7 +183,7 @@ describe('toStoredAnalysis', () => {
 describe('getIssueAnalysis', () => {
   it('이슈 컨텍스트가 없으면 오류', async () => {
     await expect(getIssueAnalysis({ context: {} })).resolves.toEqual({
-      error: '이슈 컨텍스트를 찾을 수 없습니다.',
+      error: 'Could not find the issue context.',
     });
   });
 
@@ -190,5 +193,97 @@ describe('getIssueAnalysis', () => {
     const result = await getIssueAnalysis(issueContext);
     expect(result).toMatchObject({ issueKey: 'NQ-1', analysis: null, verdict: null });
     expect(Object.keys(result.outcomes)).toEqual(['confirmed', 'rejected', 'needs-more-data']);
+  });
+});
+
+describe('createDemoIssue', () => {
+  it('프로젝트 컨텍스트가 없거나 모르는 샘플이면 Jira 를 부르지 않고 오류', async () => {
+    expect((await createDemoIssue({ payload: {}, context: {} })).error).toMatch(
+      'Could not find the project',
+    );
+    expect(
+      (await createDemoIssue({ payload: { sampleId: 'nope' }, ...projectContext })).error,
+    ).toBe('Unknown sample.');
+    expect(requestJira).not.toHaveBeenCalled();
+  });
+
+  it('기본 샘플로 티켓을 만들고 Simulated 데모로 표시한다', async () => {
+    mockCreateFlow();
+    const result = await createDemoIssue({ payload: undefined, ...projectContext });
+
+    expect(result).toMatchObject({
+      key: 'NQ-9',
+      warnings: [],
+      sample: { id: 'frl-fallback', kind: 'Simulated' },
+    });
+    const fields = JSON.parse(requestJira.mock.calls[2][1].body).fields;
+    expect(fields.summary).toBe(
+      '[HDMI R4] Link (FRL/TMDS): TMDS Fallback After FRL Failure (HDMI1, 4K120)',
+    );
+    expect(fields.labels).toEqual(expect.arrayContaining(['rule-r4', DEMO_ISSUE_LABEL]));
+    expect(fields.description.content[0].content[0].text).toMatch(
+      'Demo issue from the built-in sample',
+    );
+
+    const put = (key) =>
+      requestJira.mock.calls.find(([path, o]) => o?.method === 'PUT' && path.endsWith(key));
+    const stored = JSON.parse(put('hdmi-analysis')[1].body);
+    expect(stored.sample).toEqual({
+      id: 'frl-fallback',
+      title: SAMPLES[0].title,
+      kind: 'Simulated',
+    });
+    expect(stored.log).toBe(demoLog);
+    const verdict = JSON.parse(put('hdmi-verdict')[1].body);
+    expect(verdict.records[0]).toMatchObject({ decision: 'new', ruleRecommended: 'new' });
+  });
+
+  it('정상 샘플로는 티켓을 만들지 않는다', async () => {
+    expect(
+      (await createDemoIssue({ payload: { sampleId: 'normal' }, ...projectContext })).error,
+    ).toMatch('No problem was found');
+    expect(requestJira).not.toHaveBeenCalled();
+  });
+});
+
+describe('loadSampleAnalysis', () => {
+  const notFound = { ok: false, status: 404, json: async () => ({}) };
+
+  it('이슈 컨텍스트가 없거나 모르는 샘플이면 오류', async () => {
+    expect((await loadSampleAnalysis({ payload: {}, context: {} })).error).toBe(
+      'Could not find the issue context.',
+    );
+    expect(
+      (await loadSampleAnalysis({ payload: { sampleId: 'nope' }, ...issueContext })).error,
+    ).toBe('Unknown sample.');
+    expect(requestJira).not.toHaveBeenCalled();
+  });
+
+  it('이미 있는 분석은 덮어쓰지 않는다', async () => {
+    requestJira
+      .mockResolvedValueOnce(ok({ value: { verdict: 'issue' } }))
+      .mockResolvedValueOnce(notFound);
+    const result = await loadSampleAnalysis({ payload: {}, ...issueContext });
+    expect(result.error).toMatch('already has an analysis');
+    expect(requestJira.mock.calls.some(([, o]) => o?.method === 'PUT')).toBe(false);
+  });
+
+  it('샘플 분석을 지금 이슈에 저장하고 그 밖에는 쓰지 않는다', async () => {
+    requestJira
+      .mockResolvedValueOnce(notFound)
+      .mockResolvedValueOnce(notFound)
+      .mockResolvedValueOnce(ok({}));
+    const result = await loadSampleAnalysis({ payload: {}, ...issueContext });
+
+    expect(result).toMatchObject({
+      issueKey: 'NQ-1',
+      verdict: null,
+      analysis: { verdict: 'issue', sample: { id: 'frl-fallback' } },
+    });
+    expect(Object.keys(result.outcomes)).toEqual(['confirmed', 'rejected', 'needs-more-data']);
+    const writes = requestJira.mock.calls.filter(([, o]) => o?.method);
+    expect(writes).toHaveLength(1);
+    expect(writes[0][0]).toBe('/rest/api/3/issue/NQ-1/properties/hdmi-analysis');
+    expect(JSON.parse(writes[0][1].body).hits[0].id).toBe('R4');
   });
 });

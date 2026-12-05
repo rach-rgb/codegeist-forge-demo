@@ -80,7 +80,7 @@ describe('getTeamContext', () => {
     expect(result).toMatchObject({
       items: null,
       teams: [],
-      error: 'Teamwork Graph 오류 (HTTP 403)',
+      error: 'Teamwork Graph error (HTTP 403)',
     });
   });
 
