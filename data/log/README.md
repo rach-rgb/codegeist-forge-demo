@@ -1,6 +1,6 @@
 # 실제 수집 로그
 
-`tools/collect-windows/Collect-HdmiLogs.ps1`로 실제 장비에서 수집한 원본입니다. 앱의 내장 샘플(Simulated)과 달리 Real 데이터이며, 수집 방법과 시각은 각 폴더의 `manifest.json`에 있습니다. 수정하면 manifest의 SHA-256이 맞지 않으므로 원본 그대로 두세요(Prettier 검사에서도 제외).
+`tools/collect-windows/Collect-HdmiLogs.ps1`(Windows) 또는 `tools/collect-linux/collect-hdmi-logs.sh`(Linux)로 실제 장비에서 수집한 원본입니다. 앱의 내장 샘플(Simulated)과 달리 Real 데이터이며, 수집 방법과 시각은 각 폴더의 `manifest.json`에 있습니다. 수정하면 manifest의 SHA-256이 맞지 않으므로 원본 그대로 두세요(Prettier 검사에서도 제외).
 
 | 폴더 | 장비 | 내용 |
 | --- | --- | --- |
