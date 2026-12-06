@@ -38,16 +38,17 @@ describe('data/spec', () => {
     }
   });
 
-  test('every claim points at real code (file exists and contains the symbol)', () => {
+  test('every claim points at real code (the file declares the named constant or function)', () => {
     for (const c of claims) {
       expect(c.appliesTo.length).toBeGreaterThan(0);
       for (const { file, symbol } of c.appliesTo) {
         const text = fs.readFileSync(path.join(ROOT, file), 'utf8');
-        expect({ claim: c.id, file, symbol, found: text.includes(symbol) }).toEqual({
+        const declaration = new RegExp(`(?:function|const|let)\\s+${symbol}\\b`);
+        expect({ claim: c.id, file, symbol, declared: declaration.test(text) }).toEqual({
           claim: c.id,
           file,
           symbol,
-          found: true,
+          declared: true,
         });
       }
     }

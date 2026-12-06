@@ -16,14 +16,14 @@ Most rules, thresholds and constants in this app were drafted with AI help. This
 
 **`claims.json`**: one entry per fact or value the code depends on.
 
-| Field       | Meaning                                                                                        |
-| ----------- | ---------------------------------------------------------------------------------------------- |
-| `id`        | Name of the claim.                                                                             |
-| `statement` | What the code assumes, in one sentence.                                                        |
-| `sourceId`  | The source it comes from. Present means the claim is sourced; absent means it is a policy.     |
-| `excerpts`  | Verbatim quotations from that source (sourced claims only). Every one must appear on the page. |
-| `note`      | Why no public source exists (policy claims only).                                              |
-| `appliesTo` | The code the claim governs: `file` and a `symbol` that the file must contain.                  |
+| Field       | Meaning                                                                                                       |
+| ----------- | ------------------------------------------------------------------------------------------------------------- |
+| `id`        | Name of the claim.                                                                                            |
+| `statement` | What the code assumes, in one sentence.                                                                       |
+| `sourceId`  | The source it comes from. Present means the claim is sourced; absent means it is a policy.                    |
+| `excerpts`  | Verbatim quotations from that source (sourced claims only). Every one must appear on the page.                |
+| `note`      | Why no public source exists (policy claims only).                                                             |
+| `appliesTo` | The code the claim governs: `file` and the `symbol` (a constant or function name) that the file must declare. |
 
 **`lock.json`**: written by `npm run spec:fetch`, never by hand.
 
@@ -35,7 +35,7 @@ Most rules, thresholds and constants in this app were drafted with AI help. This
 ## How it is checked
 
 1. Run `npm run spec:fetch` by hand when sources or claims change. It downloads each source, converts it to plain text, and checks that every excerpt appears verbatim (whitespace, quotes, dashes and citation markers normalized). A missing excerpt fails the run and prints the nearest text on the page, so the quote can be corrected.
-2. `npm test` (`test/specData.test.js`) works offline. It checks that every sourced claim cites a known source, that policy claims explain themselves, that each `appliesTo` file really contains its symbol, and that every sourced claim is `true` in `lock.json`.
+2. `npm test` (`test/specData.test.js`) works offline. It checks that every sourced claim cites a known source, that policy claims explain themselves, that each `appliesTo` file declares its symbol as a constant or function, and that every sourced claim is `true` in `lock.json`.
 
 Page text is not committed (most sources are copyrighted); `lock.json` records its hash and fetch time instead. Excerpts are short quotations with a link to the original.
 

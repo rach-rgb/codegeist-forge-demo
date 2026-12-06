@@ -7,7 +7,7 @@
     "appliesTo": [
       {
         "file": "src/core/analysis/signalTelemetry.js",
-        "symbol": "pin19-hpd"
+        "symbol": "derivePinAndSignalCheck"
       }
     ]
   },
@@ -19,7 +19,7 @@
     "appliesTo": [
       {
         "file": "src/core/analysis/signalTelemetry.js",
-        "symbol": "pin18-5v"
+        "symbol": "derivePinAndSignalCheck"
       }
     ]
   },
@@ -55,7 +55,7 @@
     "appliesTo": [
       {
         "file": "src/core/analysis/bandwidthMatrix.js",
-        "symbol": "tmdsGbps"
+        "symbol": "calculateModeBandwidth"
       }
     ]
   },
@@ -82,7 +82,7 @@
     "appliesTo": [
       {
         "file": "src/core/analysis/signalTelemetry.js",
-        "symbol": "pin1-12-lanes"
+        "symbol": "derivePinAndSignalCheck"
       }
     ]
   },
@@ -113,7 +113,7 @@
     "appliesTo": [
       {
         "file": "src/core/analysis/logGenerator.js",
-        "symbol": "lane_lock="
+        "symbol": "generateSeededLog"
       }
     ]
   },
@@ -129,7 +129,7 @@
     "appliesTo": [
       {
         "file": "src/core/analysis/signalTelemetry.js",
-        "symbol": "SCDC"
+        "symbol": "derivePinAndSignalCheck"
       }
     ]
   },
@@ -141,7 +141,7 @@
     "appliesTo": [
       {
         "file": "src/core/analysis/signalTelemetry.js",
-        "symbol": "CED"
+        "symbol": "derivePinAndSignalCheck"
       }
     ]
   },
@@ -207,7 +207,7 @@
     "appliesTo": [
       {
         "file": "src/core/analysis/logGenerator.js",
-        "symbol": "HDCP_AUTH"
+        "symbol": "generateSeededLog"
       }
     ]
   },
@@ -219,7 +219,7 @@
     "appliesTo": [
       {
         "file": "src/core/analysis/logGenerator.js",
-        "symbol": "HDCP_AUTH"
+        "symbol": "generateSeededLog"
       }
     ]
   },
@@ -231,7 +231,7 @@
     "appliesTo": [
       {
         "file": "src/core/analysis/rules.js",
-        "symbol": "HDCP_FAIL"
+        "symbol": "matchHdcpFail"
       }
     ]
   },
@@ -243,7 +243,7 @@
     "appliesTo": [
       {
         "file": "src/core/analysis/logGenerator.js",
-        "symbol": "version=2.3"
+        "symbol": "generateSeededLog"
       }
     ]
   },
