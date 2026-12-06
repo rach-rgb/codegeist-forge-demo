@@ -2,6 +2,13 @@ import { analyzeAndValidate } from '../core/analysis';
 import { evaluateEdidModes } from '../core/analysis/bandwidthMatrix';
 import { parseEdidHex } from '../core/analysis/edid';
 import { restoreLineBreaks } from '../core/analysis/parser';
+import {
+  ACTION_KEYS,
+  buildEdidSolution,
+  buildSolution,
+  nextAfterAnalyze,
+  nextAfterContext,
+} from '../core/analysis/solution';
 import { gateRecordOf } from '../core/gate/verdict';
 import { sampleById, SAMPLE_IDS } from '../data/samples';
 import { runGate } from '../flows/runGate';
@@ -12,21 +19,13 @@ import {
   projectIssueKey,
 } from '../flows/tickets';
 import { getIssueProperty, getProjectId, getSiteUrl, issueUrl } from '../services/jira';
-import {
-  ACTION_KEYS,
-  buildEdidSolution,
-  buildSolution,
-  nextAfterAnalyze,
-  nextAfterContext,
-  retryError,
-} from './solution';
 
 /**
  * Rovo action 진입점 (manifest.yml 의 action 모듈). Forge 리졸버가 아니라 action 함수로 불립니다.
  * - payload: action inputs (logText, sampleId, issueKey, edidHex, projectKey, targetIssueKey) + payload.context
  *   (Jira 안에서 부르면 payload.context.jira 에 issueKey·projectKey·projectId, 그리고 cloudId)
  * - 입력은 LLM 이 채우므로 형식을 검사하고, 권한은 api.asUser() 로 Jira 가 다시 확인합니다.
- * 판정은 규칙이 하고, 응답은 solution.js 의 구조(diagnosis·guardrails·playbook·nextRecommendedAction)로 돌려줍니다.
+ * 판정은 규칙이 하고, 응답은 core/analysis/solution.js 의 구조(diagnosis·guardrails·playbook·nextRecommendedAction)로 돌려줍니다.
  */
 
 /** 쓰기 action 을 끄는 Forge 변수. 'false' 면 쓰지 않고 판정 게이트 링크만 안내합니다. */
@@ -34,6 +33,37 @@ export const WRITE_SWITCH = 'ROVO_WRITE_ENABLED';
 const PROJECT_KEY = /^[A-Z][A-Z0-9_]+$/;
 /** 로그를 고르는 입력 (edidHex 와 함께 받지 않습니다) */
 const LOG_INPUTS = ['logText', 'sampleId', 'issueKey'];
+
+/** 에이전트가 고쳐서 다시 부를 수 있게 붙이는 입력 예시 */
+const INPUT_EXAMPLES = {
+  sampleId: { sampleId: 'frl-fallback' },
+  logText: {
+    logText:
+      '# source=Laptop-Wren14 sink=Monitor-Kite27 port=HDMI1\n09:14:02.120 SNK HPD state=HIGH\n09:14:02.340 SNK EDID_READ result=OK blocks=2 max_frl=12G',
+  },
+  issueKey: { issueKey: 'PROJ-123' },
+  projectKey: { projectKey: 'PROJ' },
+  edidHex: { edidHex: '<EDID bytes as hex, at least 256 hex characters (128 bytes)>' },
+};
+
+/**
+ * 입력을 고쳐 다시 부르라는 오류. 에이전트가 스스로 재시도할 수 있게 고를 수 있는 값과 예시를 붙입니다.
+ * @param {string} message 무엇이 틀렸는지
+ * @param {string[]} accepts 받을 수 있는 입력 이름 (INPUT_EXAMPLES 의 키)
+ */
+function retryError(message, accepts = ['logText', 'sampleId', 'issueKey']) {
+  return {
+    error: message,
+    howToFix: {
+      validSampleIds: SAMPLE_IDS,
+      issueKeyFormat: 'Jira issue key such as PROJ-123 (project key, dash, number)',
+      projectKeyFormat: 'Jira project key in capitals, such as PROJ',
+      logFormat:
+        'One event per line: "HH:MM:SS.mmm SRC|SNK EVENT key=value". Optional device header lines: "# key=value".',
+      examples: accepts.filter((k) => INPUT_EXAMPLES[k]).map((k) => INPUT_EXAMPLES[k]),
+    },
+  };
+}
 
 const jiraContext = (payload) => payload?.context?.jira ?? {};
 const accountIdOf = (payload, context) =>

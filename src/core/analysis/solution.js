@@ -1,7 +1,6 @@
-import { HOST_EXONERATION_PATTERN, OVERCLAIM_PATTERNS } from '../core/analysis/causalValidator';
-import { deriveEnrichedAnalysis } from '../core/analysis/enriched';
-import { stageLabel } from '../core/analysis/stages';
-import { SAMPLE_IDS } from '../data/samples';
+import { HOST_EXONERATION_PATTERN, OVERCLAIM_PATTERNS } from './causalValidator';
+import { deriveEnrichedAnalysis } from './enriched';
+import { stageLabel } from './stages';
 
 /**
  * Rovo action / MCP 도구 응답 만들기 (순수 함수).
@@ -14,18 +13,6 @@ export const ACTION_KEYS = {
   analyze: 'analyze-hdmi-log',
   context: 'find-related-context',
   write: 'create-or-add-evidence',
-};
-
-/** 에이전트가 고쳐서 다시 부를 수 있게 붙이는 입력 예시 */
-export const INPUT_EXAMPLES = {
-  sampleId: { sampleId: 'frl-fallback' },
-  logText: {
-    logText:
-      '# source=Laptop-Wren14 sink=Monitor-Kite27 port=HDMI1\n09:14:02.120 SNK HPD state=HIGH\n09:14:02.340 SNK EDID_READ result=OK blocks=2 max_frl=12G',
-  },
-  issueKey: { issueKey: 'PROJ-123' },
-  projectKey: { projectKey: 'PROJ' },
-  edidHex: { edidHex: '<EDID bytes as hex, at least 256 hex characters (128 bytes)>' },
 };
 
 const EDID_ONLY_INSTRUCTIONS = [
@@ -42,25 +29,6 @@ const VERDICT_MEANING = {
 
 const CITATION_POLICY =
   'Cite only the line numbers in verifiedEvidenceLines, quoting the raw text exactly. Never invent, renumber or paraphrase log lines.';
-
-/**
- * 입력을 고쳐 다시 부르라는 오류. 에이전트가 스스로 재시도할 수 있게 고를 수 있는 값과 예시를 붙입니다.
- * @param {string} message 무엇이 틀렸는지
- * @param {string[]} accepts 받을 수 있는 입력 이름 (INPUT_EXAMPLES 의 키)
- */
-export function retryError(message, accepts = ['logText', 'sampleId', 'issueKey']) {
-  return {
-    error: message,
-    howToFix: {
-      validSampleIds: SAMPLE_IDS,
-      issueKeyFormat: 'Jira issue key such as PROJ-123 (project key, dash, number)',
-      projectKeyFormat: 'Jira project key in capitals, such as PROJ',
-      logFormat:
-        'One event per line: "HH:MM:SS.mmm SRC|SNK EVENT key=value". Optional device header lines: "# key=value".',
-      examples: accepts.filter((k) => INPUT_EXAMPLES[k]).map((k) => INPUT_EXAMPLES[k]),
-    },
-  };
-}
 
 const ruleView = (hit) => ({
   id: hit.id,

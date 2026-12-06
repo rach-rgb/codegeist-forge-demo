@@ -73,7 +73,7 @@ src/core/constant/               Shared constants (stage / rule / outcome ids, H
 src/core/analysis/               Pure functions: parser, stages, rules, edid, bandwidthMatrix, signalTelemetry, hypotheses, causalValidator, logGenerator, diagramSvg, timeline, ticket, validator
 src/core/gate/                   Pure functions: recommend, history, verdict
 src/flows/                       Orchestration flows: runGate, tickets, record
-src/rovo/                        Rovo/MCP actions & Solution-Oriented response builder
+src/rovo/                        Rovo/MCP action entry points (response builder: src/core/analysis/solution.js)
 src/demo/                        Demo history seeder (11 synthetic past HDMI tickets) and demo ticket cleanup
 src/data/samples.js              5 built-in synthetic HDMI + SCDC + EDID hex samples
 src/resolvers/                   Forge UI Kit backend resolvers

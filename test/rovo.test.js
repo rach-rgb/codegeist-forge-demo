@@ -7,7 +7,7 @@ import {
   WRITE_SWITCH,
 } from '../src/rovo/actions';
 import { SAMPLE_IDS } from '../src/data/samples';
-import { ACTION_KEYS } from '../src/rovo/solution';
+import { ACTION_KEYS } from '../src/core/analysis/solution';
 import { synthesizeEdidHex } from '../src/core/analysis/edid';
 import { restoreLineBreaks } from '../src/core/analysis/parser';
 import { gateRecordOf } from '../src/core/gate/verdict';

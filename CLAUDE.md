@@ -8,9 +8,9 @@ HDMI Display Evidence Agent: an Atlassian Forge app (Jira project page + issue p
 
 - `manifest.yml` — Forge modules (`jira:projectPage`, `jira:issuePanel`), one resolver function, scopes.
 - `src/index.js` → `src/resolvers/` — `index.js` registers invoke names, `handlers.js` holds resolvers. The only layer that reads Forge `context`.
-- `src/core/` — pure functions only (no `@forge/api`, no I/O). `constant/` holds values shared by more than one file (demo ticket labels, stage ids, rule ids, outcome keys, HDMI limits, adapter kinds, header labels). `analysis/`: parser, stages, rules, timeline, ticket draft (ADF), validator; `analyzeAndValidate` is the entry point for every resolver. `gate/`: `recommend`, `history`, `verdict`.
+- `src/core/` — pure functions only (no `@forge/api`, no I/O). `constant/` holds values shared by more than one file (demo ticket labels, stage ids, rule ids, outcome keys, HDMI limits, adapter kinds, header labels). `analysis/`: parser, stages, rules, timeline, ticket draft (ADF), validator, `solution.js` (structured Rovo/MCP responses); `analyzeAndValidate` is the entry point for every resolver. `gate/`: `recommend`, `history`, `verdict`.
 - `src/flows/` — one business task each, built by calling `services/`: `runGate.js` (decision gate), `record.js` (verdict property read/write) and `tickets.js` (create ticket, add evidence, stored-analysis shape). They take plain values, never the Forge context, so resolvers and Rovo actions share them.
-- `src/rovo/` — Rovo action entry points (`actions.js`) and their response builder (`solution.js`); a Forge entry point like `resolvers/`.
+- `src/rovo/` — Rovo action entry points (`actions.js`); a Forge entry point like `resolvers/`.
 - `src/services/` — external calls: Jira REST (`jira.js`), Teamwork Graph (`teamworkGraph.js`), judge provider hook (`judge.js`, `jev.js`).
 - `src/demo/` — the demo-history feature as one unit: seed data (`history.json`), pure conversion (`seed.js`), Jira writes (`loader.js`).
 - `src/data/` — static input values: `samples.js` (built-in Simulated sample logs).

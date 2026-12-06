@@ -49,10 +49,10 @@
 src/index.js            Forge function 진입점 (resolvers 의 handler 재노출)
 src/resolvers/          invoke 이름 등록(index.js)과 핸들러(handlers.js). Forge context 를 읽는 유일한 레이어
 src/core/constant/      순수: 둘 이상의 파일이 쓰는 상수(단계, 규칙 id, 재현 결과, HDMI 한도·FRL 표, 어댑터, 하드웨어 선택값, 머리줄 이름, 케이스 상태, 단계 그림 색)
-src/core/analysis/      순수: parser, stages, rules, timeline, ticket(초안·ADF), validator, index(analyzeLog, analyzeAndValidate), enriched(deriveEnrichedAnalysis: 연결 구성·핀 점검·대역폭 판정·재현 레시피. 화면·티켓 본문·Rovo/MCP 가 함께 씀)
+src/core/analysis/      순수: parser, stages, rules, timeline, ticket(초안·ADF), validator, index(analyzeLog, analyzeAndValidate), solution(Rovo/MCP 응답 구조: 진단·근거 줄·금지 표현·다음 도구), enriched(deriveEnrichedAnalysis: 연결 구성·핀 점검·대역폭 판정·재현 레시피. 화면·티켓 본문·Rovo/MCP 가 함께 씀)
 src/core/gate/          순수: recommend(추천·Jev 합치기·중복 매칭), history(해결 이력·팀 순위), verdict(판정 기록 모양)
 src/flows/              서비스를 불러 한 업무를 끝내는 흐름: runGate(판정 게이트), record(판정 기록 읽기·쓰기), tickets(티켓 생성·근거 추가·저장용 분석 변환)
-src/rovo/               Rovo action 진입점(actions.js)과 응답 빌더(solution.js). 리졸버처럼 flows·core 를 불러 씀
+src/rovo/               Rovo action 진입점(actions.js). 리졸버처럼 flows·core 를 불러 씀
 src/services/           외부 호출: jira.js(REST), teamworkGraph.js(GraphQL), judge.js(판단 제공자 연결 지점), jev.js(Jev 클라이언트)
 src/demo/               데모 이력: history.json(데이터), seed.js(순수: 이슈 필드·담당자 계획), loader.js(Jira 쓰기), reset.js(데모 티켓 세기·삭제)
 src/data/samples.js     내장 샘플 로그 5종 (Simulated)과 id 목록·기본 샘플·조회 함수
