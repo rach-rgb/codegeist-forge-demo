@@ -127,7 +127,6 @@ describe('createTicket', () => {
     expect(verdict.records[0]).toMatchObject({
       decision: 'new',
       ruleRecommended: 'new',
-      provider: 'none',
       rules: ['R4'],
     });
   });
@@ -290,9 +289,7 @@ describe('데모 값 채우기 전 삭제', () => {
     );
     expect(await countDemoTickets(projectContext)).toEqual({ count: 2 });
     const body = JSON.parse(requestJira.mock.calls[0][1].body);
-    expect(body.jql).toBe(
-      'project = "NQ" AND labels in ("hdmi-demo-seed-v2", "hdmi-demo-seed", "hdmi-demo-sample")',
-    );
+    expect(body.jql).toBe('project = "NQ" AND labels in ("hdmi-demo-seed-v2", "hdmi-demo-sample")');
     expect((await countDemoTickets({ context: {} })).error).toMatch('Could not find the project');
   });
 

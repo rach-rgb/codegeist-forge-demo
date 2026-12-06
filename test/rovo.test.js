@@ -368,14 +368,10 @@ describe('gateRecordOf', () => {
   it('판정 게이트 결과에서 기록할 값만 고른다', () => {
     const gate = {
       recommendation: { decision: 'new', teamId: 't1' },
-      judge: { provider: 'none' },
       teams: [{ id: 't1', name: 'Display Link Team' }],
     };
     expect(gateRecordOf(gate)).toEqual({
       recommended: 'new',
-      provider: 'none',
-      jevModel: null,
-      jevAnswers: null,
       teamName: 'Display Link Team',
     });
     expect(gateRecordOf(undefined)).toBeUndefined();

@@ -3,7 +3,7 @@ import {
   DECISION_LABELS,
   holdHints,
   matchDuplicates,
-  mergeJudgement,
+  recommendFromRule,
   ruleRecommendation,
 } from '../core/gate/recommend';
 import {
@@ -22,7 +22,6 @@ import {
   searchOpenIssuesByLabels,
   searchResolvedIssuesByLabels,
 } from '../services/jira';
-import { judge } from '../services/judge';
 import { getTeamContext, PAGE_SIZE } from '../services/teamworkGraph';
 
 /**
@@ -98,17 +97,8 @@ async function findHistory(analysis, projectKey) {
   };
 }
 
-const judgeView = (judgement) => ({
-  provider: judgement.provider,
-  status: judgement.provider === 'none' ? 'off' : judgement.error ? 'error' : 'ok',
-  error: judgement.error ?? null,
-  model: judgement.model ?? null,
-  threshold: judgement.threshold,
-  answers: judgement.answers ?? null,
-});
-
 /**
- * 판정 게이트 한 번 실행: 규칙 추천 + Teamwork Graph 맥락 + 해결 이력 + (설정된 경우) Jev.
+ * 판정 게이트 한 번 실행: 규칙 추천 + Teamwork Graph 맥락 + 해결 이력.
  * @param {{ text: string, projectKey: string, projectId?: string, cloudId?: string, analysis?: object }} input
  * @returns {Promise<{ analysis, gate }>}
  */
@@ -124,9 +114,8 @@ export async function runGate({
     return {
       analysis,
       gate: {
-        recommendation: mergeJudgement(rule, null),
+        recommendation: recommendFromRule(rule),
         rule,
-        judge: { provider: 'skipped' },
         duplicates: { source: null, items: [], note: null },
         history: { items: [], resolvers: [], note: null },
         teams: [],
@@ -143,19 +132,13 @@ export async function runGate({
   // 같은 단계를 실제로 해결해 본 팀원이 많은 팀을 앞으로 (teams[0] 이 담당 팀 추천)
   const teams = rankTeamsByHistory(twg.teams ?? [], history.resolvers);
   const rule = ruleRecommendation(analysis, duplicates.items);
-  const judgement = await judge(analysis, { duplicates: duplicates.items, teams });
-  const recommendation = mergeJudgement(rule, judgement, {
-    threshold: judgement.threshold,
-    duplicates: duplicates.items,
-    teams,
-  });
+  const recommendation = recommendFromRule(rule, teams);
 
   return {
     analysis,
     gate: {
       recommendation,
       rule,
-      judge: judgeView(judgement),
       duplicates,
       history,
       teams,

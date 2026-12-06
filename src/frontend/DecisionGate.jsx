@@ -4,7 +4,6 @@ import {
   Inline,
   Link,
   LoadingButton,
-  Lozenge,
   SectionMessage,
   Select,
   Stack,
@@ -15,41 +14,9 @@ import { gateRecordOf } from '../core/gate/verdict';
 import { ErrorMessage } from './ErrorMessage';
 
 /**
- * 판정 게이트 카드: 추천 결정(규칙 기준, Jev 가 켜져 있으면 확신도 높은 답 반영)을 보여주고
+ * 판정 게이트 카드: 추천 결정(규칙 기준)을 보여주고
  * 사람이 결정을 확인·변경한 뒤 실행합니다. 새 티켓은 TicketPreview 가, 근거 추가는 이 카드가 씁니다.
  */
-
-/** 추천을 정한 쪽 */
-const SOURCE_TEXT = { rule: 'rules', jev: 'Jev' };
-
-const pct = (v) => (typeof v === 'number' ? `${Math.round(v * 100)}%` : '-');
-
-const JevSection = ({ judge }) => {
-  if (judge.provider === 'none' || judge.provider === 'skipped') return null; // 미설정이면 Jev 칸을 그리지 않습니다.
-  if (judge.status === 'error') {
-    return (
-      <Text>No response from Jev ({judge.error}). This decision continues on the rules alone.</Text>
-    );
-  }
-  const answers = Object.entries(judge.answers ?? {});
-  return (
-    <Stack space="space.050">
-      <Text weight="bold">
-        Jev judgement ({judge.model}, confidence threshold {pct(judge.threshold)})
-      </Text>
-      {answers.map(([name, a]) => (
-        <Inline key={name} space="space.100" alignBlock="center">
-          <Lozenge appearance={a.confidence >= judge.threshold ? 'success' : 'moved'}>
-            {pct(a.confidence)}
-          </Lozenge>
-          <Text>
-            {name}: {String(a.value)}
-          </Text>
-        </Inline>
-      ))}
-    </Stack>
-  );
-};
 
 const issueLink = (item) =>
   item.url ? (
@@ -192,23 +159,8 @@ export const DecisionGate = ({ text, gate, decision, onDecisionChange, onEvidenc
         appearance="information"
         title={`Recommended: ${gate.decisions[rec.decision]}`}
       >
-        <Text>
-          {`Why: ${gate.rule.reasons.join(' ')} · decided by ${SOURCE_TEXT[rec.source.decision]}`}
-        </Text>
-        {rec.nullHypothesis && (
-          <Text>
-            Jev judged that the evidence lines do not sufficiently support the top cause. The log
-            alone may not be enough to decide.
-          </Text>
-        )}
-        {rec.lowConfidence.length > 0 && (
-          <Text>
-            Needs a human call: {rec.lowConfidence.join(', ')} fell below the confidence threshold,
-            so the rule values were used.
-          </Text>
-        )}
+        <Text>{`Why: ${gate.rule.reasons.join(' ')}`}</Text>
       </SectionMessage>
-      <JevSection judge={gate.judge} />
       <DuplicateList duplicates={gate.duplicates} />
       <HistoryList history={gate.history} />
       {gate.teams.length > 0 ? (

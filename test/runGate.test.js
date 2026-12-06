@@ -9,7 +9,6 @@ const log = (id) => sampleById(id).text;
 
 beforeEach(() => {
   jest.resetAllMocks();
-  delete process.env.TYPESAFE_API_KEY;
   requestJira.mockResolvedValue(ok({ issues: [] }));
   requestTeamworkGraph.mockResolvedValue(ok({ data: {} }));
 });
@@ -31,7 +30,6 @@ describe('runGate (리졸버 context 없이 호출)', () => {
     });
     expect(analysis.hits[0].id).toBe('R4');
     expect(gate.recommendation.decision).toBe('new');
-    expect(gate.judge).toMatchObject({ provider: 'none', status: 'off' });
     expect(gate.duplicates.source).toBe('jql');
   });
 });

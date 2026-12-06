@@ -178,7 +178,7 @@ const App = () => {
     setHardware(NO_HARDWARE_PICKS);
   };
 
-  /** Decision gate: Teamwork Graph context + (if configured) Jev. */
+  /** Decision gate: Teamwork Graph context. */
   const loadGate = async (logToCheck) => {
     setGateLoading(true);
     try {

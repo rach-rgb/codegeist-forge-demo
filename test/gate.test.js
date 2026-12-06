@@ -4,7 +4,7 @@ import {
   duplicatePrefix,
   holdHints,
   matchDuplicates,
-  mergeJudgement,
+  recommendFromRule,
   ruleRecommendation,
 } from '../src/core/gate/recommend';
 import {
@@ -106,83 +106,26 @@ describe('ruleRecommendation', () => {
   });
 });
 
-describe('mergeJudgement', () => {
+describe('recommendFromRule', () => {
   const dup = [{ key: 'NQ-7', summary: prefix }];
   const teams = [
     { id: 'team-a', name: 'Display' },
     { id: 'team-b', name: 'Firmware' },
   ];
 
-  it('판단이 없으면 규칙 값 그대로', () => {
-    const merged = mergeJudgement(
-      ruleRecommendation(demo, dup),
-      { provider: 'none' },
-      { duplicates: dup, teams },
-    );
-    expect(merged).toMatchObject({
+  it('규칙 값 그대로, 담당 팀은 첫 번째 후보', () => {
+    expect(recommendFromRule(ruleRecommendation(demo, dup), teams)).toMatchObject({
       decision: 'add',
       duplicateKey: 'NQ-7',
       teamId: 'team-a',
-      lowConfidence: [],
     });
-    expect(merged.source.decision).toBe('rule');
   });
 
-  it('확신도가 기준 이상인 답만 덮어쓴다', () => {
-    const merged = mergeJudgement(
-      ruleRecommendation(demo, dup),
-      {
-        provider: 'jev',
-        answers: {
-          decision: { value: 'add', confidence: 0.92 },
-          duplicate_of: { value: 'NQ-7', confidence: 0.9 },
-          severity: { value: 'High', confidence: 0.55 },
-          owner_team: { value: 'team-b', confidence: 0.85 },
-        },
-      },
-      { threshold: 0.8, duplicates: dup, teams },
-    );
-    expect(merged).toMatchObject({
-      decision: 'add',
-      duplicateKey: 'NQ-7',
-      priority: 'Medium',
-      teamId: 'team-b',
+  it('팀 후보가 없으면 담당 팀은 비운다', () => {
+    expect(recommendFromRule(ruleRecommendation(demo, []))).toMatchObject({
+      decision: 'new',
+      teamId: null,
     });
-    expect(merged.source).toMatchObject({ decision: 'jev', priority: 'rule', teamId: 'jev' });
-    expect(merged.lowConfidence).toEqual(['severity']);
-  });
-
-  it('목록에 없는 값은 받지 않는다', () => {
-    const merged = mergeJudgement(
-      ruleRecommendation(demo, dup),
-      {
-        provider: 'jev',
-        answers: {
-          duplicate_of: { value: 'XX-1', confidence: 0.99 },
-          owner_team: { value: 'nope', confidence: 0.99 },
-        },
-      },
-      { duplicates: dup, teams },
-    );
-    expect(merged.duplicateKey).toBe('NQ-7');
-    expect(merged.teamId).toBe('team-a');
-    expect(merged.lowConfidence).toEqual(['duplicate_of', 'owner_team']);
-  });
-
-  it('근거 추가인데 대상이 없으면 새 티켓으로 되돌린다', () => {
-    const merged = mergeJudgement(ruleRecommendation(demo, []), {
-      provider: 'jev',
-      answers: { decision: { value: 'add', confidence: 0.95 } },
-    });
-    expect(merged.decision).toBe('new');
-  });
-
-  it('Jev 가 근거 부족이라고 확신하면 Null 가설을 표시한다', () => {
-    const merged = mergeJudgement(ruleRecommendation(demo, []), {
-      provider: 'jev',
-      answers: { evidence_sufficient: { value: false, confidence: 0.9 } },
-    });
-    expect(merged.nullHypothesis).toBe(true);
   });
 });
 
@@ -237,9 +180,6 @@ describe('verdict 기록', () => {
       decision: 'add',
       gate: {
         recommended: 'new',
-        provider: 'jev',
-        jevModel: 'jev-1.13.0',
-        jevAnswers: { decision: { value: 'new', confidence: 0.912345 } },
       },
       ruleDecision: 'add',
       analysis: demo,
@@ -250,18 +190,14 @@ describe('verdict 기록', () => {
       decision: 'add',
       recommended: 'new',
       followedRecommendation: false,
-      provider: 'jev',
-      jevAnswers: { decision: { value: 'new', confidence: 0.912 } },
       rules: ['R4'],
       actor: 'acc-1',
     });
   });
 
   it('모르는 값은 버린다', () => {
-    expect(sanitizeGateInput({ recommended: 'delete-all', provider: 'gpt' })).toMatchObject({
+    expect(sanitizeGateInput({ recommended: 'delete-all' })).toMatchObject({
       recommended: null,
-      provider: 'none',
-      jevAnswers: null,
     });
   });
 

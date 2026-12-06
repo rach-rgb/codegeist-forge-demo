@@ -53,7 +53,6 @@ const searchCalls = (match) =>
 
 beforeEach(() => {
   jest.resetAllMocks();
-  delete process.env.TYPESAFE_API_KEY;
   requestJira.mockResolvedValue(ok({}));
 });
 
@@ -67,14 +66,13 @@ describe('getDecision', () => {
     );
   });
 
-  it('정상 로그는 팀 맥락·Jev 없이 normal', async () => {
+  it('정상 로그는 팀 맥락 없이 normal', async () => {
     const { gate } = await getDecision({ payload: { text: normalLog }, ...projectContext });
     expect(gate.recommendation.decision).toBe('normal');
-    expect(gate.judge.provider).toBe('skipped');
     expect(requestTeamworkGraph).not.toHaveBeenCalled();
   });
 
-  it('Teamwork Graph 에서 같은 단계 티켓을 찾으면 근거 추가를 추천하고, Jev 는 건너뛴다', async () => {
+  it('Teamwork Graph 에서 같은 단계 티켓을 찾으면 근거 추가를 추천한다', async () => {
     twgRoutes({
       spaceWorkItems: () =>
         graph({
@@ -113,7 +111,6 @@ describe('getDecision', () => {
       duplicateKey: 'NQ-7',
       teamId: 'team-1',
     });
-    expect(gate.judge).toMatchObject({ provider: 'none', status: 'off' });
     expect(gate.teams[0].name).toBe('Display');
     expect(fetch).not.toHaveBeenCalled();
     // Jira 는 해결 이력 검색만 (중복 후보 JQL 폴백은 부르지 않음)
@@ -144,47 +141,6 @@ describe('getDecision', () => {
     expect(gate.duplicates).toMatchObject({ source: null, items: [] });
     expect(gate.duplicates.note).toMatch('Could not check');
     expect(gate.recommendation.decision).toBe('new');
-  });
-
-  it('TYPESAFE_API_KEY 가 있으면 Jev 답 중 확신도 높은 것을 반영한다', async () => {
-    process.env.TYPESAFE_API_KEY = 'secret';
-    requestTeamworkGraph.mockResolvedValue(graph({}));
-    jiraRoutes();
-    fetch.mockResolvedValue(
-      ok({
-        model: 'jev-1.13.0',
-        answers: {
-          decision: {
-            type: 'choice',
-            probabilities: { new: 0.1, add: 0.0, hold: 0.9 },
-            confidence: 0.9,
-          },
-          severity: { type: 'score', probabilities: { High: 0.6, Medium: 0.4 }, confidence: 0.6 },
-          evidence_sufficient: { type: 'noul', noul: 0.3 },
-        },
-      }),
-    );
-
-    const { gate } = await getDecision({ payload: { text: demoLog }, ...projectContext });
-    expect(gate.judge).toMatchObject({ provider: 'jev', status: 'ok', model: 'jev-1.13.0' });
-    expect(gate.recommendation).toMatchObject({ decision: 'hold', priority: 'Medium' });
-    expect(gate.recommendation.source.decision).toBe('jev');
-    expect(gate.recommendation.lowConfidence).toEqual(['severity']);
-  });
-
-  it('Jev 를 켰는데 egress 가 막히면 규칙 기준으로 진행한다', async () => {
-    process.env.TYPESAFE_API_KEY = 'secret';
-    requestTeamworkGraph.mockResolvedValue(graph({}));
-    jiraRoutes();
-    fetch.mockRejectedValue(
-      new Error('URL not included in the external fetch backend permissions'),
-    );
-
-    const { gate } = await getDecision({ payload: { text: demoLog }, ...projectContext });
-    expect(gate.judge.status).toBe('error');
-    expect(gate.judge.error).toMatch('Jev call failed');
-    expect(gate.recommendation).toMatchObject({ decision: 'new' });
-    expect(gate.recommendation.source.decision).toBe('rule');
   });
 });
 
@@ -297,7 +253,7 @@ describe('addEvidence', () => {
       .mockResolvedValueOnce(ok({ baseUrl: 'https://x.atlassian.net' }));
 
     const result = await addEvidence({
-      payload: { text: demoLog, issueKey: 'nq-7', gate: { recommended: 'add', provider: 'none' } },
+      payload: { text: demoLog, issueKey: 'nq-7', gate: { recommended: 'add' } },
       ...projectContext,
     });
     expect(result).toEqual({
