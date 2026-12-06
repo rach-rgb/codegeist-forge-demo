@@ -3,13 +3,13 @@
     "tool":  "Collect-HdmiLogs.ps1",
     "tool_version":  "1.0.0",
     "data_origin":  "Real (captured on a Windows PC)",
-    "captured_at_utc":  "2026-12-06T09:22:08.502Z",
+    "captured_at_utc":  "2026-12-06T09:23:34.601Z",
     "event_window_days":  14,
     "host":  {
                  "os":  "Microsoft Windows 11 Home",
                  "os_build":  "26300",
                  "powershell":  "5.1.26100.9818",
-                 "elevated":  false,
+                 "elevated":  true,
                  "time_zone_offset_minutes":  540
              },
     "scrubbing":  {
@@ -73,7 +73,7 @@
                       "files":  [
                                     {
                                         "name":  "events-power.json",
-                                        "sha256":  "5b41bf43c14724cab88adf0d4b1ba3254de7873a899033dcdfac104e5b27b963"
+                                        "sha256":  "d29d2b0a534e97c371c22f8516a148a7a3d973be57683cd455f793bfaa1d8128"
                                     }
                                 ]
                   },
