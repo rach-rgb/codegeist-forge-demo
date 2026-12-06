@@ -14,7 +14,7 @@ HDMI Display Evidence Agent: an Atlassian Forge app (Jira project page + issue p
 - `src/demo/` — the demo-history feature as one unit: seed data (`history.json`), pure conversion (`seed.js`), Jira writes (`loader.js`).
 - `src/data/` — static input values: `samples.js` (built-in Simulated sample logs).
 - `src/frontend/` — UI Kit screens (`constant/` holds UI color mappings): `ProjectPage.jsx` (`jira:projectPage`), `IssuePanel.jsx` (`jira:issuePanel`), shared components.
-- `data/spec/` — evidence for the judgement rules: cited sources (`sources.json`), claims with verbatim excerpts or an explicit `policy` label (`claims.json`), and `lock.json` written by `scripts/spec-fetch.mjs`. Run `npm run spec:fetch` by hand to re-fetch the sources and check the excerpts. Add or change a rule constant together with its claim.
+- `data/spec/` — evidence for the judgement rules: cited sources (`sources.json`), claims with verbatim excerpts or an explicit `policy` label (`claims.json`), and `lock.json` written by `scripts/spec-fetch.mjs`. Run `npm run spec:fetch` by hand to re-fetch the sources and check the excerpts.
 - `test/` — Jest tests, one file per area; `test/forgeApiMock.js` mocks `@forge/api`.
 - `docs/` — design documents (Korean).
 
@@ -25,6 +25,7 @@ HDMI Display Evidence Agent: an Atlassian Forge app (Jira project page + issue p
 - Do not add shallow abstractions in anticipation of future extension.
 - Declare constants (limits, thresholds, property keys) at the top of the file. A value used by more than one file goes in `core/constant/` (or `frontend/constant/` for UI colors) and is imported, not redeclared.
 - Define each magic string (decision keys, outcomes, property keys, label prefixes, priority order, stage and rule ids) in exactly one place and import it everywhere else.
+- When you add or change a judgement rule (HDMI recognition rule, threshold, limit, priority, protocol constant or log convention), add or update its entry in `data/spec/claims.json` in the same change: a `sourceId` with verbatim `excerpts` from a source listed in `sources.json` (add the source if it is new), or, if no public source exists, a `note` saying so. Point `appliesTo` at the constant or function, then run `npm run spec:fetch` and commit the updated `lock.json`. Do not cite a source you have not opened.
 - Do not expose development terms in the UI: no ids, keys, resolver or rule key names, code identifiers, JSON or query syntax, or internal mechanics (how data is stored or looked up) in user-visible text. Use plain product wording, keep labels short, and leave out explanations a user does not need to act.
 - The app is English-only: write user-facing text in English, next to the code that uses it. Text tied to a fixed key (stage, status, rule, decision, outcome) lives in that key's map in `core/` (`STAGE_LABELS`, `STATUS_TEXT`, `HEADER_LABELS`, `RULES`, `DECISION_LABELS`, `OUTCOME_LABELS`) and is imported, not repeated. Korean appears only where it matches names on a Korean-language Jira site (preferred issue types, done-status and link-type patterns).
 - Layers import downward only: `frontend → resolvers → flows → services`, and `core/` is shared by all of them. `core/` never imports `flows`, `services`, `resolvers` or `frontend`; avoid folder-level cycles.
