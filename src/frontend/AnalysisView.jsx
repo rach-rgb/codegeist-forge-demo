@@ -31,7 +31,7 @@ const HYPOTHESIS_BADGE = (h) => {
   return { appearance: 'removed', text: 'Cannot rule out' };
 };
 
-export const HitCard = ({ hit }) => (
+const HitCard = ({ hit }) => (
   <Stack space="space.050">
     <Inline space="space.100" alignBlock="center">
       <Lozenge appearance={PRIORITY_APPEARANCE[hit.priority] ?? 'default'}>{hit.priority}</Lozenge>
@@ -258,7 +258,7 @@ const ValidatorSection = ({ logText, baseValidation }) => {
       const response = await invoke('validateClaim', { text: logText });
       if (response?.error) setError(response.error);
       else if (response?.validation) setInjected(response);
-      else setError('Validator resolver returned an unexpected response.');
+      else setError('The check returned an unexpected response.');
     } catch (err) {
       setError(err.message);
     } finally {

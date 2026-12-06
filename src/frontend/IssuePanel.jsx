@@ -57,7 +57,6 @@ const VerdictSection = ({ verdict, outcomes, onRecorded }) => {
           {r.followedRecommendation
             ? ' (as recommended)'
             : ` (recommended: ${decisionText(r.recommended)})`}
-          {r.provider === 'jev' ? ` · Jev ${r.jevModel ?? ''}` : ' · rules'}
           {r.team ? ` · owner team ${r.team}` : ''}
         </Text>
       ))}
@@ -102,8 +101,21 @@ const App = () => {
       </SectionMessage>
     );
   }
+  const verdictSection = (
+    <VerdictSection
+      verdict={data.verdict}
+      outcomes={data.outcomes ?? {}}
+      onRecorded={(verdict) => setData({ ...data, verdict })}
+    />
+  );
+  // Without a stored analysis, still show decisions already recorded on this issue.
   if (!data.analysis) {
-    return <EmptyPanel onLoaded={setData} />;
+    return (
+      <Stack space="space.200">
+        <EmptyPanel onLoaded={setData} />
+        {data.verdict && verdictSection}
+      </Stack>
+    );
   }
 
   const { analysis } = data;
@@ -134,11 +146,7 @@ const App = () => {
         </Stack>
       )}
       <AnalysisView analysis={analysis} rawText={analysis.log ?? ''} />
-      <VerdictSection
-        verdict={data.verdict}
-        outcomes={data.outcomes ?? {}}
-        onRecorded={(verdict) => setData({ ...data, verdict })}
-      />
+      {verdictSection}
       <Stack space="space.050">
         <Text weight="bold">
           Raw log{analysis.logTruncated ? ' (only the beginning was stored)' : ''}

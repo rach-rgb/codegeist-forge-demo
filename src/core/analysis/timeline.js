@@ -17,7 +17,7 @@ export const EVENT_STAGE = {
 };
 
 /** 분석 결과에 담는 최대 이벤트 수 (넘으면 앞부분만, truncated 표시) */
-export const MAX_TIMELINE_EVENTS = 200;
+const MAX_TIMELINE_EVENTS = 200;
 
 const STATUS_KEYS = ['result', 'state'];
 

@@ -1,6 +1,7 @@
+import { VERDICT_PROPERTY } from '../core/constant/storage';
 import { ruleRecommendation } from '../core/gate/recommend';
 import { appendRecord, buildRecord } from '../core/gate/verdict';
-import { getIssueProperty, setIssueProperty, VERDICT_PROPERTY } from '../services/jira';
+import { getIssueProperty, setIssueProperty } from '../services/jira';
 
 /**
  * 판정 기록(이슈 속성 hdmi-verdict)에 결정 하나를 덧붙입니다. 새 티켓과 근거 추가가 같이 씁니다.

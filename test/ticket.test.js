@@ -1,9 +1,9 @@
 import { analyzeLog } from '../src/core/analysis';
 import { deriveEnrichedAnalysis } from '../src/core/analysis/enriched';
 import { buildTicketDraft, environmentLines } from '../src/core/analysis/ticket';
-import { sampleText } from '../src/data/samples';
+import { sampleById } from '../src/data/samples';
 
-const sample = (id) => sampleText(id);
+const sample = (id) => sampleById(id).text;
 
 describe('buildTicketDraft', () => {
   it('기본 데모 샘플로 요약·우선순위·라벨을 만든다', () => {

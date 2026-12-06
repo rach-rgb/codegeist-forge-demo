@@ -16,7 +16,7 @@ Zero external egress is declared by default (**Runs on Atlassian** eligible), an
 Only a standard Jira Software project with issue-creation permission is required:
 
 1. Open your Jira project sidebar and click **HDMI Log Analyzer**.
-2. Click **Load demo history** to seed 11 simulated historical HDMI tickets (resolved + open) so the Decision Gate demonstrates duplicate detection, past resolution notes, and team routing. It first asks for confirmation, then deletes the demo tickets this app created earlier in the project (labels `hdmi-demo-seed-v2`, `hdmi-demo-seed`, `hdmi-demo-sample`; tickets you created yourself are never touched).
+2. Click **Load demo history** to seed 11 simulated historical HDMI tickets (resolved + open) so the Decision Gate demonstrates duplicate detection, past resolution notes, and team routing. It first asks for confirmation, then deletes the demo tickets this app created earlier in the project (labels `hdmi-demo-seed-v2`, `hdmi-demo-sample`; tickets you created yourself are never touched).
 3. Choose a sample (or a random log), click **Analyze**, follow the Decision Gate, and create the ticket. Then open the created issue and click **HDMI Analysis** once in the app menu next to the issue title to inspect the **Issue Panel** (SVG stage state-machine diagram, pin-level check, EDID byte inspection, bandwidth compatibility matrix, blind-spot hypotheses, validator guardrails, and reproduction verdict buttons).
 
 ### Key Capabilities & Interactive Checks
@@ -57,7 +57,7 @@ Only a standard Jira Software project with issue-creation permission is required
 
 ## Platform Limits & Privacy Notes
 
-- **Zero External Egress (Default)**: Runs entirely on Forge (`nodejs22.x`) with no external network calls. An optional TypeSafe AI (`Jev`) adapter exists in `src/services/jev.js` but remains disabled and commented out in `manifest.yml` to preserve **Runs on Atlassian** eligibility.
+- **Zero External Egress (Default)**: Runs entirely on Forge (`nodejs22.x`) with no external network calls.
 - **Jira Issue Property Limit (32 KB)**: Stored raw logs in `hdmi-analysis` are capped at `12,000` characters (`STORED_LOG_CHARS`), and `hdmi-verdict` retains the latest `50` decision/outcome entries.
 - **Teamwork Graph Preview & Team Seeding**: Teamwork Graph curated queries degrade gracefully to JQL search when unavailable or when no Atlassian Team is linked. Demo tickets are replaced (not duplicated) each time you fill demo values.
 - **Rovo Availability**: Test sites without Rovo enabled still run the complete analysis, Decision Gate and Jira issue panel workflow standalone.
@@ -73,11 +73,11 @@ src/core/constant/               Shared constants (stage / rule / outcome ids, H
 src/core/analysis/               Pure functions: parser, stages, rules, edid, bandwidthMatrix, signalTelemetry, hypotheses, causalValidator, logGenerator, diagramSvg, timeline, ticket, validator
 src/core/gate/                   Pure functions: recommend, history, verdict
 src/flows/                       Orchestration flows: runGate, tickets, record
-src/rovo/                        Rovo/MCP actions & Solution-Oriented response builder
+src/rovo/                        Rovo/MCP action entry points (response builder: src/core/analysis/solution.js)
 src/demo/                        Demo history seeder (11 synthetic past HDMI tickets) and demo ticket cleanup
 src/data/samples.js              5 built-in synthetic HDMI + SCDC + EDID hex samples
 src/resolvers/                   Forge UI Kit backend resolvers
-src/services/                    Jira REST, Teamwork Graph (asUser), optional judge adapter
+src/services/                    Jira REST, Teamwork Graph (asUser)
 src/frontend/                    Forge UI Kit React components (ProjectPage, IssuePanel, AnalysisView, StageDiagram, CaseConfirmation, HardwareContextPicker, RealDeviceHelper, DecisionGate, DemoHistory, EmptyPanel, ErrorMessage)
 test/                            Jest unit test suites
 ```
@@ -93,11 +93,13 @@ npm run verify   # prettier --check + eslint + jest
 
 ### Deploy to Your Jira Cloud Site
 
+Team development and testing use the shared demo site `one-atlas-kjct.atlassian.net` (development environment, Rovo enabled). It is a Forge demo site that **expires on 2027-03-05** and cannot be extended with the CLI, so keep nothing there you want to keep. Install with `--site`, not `--demo-site` (which picks the caller's own demo site).
+
 ```bash
 forge login
 forge lint
 forge deploy
-forge install --product jira --site <your-site>.atlassian.net
+forge install --product jira --site one-atlas-kjct.atlassian.net
 # After scope or module updates:
-forge install --upgrade --product jira --site <your-site>.atlassian.net
+forge install --upgrade --product jira --site one-atlas-kjct.atlassian.net
 ```

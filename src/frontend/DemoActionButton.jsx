@@ -7,8 +7,9 @@ import { ErrorMessage } from './ErrorMessage';
  * 데모 값을 채우는 버튼. 누르면 먼저 지워질 데모 티켓 수를 확인하고, 있으면 사용자가 승인한 뒤에만 실행합니다.
  * 삭제(deleteDemoTickets)와 채우기(action)는 따로 호출해 각각 리졸버 시간 제한 안에 끝나게 합니다.
  * 삭제가 하나라도 실패하면 채우지 않습니다.
+ * onDataChanged: 데모 티켓을 지웠거나 만들었으면 (채우기가 실패해도) 한 번 부릅니다. 열린 판정 게이트를 새로 고치는 데 씁니다.
  */
-export const DemoActionButton = ({ label, appearance, action, onResult }) => {
+export const DemoActionButton = ({ label, appearance, action, onResult, onDataChanged }) => {
   const [busy, setBusy] = useState(false);
   const [pendingCount, setPendingCount] = useState(null);
   const [error, setError] = useState(null);
@@ -18,9 +19,12 @@ export const DemoActionButton = ({ label, appearance, action, onResult }) => {
     setBusy(true);
     setPendingCount(null);
     setError(null);
+    // Deleting can partly succeed before an error, so any attempt counts as a change.
+    let changed = false;
     try {
       let removed = 0;
       if (toDelete > 0) {
+        changed = true;
         const cleared = await invoke('deleteDemoTickets');
         if (cleared.error) {
           setError(cleared.error);
@@ -28,6 +32,7 @@ export const DemoActionButton = ({ label, appearance, action, onResult }) => {
         }
         removed = cleared.removed;
       }
+      changed = true;
       const data = await invoke(action);
       if (data.error) setError(data.error);
       else onResult({ ...data, removed });
@@ -35,6 +40,7 @@ export const DemoActionButton = ({ label, appearance, action, onResult }) => {
       setError(err.message);
     } finally {
       setBusy(false);
+      if (changed) onDataChanged?.();
     }
   };
 

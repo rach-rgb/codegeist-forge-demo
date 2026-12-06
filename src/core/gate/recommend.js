@@ -1,10 +1,8 @@
-import { PRIORITY_ORDER } from '../constant/rules';
 import { buildSummary, summarySuffix, summaryTag } from '../analysis/ticket';
 
 /**
  * 판정 게이트 (순수 함수).
- * 분석 결과와 팀 맥락(중복 후보·담당 팀)으로 결정을 추천하고,
- * 판단 제공자(Jev)의 답이 있으면 확신도가 기준 이상인 답만 덮어씁니다.
+ * 분석 결과와 팀 맥락(중복 후보·담당 팀)으로 결정을 추천합니다.
  */
 
 /** 결정 키 → 이름 */
@@ -17,8 +15,7 @@ export const DECISION_LABELS = {
 export const DECISION_KEYS = Object.keys(DECISION_LABELS);
 
 /** 1순위 규칙의 근거 줄이 이보다 적으면 "로그만으로 판단하기 어렵다"고 보고 보류를 추천합니다. */
-export const MIN_EVIDENCE_LINES = 3;
-export const DEFAULT_THRESHOLD = 0.8;
+const MIN_EVIDENCE_LINES = 3;
 
 const primaryOf = (analysis) => analysis?.hits?.[0] ?? null;
 /**
@@ -70,7 +67,7 @@ export function holdHints(analysis) {
 }
 
 /**
- * 규칙 기반 추천. Jev 가 없거나 확신이 낮을 때의 기본값입니다.
+ * 규칙 기반 추천.
  * @returns {{ decision, reasons: string[], duplicateKey: string|null, priority: string|null }}
  */
 export function ruleRecommendation(analysis, duplicates = []) {
@@ -121,62 +118,10 @@ export function ruleRecommendation(analysis, duplicates = []) {
   };
 }
 
-const confident = (answer, threshold) =>
-  answer && answer.value !== undefined && answer.value !== null && answer.confidence >= threshold;
-
-/**
- * 규칙 추천에 판단 제공자의 답을 합칩니다.
- * 확신도가 기준 이상인 답만 기본값이 되고, 나머지는 규칙 값을 쓰며 lowConfidence 에 남깁니다.
- * @param judgement { provider, answers? } — answers 는 { decision, duplicate_of, evidence_sufficient, severity, owner_team } 각각 { value, confidence }
- */
-export function mergeJudgement(
-  rule,
-  judgement,
-  { threshold = DEFAULT_THRESHOLD, duplicates = [], teams = [] } = {},
-) {
-  const merged = {
-    decision: rule.decision,
-    duplicateKey: rule.duplicateKey,
-    priority: rule.priority,
-    teamId: teams[0]?.id ?? null,
-    source: { decision: 'rule', duplicateKey: 'rule', priority: 'rule', teamId: 'rule' },
-    lowConfidence: [],
-  };
-  const answers = judgement?.answers;
-  if (!answers || rule.decision === 'normal') return merged;
-
-  const take = (name, field, valid) => {
-    const answer = answers[name];
-    if (!answer) return;
-    if (confident(answer, threshold) && valid(answer.value)) {
-      merged[field] = answer.value;
-      merged.source[field] = 'jev';
-    } else {
-      merged.lowConfidence.push(name);
-    }
-  };
-
-  take('decision', 'decision', (v) => ['new', 'add', 'hold'].includes(v));
-  take('duplicate_of', 'duplicateKey', (v) => v === 'none' || duplicates.some((d) => d.key === v));
-  if (merged.duplicateKey === 'none') merged.duplicateKey = null;
-  take('severity', 'priority', (v) => PRIORITY_ORDER.includes(v));
-  take('owner_team', 'teamId', (v) => teams.some((t) => t.id === v));
-
-  // "근거 추가" 인데 대상이 없으면 규칙 기준 대상, 그것도 없으면 새 티켓으로 되돌립니다.
-  if (merged.decision === 'add' && !merged.duplicateKey) {
-    merged.duplicateKey = duplicates[0]?.key ?? null;
-    if (!merged.duplicateKey) {
-      merged.decision = 'new';
-      merged.source.decision = 'rule';
-    }
-  }
-  const sufficient = answers.evidence_sufficient;
-  if (
-    confident(sufficient, threshold) &&
-    sufficient.value === false &&
-    merged.decision !== 'hold'
-  ) {
-    merged.nullHypothesis = true;
-  }
-  return merged;
-}
+/** 규칙 추천에 담당 팀 후보(첫째가 추천)를 붙여 화면이 쓰는 추천 모양으로 만듭니다. */
+export const recommendFromRule = (rule, teams = []) => ({
+  decision: rule.decision,
+  duplicateKey: rule.duplicateKey,
+  priority: rule.priority,
+  teamId: teams[0]?.id ?? null,
+});

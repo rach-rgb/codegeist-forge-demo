@@ -1,12 +1,10 @@
 import api, { route } from '@forge/api';
 import { STATUS_CATEGORY } from '../core/constant/cases';
+import { ANALYSIS_PROPERTY } from '../core/constant/storage';
 
 /** Jira REST 호출. 모두 사용자 권한(asUser)으로 실행합니다. */
 
-export const ANALYSIS_PROPERTY = 'hdmi-analysis';
-/** 판정 기록(결정·판단 제공자·Verdict). 같은 이슈에 계속 덧붙입니다. */
-export const VERDICT_PROPERTY = 'hdmi-verdict';
-export const DUPLICATE_SEARCH_LIMIT = 25;
+const DUPLICATE_SEARCH_LIMIT = 25;
 const PREFERRED_ISSUE_TYPES = ['Bug', '버그', 'Task', '작업'];
 
 const jira = (path, options) => api.asUser().requestJira(path, options);
@@ -170,7 +168,6 @@ export async function searchOpenIssuesByLabels(projectKey, labels = []) {
       key: issue.key,
       summary: issue.fields?.summary ?? '',
       status: issue.fields?.status?.name ?? null,
-      url: null,
     })),
   };
 }
@@ -205,7 +202,7 @@ export async function getProjectId(projectKey) {
   return { id: body.id ?? null };
 }
 
-export const HISTORY_SEARCH_LIMIT = 10;
+const HISTORY_SEARCH_LIMIT = 10;
 
 /**
  * 해결 이력: 같은 단계 라벨의 완료된 이슈, 최근 해결 순.
@@ -241,7 +238,7 @@ export async function searchResolvedIssuesByLabels(
 }
 
 /** ADF 를 평문으로 (단락은 줄바꿈). */
-export function adfToText(node) {
+function adfToText(node) {
   if (!node) return '';
   if (node.type === 'text') return node.text ?? '';
   const inner = (node.content ?? []).map(adfToText).join('');

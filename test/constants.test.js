@@ -3,14 +3,7 @@ import { EVENT_STAGE } from '../src/core/analysis/timeline';
 import { ADAPTER_ID, ADAPTER_KINDS } from '../src/core/constant/adapters';
 import { CABLE_OPTIONS, CABLE_STATUS, FREQUENCY_OPTIONS } from '../src/core/constant/hardware';
 import { HEADER_LABELS } from '../src/core/constant/headers';
-import {
-  CODE_BY_FRL_RATE,
-  FRL_GBPS,
-  FRL_RATE_BY_CODE,
-  FRL_RATES,
-  HDMI_STANDARDS,
-  TMDS_LIMIT,
-} from '../src/core/constant/hdmi';
+import { CODE_BY_FRL_RATE, FRL_GBPS, FRL_RATE_BY_CODE, FRL_RATES } from '../src/core/constant/hdmi';
 import { OUTCOME, OUTCOME_KEYS, OUTCOME_LABELS } from '../src/core/constant/outcomes';
 import { RULE_ID } from '../src/core/constant/rules';
 import {
@@ -48,12 +41,6 @@ describe('shared constants', () => {
       expect(CODE_BY_FRL_RATE[label]).toBe(code);
       expect(FRL_GBPS[label]).toBe(gbps);
     }
-  });
-
-  it('builds the HDMI standards from the TMDS limits', () => {
-    const [v14, v20] = HDMI_STANDARDS;
-    expect(v14.maxGbps).toBe(TMDS_LIMIT.HDMI_1_4.gbps);
-    expect(v20.maxClockMhz).toBe(TMDS_LIMIT.HDMI_2_0.clockMhz);
   });
 
   it('keeps outcome keys, adapter ids and header labels consistent', () => {

@@ -8,7 +8,7 @@
  * SRC = 소스(PC·콘솔), SNK = 싱크(모니터·TV). 시각은 이미 한 기준으로 맞춰져 있다고 가정합니다.
  */
 
-export const KNOWN_EVENTS = [
+const KNOWN_EVENTS = [
   'RESUME',
   'HPD',
   'EDID_READ',
@@ -20,7 +20,7 @@ export const KNOWN_EVENTS = [
   'ERROR',
 ];
 
-export const MAX_LOG_CHARS = 100000;
+const MAX_LOG_CHARS = 100000;
 
 const EVENT_LINE =
   /^(\d{1,2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?\s+(SRC|SNK)\s+([A-Z][A-Z0-9_]*)\s*(.*)$/;

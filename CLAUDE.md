@@ -6,12 +6,13 @@ HDMI Display Evidence Agent: an Atlassian Forge app (Jira project page + issue p
 
 ## Repository layout
 
-- `manifest.yml` — Forge modules (`jira:projectPage`, `jira:issuePanel`), one resolver function, scopes.
-- `src/index.js` → `src/resolvers/` — `index.js` registers invoke names, `handlers.js` holds resolvers. The only layer that reads Forge `context`.
-- `src/core/` — pure functions only (no `@forge/api`, no I/O). `constant/` holds values shared by more than one file (demo ticket labels, stage ids, rule ids, outcome keys, HDMI limits, adapter kinds, header labels). `analysis/`: parser, stages, rules, timeline, ticket draft (ADF), validator; `analyzeAndValidate` is the entry point for every resolver. `gate/`: `recommend`, `history`, `verdict`.
-- `src/flows/` — one business task each, built by calling `services/`: `runGate.js` (decision gate) and `record.js` (verdict property read/write). They take plain values, never the Forge context, so resolvers and future Rovo actions share them.
-- `src/services/` — external calls: Jira REST (`jira.js`), Teamwork Graph (`teamworkGraph.js`), judge provider hook (`judge.js`, `jev.js`).
-- `src/demo/` — the demo-history feature as one unit: seed data (`history.json`), pure conversion (`seed.js`), Jira writes (`loader.js`).
+- `manifest.yml` — Forge modules (`jira:projectPage`, `jira:issuePanel`, `rovo:agent`, `rovo:mcp`, three `action`s), the screen resolver function plus one function per Rovo action, scopes.
+- `src/index.js` → `src/resolvers/` — `index.js` registers invoke names, `handlers.js` holds resolvers. The only layer that reads Forge `context` for the screens.
+- `src/rovo/` — Rovo action entry points: `actions.js` (picks and checks the input, calls `flows/`; the pure response shape lives in `core/analysis/solution.js`). Exposed to external clients through `rovo:mcp` (read-only actions only).
+- `src/core/` — pure functions only (no `@forge/api`, no I/O). `constant/` holds values shared by more than one file (demo ticket labels, stage ids, rule ids, outcome keys, HDMI limits, adapter kinds, header labels). `analysis/`: parser, stages, rules, timeline, ticket draft and evidence comment (ADF), validator, EDID decoding (`edid.js`), bandwidth and repro recipe (`bandwidthMatrix.js`), topology and pin checks (`signalTelemetry.js`), hypotheses and causal checks, `solution.js` (Rovo/MCP response shape: diagnosis, guardrails, playbook, next tool); `analyzeAndValidate` is the entry point for every resolver and action, and `enriched.js` (`deriveEnrichedAnalysis`) gathers the extra diagnostics that the screen, ticket text and Rovo responses share. `gate/`: `recommend`, `history`, `verdict`.
+- `src/flows/` — one business task each, built by calling `services/`: `runGate.js` (decision gate), `tickets.js` (new ticket, add evidence) and `record.js` (verdict property read/write). They take plain values, never the Forge context, so resolvers and Rovo actions share them.
+- `src/services/` — external calls: Jira REST (`jira.js`), Teamwork Graph (`teamworkGraph.js`).
+- `src/demo/` — the demo-history feature as one unit: seed data (`history.json`), pure conversion (`seed.js`), Jira writes (`loader.js`), demo ticket count and delete (`reset.js`).
 - `src/data/` — static input values: `samples.js` (built-in Simulated sample logs).
 - `src/frontend/` — UI Kit screens (`constant/` holds UI color mappings): `ProjectPage.jsx` (`jira:projectPage`), `IssuePanel.jsx` (`jira:issuePanel`), shared components.
 - `test/` — Jest tests, one file per area; `test/forgeApiMock.js` mocks `@forge/api`.
@@ -37,6 +38,11 @@ HDMI Display Evidence Agent: an Atlassian Forge app (Jira project page + issue p
 - Refactors keep behavior unchanged: update tests to mirror moved code, fix path mentions in `docs/`, `README.md` and the layout above, then run `npm run verify`.
 - Docs describe only what is implemented and settled. Keep `docs/architecture.md` to stack, modules, resolvers and layout, and do not write unfinalized specifics (for example the current HDMI recognition rules) into `CLAUDE.md` or `docs/` as fact.
 
+## Git, PR and Issue language
+
+- Write commit messages and pull request titles in English.
+- Write pull request descriptions and issue titles and bodies in Korean.
+
 ## Testing & formatting
 
 - Before pushing: `npm run verify` (Prettier check + lint + tests). The Husky `pre-push` hook runs it and CI runs it too; do not bypass it with `--no-verify`.
@@ -45,3 +51,4 @@ HDMI Display Evidence Agent: an Atlassian Forge app (Jira project page + issue p
 - Lint: `npm run lint` (ESLint 9 flat config; stay on 9 because `eslint-plugin-react` does not support 10). `npm run lint:fix` to fix.
 - Test pure modules directly. For services and resolvers, `jest.mock('@forge/api', () => require('./forgeApiMock'))` and assert on `mocks.requestJira` / `mocks.requestTeamworkGraph` / `mocks.fetch`.
 - `forge` CLI commands (deploy, install, tunnel, logs) need the user's Atlassian login and run on the user's PC in PowerShell, not in a cloud session.
+- Deploy and test on the shared demo site `one-atlas-kjct.atlassian.net` (development environment, has Rovo, expires 2027-03-05). Install with `forge install --product jira --site one-atlas-kjct.atlassian.net`, not `--demo-site`, which picks the caller's own demo site.

@@ -28,7 +28,7 @@ const CHROMA_FACTOR = {
   '4:2:0': 0.5,
 };
 
-export function parseModeString(mode = '') {
+function parseModeString(mode = '') {
   const match = String(mode ?? '').match(/^(\d+)x(\d+)@(\d+(?:\.\d+)?)/);
   if (!match) return null;
   return {

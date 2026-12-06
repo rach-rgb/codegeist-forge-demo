@@ -1,10 +1,19 @@
 import { analyzeAndValidate } from '../core/analysis';
 import { trimTimeline } from '../core/analysis/timeline';
-import { buildEvidenceComment, buildTicketDraft, STORED_LOG_CHARS } from '../core/analysis/ticket';
+import { buildEvidenceComment, buildTicketDraft } from '../core/analysis/ticket';
 import { DEMO_ISSUE_LABEL } from '../core/constant/demo';
 import { PRIORITY_ORDER } from '../core/constant/rules';
+import { STORED_LOG_CHARS } from '../core/constant/storage';
 import { reproCount } from '../core/gate/verdict';
-import { addComment, createIssue, getSiteUrl, issueUrl, setIssueProperty } from '../services/jira';
+import { SAMPLES } from '../data/samples';
+import {
+  addComment,
+  createIssue,
+  getIssueProperty,
+  getSiteUrl,
+  issueUrl,
+  setIssueProperty,
+} from '../services/jira';
 import { readVerdict, recordDecision } from './record';
 
 /**
@@ -14,7 +23,7 @@ import { readVerdict, recordDecision } from './record';
  */
 
 /** 저장하는 타임라인 이벤트 수. 그래도 크면 STORED_BUDGET_BYTES 안에 들 때까지 줄입니다. */
-export const STORED_TIMELINE_EVENTS = 120;
+const STORED_TIMELINE_EVENTS = 120;
 const STORED_BUDGET_BYTES = 30 * 1024;
 export const STORED_VERSION = 3;
 const SUMMARY_MAX = 255;
@@ -23,7 +32,25 @@ export const ISSUE_KEY = /^[A-Z][A-Z0-9_]*-\d+$/;
 const fail = (error) => ({ error });
 
 /** 내장 샘플에서 온 분석 표시. 패널이 Simulated 로 보여줍니다. */
-export const sampleInfo = (sample) => ({ id: sample.id, title: sample.title, kind: sample.kind });
+const sampleInfo = (sample) => ({ id: sample.id, title: sample.title, kind: sample.kind });
+
+/** 머리줄(#)과 빈 줄을 뺀 이벤트 줄. 하드웨어 선택값은 머리줄에만 붙으므로 샘플 비교에 씁니다. */
+const eventLines = (text) =>
+  String(text ?? '')
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith('#'))
+    .join('\n');
+
+/**
+ * 이 로그가 내장 샘플인지 서버에서 판단합니다 (화면이 보낸 값은 믿지 않음). 아니면 null.
+ * 이슈 패널의 Simulated 표시에만 씁니다. 데모 라벨은 샘플을 명시한 경우에만 붙습니다.
+ */
+export function sampleOfLog(text) {
+  const events = eventLines(text);
+  if (!events) return null;
+  return SAMPLES.find((sample) => eventLines(sample.text) === events) ?? null;
+}
 
 /**
  * 패널이 다시 그릴 수 있을 만큼만 남긴 분석 결과 (이슈 속성 저장용).
@@ -133,7 +160,10 @@ export async function createTicketFromLog({
   const warnings = [...created.warnings];
   if (dropped) warnings.push(droppedWarning(dropped));
 
-  const saved = await setIssueProperty(created.key, toStoredAnalysis(analysis, text, { sample }));
+  const saved = await setIssueProperty(
+    created.key,
+    toStoredAnalysis(analysis, text, { sample: sample ?? sampleOfLog(text) }),
+  );
   if (saved.error) warnings.push(`${saved.error}. The panel will not show the analysis.`);
 
   const verdictSaved = await recordDecision({
@@ -159,25 +189,40 @@ export function projectIssueKey(issueKey, projectKey) {
 
 /**
  * 기존 티켓에 근거 추가: 같은 프로젝트의 이슈에만 근거 코멘트를 달고 판정 기록을 덧붙입니다.
+ * 분석 결과(hdmi-analysis)가 없는 티켓(데모 이력·직접 만든 티켓)이면 이번 분석을 저장해 이슈 패널이 보이게 합니다.
+ * 이미 있으면 처음 분석을 그대로 둡니다.
  * @returns {Promise<{ key, url, reproCount, warnings } | { error }>}
  */
 export async function addEvidenceToIssue({ projectKey, issueKey, text, gate, accountId }) {
   const key = projectIssueKey(issueKey, projectKey);
   if (!key) return fail(`Pick an issue key from this project (${projectKey}).`);
 
-  const { analysis, dropped } = analyzeChecked(text ?? '');
+  const logText = text ?? '';
+  const { analysis, dropped } = analyzeChecked(logText);
   if (analysis.verdict !== 'issue')
     return fail('No problem was found in this log, so no evidence was added.');
 
-  const existing = await readVerdict(key);
+  const [existing, stored] = await Promise.all([readVerdict(key), getIssueProperty(key)]);
   if (existing.error) return existing;
   const count = reproCount(existing.value) + 1;
 
-  const comment = await addComment(key, buildEvidenceComment(analysis, { reproCount: count }));
+  const comment = await addComment(
+    key,
+    buildEvidenceComment(analysis, { reproCount: count, logText }),
+  );
   if (comment.error) return comment;
 
   const warnings = [];
   if (dropped) warnings.push(droppedWarning(dropped));
+  if (stored.error) {
+    console.warn(`[addEvidence] could not read the stored analysis of ${key}: ${stored.error}`);
+  } else if (!stored.value) {
+    const saved = await setIssueProperty(
+      key,
+      toStoredAnalysis(analysis, logText, { sample: sampleOfLog(logText) }),
+    );
+    if (saved.error) warnings.push(`${saved.error}. The panel will not show the analysis.`);
+  }
   const saved = await recordDecision({
     issueKey: key,
     decision: 'add',

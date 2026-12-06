@@ -1,6 +1,5 @@
 import { DEFAULT_CEC_ADDRESS } from '../constant/hdmi';
 import { EDID_WAIT_MS, RULE_ID } from '../constant/rules';
-import { analyzeLog } from './index';
 import { synthesizeEdidHex } from './edid';
 
 /**
@@ -99,7 +98,7 @@ export const SCENARIO_CATALOG = [
 ];
 
 /** Deterministic 32-bit string/number seed normalizer */
-export function normalizeSeed(seed = 42) {
+function normalizeSeed(seed = 42) {
   if (typeof seed === 'number' && Number.isFinite(seed)) {
     return Math.trunc(seed) >>> 0 || 1;
   }
@@ -113,7 +112,7 @@ export function normalizeSeed(seed = 42) {
 }
 
 /** Deterministic Mulberry32 PRNG returning floats in [0, 1) */
-export function createPrng(seed = 42) {
+function createPrng(seed = 42) {
   let state = normalizeSeed(seed);
   return () => {
     state = (state + 0x6d2b79f5) >>> 0;
@@ -323,113 +322,4 @@ export function generateSeededLog({
   }
 
   return [...headerLines, ...events].join('\n');
-}
-
-function runBoundaryProbes() {
-  const probes = [
-    {
-      id: 'hpd-5-toggles-within-2s',
-      log: [
-        '10:00:00.000 SNK HPD state=HIGH',
-        '10:00:00.300 SNK HPD state=LOW',
-        '10:00:00.600 SNK HPD state=HIGH',
-        '10:00:00.900 SNK HPD state=LOW',
-        '10:00:01.200 SNK HPD state=HIGH',
-        '10:00:01.400 SNK EDID_READ result=OK blocks=1',
-        '10:00:01.800 SNK VIDEO state=ON mode=1920x1080@60',
-      ].join('\n'),
-      check: (a) => !a.hits.some((h) => h.id === RULE_ID.HPD_STORM),
-    },
-    {
-      id: 'hpd-6-toggles-at-1950ms',
-      log: [
-        '10:00:00.000 SNK HPD state=HIGH',
-        '10:00:00.390 SNK HPD state=LOW',
-        '10:00:00.780 SNK HPD state=HIGH',
-        '10:00:01.170 SNK HPD state=LOW',
-        '10:00:01.560 SNK HPD state=HIGH',
-        '10:00:01.950 SNK HPD state=LOW',
-      ].join('\n'),
-      check: (a) => a.hits.some((h) => h.id === RULE_ID.HPD_STORM),
-    },
-    {
-      id: 'edid-at-1900ms-within-threshold',
-      log: [
-        '10:00:00.000 SNK HPD state=HIGH',
-        '10:00:01.900 SNK EDID_READ result=OK blocks=1',
-        '10:00:02.300 SNK VIDEO state=ON mode=1920x1080@60',
-      ].join('\n'),
-      check: (a) =>
-        !a.hits.some((h) => h.id === RULE_ID.NO_EDID_AFTER_HPD) && a.verdict === 'normal',
-    },
-    {
-      id: 'edid-at-2100ms-exceeds-threshold',
-      log: [
-        '10:00:00.000 SNK HPD state=HIGH',
-        '10:00:02.100 SNK EDID_READ result=OK blocks=1',
-      ].join('\n'),
-      check: (a) => a.hits.some((h) => h.id === RULE_ID.NO_EDID_AFTER_HPD),
-    },
-  ];
-
-  const results = probes.map((probe) => {
-    const analysis = analyzeLog(probe.log);
-    return { id: probe.id, passed: Boolean(probe.check(analysis)) };
-  });
-
-  return {
-    total: results.length,
-    passed: results.filter((r) => r.passed).length,
-    results,
-  };
-}
-
-/**
- * Evaluates determinism, noise tolerance, normal-control false-positive rate, and protocol
- * window boundary probes across `count` seeds.
- */
-export const BENCHMARK_COUNT = 50;
-
-export function runSeedBenchmark({ count = BENCHMARK_COUNT, startSeed = 1, noise = 'heavy' } = {}) {
-  const total = Math.max(1, Math.min(500, Number(count) || 50));
-  let deterministicMatches = 0;
-  let matchedExpectedRule = 0;
-  let normalRuns = 0;
-  let falsePositivesOnNormal = 0;
-
-  for (let i = 0; i < total; i += 1) {
-    const spec = SCENARIO_CATALOG[i % SCENARIO_CATALOG.length];
-    const seed = startSeed + i;
-    const opts = { scenarioId: spec.id, seed, jitterMs: 55, includeEdidHex: true, noise };
-
-    const logA = generateSeededLog(opts);
-    const logB = generateSeededLog(opts);
-    if (logA === logB) deterministicMatches += 1;
-
-    const analysis = analyzeLog(logA);
-    if (spec.expectedRule === null) {
-      normalRuns += 1;
-      if (analysis.hits.length > 0) {
-        falsePositivesOnNormal += 1;
-      } else if (analysis.verdict === 'normal') {
-        matchedExpectedRule += 1;
-      }
-    } else if (analysis.hits[0]?.id === spec.expectedRule) {
-      matchedExpectedRule += 1;
-    }
-  }
-
-  const boundary = runBoundaryProbes();
-  const summary = `${total} seeded runs · same seed → same log (${deterministicMatches}/${total}) · noise-injected (${noise}): ${matchedExpectedRule}/${total} matched expected rule · normal control false positives: ${falsePositivesOnNormal}/${normalRuns} · boundary probes: ${boundary.passed}/${boundary.total}`;
-
-  return {
-    total,
-    noise,
-    deterministicMatches,
-    matchedExpectedRule,
-    normalRuns,
-    falsePositivesOnNormal,
-    boundary,
-    summary,
-  };
 }

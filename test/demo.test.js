@@ -4,7 +4,7 @@ import { SEED_LABEL } from '../src/core/constant/demo';
 import { matchDuplicates } from '../src/core/gate/recommend';
 import { analyzeLog as runAnalysis } from '../src/core/analysis';
 import { buildSummary } from '../src/core/analysis/ticket';
-import { sampleText } from '../src/data/samples';
+import { sampleById } from '../src/data/samples';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
 
@@ -38,7 +38,7 @@ describe('데모 이력 데이터', () => {
   });
 
   it('기본 데모 샘플은 열린 데모 이력 하나(seed-05)와 중복으로 잡힌다', () => {
-    const analysis = runAnalysis(sampleText('frl-fallback'));
+    const analysis = runAnalysis(sampleById('frl-fallback').text);
     const open = seedIssues()
       .filter((i) => !i.resolved)
       .map((i) => ({ key: i.id, summary: i.summary }));
@@ -46,7 +46,7 @@ describe('데모 이력 데이터', () => {
   });
 
   it('실패 샘플마다 같은 요약의 데모 이력이 있어 판정 게이트에 보여줄 것이 있다', () => {
-    const summaryOf = (id) => buildSummary(runAnalysis(sampleText(id)));
+    const summaryOf = (id) => buildSummary(runAnalysis(sampleById(id).text));
     const seed = (id) => seedIssues().find((i) => i.id === id);
     // 기본 데모: 열린 seed-05 가 정확한 중복(근거 추가), seed-01 은 해결된 선례
     expect(seed('seed-05')).toMatchObject({ summary: summaryOf('frl-fallback'), resolved: false });

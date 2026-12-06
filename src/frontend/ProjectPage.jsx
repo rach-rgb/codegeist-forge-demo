@@ -17,8 +17,8 @@ import ForgeReconciler, {
 import { invoke } from '@forge/bridge';
 import { deriveEnrichedAnalysis } from '../core/analysis/enriched';
 import { applyHardwareContextOverrides } from '../core/analysis/signalTelemetry';
-import { STORED_LOG_CHARS } from '../core/analysis/ticket';
 import { NO_HARDWARE_PICKS } from '../core/constant/hardware';
+import { STORED_LOG_CHARS } from '../core/constant/storage';
 import { gateRecordOf } from '../core/gate/verdict';
 import { RANDOM_LOG } from './constant/logSource';
 import { AnalysisView } from './AnalysisView';
@@ -178,8 +178,11 @@ const App = () => {
     setHardware(NO_HARDWARE_PICKS);
   };
 
-  /** Decision gate: Teamwork Graph context + (if configured) Jev. */
+  /** Decision gate: Teamwork Graph context. */
   const loadGate = async (logToCheck) => {
+    // Drop the previous gate first so its ticket keys cannot be used while reloading.
+    setGate(null);
+    setGateError(null);
     setGateLoading(true);
     try {
       const data = await invoke('getDecision', { text: logToCheck });
@@ -196,6 +199,16 @@ const App = () => {
     } finally {
       setGateLoading(false);
     }
+  };
+
+  /**
+   * Demo tickets were deleted or created: the open gate may list tickets that no longer exist
+   * or miss the new ones, so run it again for the analyzed log.
+   */
+  const onDemoChanged = () => {
+    if (!result || ['normal', 'empty'].includes(result.analysis.verdict)) return;
+    setConfirmation(null);
+    loadGate(text);
   };
 
   const pickSample = (sample) => {
@@ -247,7 +260,7 @@ const App = () => {
 
   return (
     <Stack space="space.300">
-      <DemoHistory />
+      <DemoHistory onChanged={onDemoChanged} />
 
       <Stack space="space.100">
         <Heading as="h3">1. Log input</Heading>
@@ -309,7 +322,7 @@ const App = () => {
         </Stack>
       )}
 
-      {gateLoading && <Spinner label={'Preparing the decision gate (checking Teamwork Graph)'} />}
+      {gateLoading && <Spinner label={'Preparing the decision gate'} />}
       {gateError && (
         <SectionMessage appearance="warning">
           <Text>

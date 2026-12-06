@@ -7,7 +7,7 @@ import { derivePinAndSignalCheck, deriveTopologyAndCable } from './signalTelemet
 
 /**
  * 분석 결과에 연결 구성·핀 점검·대역폭 판정·재현 레시피를 덧붙입니다. 순수 함수입니다.
- * 화면(AnalysisView), Jira 티켓 본문(ticket.js), Rovo/MCP 응답(rovo/solution.js)이 같은 값을 씁니다.
+ * 화면(AnalysisView), Jira 티켓 본문(ticket.js), Rovo/MCP 응답(solution.js)이 같은 값을 씁니다.
  * @param analysis analyzeAndValidate 결과 (저장된 이전 버전 분석도 받습니다)
  * @param {string} rawText 원본 로그. 없으면 analysis.log 를 씁니다.
  */
