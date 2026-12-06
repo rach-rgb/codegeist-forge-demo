@@ -93,11 +93,13 @@ npm run verify   # prettier --check + eslint + jest
 
 ### Deploy to Your Jira Cloud Site
 
+Team development and testing use the shared demo site `one-atlas-kjct.atlassian.net` (development environment, Rovo enabled). It is a Forge demo site that **expires on 2027-03-05** and cannot be extended with the CLI, so keep nothing there you want to keep. Install with `--site`, not `--demo-site` (which picks the caller's own demo site).
+
 ```bash
 forge login
 forge lint
 forge deploy
-forge install --product jira --site <your-site>.atlassian.net
+forge install --product jira --site one-atlas-kjct.atlassian.net
 # After scope or module updates:
-forge install --upgrade --product jira --site <your-site>.atlassian.net
+forge install --upgrade --product jira --site one-atlas-kjct.atlassian.net
 ```
