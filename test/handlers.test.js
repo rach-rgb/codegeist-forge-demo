@@ -11,7 +11,7 @@ import {
   validateClaim,
 } from '../src/resolvers/handlers';
 import { STORED_VERSION, toStoredAnalysis } from '../src/flows/tickets';
-import { STORED_LOG_CHARS } from '../src/core/analysis/ticket';
+import { STORED_LOG_CHARS } from '../src/core/constant/storage';
 import { SCENARIO_CATALOG } from '../src/core/analysis/logGenerator';
 import { analyzeAndValidate, analyzeLog as runAnalysis } from '../src/core/analysis';
 import { sampleText } from '../src/data/samples';

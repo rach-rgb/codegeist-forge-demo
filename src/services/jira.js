@@ -1,11 +1,9 @@
 import api, { route } from '@forge/api';
 import { STATUS_CATEGORY } from '../core/constant/cases';
+import { ANALYSIS_PROPERTY } from '../core/constant/storage';
 
 /** Jira REST 호출. 모두 사용자 권한(asUser)으로 실행합니다. */
 
-export const ANALYSIS_PROPERTY = 'hdmi-analysis';
-/** 판정 기록(결정·판단 제공자·Verdict). 같은 이슈에 계속 덧붙입니다. */
-export const VERDICT_PROPERTY = 'hdmi-verdict';
 export const DUPLICATE_SEARCH_LIMIT = 25;
 const PREFERRED_ISSUE_TYPES = ['Bug', '버그', 'Task', '작업'];
 

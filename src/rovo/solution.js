@@ -1,7 +1,7 @@
 import { HOST_EXONERATION_PATTERN, OVERCLAIM_PATTERNS } from '../core/analysis/causalValidator';
 import { deriveEnrichedAnalysis } from '../core/analysis/enriched';
 import { stageLabel } from '../core/analysis/stages';
-import { SAMPLES } from '../data/samples';
+import { SAMPLE_IDS } from '../data/samples';
 
 /**
  * Rovo action / MCP 도구 응답 만들기 (순수 함수).
@@ -15,8 +15,6 @@ export const ACTION_KEYS = {
   context: 'find-related-context',
   write: 'create-or-add-evidence',
 };
-
-export const SAMPLE_IDS = SAMPLES.map((s) => s.id);
 
 /** 에이전트가 고쳐서 다시 부를 수 있게 붙이는 입력 예시 */
 export const INPUT_EXAMPLES = {

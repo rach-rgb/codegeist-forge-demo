@@ -3,7 +3,7 @@ import { evaluateEdidModes } from '../core/analysis/bandwidthMatrix';
 import { parseEdidHex } from '../core/analysis/edid';
 import { restoreLineBreaks } from '../core/analysis/parser';
 import { gateRecordOf } from '../core/gate/verdict';
-import { SAMPLES } from '../data/samples';
+import { sampleById, SAMPLE_IDS } from '../data/samples';
 import { runGate } from '../flows/runGate';
 import {
   addEvidenceToIssue,
@@ -19,7 +19,6 @@ import {
   nextAfterAnalyze,
   nextAfterContext,
   retryError,
-  SAMPLE_IDS,
 } from './solution';
 
 /**
@@ -61,7 +60,7 @@ export async function resolveLog(payload) {
 
   const sampleId = String(payload?.sampleId ?? '').trim();
   if (sampleId) {
-    const sample = SAMPLES.find((s) => s.id === sampleId.toLowerCase());
+    const sample = sampleById(sampleId.toLowerCase());
     if (!sample)
       return retryError(`Unknown sampleId "${sampleId}". Use one of: ${SAMPLE_IDS.join(', ')}.`, [
         'sampleId',

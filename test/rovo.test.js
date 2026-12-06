@@ -6,7 +6,8 @@ import {
   resolveProject,
   WRITE_SWITCH,
 } from '../src/rovo/actions';
-import { ACTION_KEYS, SAMPLE_IDS } from '../src/rovo/solution';
+import { SAMPLE_IDS } from '../src/data/samples';
+import { ACTION_KEYS } from '../src/rovo/solution';
 import { synthesizeEdidHex } from '../src/core/analysis/edid';
 import { restoreLineBreaks } from '../src/core/analysis/parser';
 import { gateRecordOf } from '../src/core/gate/verdict';

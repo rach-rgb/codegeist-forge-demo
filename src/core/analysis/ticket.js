@@ -8,8 +8,6 @@ import { adapterKindOf } from './signalTelemetry';
 /** 이 앱이 만든 티켓 표시. 중복 후보·해결 이력 검색이 이 라벨로 찾습니다. */
 export const TRACKING_LABEL = 'display-evidence';
 export const BASE_LABELS = ['hdmi', TRACKING_LABEL];
-/** 이슈 속성 값 한도(32KB) 안에 들도록 원본 로그는 이 길이까지만 저장합니다. 화면의 길이 경고도 이 값을 씁니다. */
-export const STORED_LOG_CHARS = 12000;
 const SUMMARY_MAX = 255;
 /** 머리줄 키 이름 (모르는 키는 그대로) */
 export const headerLabel = (key) => HEADER_LABELS[key] ?? key;

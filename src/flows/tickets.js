@@ -1,8 +1,9 @@
 import { analyzeAndValidate } from '../core/analysis';
 import { trimTimeline } from '../core/analysis/timeline';
-import { buildEvidenceComment, buildTicketDraft, STORED_LOG_CHARS } from '../core/analysis/ticket';
+import { buildEvidenceComment, buildTicketDraft } from '../core/analysis/ticket';
 import { DEMO_ISSUE_LABEL } from '../core/constant/demo';
 import { PRIORITY_ORDER } from '../core/constant/rules';
+import { STORED_LOG_CHARS } from '../core/constant/storage';
 import { reproCount } from '../core/gate/verdict';
 import { addComment, createIssue, getSiteUrl, issueUrl, setIssueProperty } from '../services/jira';
 import { readVerdict, recordDecision } from './record';

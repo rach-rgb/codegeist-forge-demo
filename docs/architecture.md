@@ -55,7 +55,7 @@ src/flows/              서비스를 불러 한 업무를 끝내는 흐름: runG
 src/rovo/               Rovo action 진입점(actions.js)과 응답 빌더(solution.js). 리졸버처럼 flows·core 를 불러 씀
 src/services/           외부 호출: jira.js(REST), teamworkGraph.js(GraphQL), judge.js(판단 제공자 연결 지점), jev.js(Jev 클라이언트)
 src/demo/               데모 이력: history.json(데이터), seed.js(순수: 이슈 필드·담당자 계획), loader.js(Jira 쓰기), reset.js(데모 티켓 세기·삭제)
-src/data/samples.js     내장 샘플 로그 5종 (Simulated)
+src/data/samples.js     내장 샘플 로그 5종 (Simulated)과 id 목록·기본 샘플·조회 함수
 src/frontend/           UI Kit 화면 (파일별 역할은 아래 "프런트엔드 화면" 절)
 src/frontend/constant/  화면 전용 상수: Lozenge 색 (appearance.js), 로그 선택 항목 (logSource.js)
 test/                   Jest 단위 테스트. @forge/api 는 test/forgeApiMock.js 로 목
@@ -91,6 +91,7 @@ test/                   Jest 단위 테스트. @forge/api 는 test/forgeApiMock.
 | `core/constant/headers.js`        | 머리줄 키 이름. 키 순서가 곧 화면 표시 순서                                                        |
 | `core/constant/cases.js`          | Jira 상태 카테고리 키, 상태 이름을 모를 때의 문구                                                  |
 | `core/constant/diagramPalette.js` | 단계 그림(SVG) 색                                                                                  |
+| `core/constant/storage.js`        | 이슈 속성 키(`ANALYSIS_PROPERTY`, `VERDICT_PROPERTY`)와 원본 로그 저장 한도(`STORED_LOG_CHARS`)    |
 | `core/constant/demo.js`           | 데모 티켓 라벨(`SEED_LABEL`, `OLD_SEED_LABEL`, `DEMO_ISSUE_LABEL`)과 삭제 대상 목록(`DEMO_LABELS`) |
 | `frontend/constant/logSource.js`  | 로그 선택 목록의 랜덤 로그 항목 값·이름, 기본 시드                                                 |
 | `frontend/constant/appearance.js` | 상태·우선순위·케이스 단계 → Lozenge 색                                                             |

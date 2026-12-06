@@ -17,8 +17,8 @@ import ForgeReconciler, {
 import { invoke } from '@forge/bridge';
 import { deriveEnrichedAnalysis } from '../core/analysis/enriched';
 import { applyHardwareContextOverrides } from '../core/analysis/signalTelemetry';
-import { STORED_LOG_CHARS } from '../core/analysis/ticket';
 import { NO_HARDWARE_PICKS } from '../core/constant/hardware';
+import { STORED_LOG_CHARS } from '../core/constant/storage';
 import { gateRecordOf } from '../core/gate/verdict';
 import { RANDOM_LOG } from './constant/logSource';
 import { AnalysisView } from './AnalysisView';
