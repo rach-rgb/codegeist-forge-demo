@@ -1,0 +1,74 @@
+[
+    {
+        "time_utc":  "2026-12-05T07:34:25.548Z",
+        "log":  "Microsoft-Windows-Kernel-PnP/Configuration",
+        "provider":  "Microsoft-Windows-Kernel-PnP",
+        "event_id":  440,
+        "level":  "Information",
+        "message":  "Device settings for ROOT\\BasicDisplay\\0000 were migrated from previous OS installation.\r\n\r\nLast Device Instance ID: ROOT\\BasicDisplay\\0000\r\nClass GUID: {4d36e97d-e325-11ce-bfc1-08002be10318}\r\nLocation Path: \r\nMigration Rank: 0x0\r\nPresent: true"
+    },
+    {
+        "time_utc":  "2026-12-05T07:34:25.549Z",
+        "log":  "Microsoft-Windows-Kernel-PnP/Configuration",
+        "provider":  "Microsoft-Windows-Kernel-PnP",
+        "event_id":  400,
+        "level":  "Information",
+        "message":  "Device ROOT\\BasicDisplay\\0000 was configured.\r\n\r\nDriver Name: basicdisplay.inf\r\nDriver Package ID: basicdisplay.inf_amd64_9f34636ebdd89def\r\nClass GUID: {4d36e97d-e325-11ce-bfc1-08002be10318}\r\nDriver Date: 06/21/2006\r\nDriver Version: 10.0.26100.8521\r\nDriver Provider: Microsoft\r\nDriver Section: MSBDD_Fallback\r\nDriver Rank: 0xFB0000\r\nMatching Device ID: ROOT\\BasicDisplay\r\nOutranked Drivers: \r\nDevice Updated: false\r\nParent Device: HTREE\\ROOT\\0"
+    },
+    {
+        "time_utc":  "2026-12-05T07:34:25.647Z",
+        "log":  "Microsoft-Windows-Kernel-PnP/Configuration",
+        "provider":  "Microsoft-Windows-Kernel-PnP",
+        "event_id":  410,
+        "level":  "Information",
+        "message":  "Device ROOT\\BasicDisplay\\0000 was started.\r\n\r\nDriver Name: basicdisplay.inf\r\nClass GUID: {4d36e97d-e325-11ce-bfc1-08002be10318}\r\nService: BasicDisplay\r\nLower Filters: \r\nUpper Filters: "
+    },
+    {
+        "time_utc":  "2026-12-05T07:34:30.122Z",
+        "log":  "Microsoft-Windows-Kernel-PnP/Configuration",
+        "provider":  "Microsoft-Windows-Kernel-PnP",
+        "event_id":  442,
+        "level":  "Warning",
+        "message":  "Device settings for DISPLAY\\SDC4159\\1\u00268713bca\u00260\u0026UID0 were not migrated from previous OS installation due to partial or ambiguous device match.\r\n\r\nLast Device Instance ID: DISPLAY\\SDC4159\\4\u00261319fe32\u00260\u0026UID8388688\r\nClass GUID: {4d36e96e-e325-11ce-bfc1-08002be10318}\r\nLocation Path: \r\nMigration Rank: 0xF00000000000F120\r\nPresent: true\r\nStatus: 0xC0000719"
+    },
+    {
+        "time_utc":  "2026-12-05T07:34:30.123Z",
+        "log":  "Microsoft-Windows-Kernel-PnP/Configuration",
+        "provider":  "Microsoft-Windows-Kernel-PnP",
+        "event_id":  400,
+        "level":  "Information",
+        "message":  "Device DISPLAY\\SDC4159\\1\u00268713bca\u00260\u0026UID0 was configured.\r\n\r\nDriver Name: monitor.inf\r\nDriver Package ID: monitor.inf_amd64_a4dd19b6b4818242\r\nClass GUID: {4d36e96e-e325-11ce-bfc1-08002be10318}\r\nDriver Date: 06/21/2006\r\nDriver Version: 10.0.26100.9278\r\nDriver Provider: Microsoft\r\nDriver Section: PnPMonitor.Install\r\nDriver Rank: 0xFF2000\r\nMatching Device ID: *PNP09FF\r\nOutranked Drivers: \r\nDevice Updated: false\r\nParent Device: ROOT\\BasicDisplay\\0000"
+    },
+    {
+        "time_utc":  "2026-12-05T07:34:30.144Z",
+        "log":  "Microsoft-Windows-Kernel-PnP/Configuration",
+        "provider":  "Microsoft-Windows-Kernel-PnP",
+        "event_id":  410,
+        "level":  "Information",
+        "message":  "Device DISPLAY\\SDC4159\\1\u00268713bca\u00260\u0026UID0 was started.\r\n\r\nDriver Name: monitor.inf\r\nClass GUID: {4d36e96e-e325-11ce-bfc1-08002be10318}\r\nService: monitor\r\nLower Filters: \r\nUpper Filters: "
+    },
+    {
+        "time_utc":  "2026-12-05T07:34:54.884Z",
+        "log":  "Microsoft-Windows-Kernel-PnP/Configuration",
+        "provider":  "Microsoft-Windows-Kernel-PnP",
+        "event_id":  440,
+        "level":  "Information",
+        "message":  "Device settings for DISPLAY\\SDC4159\\4\u00261319fe32\u00260\u0026UID8388688 were migrated from previous OS installation.\r\n\r\nLast Device Instance ID: DISPLAY\\SDC4159\\4\u00261319fe32\u00260\u0026UID8388688\r\nClass GUID: {4d36e96e-e325-11ce-bfc1-08002be10318}\r\nLocation Path: \r\nMigration Rank: 0x0\r\nPresent: true"
+    },
+    {
+        "time_utc":  "2026-12-05T07:34:54.885Z",
+        "log":  "Microsoft-Windows-Kernel-PnP/Configuration",
+        "provider":  "Microsoft-Windows-Kernel-PnP",
+        "event_id":  400,
+        "level":  "Information",
+        "message":  "Device DISPLAY\\SDC4159\\4\u00261319fe32\u00260\u0026UID8388688 was configured.\r\n\r\nDriver Name: monitor.inf\r\nDriver Package ID: monitor.inf_amd64_a4dd19b6b4818242\r\nClass GUID: {4d36e96e-e325-11ce-bfc1-08002be10318}\r\nDriver Date: 06/21/2006\r\nDriver Version: 10.0.26100.9278\r\nDriver Provider: Microsoft\r\nDriver Section: PnPMonitor.Install\r\nDriver Rank: 0xFF2000\r\nMatching Device ID: *PNP09FF\r\nOutranked Drivers: \r\nDevice Updated: false\r\nParent Device: PCI\\VEN_8086\u0026DEV_9A49\u0026SUBSYS_C1A5144D\u0026REV_01\\3\u002611583659\u00260\u002610"
+    },
+    {
+        "time_utc":  "2026-12-05T07:34:54.889Z",
+        "log":  "Microsoft-Windows-Kernel-PnP/Configuration",
+        "provider":  "Microsoft-Windows-Kernel-PnP",
+        "event_id":  410,
+        "level":  "Information",
+        "message":  "Device DISPLAY\\SDC4159\\4\u00261319fe32\u00260\u0026UID8388688 was started.\r\n\r\nDriver Name: monitor.inf\r\nClass GUID: {4d36e96e-e325-11ce-bfc1-08002be10318}\r\nService: monitor\r\nLower Filters: \r\nUpper Filters: "
+    }
+]

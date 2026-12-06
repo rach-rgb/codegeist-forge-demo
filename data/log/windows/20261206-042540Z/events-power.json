@@ -1,0 +1,18 @@
+[
+    {
+        "time_utc":  "2026-12-05T12:18:51.604Z",
+        "log":  "System",
+        "provider":  "Microsoft-Windows-Kernel-Power",
+        "event_id":  42,
+        "level":  "Information",
+        "message":  "The system is entering sleep.\r\n\r\nSleep Reason: Application API"
+    },
+    {
+        "time_utc":  "2026-12-05T12:18:54.656Z",
+        "log":  "System",
+        "provider":  "Microsoft-Windows-Kernel-Power",
+        "event_id":  107,
+        "level":  "Information",
+        "message":  "The system has resumed from sleep."
+    }
+]
