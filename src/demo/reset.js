@@ -1,7 +1,7 @@
 import { DEMO_LABELS } from '../core/constant/demo';
 import { deleteIssue, searchIssuesByLabels } from '../services/jira';
 
-/** 한 번에 찾고 지우는 데모 티켓 수 상한 (데모 이력 11건에 충분합니다). */
+/** 한 번에 찾고 지우는 데모 티켓 수 상한 (데모 이력 12건과 원인 티켓 9건에 충분합니다). */
 const DEMO_TICKET_LIMIT = 100;
 const DELETE_CONCURRENCY = 4;
 /** 삭제 권한이 없을 때 (Jira 는 403) */

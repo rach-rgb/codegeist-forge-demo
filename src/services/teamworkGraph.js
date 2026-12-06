@@ -1,9 +1,11 @@
 import api from '@forge/api';
+import { isCaseSummary } from '../core/analysis/ticket';
 
 /**
  * Teamwork Graph 큐레이티드 쿼리 (Preview). 판정 게이트에 팀 맥락을 넣습니다.
  *
- * - 새 앱은 raw cypherQuery 를 쓸 수 없어 큐레이티드 필드만 씁니다. 모든 필드는 first ≤ 25.
+ * - 새 앱은 raw cypherQuery 를 쓸 수 없어 큐레이티드 필드만 씁니다. 모든 필드는 first ≤ 25 이고,
+ *   더 읽을 때는 pageInfo.endCursor 를 after 로 넘깁니다.
  * - 항상 사용자 권한(asUser)으로 호출하고, 결과는 보는 사람 권한으로 걸러집니다.
  * - scope 가 빠지면 오류 없이 빈 결과가 옵니다. 필요한 scope:
  *   read:graph:project:jira, read:graph:issue:jira, read:graph:team:atlassian, read:graph:user:atlassian
@@ -11,15 +13,22 @@ import api from '@forge/api';
  * - 쿼리 이름·필드는 이 파일에만 둡니다. Preview 라 바뀌면 여기만 고칩니다.
  */
 
-export const PAGE_SIZE = 25;
+/** 한 번에 받는 상한 (API 최대 25). 더 필요하면 커서(after)로 다음 페이지를 읽습니다. */
+const PAGE_SIZE = 25;
+/** 작업 항목 목록을 읽는 최대 페이지 수 (25 x 4 = 100건) */
+const MAX_PAGES = 4;
+export const MAX_WORK_ITEMS = PAGE_SIZE * MAX_PAGES;
 const MAX_MEMBERS = 5;
 /** 팀원까지 읽는 팀 수 (팀마다 팀원·담당 수 조회가 붙어 호출이 늘어납니다) */
 const MAX_TEAMS = 3;
 
+const PAGE_INFO = 'pageInfo { hasNextPage endCursor }';
+
 const SPACE_WORK_ITEMS_QUERY = `
-query hdmiDemo_spaceWorkItems($spaceAri: ID!) {
-  jiraSpaceWorkItems(spaceAri: $spaceAri, first: ${PAGE_SIZE}) {
+query hdmiDemo_spaceWorkItems($spaceAri: ID!, $after: String) {
+  jiraSpaceWorkItems(spaceAri: $spaceAri, first: ${PAGE_SIZE}, after: $after) {
     edges { node { __typename ... on JiraWorkItem { id key summary webUrl status { name } } } }
+    ${PAGE_INFO}
   }
 }`;
 
@@ -38,9 +47,10 @@ query hdmiDemo_teamMembers($teamAri: ID!) {
 }`;
 
 const ASSIGNED_WORK_QUERY = `
-query hdmiDemo_assignedWork($userId: ID!) {
-  atlassianUserAssignedJiraWorkItems(userId: $userId, first: ${PAGE_SIZE}) {
+query hdmiDemo_assignedWork($userId: ID!, $after: String) {
+  atlassianUserAssignedJiraWorkItems(userId: $userId, first: ${PAGE_SIZE}, after: $after) {
     edges { node { __typename ... on JiraWorkItem { id key summary webUrl status { name } } } }
+    ${PAGE_INFO}
   }
 }`;
 
@@ -106,18 +116,45 @@ async function queryGraph(query, variables) {
   }
 }
 
-/** 사람마다 이미 맡고 있는 HDMI 티켓 수 */
+/**
+ * 작업 항목 목록을 커서로 MAX_PAGES 페이지까지 읽습니다.
+ * 첫 페이지가 실패하면 { error }, 뒤 페이지가 실패하면 읽은 데까지 쓰고 warnings 에 남깁니다.
+ * @returns {Promise<{ items, warnings } | { error }>}
+ */
+async function queryWorkItemPages(query, field, variables) {
+  const items = [];
+  const warnings = [];
+  let after = null;
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    const result = await queryGraph(query, { ...variables, after });
+    if (result.error) {
+      if (page === 0) return { error: result.error };
+      warnings.push(result.error);
+      break;
+    }
+    warnings.push(...(result.warnings ?? []));
+    items.push(...toWorkItems(result.body, field));
+    const pageInfo = result.body?.data?.[field]?.pageInfo;
+    if (!pageInfo?.hasNextPage || !pageInfo.endCursor) break;
+    after = pageInfo.endCursor;
+  }
+  return { items, warnings };
+}
+
+/** 사람마다 이미 맡고 있는 HDMI 사례 티켓 수 */
 async function hdmiLoad(accountId) {
   if (!accountId) return null;
-  const { body, error } = await queryGraph(ASSIGNED_WORK_QUERY, { userId: toUserAri(accountId) });
-  if (error) return null;
-  return toWorkItems(body, 'atlassianUserAssignedJiraWorkItems').filter((i) =>
-    i.summary.startsWith('[HDMI]'),
-  ).length;
+  const result = await queryWorkItemPages(
+    ASSIGNED_WORK_QUERY,
+    'atlassianUserAssignedJiraWorkItems',
+    { userId: toUserAri(accountId) },
+  );
+  if (result.error) return null;
+  return result.items.filter((i) => isCaseSummary(i.summary)).length;
 }
 
 /**
- * 판정 게이트용 팀 맥락: 프로젝트의 최근 작업 항목(최대 25건), 연결된 팀, 팀(최대 3개)별 팀원과 HDMI 담당 수.
+ * 판정 게이트용 팀 맥락: 프로젝트의 최근 작업 항목(최대 MAX_WORK_ITEMS 건), 연결된 팀, 팀(최대 3개)별 팀원과 HDMI 담당 수.
  * @returns {Promise<{ items, teams, error? }>} items 가 null 이면 작업 항목 조회 자체가 실패한 것입니다.
  */
 export async function getTeamContext({ cloudId, projectId, includeItems = true }) {
@@ -130,11 +167,13 @@ export async function getTeamContext({ cloudId, projectId, includeItems = true }
   const spaceAri = toSpaceAri(cloudId, projectId);
 
   const [work, teamsResult] = await Promise.all([
-    includeItems ? queryGraph(SPACE_WORK_ITEMS_QUERY, { spaceAri }) : { body: null },
+    includeItems
+      ? queryWorkItemPages(SPACE_WORK_ITEMS_QUERY, 'jiraSpaceWorkItems', { spaceAri })
+      : { items: null },
     queryGraph(SPACE_TEAMS_QUERY, { spaceAri }),
   ]);
 
-  const items = work.error || !includeItems ? null : toWorkItems(work.body, 'jiraSpaceWorkItems');
+  const items = work.error || !includeItems ? null : work.items;
   const teams = teamsResult.error ? [] : toTeams(teamsResult.body);
 
   await Promise.all(

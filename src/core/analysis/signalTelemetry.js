@@ -1,6 +1,6 @@
 import { ADAPTER_KINDS, CHAIN_KIND } from '../constant/adapters';
 import { DEFAULT_CEC_ADDRESS } from '../constant/hdmi';
-import { AUTO, CABLE_STATUS } from '../constant/hardware';
+import { AUTO, CABLE_STATUS, CUSTOMER_MAX_CHARS } from '../constant/hardware';
 import { RULE_ID } from '../constant/rules';
 import { STAGE_STATUS } from '../constant/stages';
 import { findHpdStorm, hpdToggles } from './rules';
@@ -419,18 +419,24 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
  * Writes the user's cable / adapter / frequency picks into the log's `#` header.
  * Existing lines are never moved, so evidence line numbers stay the same as in the log the user
  * analyzed: values go into an existing header line, or into a new header line after the last line.
- * @param {{ cable?: string, adapter?: string, frequency?: string }} picks
- *   cable and frequency are header text (AUTO = no change); adapter is an ADAPTER_KINDS id and is written as that id.
+ * @param {{ cable?: string, adapter?: string, frequency?: string, customer?: string }} picks
+ *   cable and frequency are header text (AUTO = no change); adapter is an ADAPTER_KINDS id and is written as that id;
+ *   customer is free text (empty = no change).
  */
 export function applyHardwareContextOverrides(
   rawText = '',
-  { cable = AUTO, adapter = AUTO, frequency = AUTO } = {},
+  { cable = AUTO, adapter = AUTO, frequency = AUTO, customer = '' } = {},
 ) {
   const adapterId = ADAPTER_KINDS.some((kind) => kind.id === adapter) ? adapter : null;
+  const customerText = String(customer ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, CUSTOMER_MAX_CHARS);
   const picks = [
     ['cable', cable && cable !== AUTO ? cable : null, /\bcable=("[^"]*"|\S+)/i],
     ['adapter', adapterId, /\b(?:adapter|pcon)=("[^"]*"|\S+)/i],
     ['frequency', frequency && frequency !== AUTO ? frequency : null, /\bfrequency=("[^"]*"|\S+)/i],
+    ['customer', customerText || null, /\bcustomer=("[^"]*"|\S+)/i],
   ].filter(([, value]) => value);
   if (!picks.length) return rawText;
 

@@ -1,0 +1,190 @@
+import React, { useEffect, useState } from 'react';
+import {
+  Checkbox,
+  Heading,
+  Inline,
+  Label,
+  Link,
+  LoadingButton,
+  SectionMessage,
+  Select,
+  Stack,
+  Text,
+  TextArea,
+  Textfield,
+} from '@forge/react';
+import { invoke } from '@forge/bridge';
+import { ErrorMessage } from './ErrorMessage';
+
+/**
+ * 이슈 패널의 "Root cause": 이 티켓의 원인을 기존 원인으로 고르거나 새로 만들고 대책을 남깁니다.
+ * 저장은 confirmRootCause 리졸버가 합니다 (원인 확정 기록, 원인 티켓 링크, 코멘트).
+ */
+
+const NEW_CAUSE = '__new__';
+const TITLE_MAX = 120;
+const FIX_MAX = 500;
+
+const CurrentRootCause = ({ resolution, categories }) => (
+  <Stack space="space.050">
+    <Text>
+      {`${resolution.causeKey} ${resolution.causeTitle} (${categories[resolution.category] ?? resolution.category})`}
+    </Text>
+    <Text>Fix: {resolution.countermeasure}</Text>
+    <Text>
+      {resolution.verified
+        ? 'Fix verified: the symptom no longer reproduces.'
+        : 'Fix not verified yet.'}
+      {resolution.at ? ` · ${resolution.at.slice(0, 16).replace('T', ' ')}` : ''}
+    </Text>
+  </Stack>
+);
+
+export const RootCause = ({ resolution, categories, onSaved }) => {
+  const [causes, setCauses] = useState(null);
+  const [choice, setChoice] = useState(resolution?.causeKey ?? null);
+  const [title, setTitle] = useState('');
+  const [category, setCategory] = useState(null);
+  const [fix, setFix] = useState('');
+  const [verified, setVerified] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const [saved, setSaved] = useState(null);
+
+  useEffect(() => {
+    invoke('getKnownCauses')
+      .then((data) => {
+        if (data.error) setError(data.error);
+        const list = data.causes ?? [];
+        setCauses(list);
+        setChoice((current) => current ?? list[0]?.key ?? NEW_CAUSE);
+      })
+      .catch((err) => {
+        setError(err.message);
+        setCauses([]);
+        setChoice((current) => current ?? NEW_CAUSE);
+      });
+  }, []);
+
+  const causeOptions = [
+    ...(causes ?? []).map((c) => ({ label: `${c.key} ${c.title}`, value: c.key })),
+    { label: 'New cause…', value: NEW_CAUSE },
+  ];
+  const categoryOptions = Object.entries(categories).map(([value, label]) => ({ label, value }));
+  const isNew = choice === NEW_CAUSE;
+  const ready = fix.trim() && (isNew ? title.trim() && category : choice);
+
+  const save = async () => {
+    setBusy(true);
+    setError(null);
+    setSaved(null);
+    try {
+      const result = await invoke('confirmRootCause', {
+        ...(isNew ? { newCause: { title, category } } : { causeKey: choice }),
+        countermeasure: fix,
+        verified,
+      });
+      if (result.error) setError(result.error);
+      else {
+        setSaved(result);
+        if (result.cause.created) {
+          setCauses((list) => [...(list ?? []), result.cause]);
+          setChoice(result.cause.key);
+          setTitle('');
+          setCategory(null);
+        }
+        onSaved(result.resolution);
+      }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Stack space="space.100">
+      <Heading as="h4">Root cause</Heading>
+      {resolution ? (
+        <CurrentRootCause resolution={resolution} categories={categories} />
+      ) : (
+        <Text>
+          When this ticket is solved, record what caused it and how it was fixed. The decision gate
+          shows it for the next ticket with the same symptom.
+        </Text>
+      )}
+      <Stack space="space.050">
+        <Label labelFor="root-cause">Cause</Label>
+        <Select
+          inputId="root-cause"
+          isLoading={causes === null}
+          options={causeOptions}
+          value={causeOptions.find((o) => o.value === choice) ?? null}
+          onChange={(option) => option && setChoice(option.value)}
+        />
+      </Stack>
+      {isNew && (
+        <Inline space="space.150" alignBlock="end" shouldWrap>
+          <Stack space="space.050">
+            <Label labelFor="root-cause-title">New cause</Label>
+            <Textfield
+              id="root-cause-title"
+              value={title}
+              maxLength={TITLE_MAX}
+              placeholder="Uncertified cable at 4K120"
+              onChange={(e) => setTitle(e.target.value)}
+            />
+          </Stack>
+          <Stack space="space.050">
+            <Label labelFor="root-cause-category">Category</Label>
+            <Select
+              inputId="root-cause-category"
+              options={categoryOptions}
+              value={categoryOptions.find((o) => o.value === category) ?? null}
+              onChange={(option) => option && setCategory(option.value)}
+            />
+          </Stack>
+        </Inline>
+      )}
+      <Stack space="space.050">
+        <Label labelFor="root-cause-fix">Fix</Label>
+        <TextArea
+          id="root-cause-fix"
+          value={fix}
+          maxLength={FIX_MAX}
+          placeholder="Replaced with a certified Ultra High Speed cable"
+          onChange={(e) => setFix(e.target.value)}
+        />
+      </Stack>
+      <Checkbox
+        label="Fix verified: the symptom no longer reproduces"
+        isChecked={verified}
+        onChange={(e) => setVerified(Boolean(e.target.checked))}
+      />
+      {error && <ErrorMessage>{error}</ErrorMessage>}
+      {saved && (
+        <SectionMessage appearance={saved.warnings.length ? 'warning' : 'success'}>
+          <Text>
+            Saved and linked to{' '}
+            {saved.cause.url ? (
+              <Link href={saved.cause.url} openNewTab>
+                {saved.cause.key}
+              </Link>
+            ) : (
+              saved.cause.key
+            )}
+            {saved.cause.created ? ' (new cause ticket).' : '.'}
+          </Text>
+          {saved.warnings.map((w) => (
+            <Text key={w}>{w}</Text>
+          ))}
+        </SectionMessage>
+      )}
+      <Inline>
+        <LoadingButton appearance="primary" isLoading={busy} isDisabled={!ready} onClick={save}>
+          {resolution ? 'Update root cause' : 'Save root cause'}
+        </LoadingButton>
+      </Inline>
+    </Stack>
+  );
+};

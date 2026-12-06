@@ -26,12 +26,13 @@ const prefix = '[HDMI R4] Link (FRL/TMDS): TMDS Fallback After FRL Failure';
  * Jira 응답을 경로·JQL 로 나눕니다. Rovo 테스트는 cloudId 를 주지 않아 Teamwork Graph 는 건너뛰고 JQL 폴백을 씁니다.
  * open: 중복 후보(열린 이슈) 검색 결과, stored: 이슈 속성 hdmi-analysis 값
  */
-const jiraRoutes = ({ open = [], stored = null, project = { id: '10001' } } = {}) =>
+const jiraRoutes = ({ open = [], known = [], stored = null, project = { id: '10001' } } = {}) =>
   requestJira.mockImplementation(async (path, options) => {
     if (path === '/rest/api/3/serverInfo') return ok({ baseUrl: 'https://x.atlassian.net' });
     if (path.startsWith('/rest/api/3/project/')) return project ? ok(project) : notFound;
     if (path === '/rest/api/3/search/jql') {
       const { jql } = JSON.parse(options.body);
+      if (jql.includes('hdmi-cause-confirmed')) return ok({ issues: known });
       return ok({ issues: jql.includes('statusCategory = Done') ? [] : open });
     }
     if (path.endsWith('/properties/hdmi-analysis') && !options?.method)
@@ -271,6 +272,46 @@ describe('find-related-context', () => {
       inputs: { sampleId: 'frl-fallback', projectKey: 'NQ', targetIssueKey: 'NQ-3' },
     });
     expect(result.guardrails.verifiedEvidenceLines.length).toBeGreaterThan(0);
+    expect(jiraWrites()).toEqual([]);
+  });
+
+  it('같은 단계에서 원인이 확정된 티켓이 있으면 알려진 원인으로 돌려준다', async () => {
+    jiraRoutes({
+      known: [
+        {
+          key: 'NQ-13',
+          fields: { assignee: { accountId: 'ann', displayName: 'Ann' } },
+          properties: {
+            'hdmi-resolution': {
+              version: 1,
+              causeKey: 'NQ-1',
+              causeTitle: 'Kite firmware 1.08',
+              category: 'sink-firmware',
+              countermeasure: 'Firmware 1.09',
+              verified: true,
+              stage: 'link',
+              rules: ['R4'],
+              context: { sink: 'Monitor-Kite27', sinkFw: '1.08' },
+              at: '2026-12-01T00:00:00.000Z',
+            },
+          },
+        },
+      ],
+    });
+    const result = await findRelatedContext({ sampleId: 'frl-fallback', projectKey: 'NQ' });
+    expect(result.relatedContext.knownCauses).toEqual([
+      expect.objectContaining({
+        causeKey: 'NQ-1',
+        cause: 'Kite firmware 1.08',
+        category: 'Sink firmware',
+        tickets: 1,
+        verifiedFixes: 1,
+        fix: 'Firmware 1.09',
+        sameRule: true,
+        fixedBy: ['Ann'],
+        ticketKeys: ['NQ-13'],
+      }),
+    ]);
     expect(jiraWrites()).toEqual([]);
   });
 

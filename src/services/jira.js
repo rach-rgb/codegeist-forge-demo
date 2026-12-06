@@ -183,16 +183,44 @@ export async function addComment(issueKey, body) {
   return { id: created.id };
 }
 
-/** JQL 검색 (POST /search/jql). properties: 같이 받을 이슈 속성 키 (최대 5개) */
-async function searchJql(jql, fields, maxResults, properties = []) {
-  const res = await jira(route`/rest/api/3/search/jql`, {
-    method: 'POST',
-    ...jsonBody({ jql, fields, maxResults, ...(properties.length ? { properties } : {}) }),
-  });
-  if (!res.ok) return { error: await errorText(res) };
-  const body = await res.json();
-  return { issues: body.issues ?? [] };
+/**
+ * JQL 검색 (POST /search/jql). 다음 페이지 토큰으로 maxPages 까지 이어 읽습니다.
+ * properties: 같이 받을 이슈 속성 키 (최대 5개). 결과의 issue.properties[키] 에 값이 옵니다.
+ * @returns {Promise<{ issues, more } | { error }>} more: 상한 때문에 다 읽지 못했는지
+ */
+async function searchJqlPages(jql, fields, { pageSize, maxPages = 1, properties = [] }) {
+  const issues = [];
+  let nextPageToken = null;
+  for (let page = 0; page < maxPages; page += 1) {
+    const res = await jira(route`/rest/api/3/search/jql`, {
+      method: 'POST',
+      ...jsonBody({
+        jql,
+        fields,
+        maxResults: pageSize,
+        ...(properties.length ? { properties } : {}),
+        ...(nextPageToken ? { nextPageToken } : {}),
+      }),
+    });
+    if (!res.ok) return { error: await errorText(res) };
+    const body = await res.json();
+    issues.push(...(body.issues ?? []));
+    nextPageToken = body.isLast ? null : (body.nextPageToken ?? null);
+    if (!nextPageToken) break;
+  }
+  return { issues, more: Boolean(nextPageToken) };
 }
+
+const searchJql = (jql, fields, maxResults, properties = []) =>
+  searchJqlPages(jql, fields, { pageSize: maxResults, properties });
+
+const assigneeOf = (issue) =>
+  issue.fields?.assignee
+    ? {
+        accountId: issue.fields.assignee.accountId ?? null,
+        name: issue.fields.assignee.displayName ?? '(no name)',
+      }
+    : null;
 
 /** 프로젝트 id (Teamwork Graph 조회용). 못 찾으면 { error } */
 export async function getProjectId(projectKey) {
@@ -226,15 +254,71 @@ export async function searchResolvedIssuesByLabels(
       key: issue.key,
       summary: issue.fields?.summary ?? '',
       labels: issue.fields?.labels ?? [],
-      assignee: issue.fields?.assignee
-        ? {
-            accountId: issue.fields.assignee.accountId ?? null,
-            name: issue.fields.assignee.displayName ?? '(no name)',
-          }
-        : null,
+      assignee: assigneeOf(issue),
       resolvedAt: issue.fields?.resolutiondate ?? null,
     })),
   };
+}
+
+/** 원인 확정 사례 검색: 페이지당 100건, 최대 3페이지 */
+const CASE_PAGE_SIZE = 100;
+const CASE_MAX_PAGES = 3;
+/** 원인 노드 목록 상한 (이슈 패널 선택 목록) */
+const CAUSE_LIST_LIMIT = 100;
+
+/**
+ * 원인이 확정된 사례: 라벨(원인 확정 표시 + 단계)이 모두 붙은 이슈와 그 원인 확정 속성.
+ * @returns {Promise<{ items, more } | { error }>} items: { key, assignee, property }
+ */
+export async function searchCasesWithProperty(projectKey, labels, propertyKey) {
+  const clauses = [
+    `project = ${jqlValue(projectKey)}`,
+    ...labels.map((l) => `labels = ${jqlValue(l)}`),
+  ];
+  const found = await searchJqlPages(
+    `${clauses.join(' AND ')} ORDER BY updated DESC`,
+    ['assignee'],
+    {
+      pageSize: CASE_PAGE_SIZE,
+      maxPages: CASE_MAX_PAGES,
+      properties: [propertyKey],
+    },
+  );
+  if (found.error) return { error: `Could not search the known causes (${found.error})` };
+  return {
+    more: found.more,
+    items: found.issues.map((issue) => ({
+      key: issue.key,
+      assignee: assigneeOf(issue),
+      property: issue.properties?.[propertyKey] ?? null,
+    })),
+  };
+}
+
+/**
+ * 라벨이 붙은 이슈와 그 속성 (원인 노드 목록), 최근 업데이트 순.
+ * @returns {Promise<{ items } | { error }>} items: { key, summary, property }
+ */
+export async function searchIssuesWithProperty(projectKey, label, propertyKey) {
+  const jql = `project = ${jqlValue(projectKey)} AND labels = ${jqlValue(label)} ORDER BY updated DESC`;
+  const found = await searchJql(jql, ['summary'], CAUSE_LIST_LIMIT, [propertyKey]);
+  if (found.error) return { error: `Could not list the known causes (${found.error})` };
+  return {
+    items: found.issues.map((issue) => ({
+      key: issue.key,
+      summary: issue.fields?.summary ?? '',
+      property: issue.properties?.[propertyKey] ?? null,
+    })),
+  };
+}
+
+/** 이슈에 라벨을 더합니다 (이미 있으면 그대로). */
+export async function addLabel(issueKey, label) {
+  const res = await jira(route`/rest/api/3/issue/${issueKey}`, {
+    method: 'PUT',
+    ...jsonBody({ update: { labels: [{ add: label }] } }),
+  });
+  return res.ok ? { ok: true } : { error: `Could not add the label (${await errorText(res)})` };
 }
 
 /** ADF 를 평문으로 (단락은 줄바꿈). */

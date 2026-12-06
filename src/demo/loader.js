@@ -1,3 +1,4 @@
+import { CAUSE_PROPERTY, RESOLUTION_PROPERTY } from '../core/constant/storage';
 import {
   addComment,
   createIssueRaw,
@@ -7,13 +8,16 @@ import {
   getSiteUrl,
   issueUrl,
   linkIssues,
+  setIssueProperty,
   transitionIssue,
 } from '../services/jira';
 import { getTeamContext } from '../services/teamworkGraph';
-import { planAssignees, seedIssues } from './seed';
+import { planAssignees, seedCauses, seedIssues, seedResolution } from './seed';
 
 /** 한 번에 만드는 이슈 수. 리졸버 시간 제한 안에 끝나도록 나눠서 병렬로 만듭니다. */
 const CONCURRENCY = 4;
+/** 원인 확정 시각을 항목마다 하루씩 앞당겨, 최근 순 정렬이 history.json 순서를 따르게 합니다. */
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 async function inBatches(items, size, fn) {
   const results = [];
@@ -52,6 +56,7 @@ async function resolveSequentially(issueKeys) {
  * - 담당자: 프로젝트에 연결된 팀(Teamwork Graph)의 팀원을 단계별로 돌아가며. 팀원이 없으면 누른 사람.
  * - 해결된 항목: 원인·조치 코멘트를 달고, 다 만든 뒤 한 건씩 완료 상태로 전환합니다.
  * - relates 항목끼리 "Relates" 링크를 겁니다.
+ * - 원인 노드(알려진 원인)를 먼저 만들고, 해결된 항목에 원인 확정 기록을 저장해 원인 노드와 링크합니다.
  */
 export async function loadDemoHistory({ projectKey, cloudId, projectId, accountId }) {
   const SEED_ISSUES = seedIssues();
@@ -89,6 +94,48 @@ export async function loadDemoHistory({ projectKey, cloudId, projectId, accountI
   const teams = twg.teams ?? [];
   const hasMembers = teams.some((t) => (t.members ?? []).some((m) => m.accountId));
   const assignees = planAssignees(SEED_ISSUES, teams, accountId ?? null);
+  const linkType = await findRelatesLinkType();
+  if (!linkType)
+    warnOnce('Could not read the issue link types, so related tickets and causes were not linked.');
+
+  /** 원인 노드 하나: 이슈를 만들고 원인 속성을 붙입니다. 실패하면 그 원인을 가리키는 항목은 원인 확정 없이 만듭니다. */
+  const causes = {};
+  const createCause = async (cause) => {
+    const made = await createIssueRaw({
+      project: { key: projectKey },
+      issuetype: { id: meta.issueType.id },
+      summary: cause.summary,
+      description: cause.description,
+      labels: cause.labels,
+    });
+    const saved = made.error
+      ? made
+      : await setIssueProperty(made.key, cause.property, CAUSE_PROPERTY);
+    if (saved.error) {
+      warnOnce(`Some known causes could not be created (${shortError(saved.error)}).`);
+      return;
+    }
+    causes[cause.id] = { key: made.key, title: cause.title, category: cause.category };
+  };
+  await inBatches(seedCauses(SEED_ISSUES), CONCURRENCY, createCause);
+
+  /** 해결된 항목의 원인 확정 기록과 원인 노드 링크 */
+  const confirmCause = async (issue, key) => {
+    const cause = causes[issue.cause];
+    if (!cause) return;
+    const at = new Date(Date.now() - SEED_ISSUES.indexOf(issue) * DAY_MS).toISOString();
+    const saved = await setIssueProperty(
+      key,
+      seedResolution(issue, cause, at),
+      RESOLUTION_PROPERTY,
+    );
+    if (saved.error) warnOnce(`Some root causes could not be saved (${shortError(saved.error)}).`);
+    else if (linkType) {
+      const linked = await linkIssues(linkType.name, key, cause.key);
+      if (linked.error)
+        warnOnce(`Some tickets could not be linked to their cause (${shortError(linked.error)}).`);
+    }
+  };
 
   const createOne = async (issue) => {
     const fields = {
@@ -119,6 +166,7 @@ export async function loadDemoHistory({ projectKey, cloudId, projectId, accountI
       const comment = await addComment(created.key, issue.resolutionComment);
       if (comment.error)
         warnOnce(`Some resolution comments could not be added (${shortError(comment.error)}).`);
+      if (issue.cause) await confirmCause(issue, created.key);
     }
     keys[issue.id] = created.key;
     return { id: issue.id, key: created.key, summary: issue.summary, resolved: issue.resolved };
@@ -130,16 +178,11 @@ export async function loadDemoHistory({ projectKey, cloudId, projectId, accountI
     const issue = SEED_ISSUES.find((m) => m.id === c.id);
     return issue.relates.filter((id) => keys[id]).map((id) => [c.key, keys[id]]);
   });
-  if (links.length) {
-    const linkType = await findRelatesLinkType();
-    if (!linkType)
-      warnOnce('Could not read the issue link types, so related tickets were not linked.');
-    else {
-      const results = await Promise.all(links.map(([a, b]) => linkIssues(linkType.name, a, b)));
-      const failed = results.find((r) => r.error);
-      if (failed)
-        warnOnce(`Some related-ticket links could not be created (${shortError(failed.error)}).`);
-    }
+  if (links.length && linkType) {
+    const results = await Promise.all(links.map(([a, b]) => linkIssues(linkType.name, a, b)));
+    const failed = results.find((r) => r.error);
+    if (failed)
+      warnOnce(`Some related-ticket links could not be created (${shortError(failed.error)}).`);
   }
 
   const resolvedNow = await resolvePending();
@@ -148,6 +191,7 @@ export async function loadDemoHistory({ projectKey, cloudId, projectId, accountI
   return {
     created: created.map((c) => ({ ...c, url: issueUrl(siteUrl, c.key) })),
     total: SEED_ISSUES.length,
+    causes: Object.keys(causes).length,
     resolvedNow,
     assignedBy: hasMembers ? 'team' : accountId ? 'you' : 'none',
     teams: teams.map((t) => t.name),

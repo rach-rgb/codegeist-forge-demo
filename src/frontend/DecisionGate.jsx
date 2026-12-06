@@ -12,6 +12,7 @@ import {
 import { invoke } from '@forge/bridge';
 import { gateRecordOf } from '../core/gate/verdict';
 import { ErrorMessage } from './ErrorMessage';
+import { KnownCauses } from './KnownCauses';
 
 /**
  * 판정 게이트 카드: 추천 결정(규칙 기준)을 보여주고
@@ -162,6 +163,7 @@ export const DecisionGate = ({ text, gate, decision, onDecisionChange, onEvidenc
         <Text>{`Why: ${gate.rule.reasons.join(' ')}`}</Text>
       </SectionMessage>
       <DuplicateList duplicates={gate.duplicates} />
+      <KnownCauses knownCauses={gate.knownCauses} />
       <HistoryList history={gate.history} />
       {gate.teams.length > 0 ? (
         <TeamList teams={gate.teams} teamId={rec.teamId} />

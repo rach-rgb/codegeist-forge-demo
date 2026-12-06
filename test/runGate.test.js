@@ -31,5 +31,6 @@ describe('runGate (리졸버 context 없이 호출)', () => {
     expect(analysis.hits[0].id).toBe('R4');
     expect(gate.recommendation.decision).toBe('new');
     expect(gate.duplicates.source).toBe('jql');
+    expect(gate.knownCauses).toMatchObject({ items: [], causes: 0, note: null });
   });
 });
