@@ -159,12 +159,6 @@ export function linkDiagnosis({ bandwidth, topology, pinChecks }) {
     verdict: bandwidth?.verdictHeadline ?? null,
     recommendation: bandwidth?.actionAdvice ?? null,
     deepColorSettingSuspect: Boolean(bandwidth?.deepColorOffSuspect),
-    alternativePaths: (bandwidth?.matrix ?? []).map((row) => ({
-      path: row.path,
-      status: row.status,
-      badge: row.badge,
-      impact: row.impact,
-    })),
     topology: topology
       ? {
           source: topology.source,
@@ -182,7 +176,6 @@ export function linkDiagnosis({ bandwidth, topology, pinChecks }) {
       pin: p.pin,
       level: p.level,
       status: p.status,
-      voltageBand: p.voltageBand,
       detail: p.detail,
     })),
   };

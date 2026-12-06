@@ -175,7 +175,7 @@ describe('analyze-hdmi-log', () => {
     expect(linkDiagnosis.sinkCapability.label).toMatch('HDMI 2.1');
     expect(linkDiagnosis.verdict).toEqual(expect.any(String));
     expect(linkDiagnosis.recommendation).toEqual(expect.any(String));
-    expect(linkDiagnosis.alternativePaths).toHaveLength(5);
+    expect(linkDiagnosis).not.toHaveProperty('alternativePaths');
     expect(linkDiagnosis.topology.cable.badge).toEqual(expect.any(String));
     expect(linkDiagnosis.pinChecks.length).toBeGreaterThan(0);
 

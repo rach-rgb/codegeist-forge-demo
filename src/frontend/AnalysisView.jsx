@@ -16,31 +16,81 @@ import { ErrorMessage } from './ErrorMessage';
 import { StageDiagram } from './StageDiagram';
 import {
   CABLE_APPEARANCE,
-  MATRIX_APPEARANCE,
   PRIORITY_APPEARANCE,
   STATUS_APPEARANCE,
+  VERDICT_APPEARANCE,
 } from './constant/appearance';
 
 /**
  * Shared analysis presenter used by both the Project Page and the Issue Panel.
+ * Order: summary, connection steps, possible causes, then a collapsible details block.
  */
 
-const HYPOTHESIS_BADGE = (h) => {
-  if (h.kind === 'rule') return { appearance: 'moved', text: 'Rule candidate' };
-  if (h.canRuleOut) return { appearance: 'success', text: 'Ruled out' };
-  return { appearance: 'removed', text: 'Cannot rule out' };
+/** Summary badge and message per analysis verdict */
+const VERDICT_SUMMARY = {
+  issue: { badge: 'Issue found' },
+  normal: {
+    badge: 'Normal',
+    text: 'The connection reached video and no problem was found. No ticket needed.',
+  },
+  unknown: {
+    badge: 'Needs a fuller log',
+    text: 'No problem was matched, but video never started. Check that the log is complete.',
+  },
+  empty: { badge: 'No events', text: 'No events were recognized. Check the log format.' },
+};
+
+/**
+ * Badge for a hypothesis. Same color direction everywhere:
+ * green = no problem, amber = not conclusive, red = problem indicated.
+ */
+function hypothesisBadge(h, verdict) {
+  if (h.kind === 'pc-blindspot') {
+    return h.canRuleOut
+      ? { appearance: 'success', text: 'Source device OK' }
+      : { appearance: 'moved', text: 'Source device unchecked' };
+  }
+  if (verdict === 'normal') return { appearance: 'success', text: 'No fault' };
+  return h.canRuleOut
+    ? { appearance: 'removed', text: 'Fault indicated' }
+    : { appearance: 'moved', text: 'Not conclusive' };
+}
+
+const SummarySection = ({ analysis, verifiedLines }) => {
+  const summary = VERDICT_SUMMARY[analysis.verdict] ?? VERDICT_SUMMARY.unknown;
+  const primary = analysis.hits[0];
+
+  return (
+    <Stack space="space.075">
+      <Heading as="h4">Summary</Heading>
+      <Inline space="space.100" alignBlock="center" shouldWrap>
+        <Lozenge appearance={VERDICT_APPEARANCE[analysis.verdict] ?? 'default'} isBold>
+          {summary.badge}
+        </Lozenge>
+        <Text weight="bold">{primary ? primary.title : summary.text}</Text>
+      </Inline>
+      {primary && (
+        <>
+          <Text>Suggested next step: {primary.repro[0]}</Text>
+          <Text size="small">
+            Based on {verifiedLines} log line(s) · {analysis.hits.length} possible cause(s) below
+          </Text>
+        </>
+      )}
+    </Stack>
+  );
 };
 
 const HitCard = ({ hit }) => (
   <Stack space="space.050">
-    <Inline space="space.100" alignBlock="center">
-      <Lozenge appearance={PRIORITY_APPEARANCE[hit.priority] ?? 'default'}>{hit.priority}</Lozenge>
-      <Text weight="bold">
-        {hit.id} {hit.title}
-      </Text>
+    <Inline space="space.100" alignBlock="center" shouldWrap>
+      <Lozenge appearance={PRIORITY_APPEARANCE[hit.priority] ?? 'default'}>
+        {hit.priority} priority
+      </Lozenge>
+      <Text weight="bold">{hit.title}</Text>
     </Inline>
-    <Text>Condition: {hit.condition}</Text>
-    <Text>Candidate causes: {hit.causes.join(', ')}</Text>
+    <Text>Matched when: {hit.condition}</Text>
+    <Text>Typical causes: {hit.causes.join(', ')}</Text>
     <CodeBlock
       language="text"
       showLineNumbers={false}
@@ -55,7 +105,7 @@ const TopologySection = ({ topology }) => {
 
   return (
     <Stack space="space.075">
-      <Heading as="h4">Connected devices, adapter &amp; cable assessment</Heading>
+      <Heading as="h5">Connected devices</Heading>
       <Inline space="space.075" alignBlock="center" shouldWrap>
         <Lozenge appearance="default">{topology.source.kind}</Lozenge>
         <Text weight="bold">{topology.source.name}</Text>
@@ -79,9 +129,7 @@ const PinSignalSection = ({ pinChecks = [] }) => {
   if (!pinChecks.length) return null;
   return (
     <Stack space="space.075">
-      <Heading as="h4">
-        HDMI pin levels &amp; SCDC signal check (HIGH/LOW &amp; spec voltage bands)
-      </Heading>
+      <Heading as="h5">Signal lines</Heading>
       <Stack space="space.050">
         {pinChecks.map((item) => (
           <Stack key={item.id} space="space.025">
@@ -93,7 +141,6 @@ const PinSignalSection = ({ pinChecks = [] }) => {
                 {item.level}
               </Lozenge>
               <Text weight="bold">{item.pin}</Text>
-              <Text>· {item.voltageBand}</Text>
             </Inline>
             <Text>{item.detail}</Text>
           </Stack>
@@ -107,90 +154,75 @@ const EdidSection = ({ edid }) => {
   if (!edid) return null;
   const timing = edid.preferredTiming
     ? `${edid.preferredTiming.width}×${edid.preferredTiming.height} @ ${edid.preferredTiming.pixelClockMhz} MHz`
-    : 'No DTD timing';
+    : 'Not listed';
   const hdrLabels = [edid.hdr?.hdr10 ? 'HDR10' : null, edid.hdr?.hlg ? 'HLG' : null].filter(
     Boolean,
   );
-  const vrrText = edid.vrr ? `VRR ${edid.vrr.minHz}–${edid.vrr.maxHz} Hz` : 'No VRR';
-  const blocks = (edid.extensions ?? []).map(
-    (e) => `${e.kind}${e.checksumOk ? '' : ' (checksum FAIL)'}`,
-  );
-  if (edid.missingExtensionBlocks)
-    blocks.push(`${edid.missingExtensionBlocks} missing from the dump`);
-  const extensionText = blocks.length ? `Extension blocks: ${blocks.join(', ')}` : null;
+  const badBlocks = (edid.extensions ?? []).filter((e) => !e.checksumOk).length;
+  const blockNotes = [
+    badBlocks ? `${badBlocks} failed the data check` : null,
+    edid.missingExtensionBlocks ? `${edid.missingExtensionBlocks} missing from the dump` : null,
+  ].filter(Boolean);
 
   return (
     <Stack space="space.050">
-      <Heading as="h4">EDID binary inspection ({edid.rawBytes}B)</Heading>
+      <Heading as="h5">Display information</Heading>
       <Inline space="space.100" alignBlock="center" shouldWrap>
         <Lozenge appearance={edid.checksumOk ? 'success' : 'removed'} isBold={!edid.checksumOk}>
-          {edid.checksumOk ? 'Checksum OK' : 'Checksum FAIL'}
+          {edid.checksumOk ? 'Data check passed' : 'Data check failed'}
         </Lozenge>
-        <Lozenge appearance={edid.validHeader ? 'default' : 'removed'}>
-          {edid.validHeader ? `EDID ${edid.edidVersion ?? '1.4'}` : 'Invalid header'}
-        </Lozenge>
-        {edid.modelName && <Lozenge appearance="inprogress">Model: {edid.modelName}</Lozenge>}
-        {hdrLabels.length > 0 && <Lozenge appearance="new">{hdrLabels.join(' / ')}</Lozenge>}
-        {edid.vrr && <Lozenge appearance="success">{vrrText}</Lozenge>}
-        {edid.dsc1p2 && <Lozenge appearance="default">DSC 1.2a</Lozenge>}
+        {!edid.validHeader && <Lozenge appearance="removed">Invalid header</Lozenge>}
+        {edid.modelName && <Lozenge appearance="default">{edid.modelName}</Lozenge>}
+        {hdrLabels.length > 0 && <Lozenge appearance="default">{hdrLabels.join(' / ')}</Lozenge>}
+        {edid.vrr && (
+          <Lozenge appearance="default">{`VRR ${edid.vrr.minHz}–${edid.vrr.maxHz} Hz`}</Lozenge>
+        )}
+        {edid.dsc1p2 && <Lozenge appearance="default">DSC</Lozenge>}
       </Inline>
       <Text>
-        Manufacturer: {edid.manufacturer} · Product: {edid.productCode}
-        {edid.modelName ? ` (${edid.modelName})` : ''} · Preferred: {timing}
-        {edid.maxTmdsClockMhz ? ` · Max TMDS: ${edid.maxTmdsClockMhz} MHz` : ''}
-        {edid.cecPhysicalAddress ? ` · CEC Addr: ${edid.cecPhysicalAddress}` : ''}
-        {edid.maxFrl ? ` · HF-VSDB Max FRL: ${edid.maxFrl}` : ' · HF-VSDB Max FRL: not advertised'}
+        Manufacturer: {edid.manufacturer} · Product: {edid.productCode} · Preferred mode: {timing}
+        {edid.maxTmdsClockMhz ? ` · Max pixel rate: ${edid.maxTmdsClockMhz} MHz` : ''}
+        {` · Max link speed: ${edid.maxFrl ?? 'not listed'}`}
       </Text>
-      {extensionText && <Text>{extensionText}</Text>}
+      {blockNotes.length > 0 && <Text>Extra data blocks: {blockNotes.join(', ')}</Text>}
     </Stack>
   );
 };
 
-const BandwidthCompatibilitySection = ({ bandwidth }) => {
+const BandwidthSection = ({ bandwidth }) => {
   if (!bandwidth) return null;
   return (
     <Stack space="space.075">
-      <Heading as="h4">HDMI 1.4 / 2.0 / 2.1 bandwidth &amp; switch-path verification</Heading>
+      <Heading as="h5">Video mode check</Heading>
       <Text weight="bold">{bandwidth.verdictHeadline}</Text>
-      <Text>Recommendation: {bandwidth.actionAdvice}</Text>
-      <Stack space="space.050">
-        {bandwidth.matrix.map((row) => (
-          <Stack key={row.id} space="space.025">
-            <Inline space="space.100" alignBlock="center" shouldWrap>
-              <Lozenge appearance={MATRIX_APPEARANCE[row.status] ?? 'default'}>{row.badge}</Lozenge>
-              <Text weight="bold">{row.path}</Text>
-            </Inline>
-            <Text>{row.impact}</Text>
-          </Stack>
-        ))}
-      </Stack>
+      {bandwidth.actionAdvice && <Text>Suggested next step: {bandwidth.actionAdvice}</Text>}
     </Stack>
   );
 };
 
-const LabReproRecipeSection = ({ recipe }) => {
+const ReproRecipeSection = ({ recipe }) => {
   if (!recipe?.lines?.length) return null;
   return (
     <Stack space="space.050">
-      <Heading as="h4">Lab reproduction recipe (anti-NTF checklist)</Heading>
+      <Heading as="h5">How to reproduce</Heading>
       <CodeBlock language="text" showLineNumbers={false} text={recipe.lines.join('\n')} />
     </Stack>
   );
 };
 
-const HypothesesSection = ({ hypotheses = [] }) => {
-  if (!hypotheses.length) return null;
+const HypothesesSection = ({ hypotheses = [], verdict }) => {
+  // Rule candidates are already listed under "Possible causes".
+  const others = hypotheses.filter((h) => h.kind !== 'rule');
+  if (!others.length) return null;
   return (
     <Stack space="space.100">
-      <Heading as="h4">Hypotheses &amp; blind-spot checks ({hypotheses.length})</Heading>
-      {hypotheses.map((h) => {
-        const badge = HYPOTHESIS_BADGE(h);
+      <Heading as="h5">Other possibilities</Heading>
+      {others.map((h) => {
+        const badge = hypothesisBadge(h, verdict);
         return (
           <Stack key={h.id} space="space.025">
             <Inline space="space.100" alignBlock="center" shouldWrap>
-              <Lozenge appearance={badge.appearance} isBold={!h.canRuleOut && h.kind !== 'rule'}>
-                {badge.text}
-              </Lozenge>
+              <Lozenge appearance={badge.appearance}>{badge.text}</Lozenge>
               <Text weight="bold">{h.title}</Text>
             </Inline>
             <Text>
@@ -208,26 +240,28 @@ const HypothesesSection = ({ hypotheses = [] }) => {
 
 const ValidatorView = ({ baseValidation, injected, busy, error, onInject, onClear }) => (
   <Stack space="space.100">
-    <Heading as="h4">Citation &amp; causal guardrail validator</Heading>
+    <Heading as="h5">Evidence check</Heading>
     <Inline space="space.100" alignBlock="center" shouldWrap>
       <Lozenge appearance={baseValidation.passed ? 'success' : 'moved'}>
-        {baseValidation.passed ? 'Verified' : 'Filtered'}
+        {baseValidation.passed ? 'Matches log' : 'Some lines removed'}
       </Lozenge>
       <Text>
-        {baseValidation.verifiedLines} cited line(s) matched verbatim against raw log
+        {baseValidation.verifiedLines} cited line(s) found in your log
         {baseValidation.droppedLines
-          ? ` · ${baseValidation.droppedLines} unverified line(s) dropped`
+          ? ` · ${baseValidation.droppedLines} line(s) removed because they did not match`
           : ''}
-        {baseValidation.uncertainContext ? ' · Strict causal overclaim guard active' : ''}
+        {baseValidation.uncertainContext
+          ? ' · Evidence is limited, so strong conclusions are blocked'
+          : ''}
       </Text>
     </Inline>
     <Inline space="space.100" alignBlock="center">
       <LoadingButton isLoading={busy} onClick={onInject}>
-        Inject unverified causal claim
+        Test an unsupported claim
       </LoadingButton>
       {injected && (
         <Button appearance="subtle" onClick={onClear}>
-          Clear demo claim
+          Clear test claim
         </Button>
       )}
     </Inline>
@@ -235,7 +269,7 @@ const ValidatorView = ({ baseValidation, injected, busy, error, onInject, onClea
     {injected && (
       <Stack space="space.075">
         <CodeBlock language="text" showLineNumbers={false} text={injected.injectedClaim} />
-        <SectionMessage appearance="warning" title="Blocked by Citation & Causal Validator">
+        <SectionMessage appearance="warning" title="Claim blocked by the evidence check">
           {injected.validation.violations.map((v) => (
             <Text key={v}>· {v}</Text>
           ))}
@@ -284,6 +318,7 @@ const ValidatorSection = ({ logText, baseValidation }) => {
 };
 
 export const AnalysisView = ({ analysis, rawText = '' }) => {
+  const [showDetails, setShowDetails] = useState(false);
   const {
     effectiveLog,
     edid,
@@ -297,43 +332,52 @@ export const AnalysisView = ({ analysis, rawText = '' }) => {
 
   return (
     <Stack space="space.200">
-      <TopologySection topology={topology} />
+      <SummarySection analysis={analysis} verifiedLines={validation.verifiedLines} />
 
-      <Stack space="space.075">
-        <Heading as="h4">Stage progress</Heading>
-        <StageDiagram
-          stages={analysis.stages}
-          lastOk={analysis.lastOk}
-          firstFail={analysis.firstFail}
-        />
-        <Text>
-          {analysis.eventCount} recognized event(s)
-          {analysis.unknownLines?.length
-            ? ` · ${analysis.unknownLines.length} unrecognized line(s)`
-            : ''}
-        </Text>
-      </Stack>
-
-      <PinSignalSection pinChecks={pinChecks} />
-
-      <EdidSection edid={edid} />
-
-      <BandwidthCompatibilitySection bandwidth={bandwidth} />
+      {analysis.stages?.length > 0 && (
+        <Stack space="space.075">
+          <Heading as="h4">Connection steps</Heading>
+          <StageDiagram
+            stages={analysis.stages}
+            lastOk={analysis.lastOk}
+            firstFail={analysis.firstFail}
+            hits={analysis.hits}
+          />
+          <Text size="small">
+            Events read: {analysis.eventCount}
+            {analysis.unknownLines?.length
+              ? ` · Lines not understood: ${analysis.unknownLines.length}`
+              : ''}
+          </Text>
+        </Stack>
+      )}
 
       {analysis.hits.length > 0 && (
         <Stack space="space.150">
-          <Heading as="h4">Candidate causes ({analysis.hits.length})</Heading>
+          <Heading as="h4">Possible causes</Heading>
           {analysis.hits.map((hit) => (
             <HitCard key={hit.id} hit={hit} />
           ))}
         </Stack>
       )}
 
-      <LabReproRecipeSection recipe={reproRecipe} />
+      <Inline>
+        <Button appearance="subtle" onClick={() => setShowDetails((v) => !v)}>
+          {showDetails ? 'Hide details' : 'Show details'}
+        </Button>
+      </Inline>
 
-      <HypothesesSection hypotheses={hypotheses} />
-
-      {effectiveLog && <ValidatorSection logText={effectiveLog} baseValidation={validation} />}
+      {showDetails && (
+        <Stack space="space.200">
+          <TopologySection topology={topology} />
+          <PinSignalSection pinChecks={pinChecks} />
+          <EdidSection edid={edid} />
+          <BandwidthSection bandwidth={bandwidth} />
+          <ReproRecipeSection recipe={reproRecipe} />
+          <HypothesesSection hypotheses={hypotheses} verdict={analysis.verdict} />
+          {effectiveLog && <ValidatorSection logText={effectiveLog} baseValidation={validation} />}
+        </Stack>
+      )}
     </Stack>
   );
 };

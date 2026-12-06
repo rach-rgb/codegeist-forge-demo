@@ -60,7 +60,7 @@ describe('evaluateEdidModes', () => {
 });
 
 describe('evaluateBandwidthAndCompatibility', () => {
-  it('recommends certified HDMI 2.1 cable when sink supports FRL 12G×4 and flags adapter/downgrade side-effects', () => {
+  it('recommends a certified HDMI 2.1 cable when the sink supports FRL 12G×4 but the link failed', () => {
     const sample = SAMPLES.find((s) => s.id === 'frl-fallback');
     const parsed = parseLog(sample.text);
     const edid = extractEdidFromEvents(parsed.events);
@@ -75,12 +75,6 @@ describe('evaluateBandwidthAndCompatibility', () => {
     });
 
     expect(bw.actionAdvice).toContain('Ultra High Speed HDMI 2.1');
-    const byId = Object.fromEntries(bw.matrix.map((m) => [m.id, m]));
-    expect(byId['hdmi-21-cable'].status).toBe('ok');
-    expect(byId['hdmi-21-cable'].impact).toContain('HDR10');
-    expect(byId['hdmi-21-cable'].impact).toContain('VRR (48–120 Hz)');
-    expect(byId['hdmi-20-downgrade'].impact).toContain('10bpc HDR (22.28 Gbps) overflows 18G');
-    expect(byId['dp-hdmi-adapter'].impact).toContain('strip HDMI Forum VRR / CEC');
   });
 
   it('warns that cable swap will not fix an HDMI 1.4-capped port and flags Deep Color OSD when 4K EDID lacks HF-VSDB', () => {
@@ -103,7 +97,15 @@ describe('evaluateBandwidthAndCompatibility', () => {
     expect(bw.sinkSpec.id).toBe('hdmi-1.4');
     expect(bw.deepColorOffSuspect).toBe(true);
     expect(bw.actionAdvice).toContain('HDMI Ultra HD Deep Color');
-    expect(bw.matrix.find((m) => m.id === 'hdmi-21-cable').status).toBe('fail');
+  });
+
+  it('says it cannot check the mode when there is no display information, and gives no advice', () => {
+    const bw = evaluateBandwidthAndCompatibility({
+      analysis: { requestedMode: '3840x2160@60', hits: [] },
+      edid: null,
+    });
+    expect(bw.verdictHeadline).toBe('Not enough display information to check this video mode.');
+    expect(bw.actionAdvice).toBeNull();
   });
 });
 
@@ -118,7 +120,6 @@ describe('buildLabReproRecipe', () => {
       analysis,
       events: parsed.events,
       edid,
-      topology,
     });
 
     const recipe = buildLabReproRecipe({

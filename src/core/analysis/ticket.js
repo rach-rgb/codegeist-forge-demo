@@ -80,7 +80,8 @@ function buildLabels(analysis) {
 function linkAssessmentLines({ bandwidth, topology }) {
   const lines = [];
   if (bandwidth) {
-    lines.push(bandwidth.verdictHeadline, `Recommendation: ${bandwidth.actionAdvice}`);
+    lines.push(bandwidth.verdictHeadline);
+    if (bandwidth.actionAdvice) lines.push(`Recommendation: ${bandwidth.actionAdvice}`);
     lines.push(`Sink capability: ${bandwidth.sinkSpec.label}`);
   }
   if (topology?.cable) lines.push(`Cable: ${topology.cable.badge} · ${topology.cable.summary}`);

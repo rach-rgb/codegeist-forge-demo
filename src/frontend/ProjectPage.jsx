@@ -32,18 +32,6 @@ import { RealDeviceHelper } from './RealDeviceHelper';
 
 /** Project page: demo history, log/EDID input, analysis, decision gate, and case confirmation */
 
-const VERDICT_MESSAGE = {
-  normal: {
-    appearance: 'success',
-    text: 'Normal connection (reached VIDEO ON, no rule matched). No ticket needed.',
-  },
-  unknown: {
-    appearance: 'warning',
-    text: 'No rule matched, but there is no VIDEO ON either. Check that the log is complete.',
-  },
-  empty: { appearance: 'warning', text: 'No recognized events. Check the log format.' },
-};
-
 const TicketPreview = ({ text, draft, priorities, gate, onCreated }) => {
   const [summary, setSummary] = useState(draft.summary);
   const [priority, setPriority] = useState(gate?.recommendation.priority ?? draft.priority);
@@ -256,8 +244,6 @@ const App = () => {
     setConfirmation(built);
   };
 
-  const message = VERDICT_MESSAGE[result?.analysis.verdict] ?? null;
-
   return (
     <Stack space="space.300">
       <DemoHistory onChanged={onDemoChanged} />
@@ -314,11 +300,6 @@ const App = () => {
         <Stack space="space.100">
           <Heading as="h3">2. Analysis</Heading>
           <AnalysisView analysis={result.analysis} rawText={effectiveText} />
-          {message && (
-            <SectionMessage appearance={message.appearance}>
-              <Text>{message.text}</Text>
-            </SectionMessage>
-          )}
         </Stack>
       )}
 

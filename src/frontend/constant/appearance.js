@@ -12,11 +12,12 @@ export const STATUS_APPEARANCE = {
   [STAGE_STATUS.MISSING]: 'default',
 };
 
-/** 호환성 매트릭스 행 상태 → 색 */
-export const MATRIX_APPEARANCE = {
-  ok: 'success',
-  warn: 'moved',
-  fail: 'removed',
+/** 분석 결과 판정 → 색 */
+export const VERDICT_APPEARANCE = {
+  issue: 'removed',
+  normal: 'success',
+  unknown: 'moved',
+  empty: 'moved',
 };
 
 /** 케이블 판정 상태 → 색 */
