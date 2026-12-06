@@ -48,25 +48,23 @@ export async function findDuplicates(analysis, projectKey, twg) {
     return {
       source: 'twg',
       items,
-      note: `Teamwork Graph · among the ${PAGE_SIZE} most recently updated items in this project`,
+      note: `Checked the ${PAGE_SIZE} most recently updated items in this project`,
     };
   }
-  const reason = twg.error
-    ? `Teamwork Graph is unavailable (${twg.error}), so`
-    : 'Teamwork Graph returned nothing, so';
+  if (twg.error) console.warn(`[getDecision] Teamwork Graph unavailable: ${twg.error}`);
   const jql = await searchOpenIssuesByLabels(projectKey, duplicateLabels(analysis));
   if (jql.error) {
-    console.warn(`[getDecision] JQL fallback failed: ${jql.error}`);
+    console.warn(`[getDecision] duplicate search fallback failed: ${jql.error}`);
     return {
       source: null,
       items: [],
-      note: `${reason} a JQL search was tried and failed: ${jql.error}`,
+      note: 'Could not check this project for open duplicates.',
     };
   }
   return {
     source: 'jql',
     items: jql.items,
-    note: `${reason} found with JQL (open issues with the same stage and rule labels)`,
+    note: 'Checked open issues of this project with the same stage and rule',
   };
 }
 
@@ -80,7 +78,7 @@ export async function findHistory(analysis, projectKey) {
   const found = await searchResolvedIssuesByLabels(projectKey, labels);
   if (found.error) {
     console.warn(`[getDecision] history search failed: ${found.error}`);
-    return { items: [], resolvers: [], note: found.error };
+    return { items: [], resolvers: [], note: 'Could not load the resolution history.' };
   }
   const ranked = rankHistory(analysis, found.items);
   const shown = ranked.slice(0, HISTORY_SHOWN);
@@ -96,7 +94,7 @@ export async function findHistory(analysis, projectKey) {
     })),
     resolvers: countResolvers(ranked),
     total: ranked.length,
-    note: `Done tickets of the same stage (${labels.join(', ')}), same rule first`,
+    note: 'Resolved tickets of the same stage, same rule first',
   };
 }
 

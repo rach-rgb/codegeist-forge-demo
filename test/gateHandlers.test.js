@@ -126,7 +126,7 @@ describe('getDecision', () => {
 
     const { gate } = await getDecision({ payload: { text: demoLog }, ...projectContext });
     expect(gate.duplicates.source).toBe('jql');
-    expect(gate.duplicates.note).toMatch('Teamwork Graph is unavailable');
+    expect(gate.duplicates.note).toMatch('same stage and rule');
     expect(gate.recommendation.decision).toBe('new');
     expect(gate.teams).toEqual([]);
     const [[, options]] = searchCalls('statusCategory != Done');
@@ -142,7 +142,7 @@ describe('getDecision', () => {
     });
     const { gate } = await getDecision({ payload: { text: demoLog }, ...projectContext });
     expect(gate.duplicates).toMatchObject({ source: null, items: [] });
-    expect(gate.duplicates.note).toMatch('bad jql');
+    expect(gate.duplicates.note).toMatch('Could not check');
     expect(gate.recommendation.decision).toBe('new');
   });
 

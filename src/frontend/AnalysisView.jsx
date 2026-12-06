@@ -258,7 +258,7 @@ const ValidatorSection = ({ logText, baseValidation }) => {
       const response = await invoke('validateClaim', { text: logText });
       if (response?.error) setError(response.error);
       else if (response?.validation) setInjected(response);
-      else setError('Validator resolver returned an unexpected response.');
+      else setError('The check returned an unexpected response.');
     } catch (err) {
       setError(err.message);
     } finally {

@@ -111,7 +111,7 @@ const HistoryList = ({ history }) => {
 
 const TeamList = ({ teams, teamId }) => {
   const team = teams.find((x) => x.id === teamId) ?? teams[0];
-  if (!team) return <Text>No team linked to this project was found (Teamwork Graph).</Text>;
+  if (!team) return <Text>No team linked to this project was found.</Text>;
   return (
     <Stack space="space.050">
       <Text weight="bold">
@@ -215,9 +215,9 @@ export const DecisionGate = ({ text, gate, decision, onDecisionChange, onEvidenc
         <TeamList teams={gate.teams} teamId={rec.teamId} />
       ) : (
         <Text>
-          Owner team: no team linked to this project was found in Teamwork Graph. Create a team in
-          Teams on Atlassian Home and link it as a team contributing to this project to get a
-          recommendation based on who has resolved this before.
+          Owner team: no team linked to this project was found. Create a team in Teams on Atlassian
+          Home and link it as a team contributing to this project to get a recommendation based on
+          who has resolved this before.
         </Text>
       )}
       <Stack space="space.050">

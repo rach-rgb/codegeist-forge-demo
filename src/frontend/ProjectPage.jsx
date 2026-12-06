@@ -309,7 +309,7 @@ const App = () => {
         </Stack>
       )}
 
-      {gateLoading && <Spinner label={'Preparing the decision gate (checking Teamwork Graph)'} />}
+      {gateLoading && <Spinner label={'Preparing the decision gate'} />}
       {gateError && (
         <SectionMessage appearance="warning">
           <Text>
