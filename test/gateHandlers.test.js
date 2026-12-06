@@ -154,7 +154,9 @@ describe('getDecision', () => {
 
     const { gate } = await getDecision({ payload: { text: demoLog }, ...projectContext });
     expect(gate.duplicates.source).toBe('jql');
-    expect(gate.duplicates.note).toMatch('No match among the 25 most recently updated items');
+    expect(gate.duplicates.note).toMatch(
+      'No match among up to the 100 most recently updated items',
+    );
     expect(gate.duplicates.items).toEqual([
       {
         key: 'NQ-12',

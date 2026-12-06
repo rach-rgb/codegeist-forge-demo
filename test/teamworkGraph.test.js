@@ -58,14 +58,20 @@ describe('getTeamContext', () => {
       assignedWork: () =>
         ok({
           atlassianUserAssignedJiraWorkItems: edges([
-            { __typename: 'JiraWorkItem', key: 'NQ-1', summary: '[HDMI] a' },
+            { __typename: 'JiraWorkItem', key: 'NQ-1', summary: '[HDMI R4] a' },
             { __typename: 'JiraWorkItem', key: 'NQ-2', summary: 'other' },
+            // 원인 노드는 사례가 아니므로 세지 않음
+            { __typename: 'JiraWorkItem', key: 'NQ-3', summary: '[HDMI cause] cable' },
           ]),
         }),
     });
 
     const result = await getTeamContext({ cloudId: 'c1', projectId: '10001' });
     expect(result.items).toEqual([{ key: 'NQ-1', summary: '[HDMI] a', url: 'u', status: 'To Do' }]);
+    expect(requestTeamworkGraph.mock.calls.find(([q]) => q.includes('spaceWorkItems'))[1]).toEqual({
+      spaceAri: 'ari:cloud:jira:c1:project/10001',
+      after: null,
+    });
     expect(result.teams[0]).toMatchObject({
       id: 'team-1',
       name: 'Display',
@@ -112,6 +118,54 @@ describe('getTeamContext', () => {
     const result = await getTeamContext({ cloudId: 'c1', projectId: '1' });
     expect(result).toMatchObject({ items: [], teams: [], error: 'Cannot query field "x"' });
     expect(warn.mock.calls[0][0]).toMatch('hdmiDemo_spaceWorkItems (partial errors)');
+  });
+
+  it('다음 페이지가 있으면 커서로 이어 읽고, 4페이지에서 멈춘다', async () => {
+    const afters = [];
+    route({
+      spaceWorkItems: ({ after }) => {
+        afters.push(after);
+        const page = afters.length;
+        return ok({
+          jiraSpaceWorkItems: {
+            edges: [
+              {
+                node: {
+                  __typename: 'JiraWorkItem',
+                  key: `NQ-${page}`,
+                  summary: `[HDMI R4] ${page}`,
+                },
+              },
+            ],
+            pageInfo: { hasNextPage: true, endCursor: `c${page}` },
+          },
+        });
+      },
+      spaceTeams: () => ok({ atlassianTeamsBySpace: edges([]) }),
+    });
+    const result = await getTeamContext({ cloudId: 'c1', projectId: '1' });
+    expect(afters).toEqual([null, 'c1', 'c2', 'c3']);
+    expect(result.items.map((i) => i.key)).toEqual(['NQ-1', 'NQ-2', 'NQ-3', 'NQ-4']);
+  });
+
+  it('뒤 페이지가 실패하면 읽은 데까지 쓰고 오류로 남긴다', async () => {
+    let calls = 0;
+    route({
+      spaceWorkItems: () => {
+        calls += 1;
+        if (calls === 2) return { ok: false, status: 500, json: async () => ({}) };
+        return ok({
+          jiraSpaceWorkItems: {
+            edges: [{ node: { __typename: 'JiraWorkItem', key: 'NQ-1', summary: 'a' } }],
+            pageInfo: { hasNextPage: true, endCursor: 'c1' },
+          },
+        });
+      },
+      spaceTeams: () => ok({ atlassianTeamsBySpace: edges([]) }),
+    });
+    const result = await getTeamContext({ cloudId: 'c1', projectId: '1' });
+    expect(result.items.map((i) => i.key)).toEqual(['NQ-1']);
+    expect(result.error).toBe('Teamwork Graph error (HTTP 500)');
   });
 
   it('사이트 정보가 없으면 부르지 않는다', async () => {

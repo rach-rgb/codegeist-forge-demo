@@ -17,10 +17,12 @@ import { HEADER_LABELS } from '../core/constant/headers';
 import { AnalysisView } from './AnalysisView';
 import { EmptyPanel } from './EmptyPanel';
 import { ErrorMessage } from './ErrorMessage';
+import { RootCause } from './RootCause';
 
 /**
  * 이슈 패널: createTicket 이 이슈 속성(hdmi-analysis)에 저장한 분석 결과와
- * 판정 기록(hdmi-verdict)을 보여주고, 재현 결과(Verdict)를 남깁니다.
+ * 판정 기록(hdmi-verdict)을 보여주고, 재현 결과(Verdict)와 원인 확정(hdmi-resolution)을 남깁니다.
+ * 원인 티켓(hdmi-cause)이면 그 원인만 보여줍니다.
  */
 
 /** 판정 기록에 쓰는 짧은 결정 이름 */
@@ -81,6 +83,21 @@ const VerdictSection = ({ verdict, outcomes, onRecorded }) => {
   );
 };
 
+/** 원인 티켓: 이 원인으로 확정된 티켓은 이 티켓에 링크됩니다. */
+const CauseTicket = ({ cause, categories }) => (
+  <Stack space="space.100">
+    <Inline space="space.100" alignBlock="center">
+      <Lozenge appearance="new">Known cause</Lozenge>
+      <Text weight="bold">{cause.title}</Text>
+    </Inline>
+    <Text>Category: {categories[cause.category] ?? cause.category}</Text>
+    <Text>
+      Tickets with this root cause are linked to this one. The decision gate shows this cause, its
+      fixes and who fixed it when a new log has the same symptom.
+    </Text>
+  </Stack>
+);
+
 /** 머리줄 표시 순서는 HEADER_LABELS 의 키 순서입니다. */
 const HEADER_ORDER = Object.keys(HEADER_LABELS);
 
@@ -101,6 +118,9 @@ const App = () => {
       </SectionMessage>
     );
   }
+  const categories = data.causeCategories ?? {};
+  if (data.knowledge?.cause)
+    return <CauseTicket cause={data.knowledge.cause} categories={categories} />;
   const verdictSection = (
     <VerdictSection
       verdict={data.verdict}
@@ -147,6 +167,15 @@ const App = () => {
       )}
       <AnalysisView analysis={analysis} rawText={analysis.log ?? ''} />
       {verdictSection}
+      {analysis.hits?.length > 0 && (
+        <RootCause
+          resolution={data.knowledge?.resolution ?? null}
+          categories={categories}
+          onSaved={(resolution) =>
+            setData({ ...data, knowledge: { ...data.knowledge, resolution } })
+          }
+        />
+      )}
       <Stack space="space.050">
         <Text weight="bold">
           Raw log{analysis.logTruncated ? ' (only the beginning was stored)' : ''}

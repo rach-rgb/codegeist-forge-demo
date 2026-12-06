@@ -1,6 +1,6 @@
 {
-  "version": 2,
-  "note": "Simulated demo history. Device names are the same fictional names as the built-in sample logs. FRL rates are per lane x lane count.",
+  "version": 3,
+  "note": "Simulated demo history. Device and customer names are fictional, and devices use the same names as the built-in sample logs. FRL rates are per lane x lane count. v3: known causes and confirmed root causes (knowledge graph).",
   "teams": {
     "link": {
       "name": "Display Link Team",
@@ -18,14 +18,62 @@
       "covers": []
     }
   },
+  "causes": {
+    "kite27-frl-timing": {
+      "title": "Monitor-Kite27 firmware 1.08 FRL retraining timing",
+      "category": "sink-firmware"
+    },
+    "uncertified-cable": {
+      "title": "Cable without Ultra High Speed certification at 4K120 and above",
+      "category": "cable"
+    },
+    "source-frl-fixed": {
+      "title": "Source FRL rate fixed at the maximum with no retry",
+      "category": "configuration"
+    },
+    "edid-eeprom-lot": {
+      "title": "Corrupted EDID EEPROM in one production lot",
+      "category": "edid-content"
+    },
+    "long-passive-ddc": {
+      "title": "Long passive cable degrades the DDC signal",
+      "category": "cable"
+    },
+    "source-driver-no-edid": {
+      "title": "Source graphics driver skips the EDID read after HPD",
+      "category": "source-firmware"
+    },
+    "hpd-solder": {
+      "title": "Poor solder joint on the HDMI connector HPD pin",
+      "category": "hpd-power"
+    },
+    "power-strip-reset": {
+      "title": "Voltage drop on a shared power strip resets the sink",
+      "category": "hpd-power"
+    },
+    "splitter-hdcp14": {
+      "title": "Splitter supports only HDCP 1.4",
+      "category": "adapter"
+    }
+  },
   "items": [
     {
       "id": "seed-01",
       "rule": "R4",
       "suffix": "HDMI1, 4K120",
       "resolved": true,
+      "cause": "kite27-frl-timing",
+      "verified": true,
+      "devices": {
+        "source": "Laptop-Wren14",
+        "source_fw": "31.0.101",
+        "sink": "Monitor-Kite27",
+        "sink_fw": "1.08",
+        "cable": "HDMI 2.1 (unverified)",
+        "customer": "Bluefin Retail"
+      },
       "symptom": "Laptop-Wren14 → Monitor-Kite27 (fw 1.08): after resuming from sleep the screen flickers and drops to 1080p",
-      "cause": "FRL retraining timing bug in Monitor-Kite27 firmware 1.08 (the LTS3 wait is shorter than the spec allows)",
+      "causeText": "FRL retraining timing bug in Monitor-Kite27 firmware 1.08 (the LTS3 wait is shorter than the spec allows)",
       "fix": "Released firmware 1.09. In-house test: 0 reproductions in 20 sleep/resume cycles"
     },
     {
@@ -33,8 +81,18 @@
       "rule": "R4",
       "suffix": "HDMI2, 4K144",
       "resolved": true,
+      "cause": "uncertified-cable",
+      "verified": true,
+      "devices": {
+        "source": "Desktop-Finch",
+        "source_fw": "4.2.7",
+        "sink": "Monitor-Kite27",
+        "sink_fw": "1.09",
+        "cable": "HDMI 2.1 (unverified)",
+        "customer": "Harbor Hotels"
+      },
       "symptom": "Desktop-Finch → Monitor-Kite27: at 4K144 the link intermittently drops to TMDS",
-      "cause": "Cable labeled \"HDMI 2.1\" without Ultra High Speed certification does not have enough bandwidth",
+      "causeText": "Cable labeled \"HDMI 2.1\" without Ultra High Speed certification does not have enough bandwidth",
       "fix": "Normal after switching to a certified Ultra High Speed cable. Added how to check the certification label to the customer FAQ"
     },
     {
@@ -43,8 +101,18 @@
       "suffix": "HDMI3, 4K120",
       "resolved": true,
       "relates": ["seed-02"],
+      "cause": "uncertified-cable",
+      "verified": true,
+      "devices": {
+        "source": "Console-Tern",
+        "source_fw": "24.10",
+        "sink": "TV-Heron65",
+        "sink_fw": "03.21.15",
+        "cable": "HDMI 2.0 (bundled)",
+        "customer": "Harbor Hotels"
+      },
       "symptom": "Console-Tern → TV-Heron65: no picture after switching to 4K120",
-      "cause": "With the bundled HDMI 2.0 cable, FRL training failed at every rate (10G, 8G and 6G x 4 lanes)",
+      "causeText": "With the bundled HDMI 2.0 cable, FRL training failed at every rate (10G, 8G and 6G x 4 lanes)",
       "fix": "Recommended a certified Ultra High Speed cable and added the cable requirement for 4K120 to the manual"
     },
     {
@@ -52,8 +120,18 @@
       "rule": "R3",
       "suffix": "HDMI1, 8K60",
       "resolved": true,
+      "cause": "source-frl-fixed",
+      "verified": true,
+      "devices": {
+        "source": "Console-Tern",
+        "source_fw": "24.10",
+        "sink": "TV-Heron65",
+        "sink_fw": "03.21.15",
+        "cable": "HDMI 2.1 Ultra High Speed (certified)",
+        "customer": "Pinecrest Schools"
+      },
       "symptom": "Console-Tern → TV-Heron65: black screen when outputting 8K60",
-      "cause": "The source FRL rate was fixed at 12G x 4 lanes and never retried a lower rate, while the link only trained at 10G x 4",
+      "causeText": "The source FRL rate was fixed at 12G x 4 lanes and never retried a lower rate, while the link only trained at 10G x 4",
       "fix": "With the source FRL setting on Auto, training succeeds at 10G x 4 lanes. Asked the source vendor to change the default"
     },
     {
@@ -63,7 +141,7 @@
       "resolved": false,
       "relates": ["seed-01", "seed-02"],
       "symptom": "Field return: Monitor-Kite27 units still on firmware 1.08 fall back to 1080p again after resuming from sleep",
-      "cause": "Under investigation. Possibly units that never received 1.09 (see seed-01)",
+      "causeText": "Under investigation. Possibly units that never received 1.09 (see seed-01)",
       "fix": "Collecting firmware versions from field units"
     },
     {
@@ -71,8 +149,18 @@
       "rule": "R2",
       "suffix": "HDMI2, 1024x768@60",
       "resolved": true,
+      "cause": "edid-eeprom-lot",
+      "verified": true,
+      "devices": {
+        "source": "Desktop-Finch",
+        "source_fw": "4.2.7",
+        "sink": "Monitor-Robin24",
+        "sink_fw": "2.01",
+        "cable": "HDMI 1.4 (3m)",
+        "customer": "Pinecrest Schools"
+      },
       "symptom": "Monitor-Robin24 shows up as Generic PnP Monitor with only a few resolutions to pick",
-      "cause": "Corrupted EDID EEPROM checksum in one production lot",
+      "causeText": "Corrupted EDID EEPROM checksum in one production lot",
       "fix": "Rewrote the EDID with the service tool and added an EDID check before shipping that lot"
     },
     {
@@ -81,8 +169,16 @@
       "suffix": "HDMI1",
       "resolved": true,
       "relates": ["seed-06"],
+      "cause": "long-passive-ddc",
+      "verified": false,
+      "devices": {
+        "sink": "Monitor-Robin24",
+        "sink_fw": "2.01",
+        "cable": "HDMI 1.4 (5m)",
+        "customer": "Harbor Hotels"
+      },
       "symptom": "EDID reads time out repeatedly with the 5 m meeting-room cable",
-      "cause": "Degraded DDC signal quality on a 5 m passive cable",
+      "causeText": "Degraded DDC signal quality on a 5 m passive cable",
       "fix": "Recommended a cable of 3 m or shorter, or an active cable"
     },
     {
@@ -91,8 +187,17 @@
       "team": "source",
       "suffix": "HDMI1, 4K60",
       "resolved": true,
+      "cause": "source-driver-no-edid",
+      "verified": true,
+      "devices": {
+        "source": "MiniPC-Quail",
+        "source_fw": "1.2.0",
+        "sink": "Monitor-Plover32",
+        "sink_fw": "1.15",
+        "customer": "Bluefin Retail"
+      },
       "symptom": "MiniPC-Quail: no picture after a reboot, even after replugging the monitor",
-      "cause": "The source graphics driver received HPD but never read the EDID (source-side cause)",
+      "causeText": "The source graphics driver received HPD but never read the EDID (source-side cause)",
       "fix": "Fixed by a source driver update. Escalated to the source vendor"
     },
     {
@@ -100,8 +205,18 @@
       "rule": "R1",
       "suffix": "HDMI1",
       "resolved": true,
+      "cause": "hpd-solder",
+      "verified": true,
+      "devices": {
+        "source": "MiniPC-Quail",
+        "source_fw": "1.2.0",
+        "sink": "Monitor-Plover32",
+        "sink_fw": "1.15",
+        "cable": "HDMI 2.0 (5m)",
+        "customer": "Pinecrest Schools"
+      },
       "symptom": "Monitor-Plover32 turns off and on about once a second",
-      "cause": "A poor solder joint on the HDMI1 connector makes the HPD pin contact unstable",
+      "causeText": "A poor solder joint on the HDMI1 connector makes the HPD pin contact unstable",
       "fix": "RMA for the affected lot. Asked the connector supplier to improve the process"
     },
     {
@@ -110,8 +225,15 @@
       "suffix": "HDMI2",
       "resolved": true,
       "relates": ["seed-09"],
+      "cause": "power-strip-reset",
+      "verified": false,
+      "devices": {
+        "sink": "Monitor-Plover32",
+        "sink_fw": "1.15",
+        "customer": "Bluefin Retail"
+      },
       "symptom": "Monitor-Plover32 on a power strip flickers when another device on the strip is switched on",
-      "cause": "Voltage drop on the power strip resets the sink, which toggles HPD repeatedly",
+      "causeText": "Voltage drop on the power strip resets the sink, which toggles HPD repeatedly",
       "fix": "Advised connecting directly to a wall outlet and added a power note to the installation guide"
     },
     {
@@ -119,9 +241,36 @@
       "rule": "R5",
       "suffix": "HDMI1, 4K60",
       "resolved": true,
+      "cause": "splitter-hdcp14",
+      "verified": true,
+      "devices": {
+        "sink": "TV-Heron65",
+        "sink_fw": "03.21.15",
+        "customer": "Harbor Hotels"
+      },
       "symptom": "The screen goes black when playing 4K content through a splitter",
-      "cause": "The splitter only supports HDCP 1.4, so HDCP 2.3 authentication fails",
+      "causeText": "The splitter only supports HDCP 1.4, so HDCP 2.3 authentication fails",
       "fix": "Advised a direct connection or a splitter that supports HDCP 2.3"
+    },
+    {
+      "id": "seed-12",
+      "rule": "R4",
+      "suffix": "HDMI1, 4K120",
+      "resolved": true,
+      "relates": ["seed-01"],
+      "cause": "kite27-frl-timing",
+      "verified": true,
+      "devices": {
+        "source": "Laptop-Wren14",
+        "source_fw": "31.0.101",
+        "sink": "Monitor-Kite27",
+        "sink_fw": "1.08",
+        "cable": "HDMI 2.1 Ultra High Speed (certified)",
+        "customer": "Pinecrest Schools"
+      },
+      "symptom": "Laptop-Wren14 → Monitor-Kite27 (fw 1.08) at a second site: the picture flickers and drops to 1080p after waking from sleep",
+      "causeText": "Same FRL retraining timing bug in Monitor-Kite27 firmware 1.08, even with a certified cable",
+      "fix": "Updated the monitors on site to firmware 1.09. No drops in 15 sleep/resume cycles"
     }
   ]
 }

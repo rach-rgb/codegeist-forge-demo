@@ -1,6 +1,8 @@
 import { loadDemoHistory } from '../src/demo/loader';
-import { matchSeedTeams, planAssignees, seedIssues } from '../src/demo/seed';
+import { matchSeedTeams, planAssignees, seedCauses, seedIssues } from '../src/demo/seed';
 import { SEED_LABEL } from '../src/core/constant/demo';
+import { CAUSE_CONFIRMED_LABEL, CAUSE_LABEL } from '../src/core/constant/knowledge';
+import { CAUSE_PROPERTY, RESOLUTION_PROPERTY } from '../src/core/constant/storage';
 import { matchDuplicates } from '../src/core/gate/recommend';
 import { analyzeLog as runAnalysis } from '../src/core/analysis';
 import { buildSummary } from '../src/core/analysis/ticket';
@@ -16,7 +18,7 @@ const edges = (nodes) => ({ edges: nodes.map((node) => ({ node })) });
 describe('데모 이력 데이터', () => {
   it('11건, id 가 겹치지 않고 relates 는 있는 id 만 가리킨다', () => {
     const ids = seedIssues().map((i) => i.id);
-    expect(ids).toHaveLength(11);
+    expect(ids).toHaveLength(12);
     expect(new Set(ids).size).toBe(ids.length);
     seedIssues().forEach((i) => i.relates.forEach((r) => expect(ids).toContain(r)));
   });
@@ -31,6 +33,7 @@ describe('데모 이력 데이터', () => {
       'display-evidence',
       'stage-link',
       'rule-r4',
+      CAUSE_CONFIRMED_LABEL,
       SEED_LABEL,
       'seed-01',
     ]);
@@ -157,6 +160,12 @@ describe('loadDemoHistory', () => {
     requestTeamworkGraph.mockResolvedValue(graph({}));
   });
 
+  /** 만든 이슈 중 사례 티켓만 (원인 노드 제외) */
+  const cases = () => created.filter((c) => !c.fields.labels.includes(CAUSE_LABEL));
+  /** 원인 노드를 먼저 만들므로 첫 사례 티켓 키는 그 뒤 */
+  const caseKey = (n) => `NQ-${100 + seedCauses().length + n}`;
+  const confirmedCount = () => seedIssues().filter((i) => i.cause).length;
+
   const callsTo = (pattern, method) =>
     requestJira.mock.calls.filter(
       ([path, o]) => pattern.test(path) && (o?.method ?? 'GET') === method,
@@ -165,10 +174,10 @@ describe('loadDemoHistory', () => {
   it('전부 만들고, 해결된 항목은 코멘트·완료 전환, relates 는 링크를 건다', async () => {
     routes();
     const result = await loadDemoHistory(ctx);
-    expect(result.created).toHaveLength(11);
+    expect(result.created).toHaveLength(seedIssues().length);
     expect(result.assignedBy).toBe('you');
     expect(result.warnings).toEqual([]);
-    expect(created.every((c) => c.fields.assignee.accountId === 'me')).toBe(true);
+    expect(cases().every((c) => c.fields.assignee.accountId === 'me')).toBe(true);
     expect(
       created.find((c) => c.fields.labels.includes('rule-r3')).fields.priority,
     ).toBeUndefined(); // Highest 는 프로젝트에 없음
@@ -177,8 +186,45 @@ describe('loadDemoHistory', () => {
     expect(callsTo(/\/transitions$/, 'POST')).toHaveLength(resolvedCount);
     expect(callsTo(/\/transitions$/, 'GET')).toHaveLength(1); // 전환 id 는 한 번만 찾음
     const links = callsTo(/issueLink$/, 'POST').map(([, o]) => JSON.parse(o.body));
-    expect(links).toHaveLength(seedIssues().reduce((n, i) => n + i.relates.length, 0));
+    expect(links).toHaveLength(
+      seedIssues().reduce((n, i) => n + i.relates.length, 0) + confirmedCount(),
+    );
     expect(links[0].type).toEqual({ name: 'Relates' });
+  });
+
+  it('원인 노드를 먼저 만들고, 해결된 항목에 원인 확정 기록과 원인 노드 링크를 남긴다', async () => {
+    routes();
+    const result = await loadDemoHistory(ctx);
+    const causeIssues = created.filter((c) => c.fields.labels.includes(CAUSE_LABEL));
+    expect(causeIssues).toHaveLength(seedCauses().length);
+    expect(result.causes).toBe(seedCauses().length);
+    expect(causeIssues[0].fields.summary).toMatch(/^\[HDMI cause\] /);
+    expect(causeIssues.every((c) => c.fields.labels.includes(SEED_LABEL))).toBe(true);
+    expect(callsTo(new RegExp(`/properties/${CAUSE_PROPERTY}$`), 'PUT')).toHaveLength(
+      seedCauses().length,
+    );
+
+    const saved = callsTo(new RegExp(`/properties/${RESOLUTION_PROPERTY}$`), 'PUT');
+    expect(saved).toHaveLength(confirmedCount());
+    // seed-01 (첫 사례 티켓) 은 첫 원인 노드(NQ-101) 를 가리킴
+    const first = saved.find(([path]) => path.includes(caseKey(1)));
+    expect(JSON.parse(first[1].body)).toMatchObject({
+      causeKey: 'NQ-101',
+      category: 'sink-firmware',
+      verified: true,
+      stage: 'link',
+      rules: ['R4'],
+      context: { sink: 'Monitor-Kite27', sinkFw: '1.08', customer: 'Bluefin Retail' },
+    });
+    const links = callsTo(/issueLink$/, 'POST').map(([, o]) => JSON.parse(o.body));
+    expect(links).toContainEqual({
+      type: { name: 'Relates' },
+      inwardIssue: { key: caseKey(1) },
+      outwardIssue: { key: 'NQ-101' },
+    });
+    // 원인 확정 라벨은 원인이 있는 해결 항목에만
+    const unresolved = cases().find((c) => c.fields.labels.includes('seed-05'));
+    expect(unresolved.fields.labels).not.toContain(CAUSE_CONFIRMED_LABEL);
   });
 
   it('완료 전환은 한 건씩, 실패하면 한 번 더 시도한다', async () => {
@@ -193,10 +239,10 @@ describe('loadDemoHistory', () => {
   });
 
   it('재시도도 실패하면 어떤 이슈인지 경고한다', async () => {
-    routes({ failTransition: (path) => path.includes('NQ-102') });
+    routes({ failTransition: (path) => path.includes(caseKey(2)) });
     const result = await loadDemoHistory(ctx);
     expect(result.warnings).toHaveLength(1);
-    expect(result.warnings[0]).toMatch('NQ-102');
+    expect(result.warnings[0]).toMatch(caseKey(2));
     expect(result.warnings[0]).toMatch('PSQLException');
   });
 
@@ -222,14 +268,14 @@ describe('loadDemoHistory', () => {
     expect(
       requestTeamworkGraph.mock.calls.some(([q]) => q.includes('hdmiDemo_spaceWorkItems')),
     ).toBe(false);
-    expect(created.every((c) => c.fields.assignee.accountId === 'ann')).toBe(true);
+    expect(cases().every((c) => c.fields.assignee.accountId === 'ann')).toBe(true);
   });
 
   it('담당자를 못 정하면 담당자 없이 다시 만들고 경고한다', async () => {
     routes({ failAssignee: true });
     const result = await loadDemoHistory(ctx);
-    expect(result.created).toHaveLength(11);
-    expect(created.every((c) => !c.fields.assignee)).toBe(true);
+    expect(result.created).toHaveLength(seedIssues().length);
+    expect(cases().every((c) => !c.fields.assignee)).toBe(true);
     expect(result.warnings).toHaveLength(1);
     expect(result.warnings[0]).toMatch('without an assignee');
   });
@@ -237,7 +283,7 @@ describe('loadDemoHistory', () => {
   it('완료 전환이 없으면 경고만 하고 계속한다', async () => {
     routes({ transitions: [] });
     const result = await loadDemoHistory(ctx);
-    expect(result.created).toHaveLength(11);
+    expect(result.created).toHaveLength(seedIssues().length);
     expect(result.warnings[0]).toMatch('No transition into a done status');
   });
 

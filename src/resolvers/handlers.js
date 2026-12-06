@@ -2,10 +2,16 @@ import { analyzeAndValidate } from '../core/analysis';
 import { buildInjectedBadClaim, validateReport } from '../core/analysis/causalValidator';
 import { generateSeededLog, SCENARIO_CATALOG } from '../core/analysis/logGenerator';
 import { buildOutcomeComment, buildTicketDraft } from '../core/analysis/ticket';
+import { CAUSE_CATEGORY_LABELS } from '../core/constant/knowledge';
 import { OUTCOME_KEYS, OUTCOME_LABELS } from '../core/constant/outcomes';
 import { PRIORITY_ORDER } from '../core/constant/rules';
 import { VERDICT_PROPERTY } from '../core/constant/storage';
 import { appendOutcome } from '../core/gate/verdict';
+import {
+  confirmRootCause as runConfirmRootCause,
+  listKnownCauses,
+  readKnowledge,
+} from '../flows/knowledge';
 import { readVerdict } from '../flows/record';
 import { runGate } from '../flows/runGate';
 import {
@@ -35,6 +41,9 @@ const NO_ISSUE = 'Could not find the issue context.';
 const projectOf = (context) =>
   context?.extension?.project?.key ? context.extension.project : null;
 const issueKeyOf = (context) => context?.extension?.issue?.key ?? null;
+/** 이슈 패널의 프로젝트 키 (context 에 없으면 이슈 키 앞부분) */
+const issueProjectKeyOf = (context) =>
+  context?.extension?.project?.key ?? issueKeyOf(context)?.split('-')[0] ?? null;
 
 /** 내장 샘플 (없으면 기본 샘플). 모르는 id 면 null */
 const findSample = (sampleId) => sampleById(sampleId ?? DEFAULT_SAMPLE_ID);
@@ -107,9 +116,10 @@ export async function addEvidence({ payload, context }) {
 export async function getIssueAnalysis({ context }) {
   const issueKey = issueKeyOf(context);
   if (!issueKey) return fail(NO_ISSUE);
-  const [analysis, verdict] = await Promise.all([
+  const [analysis, verdict, knowledge] = await Promise.all([
     getIssueProperty(issueKey),
     readVerdict(issueKey),
+    readKnowledge(issueKey),
   ]);
   if (analysis.error) return analysis;
   return {
@@ -117,7 +127,32 @@ export async function getIssueAnalysis({ context }) {
     analysis: analysis.value,
     verdict: verdict.error ? null : verdict.value,
     outcomes: OUTCOME_LABELS,
+    knowledge,
+    causeCategories: CAUSE_CATEGORY_LABELS,
   };
+}
+
+/** invoke('getKnownCauses'): 이슈 패널의 원인 선택 목록 (이 프로젝트의 원인 노드) */
+export async function getKnownCauses({ context }) {
+  const projectKey = issueProjectKeyOf(context);
+  if (!projectKey) return fail(NO_ISSUE);
+  return listKnownCauses(projectKey);
+}
+
+/**
+ * invoke('confirmRootCause', { causeKey? | newCause?: { title, category }, countermeasure, verified }):
+ * 이슈 패널에서 이 사례의 원인을 확정합니다. 단계·규칙·기기 정보는 이슈에 저장된 분석에서 서버가 읽습니다.
+ */
+export async function confirmRootCause({ payload, context }) {
+  const issueKey = issueKeyOf(context);
+  const projectKey = issueProjectKeyOf(context);
+  if (!issueKey || !projectKey) return fail(NO_ISSUE);
+  return runConfirmRootCause({
+    projectKey,
+    issueKey,
+    input: payload ?? {},
+    accountId: context?.accountId ?? null,
+  });
 }
 
 /**
@@ -149,6 +184,8 @@ export async function loadSampleAnalysis({ payload, context }) {
     analysis: stored,
     verdict: verdict.error ? null : verdict.value,
     outcomes: OUTCOME_LABELS,
+    knowledge: { resolution: null, cause: null },
+    causeCategories: CAUSE_CATEGORY_LABELS,
   };
 }
 

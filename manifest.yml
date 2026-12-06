@@ -40,6 +40,7 @@ modules:
         - If a tool returns error with howToFix, fix the input using howToFix (valid sampleIds, key formats, examples) and call it again once.
         - If create-or-add-evidence returns written: false, explain the reason and share fallback.gateUrl so a person can finish in the decision gate.
         - Logs and devices from samples are simulated; say so.
+        - relatedContext.knownCauses are root causes confirmed on past tickets. Present them as what fixed similar tickets before, with the fix and who fixed it, never as proof for this log. If sameModelAndFirmware is true, point that out first.
       conversationStarters:
         - Analyze the built-in sample frl-fallback
         - Why did this HDMI link fall back to TMDS?
@@ -139,6 +140,24 @@ modules:
           type: string
           required: false
           description: Jira issue key such as PROJ-123 whose stored HDMI analysis log is the source.
+  # 원인 확정 기록을 JQL 로 찾을 수 있게 색인합니다. 예: issue.property[hdmi-resolution].category = "cable"
+  jira:entityProperty:
+    - key: hdmi-resolution-index
+      entityType: issue
+      propertyKey: hdmi-resolution
+      values:
+        - path: causeKey
+          type: string
+        - path: category
+          type: string
+        - path: stage
+          type: string
+        - path: context.sink
+          type: string
+        - path: context.sinkFw
+          type: string
+        - path: context.customer
+          type: string
   function:
     - key: resolver
       handler: index.handler

@@ -22,7 +22,11 @@ export const FREQUENCY_OPTIONS = [
   { value: 'Only after thermal warm-up (>15 min)', label: 'Only after thermal warm-up (>15 min)' },
 ];
 
-export const NO_HARDWARE_PICKS = { cable: AUTO, adapter: AUTO, frequency: AUTO };
+/** 고객사 입력 길이 한도 */
+export const CUSTOMER_MAX_CHARS = 60;
+
+/** customer 는 자유 입력이라 빈 문자열이 "입력 없음" 입니다. */
+export const NO_HARDWARE_PICKS = { cable: AUTO, adapter: AUTO, frequency: AUTO, customer: '' };
 
 /** 케이블 판정 상태 */
 export const CABLE_STATUS = {

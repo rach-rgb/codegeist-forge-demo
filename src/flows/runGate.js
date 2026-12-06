@@ -22,7 +22,8 @@ import {
   searchOpenIssuesByLabels,
   searchResolvedIssuesByLabels,
 } from '../services/jira';
-import { getTeamContext, PAGE_SIZE } from '../services/teamworkGraph';
+import { getTeamContext, MAX_WORK_ITEMS } from '../services/teamworkGraph';
+import { findKnownCauses } from './knowledge';
 
 /**
  * 판정 게이트 서비스. Forge 리졸버 context 를 모르고 값만 받으므로
@@ -37,9 +38,9 @@ const duplicateLabels = (analysis) => {
 };
 
 /**
- * 중복 후보 찾기: Teamwork Graph(프로젝트 최근 작업 항목 25건 중 같은 요약 접두어)에서 찾으면 그것을 쓰고,
+ * 중복 후보 찾기: Teamwork Graph(프로젝트 최근 작업 항목 MAX_WORK_ITEMS 건 중 같은 요약 접두어)에서 찾으면 그것을 쓰고,
  * 실패하거나 일치가 없으면 JQL(같은 라벨의 열린 이슈)로 확인합니다.
- * 방금 만든 티켓은 Teamwork Graph 에 늦게 나타나고, 오래된 열린 티켓은 최근 25건 밖에 있을 수 있기 때문입니다.
+ * 방금 만든 티켓은 Teamwork Graph 에 늦게 나타나고, 오래된 열린 티켓은 최근 MAX_WORK_ITEMS 건 밖에 있을 수 있기 때문입니다.
  */
 async function findDuplicates(analysis, projectKey, twg) {
   if (twg.items?.length) {
@@ -50,7 +51,7 @@ async function findDuplicates(analysis, projectKey, twg) {
       return {
         source: 'twg',
         items,
-        note: `Checked the ${PAGE_SIZE} most recently updated items in this project`,
+        note: `Checked up to the ${MAX_WORK_ITEMS} most recently updated items in this project`,
       };
   }
   if (twg.error) console.warn(`[getDecision] Teamwork Graph unavailable: ${twg.error}`);
@@ -70,7 +71,7 @@ async function findDuplicates(analysis, projectKey, twg) {
     source: 'jql',
     items: jql.items.map((item) => ({ ...item, url: issueUrl(siteUrl, item.key) })),
     note: twg.items?.length
-      ? `No match among the ${PAGE_SIZE} most recently updated items, so open issues of this project with the same stage and rule were checked`
+      ? `No match among up to the ${MAX_WORK_ITEMS} most recently updated items, so open issues of this project with the same stage and rule were checked`
       : 'Checked open issues of this project with the same stage and rule',
   };
 }
@@ -106,7 +107,7 @@ async function findHistory(analysis, projectKey) {
 }
 
 /**
- * 판정 게이트 한 번 실행: 규칙 추천 + Teamwork Graph 맥락 + 해결 이력.
+ * 판정 게이트 한 번 실행: 규칙 추천 + Teamwork Graph 맥락 + 해결 이력 + 알려진 원인(지식 그래프).
  * @param {{ text: string, projectKey: string, projectId?: string, cloudId?: string, analysis?: object }} input
  * @returns {Promise<{ analysis, gate }>}
  */
@@ -126,6 +127,7 @@ export async function runGate({
         rule,
         duplicates: { source: null, items: [], note: null },
         history: { items: [], resolvers: [], note: null },
+        knownCauses: { items: [], causes: 0, cases: 0, more: false, note: null },
         teams: [],
         holdHints: [],
       },
@@ -136,7 +138,10 @@ export async function runGate({
     getTeamContext({ cloudId, projectId }),
     findHistory(analysis, projectKey),
   ]);
-  const duplicates = await findDuplicates(analysis, projectKey, twg);
+  const [duplicates, knownCauses] = await Promise.all([
+    findDuplicates(analysis, projectKey, twg),
+    findKnownCauses(analysis, projectKey, { teams: twg.teams ?? [] }),
+  ]);
   // 같은 단계를 실제로 해결해 본 팀원이 많은 팀을 앞으로 (teams[0] 이 담당 팀 추천)
   const teams = rankTeamsByHistory(twg.teams ?? [], history.resolvers);
   const rule = ruleRecommendation(analysis, duplicates.items);
@@ -149,6 +154,7 @@ export async function runGate({
       rule,
       duplicates,
       history,
+      knownCauses,
       teams,
       teamworkGraphError: twg.error ?? null,
       holdHints: holdHints(analysis),

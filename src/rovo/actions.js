@@ -205,6 +205,27 @@ export async function analyzeHdmiLog(payload) {
   });
 }
 
+/** 판정 게이트의 알려진 원인을 채팅 응답용으로 (과거 사례의 확정 원인이지 이 로그의 증명은 아님) */
+const knownCausesForChat = (known) =>
+  (known?.items ?? []).map((item) => ({
+    causeKey: item.causeKey,
+    cause: item.title,
+    category: item.categoryLabel,
+    tickets: item.cases,
+    verifiedFixes: item.verified,
+    fix: item.countermeasure,
+    sameRule: item.sameRule,
+    matchesThisLog: item.matches,
+    models: item.models,
+    customers: item.customers,
+    firmwareConcentration: item.firmware
+      ? `${item.firmware.count} of ${item.firmware.of} tickets on sink firmware ${item.firmware.value}`
+      : null,
+    sameModelAndFirmware: item.sameFirmware,
+    fixedBy: item.fixedBy.map((p) => p.name),
+    ticketKeys: item.caseLinks.map((c) => c.key),
+  }));
+
 /** action: find-related-context (GET). 판정 게이트를 돌려 중복·해결 이력·담당 팀·추천을 돌려줍니다. 쓰지 않습니다. */
 export async function findRelatedContext(payload) {
   const log = await resolveLog(payload);
@@ -251,6 +272,7 @@ export async function findRelatedContext(payload) {
         members: (t.members ?? []).length,
       })),
       historyNote: gate.history.note,
+      knownCauses: knownCausesForChat(gate.knownCauses),
       teamworkGraphError: gate.teamworkGraphError ?? null,
       gateUrl,
     },

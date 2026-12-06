@@ -4,10 +4,10 @@
 
 **HDMI Log Analyzer** turns raw HDMI 1.4 / 2.0 / 2.1 handshake logs and EDID bytes into verified, context-aware Jira triage decisions—without hardware protocol analyzers, external databases, or unverified LLM guesswork.
 
-1. **Build with Context**: Before writing anything to Jira, the **Decision Gate** queries **Atlassian Teamwork Graph** (with automatic JQL fallback) to surface open duplicate tickets, past resolved root causes/fixes in the same protocol stage, and the best-matched engineering team. **Rovo Agent** (`hdmi-evidence-agent`) and read-only **MCP Tools** (`hdmi-evidence-mcp`) expose the same deterministic analysis and guardrails to conversational and external IDE workflows.
+1. **Build with Context**: Before writing anything to Jira, the **Decision Gate** queries **Atlassian Teamwork Graph** (with automatic JQL fallback) to surface open duplicate tickets, past resolved root causes/fixes in the same protocol stage, **known causes** grouped from confirmed root causes (with the verified fix, affected models and customers, firmware concentration, and who fixed it), and the best-matched engineering team. **Rovo Agent** (`hdmi-evidence-agent`) and read-only **MCP Tools** (`hdmi-evidence-mcp`) expose the same deterministic analysis and guardrails to conversational and external IDE workflows.
 2. **Ship with Confidence**: Analysis runs as a pure, deterministic state-machine and rule engine (`HPD → EDID → Link [FRL/TMDS] → HDCP → VIDEO`), inspects real 128B–512B E-EDID bytes (CTA-861 HF-VSDB, also inside DisplayID extensions) (retail model name, `Max_TMDS_Clock`, `HDR10/HLG`, `VRR`, `DSC 1.2a`, `Max_FRL_Rate`), runs an automated **5-path bandwidth compatibility check**, generates a **5-line Lab Reproduction Recipe**, explicitly flags **PC/Source telemetry blind spots**, and enforces a **Citation & Causal Guardrail Validator** before anything reaches Jira.
 
-Zero external egress is declared by default (**Runs on Atlassian** eligible), and all state is stored in standard Jira fields and issue properties (`hdmi-analysis`, `hdmi-verdict`).
+Zero external egress is declared by default (**Runs on Atlassian** eligible), and all state is stored in standard Jira fields and issue properties (`hdmi-analysis`, `hdmi-verdict`, `hdmi-resolution`, `hdmi-cause`).
 
 ---
 
@@ -16,7 +16,7 @@ Zero external egress is declared by default (**Runs on Atlassian** eligible), an
 Only a standard Jira Software project with issue-creation permission is required:
 
 1. Open your Jira project sidebar and click **HDMI Log Analyzer**.
-2. Click **Load demo history** to seed 11 simulated historical HDMI tickets (resolved + open) so the Decision Gate demonstrates duplicate detection, past resolution notes, and team routing. It first asks for confirmation, then deletes the demo tickets this app created earlier in the project (labels `hdmi-demo-seed-v2`, `hdmi-demo-sample`; tickets you created yourself are never touched).
+2. Click **Load demo history** to seed 12 simulated historical HDMI tickets (resolved + open) and 9 known cause tickets so the Decision Gate demonstrates duplicate detection, known causes, past resolution notes, and team routing. It first asks for confirmation, then deletes the demo tickets this app created earlier in the project (labels `hdmi-demo-seed-v2`, `hdmi-demo-sample`; tickets you created yourself are never touched).
 3. Choose a sample (or a random log), click **Analyze**, follow the Decision Gate, and create the ticket. Then open the created issue and click **HDMI Analysis** once in the app menu next to the issue title to inspect the **Issue Panel** (SVG stage state-machine diagram, pin-level check, EDID byte inspection, bandwidth compatibility matrix, blind-spot hypotheses, validator guardrails, and reproduction verdict buttons).
 
 ### Key Capabilities & Interactive Checks
@@ -25,6 +25,7 @@ Only a standard Jira Software project with issue-creation permission is required
 - **HDMI 1.4 / 2.0 / 2.1 Bandwidth & Switch-Path Verification**: Calculates pixel clock (MHz) and link bandwidth (Gbps) from requested timings, distinguishes **"replace with certified HDMI 2.1 cable"** from **"sink port EDID cap / Deep Color OSD off"**, and runs an automated 5-path compatibility matrix showing HDR 10bpc, VRR, CEC, and DSC side-effects when stepping down to HDMI 2.0/1.4, switching to Direct DisplayPort, or inserting an active DP↔HDMI adapter.
 - **Multi-Device Topology, EDID Feature Decoding & Pin-Level Check**: Works across monitors, TVs, projectors, soundbars/AVRs, splitters, and capture cards. Decodes EDID retail model name (`0xFC`), `Max_TMDS_Clock`, `HDR10/HLG`, `VRR` range, `DSC 1.2a`, and `HF-VSDB Max_FRL_Rate`, while checking all 5 physical/register channels (`Pin 18 +5V_PWR`, `Pin 19 HPD`, `Pin 15/16 DDC`, `Pin 1–12 CLK/FRL Lanes & SCDC CED errors`, `Pin 13 CEC`) using digital `HIGH`/`LOW` levels and official HDMI threshold voltage bands.
 - **Test Your Own Connected HDMI Device in 10 Seconds**: Expand the built-in 1-line read-only Windows PowerShell or Linux `drm` helper under **Log input** to extract the live EDID hex (128B–512B) from your own connected monitor/TV/projector and inspect it directly in Jira.
+- **Known Causes (Knowledge Graph)**: In the issue panel, **Root cause** links a solved ticket to a known cause ticket (pick one or create one), with the fix and whether it was verified. The Decision Gate then groups confirmed tickets of the same stage by cause, ranks the causes closest to the new log (same sink model, firmware, cable, customer), flags when most tickets of a cause sit on one sink firmware, and warns when the new display runs that same model and firmware. Cases and causes are linked with Jira issue links, so Teamwork Graph and Rovo see the same relationships.
 - **Empty Issue Panel Fallback**: Opening **HDMI Analysis** on any existing Jira issue with no stored analysis offers a single **Load sample analysis into this issue** button so judges never hit a dead end.
 - **Deterministic Random Logs**: Pick **Random log** in the log list, then choose a problem and a seed to generate a fresh log (same seed → identical log; different seed → varied timestamps, ports, modes, and synthesized EDID payloads).
 - **Causal Guardrail Demo**: Click **Inject unverified causal claim** inside any analysis view to watch the validator catch and block phantom line citations (e.g. `L99`) and premature causal overclaims (`"proves that"`, `"100% confirmed"`, `"rules out all PC"`).
@@ -36,7 +37,7 @@ Only a standard Jira Software project with issue-creation permission is required
 | Surface                 | Forge Module                         | Purpose                                                                                                                                                                                                                                                                                                                                                |
 | ----------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **HDMI Log Analyzer**   | `jira:projectPage` (UI Kit)          | demo history loader, seeded log generator, protocol analysis, Teamwork Graph Decision Gate                                                                                                                                                                                                                                                             |
-| **HDMI Analysis**       | `jira:issuePanel` (UI Kit)           | SVG stage diagram, pin/SCDC check, EDID binary breakdown, bandwidth compatibility matrix, rule evidence, blind-spot cards, causal validator demo, verdict buttons                                                                                                                                                                                      |
+| **HDMI Analysis**       | `jira:issuePanel` (UI Kit)           | SVG stage diagram, pin/SCDC check, EDID binary breakdown, bandwidth compatibility matrix, rule evidence, blind-spot cards, causal validator demo, verdict buttons, root cause                                                                                                                                                                          |
 | **HDMI Evidence Agent** | `rovo:agent` (`hdmi-evidence-agent`) | Conversational triage backed by `analyze-hdmi-log` (`GET`), `find-related-context` (`GET`), and `create-or-add-evidence` (`CREATE`, with gate fallback link)                                                                                                                                                                                           |
 | **HDMI Evidence MCP**   | `rovo:mcp` (`hdmi-evidence-mcp`)     | Exposes read-only tools (`analyze-hdmi-log`, `find-related-context`) returning structured `diagnosis`, `edidSummary`, `linkDiagnosis`, `guardrails`, `playbook`, `nextRecommendedAction`, and self-correcting `howToFix` errors. `analyze-hdmi-log` also takes `edidHex` alone for an EDID capability check (decoded EDID plus which common modes fit) |
 
@@ -71,14 +72,14 @@ manifest.yml                     Forge app manifest (project page, issue panel, 
 src/index.js                     Forge function entrypoint
 src/core/constant/               Shared constants (stage / rule / outcome ids, HDMI limits, adapter kinds, header labels)
 src/core/analysis/               Pure functions: parser, stages, rules, edid, bandwidthMatrix, signalTelemetry, hypotheses, causalValidator, logGenerator, diagramSvg, timeline, ticket, validator
-src/core/gate/                   Pure functions: recommend, history, verdict
-src/flows/                       Orchestration flows: runGate, tickets, record
+src/core/gate/                   Pure functions: recommend, history, verdict, knowledge
+src/flows/                       Orchestration flows: runGate, tickets, record, knowledge
 src/rovo/                        Rovo/MCP action entry points (response builder: src/core/analysis/solution.js)
-src/demo/                        Demo history seeder (11 synthetic past HDMI tickets) and demo ticket cleanup
+src/demo/                        Demo history seeder (12 synthetic past HDMI tickets, 9 known causes) and demo ticket cleanup
 src/data/samples.js              5 built-in synthetic HDMI + SCDC + EDID hex samples
 src/resolvers/                   Forge UI Kit backend resolvers
 src/services/                    Jira REST, Teamwork Graph (asUser)
-src/frontend/                    Forge UI Kit React components (ProjectPage, IssuePanel, AnalysisView, StageDiagram, CaseConfirmation, HardwareContextPicker, RealDeviceHelper, DecisionGate, DemoHistory, EmptyPanel, ErrorMessage)
+src/frontend/                    Forge UI Kit React components (ProjectPage, IssuePanel, AnalysisView, StageDiagram, CaseConfirmation, HardwareContextPicker, RealDeviceHelper, DecisionGate, KnownCauses, RootCause, DemoHistory, EmptyPanel, ErrorMessage)
 test/                            Jest unit test suites
 ```
 

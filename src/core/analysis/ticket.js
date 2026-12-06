@@ -48,6 +48,8 @@ function shortMode(mode) {
  * 예: "[HDMI R4]"
  */
 export const summaryTag = (ruleId) => `[HDMI ${ruleId}]`;
+/** 이 앱이 만든 사례 티켓의 요약인지 (원인 노드 "[HDMI cause]" 는 아님). 사람별 담당 수를 셀 때 씁니다. */
+export const isCaseSummary = (summary) => /^\[HDMI R\d+\]/.test(String(summary ?? ''));
 
 /** 요약 끝의 포트·모드 표시 (예: " (HDMI1, 4K120)"). */
 export function summarySuffix(analysis) {
