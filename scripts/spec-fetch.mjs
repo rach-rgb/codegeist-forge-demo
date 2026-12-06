@@ -36,7 +36,9 @@ export function normalize(text) {
     .replace(/[‘’′]/g, "'")
     .replace(/[“”]/g, '"')
     .replace(/[‐-―−]/g, '-')
+    .replace(/\[\s*(?:\d+|[a-z])\s*\]/g, ' ') // citation markers such as [ 110 ]
     .replace(/\s+/g, ' ')
+    .replace(/ ([.,;:])/g, '$1')
     .trim();
 }
 
@@ -47,7 +49,10 @@ function hintFor(text, excerpt) {
     const at = text.indexOf(words.slice(0, n).join(' '));
     if (at >= 0) return text.slice(Math.max(0, at - 40), at + excerpt.length + 80);
   }
-  return null;
+  // Fall back to the longest word of the excerpt.
+  const longest = words.reduce((a, b) => (b.length > a.length ? b : a), '');
+  const at = text.indexOf(longest);
+  return at >= 0 ? text.slice(Math.max(0, at - 100), at + 160) : null;
 }
 
 const RETRIES = 3;
