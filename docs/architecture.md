@@ -25,19 +25,21 @@
 
 ## 리졸버 (`src/resolvers/handlers.js`)
 
-| 이름                 | 호출 화면 | 쓰기                   | 설명                                                                                          |
-| -------------------- | --------- | ---------------------- | --------------------------------------------------------------------------------------------- |
-| `getSamples`         | 페이지    | 없음                   | 내장 샘플 로그 (`src/data/samples.js`)                                                        |
-| `analyzeLog`         | 페이지    | 없음                   | 분석 결과 + 티켓 초안 + 우선순위 목록                                                         |
-| `getDecision`        | 페이지    | 없음                   | 판정 게이트: 규칙 추천 + TWG/JQL 맥락 + 해결 이력 + (선택) Jev                                |
-| `createTicket`       | 페이지    | 이슈 생성, 속성 2개    | 서버에서 재분석·Validator 후 이슈 생성, `hdmi-analysis`·`hdmi-verdict` 저장                   |
-| `addEvidence`        | 페이지    | 코멘트, `hdmi-verdict` | 같은 프로젝트 이슈에만. 근거 코멘트 + 재현 횟수 +1                                            |
-| `getIssueAnalysis`   | 패널      | 없음                   | 이슈 속성 두 개를 읽음                                                                        |
-| `loadSampleAnalysis` | 패널      | `hdmi-analysis`        | 원클릭 데모: 분석이 없는 이슈에만 샘플 분석을 Simulated 표시와 함께 저장. 그 밖에는 쓰지 않음 |
-| `recordOutcome`      | 패널      | `hdmi-verdict`, 코멘트 | Confirmed / Rejected / Needs more data                                                        |
-| `countDemoTickets`   | 페이지    | 없음                   | 데모 값을 채우기 전 지워질 데모 티켓 수 (확인 문구용)                                         |
-| `deleteDemoTickets`  | 페이지    | 데모 티켓 삭제         | 이전 데모 티켓 삭제. 하나라도 실패하면 오류 (권한 없음은 "Delete issues" 권한 안내)           |
-| `loadDemoHistory`    | 페이지    | 이슈·코멘트·전환·링크  | 데모용 가상 과거 티켓 11건 생성 (`src/demo/`). 삭제는 하지 않음 (화면이 먼저 위 삭제를 부름)  |
+| 이름                  | 호출 화면   | 쓰기                   | 설명                                                                                          |
+| --------------------- | ----------- | ---------------------- | --------------------------------------------------------------------------------------------- |
+| `getSamples`          | 페이지      | 없음                   | 내장 샘플 로그 (`src/data/samples.js`)                                                        |
+| `analyzeLog`          | 페이지      | 없음                   | 분석 결과 + 티켓 초안 + 우선순위 목록                                                         |
+| `getDecision`         | 페이지      | 없음                   | 판정 게이트: 규칙 추천 + TWG/JQL 맥락 + 해결 이력 + (선택) Jev                                |
+| `createTicket`        | 페이지      | 이슈 생성, 속성 2개    | 서버에서 재분석·Validator 후 이슈 생성, `hdmi-analysis`·`hdmi-verdict` 저장                   |
+| `addEvidence`         | 페이지      | 코멘트, `hdmi-verdict` | 같은 프로젝트 이슈에만. 근거 코멘트 + 재현 횟수 +1                                            |
+| `getIssueAnalysis`    | 패널        | 없음                   | 이슈 속성 두 개를 읽음                                                                        |
+| `loadSampleAnalysis`  | 패널        | `hdmi-analysis`        | 원클릭 데모: 분석이 없는 이슈에만 샘플 분석을 Simulated 표시와 함께 저장. 그 밖에는 쓰지 않음 |
+| `recordOutcome`       | 패널        | `hdmi-verdict`, 코멘트 | Confirmed / Rejected / Needs more data                                                        |
+| `countDemoTickets`    | 페이지      | 없음                   | 데모 값을 채우기 전 지워질 데모 티켓 수 (확인 문구용)                                         |
+| `deleteDemoTickets`   | 페이지      | 데모 티켓 삭제         | 이전 데모 티켓 삭제. 하나라도 실패하면 오류 (권한 없음은 "Delete issues" 권한 안내)           |
+| `loadDemoHistory`     | 페이지      | 이슈·코멘트·전환·링크  | 데모용 가상 과거 티켓 11건 생성 (`src/demo/`). 삭제는 하지 않음 (화면이 먼저 위 삭제를 부름)  |
+| `generateScenarioLog` | 페이지      | 없음                   | 문제 유형·시드로 랜덤 샘플 로그 생성 (Simulated)                                              |
+| `validateClaim`       | 패널·페이지 | 없음                   | 로그에 대한 주장을 인용·인과 검증기로 검사                                                    |
 
 리졸버는 성공 시 결과 객체, 실패 시 `{ error: '<사람이 읽을 문장>' }` 을 돌려줍니다(예외를 던지지 않음). 부분 실패는 `warnings: string[]` 로 함께 돌려줍니다. 서비스 함수(`src/services/*`)도 같은 `{ error }` 모양을 씁니다.
 
@@ -49,7 +51,8 @@ src/resolvers/          invoke 이름 등록(index.js)과 핸들러(handlers.js)
 src/core/constant/      순수: 둘 이상의 파일이 쓰는 상수(단계, 규칙 id, 재현 결과, HDMI 한도·FRL 표, 어댑터, 하드웨어 선택값, 머리줄 이름, 케이스 상태, 단계 그림 색)
 src/core/analysis/      순수: parser, stages, rules, timeline, ticket(초안·ADF), validator, index(analyzeLog, analyzeAndValidate), enriched(deriveEnrichedAnalysis: 연결 구성·핀 점검·대역폭 판정·재현 레시피. 화면·티켓 본문·Rovo/MCP 가 함께 씀)
 src/core/gate/          순수: recommend(추천·Jev 합치기·중복 매칭), history(해결 이력·팀 순위), verdict(판정 기록 모양)
-src/flows/              서비스를 불러 한 업무를 끝내는 흐름: runGate(판정 게이트), record(판정 기록 읽기·쓰기)
+src/flows/              서비스를 불러 한 업무를 끝내는 흐름: runGate(판정 게이트), record(판정 기록 읽기·쓰기), tickets(티켓 생성·근거 추가·저장용 분석 변환)
+src/rovo/               Rovo action 진입점(actions.js)과 응답 빌더(solution.js). 리졸버처럼 flows·core 를 불러 씀
 src/services/           외부 호출: jira.js(REST), teamworkGraph.js(GraphQL), judge.js(판단 제공자 연결 지점), jev.js(Jev 클라이언트)
 src/demo/               데모 이력: history.json(데이터), seed.js(순수: 이슈 필드·담당자 계획), loader.js(Jira 쓰기), reset.js(데모 티켓 세기·삭제)
 src/data/samples.js     내장 샘플 로그 5종 (Simulated)
@@ -92,7 +95,7 @@ test/                   Jest 단위 테스트. @forge/api 는 test/forgeApiMock.
 | `frontend/constant/logSource.js`  | 로그 선택 목록의 랜덤 로그 항목 값·이름, 기본 시드                                                 |
 | `frontend/constant/appearance.js` | 상태·우선순위·케이스 단계 → Lozenge 색                                                             |
 
-어댑터 판정은 `core/analysis/signalTelemetry.js` 의 `adapterKindOf`(이전 형식으로 저장된 라벨 문자열도 같은 종류로 읽음)와 `adapterStepFromHint`(로그의 `pcon=` 힌트) 두 곳에서만 합니다. "해결됨" 판정은 `flows/tracking.js` 가 `done` 으로 한 번만 계산하고 화면은 `item.done` 만 읽습니다.
+어댑터 판정은 `core/analysis/signalTelemetry.js` 의 `adapterKindOf`(이전 형식으로 저장된 라벨 문자열도 같은 종류로 읽음)와 `adapterStepFromHint`(로그의 `pcon=` 힌트) 두 곳에서만 합니다. "해결됨" 판정은 `services/jira.js` 가 Jira 상태 카테고리로 `done` 을 한 번만 계산하고, 그 밖의 곳은 `item.done` 만 읽습니다.
 
 ## 프런트엔드 화면 (`src/frontend/`)
 
