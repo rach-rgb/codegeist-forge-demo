@@ -40,12 +40,31 @@ export function normalize(text) {
     .trim();
 }
 
+/** Prints the page text around the longest prefix of a missing excerpt, to help fix the quote. */
+function hintFor(text, excerpt) {
+  const words = normalize(excerpt).split(' ');
+  for (let n = words.length - 1; n >= 2; n -= 1) {
+    const at = text.indexOf(words.slice(0, n).join(' '));
+    if (at >= 0) return text.slice(Math.max(0, at - 40), at + excerpt.length + 80);
+  }
+  return null;
+}
+
+const RETRIES = 3;
+
+async function fetchWithRetry(url) {
+  for (let attempt = 1; ; attempt += 1) {
+    const response = await fetch(url, {
+      headers: { 'user-agent': USER_AGENT },
+      redirect: 'follow',
+      signal: AbortSignal.timeout(30000),
+    });
+    if (response.status < 500 || attempt === RETRIES) return response;
+  }
+}
+
 async function fetchSource(source) {
-  const response = await fetch(source.fetchUrl ?? source.url, {
-    headers: { 'user-agent': USER_AGENT },
-    redirect: 'follow',
-    signal: AbortSignal.timeout(30000),
-  });
+  const response = await fetchWithRetry(source.fetchUrl ?? source.url);
   const raw = await response.text();
   const body = source.encoding === 'base64' ? Buffer.from(raw, 'base64').toString('utf8') : raw;
   return { status: response.status, text: normalize(toText(body)), bytes: Buffer.byteLength(raw) };
@@ -89,6 +108,10 @@ async function main() {
     if (missing.length > 0) {
       failed += 1;
       console.error(`NOT FOUND ${claim.id} (${claim.sourceId}): ${JSON.stringify(missing)}`);
+      for (const excerpt of missing) {
+        const hint = text && hintFor(text, excerpt);
+        if (hint) console.error(`  nearest text: ${JSON.stringify(hint)}`);
+      }
     }
   }
 
