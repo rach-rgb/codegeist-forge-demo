@@ -367,7 +367,7 @@ describe('create-or-add-evidence', () => {
     expect(result).toMatchObject({
       written: true,
       action: 'evidence-added',
-      issue: { key: 'NQ-3', reproCount: 1 },
+      issue: { key: 'NQ-3', reproCount: 2 },
     });
     const verdictPut = jiraWrites().find(([path]) => path.endsWith('/properties/hdmi-verdict'));
     expect(JSON.parse(verdictPut[1].body).records[0]).toMatchObject({

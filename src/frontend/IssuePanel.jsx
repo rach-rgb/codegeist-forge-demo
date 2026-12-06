@@ -14,6 +14,7 @@ import ForgeReconciler, {
 import { invoke } from '@forge/bridge';
 import { headerLabel, headerValue } from '../core/analysis/ticket';
 import { HEADER_LABELS } from '../core/constant/headers';
+import { reproCount } from '../core/gate/verdict';
 import { AnalysisView } from './AnalysisView';
 import { EmptyPanel } from './EmptyPanel';
 import { ErrorMessage } from './ErrorMessage';
@@ -62,9 +63,7 @@ const VerdictSection = ({ verdict, outcomes, onRecorded }) => {
           {r.team ? ` · owner team ${r.team}` : ''}
         </Text>
       ))}
-      <Text>
-        Evidence count: {records.filter((r) => r.decision === 'new' || r.decision === 'add').length}
-      </Text>
+      <Text>Evidence count: {reproCount(verdict)}</Text>
       <Heading as="h4">Reproduction outcome (verdict)</Heading>
       {results.map((o) => (
         <Text key={o.at}>

@@ -4,7 +4,7 @@ import { buildEvidenceComment, buildTicketDraft } from '../core/analysis/ticket'
 import { DEMO_ISSUE_LABEL } from '../core/constant/demo';
 import { PRIORITY_ORDER } from '../core/constant/rules';
 import { STORED_LOG_CHARS } from '../core/constant/storage';
-import { reproCount } from '../core/gate/verdict';
+import { nextEvidenceCount } from '../core/gate/verdict';
 import { SAMPLES } from '../data/samples';
 import {
   addComment,
@@ -204,7 +204,7 @@ export async function addEvidenceToIssue({ projectKey, issueKey, text, gate, acc
 
   const [existing, stored] = await Promise.all([readVerdict(key), getIssueProperty(key)]);
   if (existing.error) return existing;
-  const count = reproCount(existing.value) + 1;
+  const count = nextEvidenceCount(existing.value);
 
   const comment = await addComment(
     key,
