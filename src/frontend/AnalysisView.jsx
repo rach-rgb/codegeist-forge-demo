@@ -71,7 +71,7 @@ const SummarySection = ({ analysis, verifiedLines }) => {
       </Inline>
       {primary && (
         <>
-          <Text>Suggested next step: {primary.repro[0]}</Text>
+          {primary.repro?.[0] && <Text>Suggested next step: {primary.repro[0]}</Text>}
           <Text size="small">
             Based on {verifiedLines} log line(s) · {analysis.hits.length} possible cause(s) below
           </Text>
