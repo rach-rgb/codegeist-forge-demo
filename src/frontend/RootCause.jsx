@@ -14,6 +14,8 @@ import {
   Textfield,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
+import { NEW_CAUSE_OPTION } from '../core/constant/knowledge';
+import { initialRootCauseDraft } from '../core/gate/knowledge';
 import { ErrorMessage } from './ErrorMessage';
 
 /**
@@ -21,7 +23,6 @@ import { ErrorMessage } from './ErrorMessage';
  * 저장은 confirmRootCause 리졸버가 합니다 (원인 확정 기록, 원인 티켓 링크, 코멘트).
  */
 
-const NEW_CAUSE = '__new__';
 const TITLE_MAX = 120;
 const FIX_MAX = 500;
 
@@ -41,38 +42,50 @@ const CurrentRootCause = ({ resolution, categories }) => (
 );
 
 export const RootCause = ({ resolution, categories, onSaved }) => {
+  const initial = initialRootCauseDraft(resolution);
   const [causes, setCauses] = useState(null);
-  const [choice, setChoice] = useState(resolution?.causeKey ?? null);
-  const [title, setTitle] = useState('');
-  const [category, setCategory] = useState(null);
-  const [fix, setFix] = useState('');
-  const [verified, setVerified] = useState(false);
+  const [choice, setChoice] = useState(initial.choice);
+  const [title, setTitle] = useState(initial.title);
+  const [category, setCategory] = useState(initial.category);
+  const [fix, setFix] = useState(initial.fix);
+  const [verified, setVerified] = useState(initial.verified);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [saved, setSaved] = useState(null);
 
   useEffect(() => {
+    const applyCauses = (list) => {
+      const resolved = initialRootCauseDraft(resolution, list);
+      setCauses(list);
+      setChoice((current) =>
+        current === NEW_CAUSE_OPTION || (current && list.some((c) => c.key === current))
+          ? current
+          : resolved.choice,
+      );
+      if (resolved.choice === NEW_CAUSE_OPTION) {
+        setTitle((current) => current || resolved.title);
+        setCategory((current) => current ?? resolved.category);
+      }
+    };
     invoke('getKnownCauses')
       .then((data) => {
         if (data.error) setError(data.error);
-        const list = data.causes ?? [];
-        setCauses(list);
-        setChoice((current) => current ?? list[0]?.key ?? NEW_CAUSE);
+        applyCauses(data.causes ?? []);
       })
       .catch((err) => {
         setError(err.message);
-        setCauses([]);
-        setChoice((current) => current ?? NEW_CAUSE);
+        applyCauses([]);
       });
-  }, []);
+  }, [resolution]);
 
   const causeOptions = [
     ...(causes ?? []).map((c) => ({ label: `${c.key} ${c.title}`, value: c.key })),
-    { label: 'New cause…', value: NEW_CAUSE },
+    { label: 'New cause…', value: NEW_CAUSE_OPTION },
   ];
   const categoryOptions = Object.entries(categories).map(([value, label]) => ({ label, value }));
-  const isNew = choice === NEW_CAUSE;
-  const ready = fix.trim() && (isNew ? title.trim() && category : choice);
+  const isNew = choice === NEW_CAUSE_OPTION;
+  const validChoice = causes !== null && causeOptions.some((o) => o.value === choice);
+  const ready = Boolean(fix.trim() && validChoice && (isNew ? title.trim() && category : choice));
 
   const save = async () => {
     setBusy(true);

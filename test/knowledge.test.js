@@ -1,5 +1,9 @@
 import { analyzeLog as runAnalysis } from '../src/core/analysis';
-import { CAUSE_CONFIRMED_LABEL, CAUSE_LABEL } from '../src/core/constant/knowledge';
+import {
+  CAUSE_CONFIRMED_LABEL,
+  CAUSE_LABEL,
+  NEW_CAUSE_OPTION,
+} from '../src/core/constant/knowledge';
 import {
   ANALYSIS_PROPERTY,
   CAUSE_PROPERTY,
@@ -8,6 +12,7 @@ import {
 import {
   buildResolution,
   contextOf,
+  initialRootCauseDraft,
   readResolution,
   sanitizeRootCauseInput,
   summarizeKnownCauses,
@@ -107,6 +112,59 @@ describe('지식 그래프 순수 함수', () => {
     });
     expect(readResolution({ foo: 1 })).toBeNull();
     expect(readResolution({ ...r, category: 'zzz' }).category).toBe('unknown');
+  });
+
+  it('RootCause 초기 상태: 이미 원인이 기록된 티켓은 대책·검증 여부를 채우고 삭제된 원인 키는 안전하게 대체한다', () => {
+    expect(initialRootCauseDraft()).toEqual({
+      choice: null,
+      title: '',
+      category: null,
+      fix: '',
+      verified: false,
+    });
+    const r = buildResolution({
+      cause: { key: 'NQ-1', title: 'Kite firmware', category: 'sink-firmware' },
+      countermeasure: 'fw 1.09',
+      verified: false,
+      stored,
+    });
+    // 목록 로드 전에도 기존 대책과 검증 여부를 채워 둔다
+    expect(initialRootCauseDraft(r)).toEqual({
+      choice: 'NQ-1',
+      title: '',
+      category: null,
+      fix: 'fw 1.09',
+      verified: false,
+    });
+    // 기존 원인 티켓이 목록에 있으면 그대로 유지
+    expect(
+      initialRootCauseDraft({ ...r, verified: true }, [
+        { key: 'NQ-2', title: 'Cable' },
+        { key: 'NQ-1', title: 'Kite firmware' },
+      ]),
+    ).toEqual({
+      choice: 'NQ-1',
+      title: '',
+      category: null,
+      fix: 'fw 1.09',
+      verified: true,
+    });
+    // 기존 원인 티켓이 삭제되었고 다른 원인 목록이 있으면 첫 번째 항목으로 이동
+    expect(initialRootCauseDraft(r, [{ key: 'NQ-2', title: 'Cable' }])).toEqual({
+      choice: 'NQ-2',
+      title: '',
+      category: null,
+      fix: 'fw 1.09',
+      verified: false,
+    });
+    // 원인 목록이 비어 있으면 새 원인 만들기로 전환하고 이전 제목·분류를 채워 준다
+    expect(initialRootCauseDraft(r, [])).toEqual({
+      choice: NEW_CAUSE_OPTION,
+      title: 'Kite firmware',
+      category: 'sink-firmware',
+      fix: 'fw 1.09',
+      verified: false,
+    });
   });
 
   it('원인별로 묶고, 지금 로그와 겹치는 원인을 앞에, 같은 모델·펌웨어 몰림이면 경고', () => {

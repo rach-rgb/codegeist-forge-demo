@@ -6,6 +6,8 @@ export const CAUSE_LABEL = 'hdmi-known-cause';
 export const CAUSE_CONFIRMED_LABEL = 'hdmi-cause-confirmed';
 /** 원인 노드 요약 맨 앞 표식 */
 export const CAUSE_SUMMARY_TAG = '[HDMI cause]';
+/** 이슈 패널 RootCause 선택 목록의 "새 원인 만들기" 항목 값 */
+export const NEW_CAUSE_OPTION = '__new__';
 
 /** 원인 분류 → 이름. 키 순서가 곧 선택 목록 순서입니다. */
 export const CAUSE_CATEGORY_LABELS = {

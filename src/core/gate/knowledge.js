@@ -4,6 +4,7 @@ import {
   CAUSE_CATEGORY_LABELS,
   CAUSE_SUMMARY_TAG,
   CONTEXT_MATCH_LABELS,
+  NEW_CAUSE_OPTION,
 } from '../constant/knowledge';
 
 /**
@@ -68,6 +69,41 @@ export function sanitizeRootCauseInput(input = {}) {
   const category = input.newCause?.category;
   if (!CAUSE_CATEGORY_KEYS.includes(category)) return { error: 'Pick a cause category.' };
   return { newCause: { title, category }, countermeasure, verified };
+}
+
+/**
+ * 이슈 패널 RootCause 폼의 초기 상태와 원인 목록을 불러온 뒤의 선택값을 계산합니다.
+ * 이미 원인이 확정된 티켓이면 기존 대책·검증 여부를 채우고, 기록된 원인 티켓이 목록에 없으면
+ * 첫 번째 알려진 원인(목록이 비어 있으면 새 원인 만들기 + 이전 제목·분류)으로 옮깁니다.
+ */
+export function initialRootCauseDraft(resolution = null, causes = null) {
+  const fix = resolution?.countermeasure ?? '';
+  const verified = Boolean(resolution?.verified);
+  if (!Array.isArray(causes)) {
+    return {
+      choice: resolution?.causeKey ?? null,
+      title: '',
+      category: null,
+      fix,
+      verified,
+    };
+  }
+  if (resolution?.causeKey && causes.some((c) => c.key === resolution.causeKey)) {
+    return { choice: resolution.causeKey, title: '', category: null, fix, verified };
+  }
+  if (causes.length > 0) {
+    return { choice: causes[0].key, title: '', category: null, fix, verified };
+  }
+  return {
+    choice: NEW_CAUSE_OPTION,
+    title: resolution?.causeTitle ?? '',
+    category:
+      resolution?.category && CAUSE_CATEGORY_KEYS.includes(resolution.category)
+        ? resolution.category
+        : null,
+    fix,
+    verified,
+  };
 }
 
 export const buildCauseProperty = ({ title, category }) => ({

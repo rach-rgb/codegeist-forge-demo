@@ -12,6 +12,7 @@ import {
   appendRecord,
   buildRecord,
   MAX_ENTRIES,
+  nextEvidenceCount,
   reproCount,
   sanitizeGateInput,
 } from '../src/core/gate/verdict';
@@ -210,5 +211,18 @@ describe('verdict 기록', () => {
     expect(reproCount(value)).toBe(MAX_ENTRIES);
     expect(appendOutcome(value, { outcome: 'confirmed' }).outcomes).toHaveLength(1);
     expect(reproCount({ broken: true })).toBe(0);
+  });
+
+  it('판정 기록이 없던 기존 티켓에 근거만 추가돼도 원래 티켓 1건을 포함해 2부터 센다', () => {
+    expect(reproCount(null)).toBe(0);
+    expect(nextEvidenceCount(null)).toBe(2);
+    const created = appendRecord(null, { at: 't0', decision: 'new' });
+    expect(reproCount(created)).toBe(1);
+    expect(nextEvidenceCount(created)).toBe(2);
+    const addedToSeed = appendRecord(null, { at: 't1', decision: 'add' });
+    expect(reproCount(addedToSeed)).toBe(2);
+    expect(nextEvidenceCount(addedToSeed)).toBe(3);
+    const outcomesOnly = appendOutcome(null, { at: 't2', outcome: 'confirmed' });
+    expect(reproCount(outcomesOnly)).toBe(0);
   });
 });

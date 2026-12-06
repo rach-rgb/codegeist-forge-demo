@@ -74,6 +74,17 @@ export function appendOutcome(value, outcome) {
   return { ...v, outcomes: [...v.outcomes, outcome].slice(-MAX_ENTRIES) };
 }
 
-/** 이 이슈에 근거가 몇 번 쌓였는지 (새 티켓 1 + 근거 추가 횟수) */
-export const reproCount = (value) =>
-  normalize(value).records.filter((r) => r.decision === 'new' || r.decision === 'add').length;
+/**
+ * 이 이슈에 근거가 몇 번 쌓였는지 (새 티켓 1 + 근거 추가 횟수).
+ * 데모 이력이나 수동 생성처럼 'new' 기록이 없는 기존 티켓에 근거('add')가 달렸다면 원래 티켓 1건을 더해 셉니다.
+ */
+export function reproCount(value) {
+  const records = normalize(value).records;
+  const news = records.filter((r) => r.decision === 'new').length;
+  const adds = records.filter((r) => r.decision === 'add').length;
+  return news === 0 && adds > 0 ? Math.min(MAX_ENTRIES, adds + 1) : news + adds;
+}
+
+/** 기존 티켓에 근거를 한 건 더할 때의 다음 근거 번호 (판정 기록이 없던 티켓도 최소 2회째부터 시작) */
+export const nextEvidenceCount = (value) =>
+  Math.min(MAX_ENTRIES, Math.max(1, reproCount(value)) + 1);

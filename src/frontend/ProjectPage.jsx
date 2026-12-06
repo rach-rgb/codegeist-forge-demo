@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import ForgeReconciler, {
   Heading,
   Spinner,
@@ -31,6 +31,8 @@ import { LogSource } from './LogSource';
 import { RealDeviceHelper } from './RealDeviceHelper';
 
 /** Project page: demo history, log/EDID input, analysis, decision gate, and case confirmation */
+
+const HARDWARE_GATE_DEBOUNCE_MS = 350;
 
 const TicketPreview = ({ text, draft, priorities, gate, onCreated }) => {
   const [summary, setSummary] = useState(draft.summary);
@@ -149,6 +151,8 @@ const App = () => {
   const [decision, setDecision] = useState(null);
   const [hardware, setHardware] = useState(NO_HARDWARE_PICKS);
   const [confirmation, setConfirmation] = useState(null);
+  const gateSeq = useRef(0);
+  const lastGateText = useRef('');
 
   useEffect(() => {
     invoke('getSamples')
@@ -157,46 +161,68 @@ const App = () => {
   }, []);
 
   const reset = () => {
+    gateSeq.current += 1;
+    lastGateText.current = '';
     setResult(null);
     setConfirmation(null);
     setError(null);
     setGate(null);
+    setGateLoading(false);
     setGateError(null);
     setDecision(null);
     setHardware(NO_HARDWARE_PICKS);
   };
 
-  /** Decision gate: Teamwork Graph context. */
-  const loadGate = async (logToCheck) => {
-    // Drop the previous gate first so its ticket keys cannot be used while reloading.
-    setGate(null);
+  /**
+   * Decision gate: Teamwork Graph context + known causes.
+   * preserveDecision keeps the current gate & user-selected decision mounted while refreshing for hardware picks.
+   */
+  const loadGate = useCallback(async (logToCheck, { preserveDecision = false } = {}) => {
+    const seq = ++gateSeq.current;
+    lastGateText.current = logToCheck;
+    // Drop the previous gate on full reloads so deleted ticket keys cannot be used while reloading.
+    if (!preserveDecision) setGate(null);
     setGateError(null);
     setGateLoading(true);
     try {
       const data = await invoke('getDecision', { text: logToCheck });
+      if (seq !== gateSeq.current) return;
       if (data.error) {
         setGateError(data.error);
-        setDecision('new');
+        if (!preserveDecision) setDecision('new');
       } else {
         setGate(data.gate);
-        setDecision(data.gate.recommendation.decision);
+        if (!preserveDecision) setDecision(data.gate.recommendation.decision);
       }
     } catch (err) {
+      if (seq !== gateSeq.current) return;
       setGateError(err.message);
-      setDecision('new');
+      if (!preserveDecision) setDecision('new');
     } finally {
-      setGateLoading(false);
+      if (seq === gateSeq.current) setGateLoading(false);
     }
-  };
+  }, []);
+
+  // Picks are appended to the header without moving lines, so evidence line numbers match `text`.
+  const effectiveText = applyHardwareContextOverrides(text, hardware);
+
+  useEffect(() => {
+    if (!result || confirmation || ['normal', 'empty'].includes(result.analysis.verdict)) return;
+    if (effectiveText === lastGateText.current) return;
+    const timer = setTimeout(() => {
+      loadGate(effectiveText, { preserveDecision: true });
+    }, HARDWARE_GATE_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [effectiveText, result, confirmation, loadGate]);
 
   /**
    * Demo tickets were deleted or created: the open gate may list tickets that no longer exist
-   * or miss the new ones, so run it again for the analyzed log.
+   * or miss the new ones, so run it again for the analyzed log (including current hardware picks).
    */
   const onDemoChanged = () => {
     if (!result || ['normal', 'empty'].includes(result.analysis.verdict)) return;
     setConfirmation(null);
-    loadGate(text);
+    loadGate(effectiveText);
   };
 
   const pickSample = (sample) => {
@@ -228,9 +254,6 @@ const App = () => {
       setAnalyzing(false);
     }
   };
-
-  // Picks are appended to the header without moving lines, so evidence line numbers match `text`.
-  const effectiveText = applyHardwareContextOverrides(text, hardware);
 
   const recordSubmission = (kind, apiResult) => {
     const built = buildConfirmationPayload({

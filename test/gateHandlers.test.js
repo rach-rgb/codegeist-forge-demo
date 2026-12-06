@@ -1,3 +1,6 @@
+import { applyHardwareContextOverrides } from '../src/core/analysis/signalTelemetry';
+import { RESOLUTION_PROPERTY } from '../src/core/constant/storage';
+import { reproCount } from '../src/core/gate/verdict';
 import { addEvidence, getDecision, recordOutcome } from '../src/resolvers/handlers';
 import { sampleById } from '../src/data/samples';
 
@@ -283,12 +286,14 @@ describe('addEvidence', () => {
   const verdictPath = '/rest/api/3/issue/NQ-7/properties/hdmi-verdict';
   const analysisPath = '/rest/api/3/issue/NQ-7/properties/hdmi-analysis';
   /** 경로로 답합니다. stored: 이미 저장된 분석 값 (없으면 404), comment: 코멘트 응답 */
-  const evidenceRoutes = ({ stored = null, comment = ok({ id: '100' }, 201) } = {}) =>
+  const evidenceRoutes = ({
+    verdict = { version: 1, records: [{ at: 't0', decision: 'new' }], outcomes: [] },
+    stored = null,
+    comment = ok({ id: '100' }, 201),
+  } = {}) =>
     requestJira.mockImplementation(async (path, options) => {
       if (path === verdictPath && !options?.method)
-        return ok({
-          value: { version: 1, records: [{ at: 't0', decision: 'new' }], outcomes: [] },
-        });
+        return verdict ? ok({ value: verdict }) : notFound;
       if (path === analysisPath && !options?.method)
         return stored ? ok({ value: stored }) : notFound;
       if (path === '/rest/api/3/issue/NQ-7/comment') return comment;
@@ -351,6 +356,97 @@ describe('addEvidence', () => {
     await addEvidence({ payload: { text: ownLog, issueKey: 'NQ-7' }, ...projectContext });
     const [[, options]] = writesTo(analysisPath);
     expect(JSON.parse(options.body).sample).toBeUndefined();
+  });
+
+  it('판정 기록(hdmi-verdict)이 없는 데모 시드·수동 티켓에 첫 근거를 추가해도 evidence #2 로 기록한다', async () => {
+    evidenceRoutes({ verdict: null });
+
+    const result = await addEvidence({
+      payload: { text: demoLog, issueKey: 'NQ-7', gate: { recommended: 'add' } },
+      ...projectContext,
+    });
+    expect(result.reproCount).toBe(2);
+
+    const [[, commentOptions]] = requestJira.mock.calls.filter(
+      ([p]) => p === '/rest/api/3/issue/NQ-7/comment',
+    );
+    expect(JSON.stringify(JSON.parse(commentOptions.body).body)).toMatch('evidence #2');
+
+    const [[, propOptions]] = writesTo(verdictPath);
+    const savedVerdict = JSON.parse(propOptions.body);
+    expect(savedVerdict.records.map((r) => r.decision)).toEqual(['add']);
+    expect(reproCount(savedVerdict)).toBe(2);
+  });
+
+  it('하드웨어 선택값(케이블·고객사)이 반영된 로그로 getDecision 을 다시 부르면 알려진 원인 매칭과 순위가 갱신된다', async () => {
+    requestTeamworkGraph.mockResolvedValue(graph({}));
+    requestJira.mockImplementation(async (path, options) => {
+      if (path === '/rest/api/3/search/jql') {
+        const { jql } = JSON.parse(options.body);
+        if (jql.includes('hdmi-cause-confirmed')) {
+          return ok({
+            issues: [
+              {
+                key: 'NQ-21',
+                fields: {},
+                properties: {
+                  [RESOLUTION_PROPERTY]: {
+                    version: 1,
+                    causeKey: 'NQ-2',
+                    causeTitle: 'Uncertified cable at 4K120',
+                    category: 'cable',
+                    countermeasure: 'Use Ultra High Speed cable',
+                    verified: true,
+                    stage: 'link',
+                    rules: ['R4'],
+                    context: {
+                      sink: 'TV-Heron65',
+                      cable: 'HDMI 2.0 (18 Gbps)',
+                      customer: 'Harbor Hotels',
+                    },
+                    at: '2026-12-01T00:00:00.000Z',
+                  },
+                },
+              },
+              {
+                key: 'NQ-22',
+                fields: {},
+                properties: {
+                  [RESOLUTION_PROPERTY]: {
+                    version: 1,
+                    causeKey: 'NQ-1',
+                    causeTitle: 'Sink firmware 1.08 timing',
+                    category: 'sink-firmware',
+                    countermeasure: 'Update to 1.09',
+                    verified: true,
+                    stage: 'link',
+                    rules: ['R4'],
+                    context: { sink: 'Monitor-Kite27', customer: 'Bluefin Retail' },
+                    at: '2026-12-02T00:00:00.000Z',
+                  },
+                },
+              },
+            ],
+          });
+        }
+        return ok({ issues: [] });
+      }
+      if (path === '/rest/api/3/serverInfo') return ok({ baseUrl: 'https://x.atlassian.net' });
+      return ok({});
+    });
+
+    const before = await getDecision({ payload: { text: demoLog }, ...projectContext });
+    expect(before.gate.knownCauses.items[0].causeKey).toBe('NQ-1');
+
+    const withHardware = applyHardwareContextOverrides(demoLog, {
+      cable: 'HDMI 2.0 (18 Gbps)',
+      customer: 'Harbor Hotels',
+    });
+    const after = await getDecision({ payload: { text: withHardware }, ...projectContext });
+    expect(after.gate.knownCauses.items[0]).toMatchObject({
+      causeKey: 'NQ-2',
+      matches: ['same cable', 'same customer'],
+    });
   });
 
   it('코멘트가 실패하면 기록하지 않는다', async () => {
