@@ -11,12 +11,14 @@ import {
   readCause,
   readResolution,
   sanitizeRootCauseInput,
+  summarizeCauseImpact,
   summarizeKnownCauses,
 } from '../core/gate/knowledge';
 import {
   addComment,
   addLabel,
   createIssue,
+  findDoneTransition,
   findRelatesLinkType,
   getIssueProperty,
   getSiteUrl,
@@ -25,6 +27,7 @@ import {
   searchCasesWithProperty,
   searchIssuesWithProperty,
   setIssueProperty,
+  transitionIssue,
 } from '../services/jira';
 import { projectIssueKey } from './tickets';
 
@@ -137,6 +140,20 @@ export async function confirmRootCause({ projectKey, issueKey, input, accountId 
   if (linked.error) warnings.push(`Could not link this ticket to ${cause.key} (${linked.error}).`);
   if (comment.error) warnings.push(comment.error);
 
+  let movedToDone = false;
+  if (input?.markDone === true) {
+    const transitionId = await findDoneTransition(issueKey);
+    if (!transitionId) {
+      warnings.push(
+        'No transition into a done status was found, so this ticket was not moved to done.',
+      );
+    } else {
+      const moved = await transitionIssue(issueKey, transitionId);
+      if (moved.error) warnings.push(`Could not move this ticket to done (${moved.error}).`);
+      else movedToDone = true;
+    }
+  }
+
   const siteUrl = await getSiteUrl();
   return {
     resolution: readResolution(resolution),
@@ -147,6 +164,7 @@ export async function confirmRootCause({ projectKey, issueKey, input, accountId 
       url: issueUrl(siteUrl, cause.key),
       created: !clean.causeKey,
     },
+    movedToDone,
     warnings,
   };
 }
@@ -189,14 +207,41 @@ export async function findKnownCauses(analysis, projectKey, { teams = [] } = {})
   };
 }
 
-/** 이슈 패널용: 이 이슈의 원인 확정 기록과, 이 이슈가 원인 노드면 그 원인 */
-export async function readKnowledge(issueKey) {
+/** 이슈 패널용: 이 이슈의 원인 확정 기록과, 이 이슈가 원인 노드면 그 원인과 영향 범위 요약 */
+export async function readKnowledge(issueKey, projectKey = null) {
   const [resolution, cause] = await Promise.all([
     getIssueProperty(issueKey, RESOLUTION_PROPERTY),
     getIssueProperty(issueKey, CAUSE_PROPERTY),
   ]);
+  const parsedCause = cause.error ? null : readCause(cause.value);
+  let impact = null;
+  if (parsedCause && projectKey) {
+    const found = await searchCasesWithProperty(
+      projectKey,
+      [CAUSE_CONFIRMED_LABEL],
+      RESOLUTION_PROPERTY,
+    );
+    if (!found.error) {
+      const siteUrl = found.items.length ? await getSiteUrl() : null;
+      const cases = found.items
+        .map((item) => {
+          const parsed = readResolution(item.property);
+          if (!parsed) return null;
+          return {
+            key: item.key,
+            url: issueUrl(siteUrl, item.key),
+            summary: item.summary,
+            done: item.done,
+            resolution: parsed,
+          };
+        })
+        .filter(Boolean);
+      impact = summarizeCauseImpact(issueKey, cases);
+    }
+  }
   return {
     resolution: resolution.error ? null : readResolution(resolution.value),
-    cause: cause.error ? null : readCause(cause.value),
+    cause: parsedCause,
+    impact,
   };
 }

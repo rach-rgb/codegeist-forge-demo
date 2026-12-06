@@ -119,7 +119,7 @@ export async function getIssueAnalysis({ context }) {
   const [analysis, verdict, knowledge] = await Promise.all([
     getIssueProperty(issueKey),
     readVerdict(issueKey),
-    readKnowledge(issueKey),
+    readKnowledge(issueKey, issueProjectKeyOf(context)),
   ]);
   if (analysis.error) return analysis;
   return {

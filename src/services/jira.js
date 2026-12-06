@@ -277,7 +277,7 @@ export async function searchCasesWithProperty(projectKey, labels, propertyKey) {
   ];
   const found = await searchJqlPages(
     `${clauses.join(' AND ')} ORDER BY updated DESC`,
-    ['assignee'],
+    ['assignee', 'status', 'summary'],
     {
       pageSize: CASE_PAGE_SIZE,
       maxPages: CASE_MAX_PAGES,
@@ -289,6 +289,8 @@ export async function searchCasesWithProperty(projectKey, labels, propertyKey) {
     more: found.more,
     items: found.issues.map((issue) => ({
       key: issue.key,
+      summary: issue.fields?.summary ?? '',
+      done: issue.fields?.status?.statusCategory?.key === STATUS_CATEGORY.DONE,
       assignee: assigneeOf(issue),
       property: issue.properties?.[propertyKey] ?? null,
     })),

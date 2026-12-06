@@ -20,6 +20,7 @@ const CAUSE_TITLE_MAX = 120;
 const COUNTERMEASURE_MAX = 500;
 const CONTEXT_VALUE_MAX = 80;
 const CASE_KEYS_SHOWN = 3;
+const IMPACT_CASES_SHOWN = 10;
 const FIXED_BY_SHOWN = 2;
 /** 회귀 감지: 같은 싱크 펌웨어 사례가 이 수 이상이고, 원인의 사례 중 이 비율 이상일 때 */
 const FIRMWARE_MIN_CASES = 2;
@@ -317,5 +318,38 @@ export function summarizeKnownCauses(cases = [], { analysis, header = {}, teams 
     items: items.slice(0, KNOWN_CAUSES_SHOWN),
     causes: items.length,
     cases: cases.filter((c) => c?.resolution).length,
+  };
+}
+
+/**
+ * 원인 티켓(hdmi-known-cause)의 이슈 패널용 영향 범위 요약.
+ * 이 원인에 연결된 사례들의 미해결/해결 수, 검증된 수정 수, 영향 모델·펌웨어·고객사, 사례 링크를 집계합니다.
+ */
+export function summarizeCauseImpact(causeKey, cases = []) {
+  const matched = cases
+    .filter((c) => c?.resolution?.causeKey === causeKey)
+    .sort((a, b) => latestFirst(a.resolution, b.resolution));
+  const verifiedCases = matched.filter((c) => c.resolution.verified);
+  const resolved = matched.filter((c) => c.done === true).length;
+  const open = matched.length - resolved;
+  return {
+    total: matched.length,
+    open,
+    resolved,
+    verified: verifiedCases.length,
+    latestFix: (verifiedCases[0] ?? matched[0])?.resolution.countermeasure ?? null,
+    models: unique(matched.map((c) => c.resolution.context.sink)),
+    firmwares: unique(matched.map((c) => c.resolution.context.sinkFw)),
+    customers: unique(matched.map((c) => c.resolution.context.customer)),
+    firmware: firmwareSignal(matched),
+    cases: matched.slice(0, IMPACT_CASES_SHOWN).map((c) => ({
+      key: c.key,
+      url: c.url ?? null,
+      summary: c.summary ?? '',
+      done: Boolean(c.done),
+      verified: Boolean(c.resolution.verified),
+      sink: c.resolution.context.sink ?? null,
+      customer: c.resolution.context.customer ?? null,
+    })),
   };
 }

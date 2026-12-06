@@ -49,6 +49,7 @@ export const RootCause = ({ resolution, categories, onSaved }) => {
   const [category, setCategory] = useState(initial.category);
   const [fix, setFix] = useState(initial.fix);
   const [verified, setVerified] = useState(initial.verified);
+  const [markDone, setMarkDone] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [saved, setSaved] = useState(null);
@@ -96,6 +97,7 @@ export const RootCause = ({ resolution, categories, onSaved }) => {
         ...(isNew ? { newCause: { title, category } } : { causeKey: choice }),
         countermeasure: fix,
         verified,
+        markDone,
       });
       if (result.error) setError(result.error);
       else {
@@ -174,6 +176,11 @@ export const RootCause = ({ resolution, categories, onSaved }) => {
         isChecked={verified}
         onChange={(e) => setVerified(Boolean(e.target.checked))}
       />
+      <Checkbox
+        label="Also move this ticket to Done"
+        isChecked={markDone}
+        onChange={(e) => setMarkDone(Boolean(e.target.checked))}
+      />
       {error && <ErrorMessage>{error}</ErrorMessage>}
       {saved && (
         <SectionMessage appearance={saved.warnings.length ? 'warning' : 'success'}>
@@ -187,6 +194,7 @@ export const RootCause = ({ resolution, categories, onSaved }) => {
               saved.cause.key
             )}
             {saved.cause.created ? ' (new cause ticket).' : '.'}
+            {saved.movedToDone ? ' Moved this ticket to Done.' : ''}
           </Text>
           {saved.warnings.map((w) => (
             <Text key={w}>{w}</Text>

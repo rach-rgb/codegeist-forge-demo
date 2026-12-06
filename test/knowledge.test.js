@@ -15,11 +15,17 @@ import {
   initialRootCauseDraft,
   readResolution,
   sanitizeRootCauseInput,
+  summarizeCauseImpact,
   summarizeKnownCauses,
 } from '../src/core/gate/knowledge';
 import { sampleById } from '../src/data/samples';
 import { seedCauses, seedIssues, seedResolution } from '../src/demo/seed';
-import { confirmRootCause, findKnownCauses, listKnownCauses } from '../src/flows/knowledge';
+import {
+  confirmRootCause,
+  findKnownCauses,
+  listKnownCauses,
+  readKnowledge,
+} from '../src/flows/knowledge';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
 
@@ -442,5 +448,107 @@ describe('지식 그래프 흐름', () => {
         { key: 'NQ-2', title: 'B', category: 'unknown' },
       ],
     });
+  });
+
+  it('원인 티켓 영향 범위 요약: 연결된 사례 수·미해결·해결·검증·모델·펌웨어·고객사를 집계한다', () => {
+    const cases = [
+      {
+        ...caseOf(
+          'NQ-10',
+          resolutionOf('NQ-1', { sink: 'Monitor-Kite27', sink_fw: '1.08', customer: 'Bluefin' }),
+        ),
+        summary: '[HDMI R4] Link: fallback',
+        done: true,
+      },
+      {
+        ...caseOf(
+          'NQ-11',
+          resolutionOf(
+            'NQ-1',
+            { sink: 'Monitor-Kite27', sink_fw: '1.08', customer: 'Harbor' },
+            { verified: false, countermeasure: 'Testing 1.09' },
+          ),
+        ),
+        summary: '[HDMI R4] Link: fallback 2',
+        done: false,
+      },
+      {
+        ...caseOf('NQ-12', resolutionOf('NQ-2', { sink: 'TV-Heron65', customer: 'Other' })),
+        done: true,
+      },
+    ];
+    const impact = summarizeCauseImpact('NQ-1', cases);
+    expect(impact).toMatchObject({
+      total: 2,
+      open: 1,
+      resolved: 1,
+      verified: 1,
+      models: ['Monitor-Kite27'],
+      firmwares: ['1.08'],
+      customers: ['Bluefin', 'Harbor'],
+      firmware: { value: '1.08', count: 2, of: 2, sinks: ['Monitor-Kite27'] },
+    });
+    expect(impact.cases.map((c) => c.key)).toEqual(['NQ-10', 'NQ-11']);
+  });
+
+  it('원인 티켓 readKnowledge 는 프로젝트의 연결된 사례를 읽어 impact 를 돌려준다', async () => {
+    requestJira.mockImplementation(async (path) => {
+      if (path.endsWith(`/properties/${RESOLUTION_PROPERTY}`)) return notFound;
+      if (path.endsWith(`/properties/${CAUSE_PROPERTY}`))
+        return ok({ value: { version: 1, title: 'Kite fw 1.08', category: 'sink-firmware' } });
+      if (path === '/rest/api/3/search/jql')
+        return ok({
+          isLast: true,
+          issues: [
+            {
+              key: 'NQ-13',
+              fields: {
+                summary: '[HDMI R4] Link',
+                status: { statusCategory: { key: 'done' } },
+              },
+              properties: { [RESOLUTION_PROPERTY]: resolutionOf('NQ-1', stored.header) },
+            },
+          ],
+        });
+      if (path === '/rest/api/3/serverInfo') return ok({ baseUrl: 'https://x.atlassian.net' });
+      return ok({});
+    });
+    const knowledge = await readKnowledge('NQ-1', 'NQ');
+    expect(knowledge.cause).toEqual({ title: 'Kite fw 1.08', category: 'sink-firmware' });
+    expect(knowledge.impact).toMatchObject({ total: 1, open: 0, resolved: 1, verified: 1 });
+  });
+
+  it('confirmRootCause 에서 markDone 이 true 면 완료 전환을 함께 실행한다', async () => {
+    requestJira.mockImplementation(async (path, options = {}) => {
+      if (path === `/rest/api/3/issue/NQ-10/properties/${ANALYSIS_PROPERTY}`)
+        return ok({ value: stored });
+      if (path === `/rest/api/3/issue/NQ-10/properties/${RESOLUTION_PROPERTY}` && !options.method)
+        return notFound;
+      if (path === `/rest/api/3/issue/NQ-1/properties/${CAUSE_PROPERTY}`)
+        return ok({ value: { version: 1, title: 'Kite fw 1.08', category: 'sink-firmware' } });
+      if (path === '/rest/api/3/issueLinkType')
+        return ok({ issueLinkTypes: [{ name: 'Relates' }] });
+      if (path === '/rest/api/3/issue/NQ-10/transitions' && !options.method)
+        return ok({ transitions: [{ id: '31', to: { statusCategory: { key: 'done' } } }] });
+      if (path === '/rest/api/3/serverInfo') return ok({ baseUrl: 'https://x.atlassian.net' });
+      return ok({});
+    });
+    const result = await confirmRootCause({
+      projectKey: 'NQ',
+      issueKey: 'NQ-10',
+      input: {
+        causeKey: 'NQ-1',
+        countermeasure: 'Updated to 1.09',
+        verified: true,
+        markDone: true,
+      },
+      accountId: 'u1',
+    });
+    expect(result.movedToDone).toBe(true);
+    expect(result.warnings).toEqual([]);
+    const transitionPost = requestJira.mock.calls.find(
+      ([p, o]) => p === '/rest/api/3/issue/NQ-10/transitions' && o?.method === 'POST',
+    );
+    expect(JSON.parse(transitionPost[1].body)).toEqual({ transition: { id: '31' } });
   });
 });
