@@ -263,7 +263,7 @@ describe('find-related-context', () => {
     expect(result.relatedContext).toMatchObject({
       projectKey: 'NQ',
       recommendation: { decision: 'add', duplicateKey: 'NQ-3' },
-      openDuplicates: [{ key: 'NQ-3' }],
+      openDuplicates: [{ key: 'NQ-3', url: 'https://x.atlassian.net/browse/NQ-3' }],
       gateUrl: 'https://x.atlassian.net/browse/NQ',
     });
     expect(result.nextRecommendedAction).toMatchObject({

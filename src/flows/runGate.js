@@ -37,21 +37,27 @@ const duplicateLabels = (analysis) => {
 };
 
 /**
- * 중복 후보 찾기: Teamwork Graph(프로젝트 최근 작업 항목 25건 중 같은 요약 접두어) → 실패하거나 비면 JQL(같은 라벨의 열린 이슈).
+ * 중복 후보 찾기: Teamwork Graph(프로젝트 최근 작업 항목 25건 중 같은 요약 접두어)에서 찾으면 그것을 쓰고,
+ * 실패하거나 일치가 없으면 JQL(같은 라벨의 열린 이슈)로 확인합니다.
+ * 방금 만든 티켓은 Teamwork Graph 에 늦게 나타나고, 오래된 열린 티켓은 최근 25건 밖에 있을 수 있기 때문입니다.
  */
 async function findDuplicates(analysis, projectKey, twg) {
   if (twg.items?.length) {
     const items = matchDuplicates(analysis, twg.items).filter(
       (i) => !CLOSED_STATUS.test(i.status ?? ''),
     );
-    return {
-      source: 'twg',
-      items,
-      note: `Checked the ${PAGE_SIZE} most recently updated items in this project`,
-    };
+    if (items.length)
+      return {
+        source: 'twg',
+        items,
+        note: `Checked the ${PAGE_SIZE} most recently updated items in this project`,
+      };
   }
   if (twg.error) console.warn(`[getDecision] Teamwork Graph unavailable: ${twg.error}`);
-  const jql = await searchOpenIssuesByLabels(projectKey, duplicateLabels(analysis));
+  const [jql, siteUrl] = await Promise.all([
+    searchOpenIssuesByLabels(projectKey, duplicateLabels(analysis)),
+    getSiteUrl(),
+  ]);
   if (jql.error) {
     console.warn(`[getDecision] duplicate search fallback failed: ${jql.error}`);
     return {
@@ -62,8 +68,10 @@ async function findDuplicates(analysis, projectKey, twg) {
   }
   return {
     source: 'jql',
-    items: jql.items,
-    note: 'Checked open issues of this project with the same stage and rule',
+    items: jql.items.map((item) => ({ ...item, url: issueUrl(siteUrl, item.key) })),
+    note: twg.items?.length
+      ? `No match among the ${PAGE_SIZE} most recently updated items, so open issues of this project with the same stage and rule were checked`
+      : 'Checked open issues of this project with the same stage and rule',
   };
 }
 
