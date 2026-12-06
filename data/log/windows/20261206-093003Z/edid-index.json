@@ -1,0 +1,15 @@
+[
+    {
+        "file":  "edid-GSM7706-fe3bf9.bin",
+        "device_id":  "DISPLAY\\GSM7706\\\u003cinstance:fe3bf9\u003e",
+        "serial_scrubbed":  true,
+        "summary":  {
+                        "manufacturer":  "GSM",
+                        "product_code":  "7706",
+                        "manufacture_year":  2022,
+                        "edid_version":  "1.3",
+                        "extension_blocks":  1,
+                        "length_bytes":  256
+                    }
+    }
+]
