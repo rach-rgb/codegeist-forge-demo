@@ -17,7 +17,7 @@ export const DECISION_LABELS = {
 export const DECISION_KEYS = Object.keys(DECISION_LABELS);
 
 /** 1순위 규칙의 근거 줄이 이보다 적으면 "로그만으로 판단하기 어렵다"고 보고 보류를 추천합니다. */
-export const MIN_EVIDENCE_LINES = 3;
+const MIN_EVIDENCE_LINES = 3;
 export const DEFAULT_THRESHOLD = 0.8;
 
 const primaryOf = (analysis) => analysis?.hits?.[0] ?? null;

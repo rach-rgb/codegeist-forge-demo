@@ -8,7 +8,7 @@ import { DECISION_KEYS } from './recommend';
 
 export const MAX_ENTRIES = 50;
 
-export const emptyVerdict = () => ({ version: 1, records: [], outcomes: [] });
+const emptyVerdict = () => ({ version: 1, records: [], outcomes: [] });
 
 const pick = (value, allowed, fallback = null) => (allowed.includes(value) ? value : fallback);
 const num = (v) =>

@@ -17,27 +17,6 @@ export const HDMI_ID = {
   UNKNOWN: 'unknown',
 };
 
-export const HDMI_STANDARDS = [
-  {
-    id: HDMI_ID.V1_4,
-    label: 'HDMI 1.4 (High Speed)',
-    maxClockMhz: TMDS_LIMIT.HDMI_1_4.clockMhz,
-    maxGbps: TMDS_LIMIT.HDMI_1_4.gbps,
-  },
-  {
-    id: HDMI_ID.V2_0,
-    label: 'HDMI 2.0 (Premium High Speed)',
-    maxClockMhz: TMDS_LIMIT.HDMI_2_0.clockMhz,
-    maxGbps: TMDS_LIMIT.HDMI_2_0.gbps,
-  },
-  {
-    id: HDMI_ID.V2_1,
-    label: 'HDMI 2.1 (Ultra High Speed)',
-    maxClockMhz: null,
-    maxGbps: FRL_MAX_GBPS,
-  },
-];
-
 /** HDMI 2.1 HF-VSDB Max_FRL_Rate 코드(1..6) → 이름(레인당 속도 × 레인 수)과 총 속도(Gbps) */
 export const FRL_RATES = [
   { code: 1, label: '3G×3', gbps: 9.0 },

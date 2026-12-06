@@ -148,5 +148,3 @@ export const DEFAULT_SAMPLE_ID = 'frl-fallback';
 
 /** 샘플 하나 (모르는 id 면 null) */
 export const sampleById = (id) => SAMPLES.find((s) => s.id === id) ?? null;
-/** 샘플 로그 하나 */
-export const sampleText = (id) => sampleById(id)?.text ?? null;

@@ -31,7 +31,7 @@ const HYPOTHESIS_BADGE = (h) => {
   return { appearance: 'removed', text: 'Cannot rule out' };
 };
 
-export const HitCard = ({ hit }) => (
+const HitCard = ({ hit }) => (
   <Stack space="space.050">
     <Inline space="space.100" alignBlock="center">
       <Lozenge appearance={PRIORITY_APPEARANCE[hit.priority] ?? 'default'}>{hit.priority}</Lozenge>

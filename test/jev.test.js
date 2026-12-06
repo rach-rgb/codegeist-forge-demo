@@ -10,11 +10,11 @@ import {
   readScore,
 } from '../src/services/jev';
 import { judge, judgeConfig } from '../src/services/judge';
-import { sampleText } from '../src/data/samples';
+import { sampleById } from '../src/data/samples';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
 
-const demo = analyzeLog(sampleText('frl-fallback'));
+const demo = analyzeLog(sampleById('frl-fallback').text);
 const dup = [
   { key: 'NQ-7', summary: '[HDMI R4] Link (FRL/TMDS): TMDS Fallback After FRL Failure' },
 ];

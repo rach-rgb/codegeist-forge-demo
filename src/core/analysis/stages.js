@@ -13,7 +13,7 @@ export const stageLabel = (id) => STAGE_LABELS[id] ?? id;
 export const STAGES = STAGE_IDS.map((id) => ({ id, label: STAGE_LABELS[id] }));
 
 const upper = (value) => String(value ?? '').toUpperCase();
-export const isOk = (event) => upper(event.attrs.result) === 'OK';
+const isOk = (event) => upper(event.attrs.result) === 'OK';
 export const isFail = (event) => event.attrs.result !== undefined && !isOk(event);
 export const isHpdHigh = (event) => event.type === 'HPD' && upper(event.attrs.state) === 'HIGH';
 export const isVideoOn = (event) => event.type === 'VIDEO' && upper(event.attrs.state) === 'ON';

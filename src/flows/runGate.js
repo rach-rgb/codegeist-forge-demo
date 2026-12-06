@@ -40,7 +40,7 @@ const duplicateLabels = (analysis) => {
 /**
  * 중복 후보 찾기: Teamwork Graph(프로젝트 최근 작업 항목 25건 중 같은 요약 접두어) → 실패하거나 비면 JQL(같은 라벨의 열린 이슈).
  */
-export async function findDuplicates(analysis, projectKey, twg) {
+async function findDuplicates(analysis, projectKey, twg) {
   if (twg.items?.length) {
     const items = matchDuplicates(analysis, twg.items).filter(
       (i) => !CLOSED_STATUS.test(i.status ?? ''),
@@ -72,7 +72,7 @@ export async function findDuplicates(analysis, projectKey, twg) {
  * 해결 이력: 같은 단계의 완료된 티켓(같은 규칙 먼저)과 해결자, 앞의 몇 건은 마지막 코멘트(조치)까지.
  * 실패해도 판정 게이트는 계속합니다.
  */
-export async function findHistory(analysis, projectKey) {
+async function findHistory(analysis, projectKey) {
   const labels = historyLabels(analysis);
   if (!labels.length) return { items: [], resolvers: [], note: null };
   const found = await searchResolvedIssuesByLabels(projectKey, labels);

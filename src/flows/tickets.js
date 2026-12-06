@@ -15,7 +15,7 @@ import { readVerdict, recordDecision } from './record';
  */
 
 /** 저장하는 타임라인 이벤트 수. 그래도 크면 STORED_BUDGET_BYTES 안에 들 때까지 줄입니다. */
-export const STORED_TIMELINE_EVENTS = 120;
+const STORED_TIMELINE_EVENTS = 120;
 const STORED_BUDGET_BYTES = 30 * 1024;
 export const STORED_VERSION = 3;
 const SUMMARY_MAX = 255;
@@ -24,7 +24,7 @@ export const ISSUE_KEY = /^[A-Z][A-Z0-9_]*-\d+$/;
 const fail = (error) => ({ error });
 
 /** 내장 샘플에서 온 분석 표시. 패널이 Simulated 로 보여줍니다. */
-export const sampleInfo = (sample) => ({ id: sample.id, title: sample.title, kind: sample.kind });
+const sampleInfo = (sample) => ({ id: sample.id, title: sample.title, kind: sample.kind });
 
 /**
  * 패널이 다시 그릴 수 있을 만큼만 남긴 분석 결과 (이슈 속성 저장용).

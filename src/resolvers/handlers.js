@@ -23,7 +23,7 @@ import {
 import { addComment, getIssueProperty, setIssueProperty } from '../services/jira';
 
 /** validateClaim 이 검사하는 주장 길이 한도 */
-export const CLAIM_MAX_CHARS = 2000;
+const CLAIM_MAX_CHARS = 2000;
 const DEFAULT_SEED = 42;
 const SEED_MAX_CHARS = 40;
 

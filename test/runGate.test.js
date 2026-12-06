@@ -1,11 +1,11 @@
 import { runGate } from '../src/flows/runGate';
-import { sampleText } from '../src/data/samples';
+import { sampleById } from '../src/data/samples';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
 
 const { requestJira, requestTeamworkGraph } = jest.requireMock('@forge/api').mocks;
 const ok = (body) => ({ ok: true, status: 200, json: async () => body });
-const log = (id) => sampleText(id);
+const log = (id) => sampleById(id).text;
 
 beforeEach(() => {
   jest.resetAllMocks();

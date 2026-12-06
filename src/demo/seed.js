@@ -9,10 +9,10 @@ import { SEED_LABEL } from '../core/constant/demo';
  * 요약·라벨은 앱이 만드는 티켓과 같은 형식이라, 판정 게이트의 중복 후보·해결 이력 조회에 그대로 걸립니다.
  */
 
-export const SEED_TEAMS = HISTORY.teams;
+const SEED_TEAMS = HISTORY.teams;
 
 /** 단계를 맡는 팀 키 (link / firmware). source 팀은 맡는 단계가 없고, 항목이 "team" 으로 직접 고릅니다. */
-export const teamKeyForStage = (stageId) =>
+const teamKeyForStage = (stageId) =>
   Object.entries(SEED_TEAMS).find(([, team]) => team.covers.includes(stageId))?.[0] ?? null;
 
 /** 항목이 고른 팀 (예: EDID 단계 규칙으로 찾은 소스 측 원인), 없으면 규칙 단계를 맡는 팀 */
@@ -24,7 +24,7 @@ const paragraph = (...content) => ({ type: 'paragraph', content });
 const heading = (value) => ({ type: 'heading', attrs: { level: 3 }, content: [text(value)] });
 
 /** history.json 항목 하나를 이슈 정의로 바꿉니다. */
-export function toSeedIssue(item) {
+function toSeedIssue(item) {
   const rule = ruleById(item.rule);
   if (!rule) throw new Error(`Demo history ${item.id}: unknown rule ${item.rule}`);
   const { symptom, cause, fix } = item;

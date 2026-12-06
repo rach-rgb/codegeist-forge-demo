@@ -14,7 +14,7 @@ import { STORED_VERSION, toStoredAnalysis } from '../src/flows/tickets';
 import { STORED_LOG_CHARS } from '../src/core/constant/storage';
 import { SCENARIO_CATALOG } from '../src/core/analysis/logGenerator';
 import { analyzeAndValidate, analyzeLog as runAnalysis } from '../src/core/analysis';
-import { sampleText } from '../src/data/samples';
+import { sampleById } from '../src/data/samples';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
 
@@ -23,8 +23,8 @@ const ok = (body, status = 200) => ({ ok: true, status, json: async () => body }
 
 const projectContext = { context: { extension: { project: { key: 'NQ' } } } };
 const issueContext = { context: { extension: { issue: { key: 'NQ-1' } } } };
-const demoLog = sampleText('frl-fallback');
-const normalLog = sampleText('normal');
+const demoLog = sampleById('frl-fallback').text;
+const normalLog = sampleById('normal').text;
 
 const mockCreateFlow = () => {
   requestJira

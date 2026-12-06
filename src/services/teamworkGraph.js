@@ -12,32 +12,32 @@ import api from '@forge/api';
  */
 
 export const PAGE_SIZE = 25;
-export const MAX_MEMBERS = 5;
+const MAX_MEMBERS = 5;
 /** 팀원까지 읽는 팀 수 (팀마다 팀원·담당 수 조회가 붙어 호출이 늘어납니다) */
-export const MAX_TEAMS = 3;
+const MAX_TEAMS = 3;
 
-export const SPACE_WORK_ITEMS_QUERY = `
+const SPACE_WORK_ITEMS_QUERY = `
 query hdmiDemo_spaceWorkItems($spaceAri: ID!) {
   jiraSpaceWorkItems(spaceAri: $spaceAri, first: ${PAGE_SIZE}) {
     edges { node { __typename ... on JiraWorkItem { id key summary webUrl status { name } } } }
   }
 }`;
 
-export const SPACE_TEAMS_QUERY = `
+const SPACE_TEAMS_QUERY = `
 query hdmiDemo_spaceTeams($spaceAri: ID!) {
   atlassianTeamsBySpace(spaceAri: $spaceAri, first: ${PAGE_SIZE}) {
     edges { node { __typename ... on AtlassianTeam { id displayName description profileUrl } } }
   }
 }`;
 
-export const TEAM_MEMBERS_QUERY = `
+const TEAM_MEMBERS_QUERY = `
 query hdmiDemo_teamMembers($teamAri: ID!) {
   atlassianTeamMembers(teamAri: $teamAri, first: ${PAGE_SIZE}) {
     edges { node { __typename ... on AtlassianUser { id accountId name } } }
   }
 }`;
 
-export const ASSIGNED_WORK_QUERY = `
+const ASSIGNED_WORK_QUERY = `
 query hdmiDemo_assignedWork($userId: ID!) {
   atlassianUserAssignedJiraWorkItems(userId: $userId, first: ${PAGE_SIZE}) {
     edges { node { __typename ... on JiraWorkItem { id key summary webUrl status { name } } } }
@@ -53,7 +53,7 @@ const nodesOf = (body, field, typename) =>
     .map((edge) => edge?.node)
     .filter((node) => node && (!node.__typename || node.__typename === typename));
 
-export const toWorkItems = (body, field) =>
+const toWorkItems = (body, field) =>
   nodesOf(body, field, 'JiraWorkItem').map((node) => ({
     key: node.key ?? null,
     summary: node.summary ?? '(no title)',
@@ -61,7 +61,7 @@ export const toWorkItems = (body, field) =>
     status: node.status?.name ?? null,
   }));
 
-export const toTeams = (body) =>
+const toTeams = (body) =>
   nodesOf(body, 'atlassianTeamsBySpace', 'AtlassianTeam').map((node) => ({
     id: node.id,
     name: node.displayName ?? '(unnamed team)',
@@ -69,7 +69,7 @@ export const toTeams = (body) =>
     url: node.profileUrl ?? null,
   }));
 
-export const toMembers = (body) =>
+const toMembers = (body) =>
   nodesOf(body, 'atlassianTeamMembers', 'AtlassianUser').map((node) => ({
     accountId: node.accountId ?? null,
     name: node.name ?? '(no name)',
@@ -81,7 +81,7 @@ const queryName = (query) => query.match(/query\s+(\w+)/)?.[1] ?? 'query';
  * GraphQL 호출 하나. 실패는 throw 하지 않고 { error } 로 돌려줍니다.
  * 오류와 부분 오류(데이터와 함께 온 errors)는 `forge logs` 에서 볼 수 있게 남깁니다.
  */
-export async function queryGraph(query, variables) {
+async function queryGraph(query, variables) {
   const name = queryName(query);
   try {
     const response = await api.asUser().requestTeamworkGraph(query, variables);

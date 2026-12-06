@@ -1,5 +1,5 @@
 import { addEvidence, getDecision, recordOutcome } from '../src/resolvers/handlers';
-import { sampleText } from '../src/data/samples';
+import { sampleById } from '../src/data/samples';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
 
@@ -8,8 +8,8 @@ const ok = (body, status = 200) => ({ ok: true, status, json: async () => body }
 const graph = (data) => ok({ data });
 const edges = (nodes) => ({ edges: nodes.map((node) => ({ node })) });
 
-const demoLog = sampleText('frl-fallback');
-const normalLog = sampleText('normal');
+const demoLog = sampleById('frl-fallback').text;
+const normalLog = sampleById('normal').text;
 const prefix = '[HDMI R4] Link (FRL/TMDS): TMDS Fallback After FRL Failure';
 const projectContext = {
   context: {

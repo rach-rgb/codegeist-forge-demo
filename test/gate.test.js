@@ -15,9 +15,9 @@ import {
   reproCount,
   sanitizeGateInput,
 } from '../src/core/gate/verdict';
-import { sampleText } from '../src/data/samples';
+import { sampleById } from '../src/data/samples';
 
-const sample = (id) => sampleText(id);
+const sample = (id) => sampleById(id).text;
 const demo = analyzeLog(sample('frl-fallback'));
 const prefix = '[HDMI R4] Link (FRL/TMDS): TMDS Fallback After FRL Failure';
 
