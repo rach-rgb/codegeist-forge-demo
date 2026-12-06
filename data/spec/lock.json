@@ -1,0 +1,188 @@
+{
+  "generatedAt": "2026-12-06T02:05:01.370Z",
+  "generatedBy": "https://github.com/rach-rgb/codegeist-forge-demo/actions/runs/47596338925",
+  "sources": {
+    "wikipedia-hdmi": {
+      "url": "https://en.wikipedia.org/wiki/HDMI",
+      "httpStatus": 200,
+      "retrievedAt": "2026-12-06T02:04:57.276Z",
+      "bytes": 1412593,
+      "sha256": "a72b3fb553ed3709073821e3a99e4d6d8a6c66a5f724b3275fe3d68aa6f5dae7"
+    },
+    "wikipedia-hdcp": {
+      "url": "https://en.wikipedia.org/wiki/High-bandwidth_Digital_Content_Protection",
+      "httpStatus": 200,
+      "retrievedAt": "2026-12-06T02:04:57.301Z",
+      "bytes": 258325,
+      "sha256": "03c05197c69a9b35e5f5bc51375c36d1e6c3290540fe5e6cfb468e13494b9942"
+    },
+    "lkml-scdc-hdmi21": {
+      "url": "https://lkml.iu.edu/2607.2/12554.html",
+      "httpStatus": 200,
+      "retrievedAt": "2026-12-06T02:04:57.398Z",
+      "bytes": 16473,
+      "sha256": "d671d5844dc190bfe44074f581013c70614ffc694ff2f704ec7a3e7b51772f9b"
+    },
+    "lkml-dw-hdmi-debounce": {
+      "url": "https://lkml.iu.edu/2605.2/12087.html",
+      "httpStatus": 200,
+      "retrievedAt": "2026-12-06T02:04:57.423Z",
+      "bytes": 23930,
+      "sha256": "b8a708b8577439ad6c3d39f8139280f3f93c293fcab5a19747ecef076b7790ab"
+    },
+    "kernel-i915-hotplug": {
+      "url": "https://android.googlesource.com/kernel/common/+/7fed98f4/drivers/gpu/drm/i915/intel_hotplug.c",
+      "httpStatus": 200,
+      "retrievedAt": "2026-12-06T02:04:58.913Z",
+      "bytes": 27692,
+      "sha256": "8921db6a7778d45bb85de531433322d85cc08cdf159313d2f3e409b6783ae71f"
+    },
+    "grl-hdcp2": {
+      "url": "https://graniteriverlabs.com/en-us/technical-blog/hdcp-2-overview",
+      "httpStatus": 200,
+      "retrievedAt": "2026-12-06T02:04:59.110Z",
+      "bytes": 159372,
+      "sha256": "606dce4e5f604b47afe5374c1e87a3e593103264931805024f773441fde03799"
+    },
+    "synopsys-hdcp2": {
+      "url": "https://www.synopsys.com/blogs/chip-design/hdmi-hdcp2-authentication-process.html",
+      "httpStatus": 200,
+      "retrievedAt": "2026-12-06T02:04:59.273Z",
+      "bytes": 156036,
+      "sha256": "2ce44501bc3ea3673a036cd1aacd26a1b1890ee6629fcdef1b8e234a1e421e1b"
+    },
+    "ti-slla598": {
+      "url": "https://ti.com/document-viewer/lit/html/SLLA598/GUID-CB87B598-8142-49D9-9344-E266007FCFE7",
+      "httpStatus": 200,
+      "retrievedAt": "2026-12-06T02:05:00.002Z",
+      "bytes": 108321,
+      "sha256": "fff18f2a571a791dc84beb6d974872efa0e49985126172c74887d8ecab887647"
+    },
+    "freedesktop-i915-9705": {
+      "url": "https://gitlab.freedesktop.org/drm/intel/-/issues/9705",
+      "httpStatus": 200,
+      "retrievedAt": "2026-12-06T02:05:01.303Z",
+      "bytes": 66806,
+      "sha256": "2deee48c45ad8e678c04926e16e61d8c4b721183582655f5a7c81b363ea4c9f6"
+    },
+    "edid-decode-man": {
+      "url": "https://manpages.debian.org/testing/edid-decode/edid-decode.1.en.html",
+      "httpStatus": 200,
+      "retrievedAt": "2026-12-06T02:05:01.370Z",
+      "bytes": 40111,
+      "sha256": "0a9148cfc5860c96a8b3d0e41ef9b4e5c164b40001a036cd5ac0e74c4c775129"
+    }
+  },
+  "claims": {
+    "pin-hpd": {
+      "sourceId": "wikipedia-hdmi",
+      "verified": true,
+      "missing": []
+    },
+    "pin-5v": {
+      "sourceId": "wikipedia-hdmi",
+      "verified": true,
+      "missing": []
+    },
+    "tmds-2-0-limit": {
+      "sourceId": "wikipedia-hdmi",
+      "verified": true,
+      "missing": []
+    },
+    "tmds-1-4-limit": {
+      "sourceId": "wikipedia-hdmi",
+      "verified": true,
+      "missing": []
+    },
+    "tmds-8b10b": {
+      "sourceId": "wikipedia-hdmi",
+      "verified": true,
+      "missing": []
+    },
+    "frl-16b18b": {
+      "sourceId": "wikipedia-hdmi",
+      "verified": true,
+      "missing": []
+    },
+    "frl-clock-lane-is-lane3": {
+      "sourceId": "ti-slla598",
+      "verified": true,
+      "missing": []
+    },
+    "frl-rate-codes": {
+      "sourceId": "lkml-scdc-hdmi21",
+      "verified": true,
+      "missing": []
+    },
+    "frl-three-lane-mode": {
+      "sourceId": "ti-slla598",
+      "verified": true,
+      "missing": []
+    },
+    "scdc-status-flags": {
+      "sourceId": "lkml-scdc-hdmi21",
+      "verified": true,
+      "missing": []
+    },
+    "scdc-update-flags": {
+      "sourceId": "lkml-scdc-hdmi21",
+      "verified": true,
+      "missing": []
+    },
+    "scdc-config-1": {
+      "sourceId": "lkml-scdc-hdmi21",
+      "verified": true,
+      "missing": []
+    },
+    "hpd-min-low-pulse": {
+      "sourceId": "lkml-dw-hdmi-debounce",
+      "verified": true,
+      "missing": []
+    },
+    "hpd-real-pulses": {
+      "sourceId": "lkml-dw-hdmi-debounce",
+      "verified": true,
+      "missing": []
+    },
+    "hpd-storm-kernel": {
+      "sourceId": "kernel-i915-hotplug",
+      "verified": true,
+      "missing": []
+    },
+    "hdcp2-locality": {
+      "sourceId": "grl-hdcp2",
+      "verified": true,
+      "missing": []
+    },
+    "hdcp2-cert-timeout": {
+      "sourceId": "grl-hdcp2",
+      "verified": true,
+      "missing": []
+    },
+    "hdcp2-repeater-limits": {
+      "sourceId": "grl-hdcp2",
+      "verified": true,
+      "missing": []
+    },
+    "hdcp-2-3-hdmi": {
+      "sourceId": "wikipedia-hdcp",
+      "verified": true,
+      "missing": []
+    },
+    "hdcp2-encryption-after-auth": {
+      "sourceId": "synopsys-hdcp2",
+      "verified": true,
+      "missing": []
+    },
+    "real-edid-corrupt-header": {
+      "sourceId": "freedesktop-i915-9705",
+      "verified": true,
+      "missing": []
+    },
+    "edid-decode-coverage": {
+      "sourceId": "edid-decode-man",
+      "verified": true,
+      "missing": []
+    }
+  }
+}

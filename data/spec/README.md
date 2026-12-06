@@ -2,11 +2,11 @@
 
 Most rules, thresholds and constants in this app were drafted with AI help. This folder makes them checkable: every protocol fact the code relies on is tied to a quoted passage in a public document, and every number that has **no** public basis is labelled as policy.
 
-| File           | Purpose                                                                                                                                                                                                                                        |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sources.json` | The documents we cite: URL, publisher, kind, tier (`primary-open`, `secondary`, `real-world-log`) and license.                                                                                                                                 |
-| `claims.json`  | One entry per claim. `basis: "sourced"` entries carry verbatim `excerpts` from one source. `basis: "policy"` entries say plainly that no public source defines the value. Each entry lists the code it governs (`appliesTo`: file and symbol). |
-| `lock.json`    | Written by `npm run spec:fetch`: retrieval time, HTTP status, SHA-256 of the page text, and whether every excerpt was found. Produced by CI, not by hand.                                                                                      |
+| File           | Purpose                                                                                                                                                                                                                                                    |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sources.json` | The documents we cite: URL, publisher, kind, tier (`primary-open`, `secondary`, `real-world-log`) and license.                                                                                                                                             |
+| `claims.json`  | One entry per claim. `basis: "sourced"` entries carry verbatim `excerpts` from one source. `basis: "policy"` entries say plainly that no public source defines the value. Each entry lists the code it governs (`appliesTo`: file and symbol).             |
+| `lock.json`    | Written by `npm run spec:fetch`: retrieval time, HTTP status, SHA-256 of the page text, and whether every excerpt was found. `generatedBy` links the GitHub Actions run whose log shows the same results; it is copied from that run, not written by hand. |
 
 ## How it is checked mechanically
 
