@@ -1,0 +1,115 @@
+{
+    "schema_version":  1,
+    "tool":  "Collect-HdmiLogs.ps1",
+    "tool_version":  "1.0.0",
+    "data_origin":  "Real (captured on a Windows PC)",
+    "captured_at_utc":  "2026-12-06T09:22:08.502Z",
+    "event_window_days":  14,
+    "host":  {
+                 "os":  "Microsoft Windows 11 Home",
+                 "os_build":  "26300",
+                 "powershell":  "5.1.26100.9818",
+                 "elevated":  false,
+                 "time_zone_offset_minutes":  540
+             },
+    "scrubbing":  {
+                      "edid_serial_removed":  true,
+                      "host_and_user_names_removed":  true
+                  },
+    "items":  [
+                  {
+                      "source":  "monitor EDID",
+                      "how_captured":  "Registry Enum\\DISPLAY\\*\\*\\Device Parameters\\EDID (cached copy kept by Windows)",
+                      "status":  "ok",
+                      "detail":  "Serial scrubbed: True",
+                      "count":  1,
+                      "files":  [
+                                    {
+                                        "name":  "edid-GSM7706-fe3bf9.bin",
+                                        "sha256":  "61bdd37673b5a1cbf0a1ec158f76e43b63476691284c5c531d7f7d8055393792"
+                                    },
+                                    {
+                                        "name":  "edid-GSM7706-fe3bf9.hex.txt",
+                                        "sha256":  "7a6c5118dc05c1595f8ef726e9dd923be27cf5cf87bbfd4b02d5d6a07495bf1f"
+                                    },
+                                    {
+                                        "name":  "edid-index.json",
+                                        "sha256":  "4e6765fb8c5bc069ec3ce946956a375728a370b23d66372a52613ca0e501c1ff"
+                                    }
+                                ]
+                  },
+                  {
+                      "source":  "connection type",
+                      "how_captured":  "WMI root\\wmi WmiMonitorConnectionParams",
+                      "status":  "ok",
+                      "detail":  "Reports the physical connector family only, not HDMI version or link rate",
+                      "count":  1,
+                      "files":  [
+                                    {
+                                        "name":  "connection.json",
+                                        "sha256":  "616411ab95263fbbb51a3c4b7799880bfb097bef13cd41722fcad37dd4b1fe70"
+                                    }
+                                ]
+                  },
+                  {
+                      "source":  "current video mode",
+                      "how_captured":  "CIM Win32_VideoController",
+                      "status":  "ok",
+                      "detail":  "Snapshot at capture time only; mode change history is not recorded by Windows",
+                      "count":  1,
+                      "files":  [
+                                    {
+                                        "name":  "video-mode.json",
+                                        "sha256":  "527a1811f2405be58f261a4f79fe2d4c747599d23c1d910b901e318696bb03bf"
+                                    }
+                                ]
+                  },
+                  {
+                      "source":  "events: power",
+                      "how_captured":  "Get-WinEvent log \"System\", provider Microsoft-Windows-Kernel-Power, last 14 days",
+                      "status":  "ok",
+                      "detail":  "Sleep entered (42) and system resumed (107)",
+                      "count":  26,
+                      "files":  [
+                                    {
+                                        "name":  "events-power.json",
+                                        "sha256":  "5b41bf43c14724cab88adf0d4b1ba3254de7873a899033dcdfac104e5b27b963"
+                                    }
+                                ]
+                  },
+                  {
+                      "source":  "events: pnp",
+                      "how_captured":  "Get-WinEvent log \"Microsoft-Windows-Kernel-PnP/*Configuration\", provider Microsoft-Windows-Kernel-PnP, last 14 days",
+                      "status":  "empty",
+                      "detail":  "Device start/removal; only entries that mention a DISPLAY device are kept",
+                      "count":  0,
+                      "files":  [
+                                    {
+                                        "name":  "events-pnp.json",
+                                        "sha256":  "74a5ee560c11b7ce90e5dabdc01252a044793f7b9ccc3de7e1b399353d3a1b18"
+                                    }
+                                ]
+                  },
+                  {
+                      "source":  "events: display-driver",
+                      "how_captured":  "Get-WinEvent log \"System\", provider Display, last 14 days",
+                      "status":  "empty",
+                      "detail":  "Display driver stopped responding and recovered",
+                      "count":  0,
+                      "files":  [
+                                    {
+                                        "name":  "events-display-driver.json",
+                                        "sha256":  "74a5ee560c11b7ce90e5dabdc01252a044793f7b9ccc3de7e1b399353d3a1b18"
+                                    }
+                                ]
+                  }
+              ],
+    "not_collectable":  [
+                            "HPD timing (only device arrival/removal events as an approximation)",
+                            "EDID read failures",
+                            "HDCP state",
+                            "FRL training result, SCDC lane lock, CED counters",
+                            "5V power and clock detect",
+                            "Sink firmware, cable certification, symptoms (user input)"
+                        ]
+}
