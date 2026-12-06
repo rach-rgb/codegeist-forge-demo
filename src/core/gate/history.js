@@ -56,6 +56,31 @@ export function rankTeamsByHistory(teams = [], resolvers = []) {
     .sort((a, b) => b.solved - a.solved);
 }
 
+/**
+ * 팀원 중 가장 적합한 담당자 1명을 고릅니다.
+ * 추천 팀(teams[0])에서 accountId 가 있는 팀원을 우선 보며,
+ * 1) 같은 단계 해결 건수(solved)가 많은 사람, 2) 같으면 현재 HDMI 담당 수(hdmiLoad)가 적은 사람을 고릅니다.
+ */
+export function recommendAssignee(teams = []) {
+  for (const team of teams) {
+    const candidates = (team.members ?? []).filter((m) => m?.accountId);
+    if (!candidates.length) continue;
+    const loadOf = (m) => (typeof m.hdmiLoad === 'number' ? m.hdmiLoad : Number.MAX_SAFE_INTEGER);
+    const [best] = [...candidates].sort(
+      (a, b) => (b.solved ?? 0) - (a.solved ?? 0) || loadOf(a) - loadOf(b),
+    );
+    return {
+      accountId: best.accountId,
+      name: best.name,
+      teamId: team.id ?? null,
+      teamName: team.name ?? null,
+      solved: best.solved ?? 0,
+      hdmiLoad: typeof best.hdmiLoad === 'number' ? best.hdmiLoad : null,
+    };
+  }
+  return null;
+}
+
 /** 마지막 코멘트를 화면용 한 단락으로 줄입니다. */
 export function shortNote(note) {
   if (!note) return null;

@@ -77,7 +77,7 @@ const HistoryList = ({ history }) => {
   );
 };
 
-const TeamList = ({ teams, teamId }) => {
+const TeamList = ({ teams, teamId, assignee }) => {
   const team = teams.find((x) => x.id === teamId) ?? teams[0];
   if (!team) return <Text>No team linked to this project was found.</Text>;
   return (
@@ -86,6 +86,15 @@ const TeamList = ({ teams, teamId }) => {
         Recommended owner team: {team.name}
         {team.solved ? ` (members resolved ${team.solved} ticket(s) of this stage)` : ''}
       </Text>
+      {assignee && (
+        <Text>
+          Recommended assignee: {assignee.name}
+          {assignee.solved ? ` · resolved ${assignee.solved} of this stage` : ''}
+          {typeof assignee.hdmiLoad === 'number'
+            ? ` · owns ${assignee.hdmiLoad} HDMI ticket(s)`
+            : ''}
+        </Text>
+      )}
       {(team.members ?? []).map((m) => (
         <Text key={m.accountId ?? m.name}>
           {m.name}
@@ -102,9 +111,12 @@ const AddEvidence = ({ text, gate, onDone }) => {
     label: `${d.key} ${d.summary}`,
     value: d.key,
   }));
-  const initial =
-    options.find((o) => o.value === gate.recommendation.duplicateKey) ?? options[0] ?? null;
-  const [target, setTarget] = useState(initial);
+  const [pickedKey, setPickedKey] = useState(null);
+  const target =
+    options.find((o) => o.value === pickedKey) ??
+    options.find((o) => o.value === gate.recommendation.duplicateKey) ??
+    options[0] ??
+    null;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
@@ -131,7 +143,12 @@ const AddEvidence = ({ text, gate, onDone }) => {
 
   return (
     <Stack space="space.100">
-      <Select inputId="evidence-target" options={options} value={target} onChange={setTarget} />
+      <Select
+        inputId="evidence-target"
+        options={options}
+        value={target}
+        onChange={(opt) => setPickedKey(opt?.value ?? null)}
+      />
       <Text>
         Adds a comment with the evidence lines to the target ticket and increases its reproduction
         count by one.
@@ -166,7 +183,7 @@ export const DecisionGate = ({ text, gate, decision, onDecisionChange, onEvidenc
       <KnownCauses knownCauses={gate.knownCauses} />
       <HistoryList history={gate.history} />
       {gate.teams.length > 0 ? (
-        <TeamList teams={gate.teams} teamId={rec.teamId} />
+        <TeamList teams={gate.teams} teamId={rec.teamId} assignee={rec.assignee} />
       ) : (
         <Text>
           Owner team: no team linked to this project was found. Create a team in Teams on Atlassian

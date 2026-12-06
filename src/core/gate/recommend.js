@@ -1,4 +1,5 @@
 import { buildSummary, summarySuffix, summaryTag } from '../analysis/ticket';
+import { recommendAssignee } from './history';
 
 /**
  * 판정 게이트 (순수 함수).
@@ -118,10 +119,11 @@ export function ruleRecommendation(analysis, duplicates = []) {
   };
 }
 
-/** 규칙 추천에 담당 팀 후보(첫째가 추천)를 붙여 화면이 쓰는 추천 모양으로 만듭니다. */
+/** 규칙 추천에 담당 팀 후보(첫째가 추천)와 최적 담당자(Teamwork Graph 기준)를 붙여 화면이 쓰는 추천 모양으로 만듭니다. */
 export const recommendFromRule = (rule, teams = []) => ({
   decision: rule.decision,
   duplicateKey: rule.duplicateKey,
   priority: rule.priority,
   teamId: teams[0]?.id ?? null,
+  assignee: recommendAssignee(teams),
 });

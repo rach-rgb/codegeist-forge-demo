@@ -134,6 +134,7 @@ export async function createTicketFromLog({
   text,
   summary: wantedSummary,
   priority: wantedPriority,
+  assigneeId: wantedAssigneeId = null,
   gate,
   accountId,
   sample = null,
@@ -151,12 +152,15 @@ export async function createTicketFromLog({
     ? { ...draft.description, content: [demoNote(sample), ...draft.description.content] }
     : draft.description;
 
+  const assigneeId = String(wantedAssigneeId ?? '').trim() || null;
+
   const created = await createIssue({
     projectKey,
     summary,
     priority,
     labels: sample ? [...draft.labels, DEMO_ISSUE_LABEL] : draft.labels,
     description,
+    assigneeId,
   });
   if (created.error) return created;
 

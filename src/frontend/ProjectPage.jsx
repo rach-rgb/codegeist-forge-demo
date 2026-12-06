@@ -36,9 +36,28 @@ const HARDWARE_GATE_DEBOUNCE_MS = 350;
 
 const TicketPreview = ({ text, draft, priorities, gate, onCreated }) => {
   const [summary, setSummary] = useState(draft.summary);
-  const [priority, setPriority] = useState(gate?.recommendation.priority ?? draft.priority);
+  const [pickedPriority, setPickedPriority] = useState(null);
+  const [pickedAssignee, setPickedAssignee] = useState(undefined);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState(null);
+
+  const priority = pickedPriority ?? gate?.recommendation.priority ?? draft.priority;
+  const recommendedAssignee = gate?.recommendation.assignee ?? null;
+  const seenMembers = new Set();
+  const memberOptions = (gate?.teams ?? []).flatMap((team) =>
+    (team.members ?? [])
+      .filter((m) => m?.accountId && !seenMembers.has(m.accountId) && seenMembers.add(m.accountId))
+      .map((m) => ({
+        label: `${m.name}${m.accountId === recommendedAssignee?.accountId ? ' (recommended)' : ''}`,
+        value: m.accountId,
+      })),
+  );
+  const assigneeOptions = [{ label: 'Unassigned', value: '' }, ...memberOptions];
+  const defaultAssignee = recommendedAssignee?.accountId ?? '';
+  const assignee =
+    pickedAssignee !== undefined && assigneeOptions.some((o) => o.value === pickedAssignee)
+      ? pickedAssignee
+      : defaultAssignee;
 
   const create = async () => {
     setCreating(true);
@@ -48,6 +67,7 @@ const TicketPreview = ({ text, draft, priorities, gate, onCreated }) => {
         text,
         summary,
         priority,
+        assigneeId: assignee || undefined,
         gate: gateRecordOf(gate),
       });
       if (result.error) setError(result.error);
@@ -77,9 +97,20 @@ const TicketPreview = ({ text, draft, priorities, gate, onCreated }) => {
           inputId="ticket-priority"
           options={priorities.map((p) => ({ label: p, value: p }))}
           value={{ label: priority, value: priority }}
-          onChange={(option) => setPriority(option.value)}
+          onChange={(option) => setPickedPriority(option.value)}
         />
       </Stack>
+      {memberOptions.length > 0 && (
+        <Stack space="space.050">
+          <Label labelFor="ticket-assignee">Assignee</Label>
+          <Select
+            inputId="ticket-assignee"
+            options={assigneeOptions}
+            value={assigneeOptions.find((o) => o.value === assignee) ?? assigneeOptions[0]}
+            onChange={(option) => setPickedAssignee(option?.value ?? '')}
+          />
+        </Stack>
+      )}
       <Stack space="space.050">
         <Text>Labels</Text>
         <TagGroup>

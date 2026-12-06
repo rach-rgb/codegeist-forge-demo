@@ -89,7 +89,14 @@ export async function getSiteUrl() {
  * 이슈를 만듭니다. 프로젝트가 priority·labels 를 지원하지 않으면 해당 필드는 빼고 경고로 알립니다.
  * @returns {Promise<{ key, url, issueType, warnings } | { error }>}
  */
-export async function createIssue({ projectKey, summary, description, priority, labels }) {
+export async function createIssue({
+  projectKey,
+  summary,
+  description,
+  priority,
+  labels,
+  assigneeId = null,
+}) {
   const meta = await getCreateMeta(projectKey);
   if (meta.error) return meta;
 
@@ -110,7 +117,16 @@ export async function createIssue({ projectKey, summary, description, priority, 
   else if (priority)
     warnings.push(`Priority "${priority}" is not available, so the default was used.`);
 
-  const res = await jira(route`/rest/api/3/issue`, { method: 'POST', ...jsonBody({ fields }) });
+  if (assigneeId) fields.assignee = { accountId: assigneeId };
+
+  let res = await jira(route`/rest/api/3/issue`, { method: 'POST', ...jsonBody({ fields }) });
+  if (!res.ok && fields.assignee) {
+    delete fields.assignee;
+    warnings.push(
+      'Could not assign the ticket to the selected person, so it was created unassigned.',
+    );
+    res = await jira(route`/rest/api/3/issue`, { method: 'POST', ...jsonBody({ fields }) });
+  }
   if (!res.ok) {
     return { error: `Could not create the issue (${await errorText(res)})` };
   }

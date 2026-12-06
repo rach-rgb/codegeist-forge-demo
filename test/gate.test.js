@@ -1,5 +1,6 @@
 import { analyzeLog } from '../src/core/analysis';
 import { validateEvidence } from '../src/core/analysis/validator';
+import { recommendAssignee } from '../src/core/gate/history';
 import {
   duplicatePrefix,
   holdHints,
@@ -126,7 +127,34 @@ describe('recommendFromRule', () => {
     expect(recommendFromRule(ruleRecommendation(demo, []))).toMatchObject({
       decision: 'new',
       teamId: null,
+      assignee: null,
     });
+  });
+
+  it('Teamwork Graph 팀원 중 같은 단계 해결 건수가 많고 현재 HDMI 담당 수가 적은 사람을 추천한다', () => {
+    const rankedTeams = [
+      {
+        id: 'team-a',
+        name: 'Display Link Team',
+        members: [
+          { accountId: 'u1', name: 'Bob', solved: 2, hdmiLoad: 5 },
+          { accountId: 'u2', name: 'Ann', solved: 2, hdmiLoad: 1 },
+          { accountId: 'u3', name: 'Cho', solved: 0, hdmiLoad: 0 },
+        ],
+      },
+    ];
+    expect(recommendAssignee(rankedTeams)).toEqual({
+      accountId: 'u2',
+      name: 'Ann',
+      teamId: 'team-a',
+      teamName: 'Display Link Team',
+      solved: 2,
+      hdmiLoad: 1,
+    });
+    expect(recommendFromRule(ruleRecommendation(demo, []), rankedTeams).assignee.accountId).toBe(
+      'u2',
+    );
+    expect(recommendAssignee([{ id: 't', name: 'Empty', members: [] }])).toBeNull();
   });
 });
 

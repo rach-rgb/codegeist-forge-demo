@@ -271,6 +271,7 @@ export async function findRelatedContext(payload) {
         solvedSameStage: t.solved ?? 0,
         members: (t.members ?? []).length,
       })),
+      recommendedAssignee: gate.recommendation.assignee ?? null,
       historyNote: gate.history.note,
       knownCauses: knownCausesForChat(gate.knownCauses),
       teamworkGraphError: gate.teamworkGraphError ?? null,
