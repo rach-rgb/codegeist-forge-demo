@@ -11,6 +11,8 @@ import {
   Text,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
+import { gateRecordOf } from '../core/gate/verdict';
+import { ErrorMessage } from './ErrorMessage';
 
 /**
  * 판정 게이트 카드: 추천 결정(규칙 기준, Jev 가 켜져 있으면 확신도 높은 답 반영)을 보여주고
@@ -127,18 +129,6 @@ const TeamList = ({ teams, teamId }) => {
   );
 };
 
-/** 기록용으로 서버에 보내는 판정 정보 */
-export const gateRecord = (gate) => {
-  const team = gate.teams.find((x) => x.id === gate.recommendation.teamId);
-  return {
-    recommended: gate.recommendation.decision,
-    provider: gate.judge.provider === 'jev' && gate.judge.status === 'ok' ? 'jev' : 'none',
-    jevModel: gate.judge.model,
-    jevAnswers: gate.judge.answers,
-    teamName: team?.name ?? null,
-  };
-};
-
 const AddEvidence = ({ text, gate, onDone }) => {
   const options = gate.duplicates.items.map((d) => ({
     label: `${d.key} ${d.summary}`,
@@ -160,7 +150,7 @@ const AddEvidence = ({ text, gate, onDone }) => {
       const result = await invoke('addEvidence', {
         text,
         issueKey: target?.value,
-        gate: gateRecord(gate),
+        gate: gateRecordOf(gate),
       });
       if (result.error) setError(result.error);
       else onDone(result);
@@ -178,11 +168,7 @@ const AddEvidence = ({ text, gate, onDone }) => {
         Adds a comment with the evidence lines to the target ticket and increases its reproduction
         count by one.
       </Text>
-      {error && (
-        <SectionMessage appearance="error">
-          <Text>{error}</Text>
-        </SectionMessage>
-      )}
+      {error && <ErrorMessage>{error}</ErrorMessage>}
       <Inline>
         <LoadingButton appearance="primary" isLoading={busy} isDisabled={!target} onClick={run}>
           {error ? 'Try again' : 'Add evidence to existing ticket'}

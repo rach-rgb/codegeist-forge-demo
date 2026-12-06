@@ -1,4 +1,5 @@
 import api, { route } from '@forge/api';
+import { STATUS_CATEGORY } from '../core/constant/cases';
 
 /** Jira REST 호출. 모두 사용자 권한(asUser)으로 실행합니다. */
 
@@ -169,7 +170,6 @@ export async function searchOpenIssuesByLabels(projectKey, labels = []) {
       key: issue.key,
       summary: issue.fields?.summary ?? '',
       status: issue.fields?.status?.name ?? null,
-      url: null,
     })),
   };
 }
@@ -185,15 +185,23 @@ export async function addComment(issueKey, body) {
   return { id: created.id };
 }
 
-/** JQL 검색 (POST /search/jql). */
-async function searchJql(jql, fields, maxResults) {
+/** JQL 검색 (POST /search/jql). properties: 같이 받을 이슈 속성 키 (최대 5개) */
+async function searchJql(jql, fields, maxResults, properties = []) {
   const res = await jira(route`/rest/api/3/search/jql`, {
     method: 'POST',
-    ...jsonBody({ jql, fields, maxResults }),
+    ...jsonBody({ jql, fields, maxResults, ...(properties.length ? { properties } : {}) }),
   });
   if (!res.ok) return { error: await errorText(res) };
   const body = await res.json();
   return { issues: body.issues ?? [] };
+}
+
+/** 프로젝트 id (Teamwork Graph 조회용). 못 찾으면 { error } */
+export async function getProjectId(projectKey) {
+  const res = await jira(route`/rest/api/3/project/${projectKey}`);
+  if (!res.ok) return { error: `Could not find project ${projectKey} (${await errorText(res)})` };
+  const body = await res.json();
+  return { id: body.id ?? null };
 }
 
 export const HISTORY_SEARCH_LIMIT = 10;
@@ -253,18 +261,27 @@ export async function getLastCommentText(issueKey) {
   return value || null;
 }
 
-/** 라벨이 붙은 이슈들의 키·라벨·완료 여부 (데모 이력 중복 생성 방지와 완료 재시도용). */
-export async function searchIssuesByLabel(projectKey, label, limit = 50) {
-  const jql = `project = ${jqlValue(projectKey)} AND labels = ${jqlValue(label)}`;
+/** 라벨 중 하나라도 붙은 이슈들의 키·라벨·완료 여부 (데모 티켓 찾기용). */
+export async function searchIssuesByLabels(projectKey, labels, limit = 50) {
+  const jql = `project = ${jqlValue(projectKey)} AND labels in (${labels.map(jqlValue).join(', ')})`;
   const found = await searchJql(jql, ['labels', 'status'], limit);
-  if (found.error) return { error: `Could not check the existing demo history (${found.error})` };
+  if (found.error) return { error: `Could not find the demo tickets (${found.error})` };
   return {
     items: found.issues.map((issue) => ({
       key: issue.key,
       labels: issue.fields?.labels ?? [],
-      done: issue.fields?.status?.statusCategory?.key === 'done',
+      done: issue.fields?.status?.statusCategory?.key === STATUS_CATEGORY.DONE,
     })),
   };
+}
+
+/**
+ * 이슈를 지웁니다. 이슈 속성도 함께 사라집니다. 사용자의 "이슈 삭제" 권한이 필요합니다.
+ * @returns {{ ok: true } | { error, status }} status 로 권한 없음(403)·이미 없음(404)을 구분합니다.
+ */
+export async function deleteIssue(issueKey) {
+  const res = await jira(route`/rest/api/3/issue/${issueKey}`, { method: 'DELETE' });
+  return res.ok ? { ok: true } : { error: await errorText(res), status: res.status };
 }
 
 /** 필드를 그대로 받아 이슈를 만듭니다. @returns {{ key } | { error }} */
@@ -279,7 +296,10 @@ export async function findDoneTransition(issueKey) {
   const res = await jira(route`/rest/api/3/issue/${issueKey}/transitions`);
   if (!res.ok) return null;
   const body = await res.json();
-  return (body.transitions ?? []).find((t) => t.to?.statusCategory?.key === 'done')?.id ?? null;
+  return (
+    (body.transitions ?? []).find((t) => t.to?.statusCategory?.key === STATUS_CATEGORY.DONE)?.id ??
+    null
+  );
 }
 
 export async function transitionIssue(issueKey, transitionId) {

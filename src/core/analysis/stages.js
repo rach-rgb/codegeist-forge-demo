@@ -1,24 +1,10 @@
+import { STAGE, STAGE_IDS, STAGE_LABELS, STAGE_STATUS } from '../constant/stages';
+
 /**
  * HDMI 연결 단계 판정.
  * HPD → EDID → 링크(FRL 또는 TMDS) → HDCP → VIDEO 순서로 각 단계의 상태를 정합니다.
- *
- * 상태 값
- *   ok        성공
- *   degraded  성공했지만 낮은 품질로 (예: FRL 실패 후 TMDS 폴백)
- *   fail      실패
- *   skipped   로그에 없지만 다음 단계가 성공해 건너뛴 것으로 봄 (예: HDCP 없는 콘텐츠)
- *   missing   도달하지 못함
+ * 단계 id 와 상태 값은 constant/stages.js 에 있습니다.
  */
-
-/** 단계 id → 이름 (순서대로) */
-export const STAGE_LABELS = {
-  hpd: 'HPD',
-  edid: 'EDID',
-  link: 'Link (FRL/TMDS)',
-  hdcp: 'HDCP',
-  video: 'VIDEO',
-};
-export const STAGE_IDS = Object.keys(STAGE_LABELS);
 
 /** 단계 이름 (모르는 id 는 그대로) */
 export const stageLabel = (id) => STAGE_LABELS[id] ?? id;
@@ -35,33 +21,33 @@ export const isVideoOn = (event) => event.type === 'VIDEO' && upper(event.attrs.
 const ofType = (events, type) => events.filter((e) => e.type === type);
 
 function hpdStatus(events, hpdStorm) {
-  if (hpdStorm) return 'fail';
-  return events.some(isHpdHigh) ? 'ok' : 'missing';
+  if (hpdStorm) return STAGE_STATUS.FAIL;
+  return events.some(isHpdHigh) ? STAGE_STATUS.OK : STAGE_STATUS.MISSING;
 }
 
 function edidStatus(events) {
   const reads = ofType(events, 'EDID_READ');
-  if (reads.length === 0) return 'missing';
-  return reads.some(isOk) ? 'ok' : 'fail';
+  if (reads.length === 0) return STAGE_STATUS.MISSING;
+  return reads.some(isOk) ? STAGE_STATUS.OK : STAGE_STATUS.FAIL;
 }
 
 function linkStatus(events, videoOn) {
   const trains = ofType(events, 'FRL_TRAIN');
   const fallback = ofType(events, 'TMDS_FALLBACK').length > 0;
-  if (trains.some(isOk)) return 'ok';
+  if (trains.some(isOk)) return STAGE_STATUS.OK;
   if (trains.length > 0) {
-    if (fallback && videoOn) return 'degraded';
-    return 'fail';
+    if (fallback && videoOn) return STAGE_STATUS.DEGRADED;
+    return STAGE_STATUS.FAIL;
   }
   // FRL 을 시도하지 않은 TMDS 연결: 다음 단계가 진행됐으면 성공으로 봅니다.
-  if (fallback || videoOn || ofType(events, 'HDCP_AUTH').length > 0) return 'ok';
-  return 'missing';
+  if (fallback || videoOn || ofType(events, 'HDCP_AUTH').length > 0) return STAGE_STATUS.OK;
+  return STAGE_STATUS.MISSING;
 }
 
 function hdcpStatus(events, videoOn) {
   const auths = ofType(events, 'HDCP_AUTH');
-  if (auths.length === 0) return videoOn ? 'skipped' : 'missing';
-  return auths.some(isOk) ? 'ok' : 'fail';
+  if (auths.length === 0) return videoOn ? STAGE_STATUS.SKIPPED : STAGE_STATUS.MISSING;
+  return auths.some(isOk) ? STAGE_STATUS.OK : STAGE_STATUS.FAIL;
 }
 
 /**
@@ -72,15 +58,16 @@ function hdcpStatus(events, videoOn) {
 export function evaluateStages(events, { hpdStorm = false } = {}) {
   const videoOn = events.some(isVideoOn);
   const status = {
-    hpd: hpdStatus(events, hpdStorm),
-    edid: edidStatus(events),
-    link: linkStatus(events, videoOn),
-    hdcp: hdcpStatus(events, videoOn),
-    video: videoOn ? 'ok' : 'missing',
+    [STAGE.HPD]: hpdStatus(events, hpdStorm),
+    [STAGE.EDID]: edidStatus(events),
+    [STAGE.LINK]: linkStatus(events, videoOn),
+    [STAGE.HDCP]: hdcpStatus(events, videoOn),
+    [STAGE.VIDEO]: videoOn ? STAGE_STATUS.OK : STAGE_STATUS.MISSING,
   };
 
   const stages = STAGES.map((stage) => ({ ...stage, status: status[stage.id] }));
-  const passed = (s) => ['ok', 'degraded', 'skipped'].includes(s.status);
+  const passed = (s) =>
+    [STAGE_STATUS.OK, STAGE_STATUS.DEGRADED, STAGE_STATUS.SKIPPED].includes(s.status);
 
   let lastOk = null;
   for (const stage of stages) {
@@ -88,8 +75,8 @@ export function evaluateStages(events, { hpdStorm = false } = {}) {
     lastOk = stage.id;
   }
   const firstFail =
-    stages.find((s) => s.status === 'fail')?.id ??
-    stages.find((s) => s.status === 'missing')?.id ??
+    stages.find((s) => s.status === STAGE_STATUS.FAIL)?.id ??
+    stages.find((s) => s.status === STAGE_STATUS.MISSING)?.id ??
     null;
 
   return { stages, lastOk, firstFail: firstFail ?? null, videoOn };

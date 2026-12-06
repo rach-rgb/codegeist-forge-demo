@@ -1,6 +1,6 @@
 # 설계 문서 색인
 
-HDMI Display Evidence Agent (Codegeist 2026 출품용 Forge 앱)의 설계 문서입니다. 기준은 `main` (PR #6 리팩터링, PR #8 Prettier 병합 후) 입니다. 사용자용 설명과 사용법은 저장소 루트 [README.md](../README.md) 에 있습니다.
+HDMI Display Evidence Agent (Codegeist 2026 출품용 Forge 앱)의 설계 문서입니다. 기준은 `main` 입니다. 사용자용 설명과 사용법은 저장소 루트 [README.md](../README.md) 에 있습니다.
 
 | 문서                               | 내용                                         |
 | ---------------------------------- | -------------------------------------------- |

@@ -1,5 +1,10 @@
+import { validateReport } from './causalValidator';
+import { extractEdidFromEvents } from './edid';
+import { assessSourceCoverage, buildHypotheses } from './hypotheses';
 import { parseLog } from './parser';
-import { evaluateStages, STAGES, STAGE_IDS } from './stages';
+import { RULE_ID } from '../constant/rules';
+import { STAGE_STATUS } from '../constant/stages';
+import { evaluateStages, STAGES } from './stages';
 import { evaluateRules } from './rules';
 import { buildTimeline } from './timeline';
 import { validateEvidence } from './validator';
@@ -21,17 +26,18 @@ export function analyzeLog(text) {
       header,
       eventCount: 0,
       unknownLines,
-      stages: STAGES.map((s) => ({ ...s, status: 'missing' })),
+      stages: STAGES.map((s) => ({ ...s, status: STAGE_STATUS.MISSING })),
       lastOk: null,
       firstFail: null,
       hits: [],
       requestedMode: null,
       timeline: buildTimeline([]),
+      edid: null,
     };
   }
 
   const hits = evaluateRules({ events, header });
-  const hpdStorm = hits.some((h) => h.id === 'R1');
+  const hpdStorm = hits.some((h) => h.id === RULE_ID.HPD_STORM);
   const { stages, lastOk, firstFail, videoOn } = evaluateStages(events, { hpdStorm });
 
   let verdict = 'unknown';
@@ -49,23 +55,47 @@ export function analyzeLog(text) {
     hits,
     requestedMode: events.find((e) => e.type === 'MODE_REQUEST')?.attrs.mode ?? null,
     timeline: buildTimeline(events, hits),
+    edid: extractEdidFromEvents(events),
   };
 }
 
 /**
- * 분석 + Validator. 화면 미리보기, 판정 게이트, Jira 쓰기가 모두 이 결과를 씁니다
+ * 인과 주장 검사 요약 (validateReport). 기존 validation(근거 줄 확인)과 다른 필드입니다.
+ * 소스(PC) 쪽 이벤트가 없거나 근거가 얇으면 uncertainContext 가 true 이고, 단정적 원인 주장은 막힙니다.
+ */
+function causalSummary(hits, text, hasSourceBlindSpot) {
+  const report = validateReport({ hits, claims: [], text, hasSourceBlindSpot });
+  return {
+    passed: report.passed,
+    verifiedLines: report.verifiedLines,
+    droppedLines: report.droppedLines,
+    uncertainContext: report.uncertainContext,
+    hasSourceBlindSpot,
+    violations: report.violations,
+  };
+}
+
+/**
+ * 분석 + Validator. 화면 미리보기, 판정 게이트, Jira 쓰기, Rovo action 이 모두 이 결과를 씁니다
  * (그래서 화면에 보인 근거와 티켓에 들어간 근거가 같습니다).
- * analysis.validation 에 확인 결과가 들어가고, 근거마다 verified: true 가 붙습니다.
+ * - validation: 근거 줄 확인 결과 (근거마다 verified: true)
+ * - hypotheses: 규칙 가설 + 강제 PC(소스) 가설 + 강제 Null 가설
+ * - causalValidation: 인과 주장 검사 요약 (PC 블라인드 스팟, 얇은 근거)
  */
 export function analyzeAndValidate(text) {
   const analysis = analyzeLog(text);
   const { hits, validation } = validateEvidence(analysis.hits, text);
-  return {
+  const checked = {
     ...analysis,
     hits,
     verdict: analysis.verdict === 'issue' && !hits.length ? 'unknown' : analysis.verdict,
     validation,
   };
+  const { events } = parseLog(text);
+  const coverage = assessSourceCoverage(events, checked);
+  return {
+    ...checked,
+    hypotheses: buildHypotheses(checked, events),
+    causalValidation: causalSummary(hits, text, coverage.hasSourceBlindSpot),
+  };
 }
-
-export { STAGE_IDS };

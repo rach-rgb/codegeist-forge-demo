@@ -1,4 +1,7 @@
+import { RULE_ID } from '../constant/rules';
+import { STAGE } from '../constant/stages';
 import { parseLog } from './parser';
+import { ruleById } from './rules';
 
 /**
  * Structured hypothesis builder.
@@ -8,24 +11,6 @@ import { parseLog } from './parser';
  */
 
 export const MIN_CONFIDENT_EVIDENCE = 3;
-
-const RULE_TITLES_EN = {
-  R1: 'HPD Storm',
-  R2: 'EDID Read Failure',
-  R3: 'No Video After FRL Training Failure',
-  R4: 'TMDS Fallback After FRL Failure',
-  R5: 'HDCP Authentication Failure',
-  R6: 'No EDID Read After HPD',
-};
-
-const RULE_SUMMARIES_EN = {
-  R1: 'Rapid HPD toggles within a 2-second window indicate unstable hot-plug signaling across connector, cable, or sink power.',
-  R2: 'All captured EDID_READ attempts failed; DDC channel integrity or sink EDID EEPROM content may be compromised.',
-  R3: 'FRL link training failed without subsequent VIDEO ON recovery; link margin or cable bandwidth may not sustain the requested rate.',
-  R4: 'FRL link training failed and fell back to lower-bandwidth TMDS mode before VIDEO ON.',
-  R5: 'HDCP authentication failed after link bring-up; repeater topology or HDCP version mismatch may block protected output.',
-  R6: 'Sink asserted HPD HIGH, but no EDID_READ was observed within 2 seconds.',
-};
 
 function resolveEvents(eventsOrLog) {
   if (Array.isArray(eventsOrLog)) return eventsOrLog;
@@ -43,7 +28,7 @@ export function assessSourceCoverage(events = [], analysis = {}) {
   const srcEvents = resolved.filter((e) => e.source === 'SRC');
   const snkEvents = resolved.filter((e) => e.source === 'SNK');
   const srcLines = srcEvents.map((e) => e.line).filter(Number.isInteger);
-  const hasR6 = (analysis.hits ?? []).some((h) => h.id === 'R6');
+  const hasR6 = (analysis.hits ?? []).some((h) => h.id === RULE_ID.NO_EDID_AFTER_HPD);
 
   const meaningfulSrc = srcEvents.filter((e) => e.type !== 'RESUME');
   const hasSourceBlindSpot =
@@ -76,8 +61,9 @@ export function assessSourceCoverage(events = [], analysis = {}) {
 function buildRuleHypotheses(analysis) {
   return (analysis.hits ?? []).map((hit) => {
     const evidenceLines = (hit.evidence ?? []).map((e) => e.line).filter(Number.isInteger);
-    const title = RULE_TITLES_EN[hit.id] ?? hit.title ?? hit.id;
-    const summary = RULE_SUMMARIES_EN[hit.id] ?? hit.condition ?? '';
+    const rule = ruleById(hit.id);
+    const title = rule?.title ?? hit.title ?? hit.id;
+    const summary = rule?.summary ?? hit.condition ?? '';
     return {
       id: `H-${hit.id}`,
       kind: 'rule',
@@ -94,10 +80,10 @@ function buildRuleHypotheses(analysis) {
 }
 
 function buildPcHypothesis(analysis, coverage) {
-  const hasR6 = (analysis.hits ?? []).some((h) => h.id === 'R6');
+  const hasR6 = (analysis.hits ?? []).some((h) => h.id === RULE_ID.NO_EDID_AFTER_HPD);
 
   if (hasR6) {
-    const r6 = analysis.hits.find((h) => h.id === 'R6');
+    const r6 = analysis.hits.find((h) => h.id === RULE_ID.NO_EDID_AFTER_HPD);
     return {
       id: 'H-PC-BLINDSPOT',
       kind: 'pc-blindspot',
@@ -161,7 +147,7 @@ function buildNullHypothesis(analysis) {
 
   const primary = analysis.hits?.[0] ?? null;
   const evidenceLines = (primary?.evidence ?? []).map((e) => e.line).filter(Number.isInteger);
-  const linkStage = (analysis.stages ?? []).find((s) => s.id === 'link');
+  const linkStage = (analysis.stages ?? []).find((s) => s.id === STAGE.LINK);
 
   if (!primary || evidenceLines.length < MIN_CONFIDENT_EVIDENCE) {
     return {
@@ -176,7 +162,7 @@ function buildNullHypothesis(analysis) {
     };
   }
 
-  if (linkStage?.status === 'degraded' || primary.id === 'R4') {
+  if (linkStage?.status === 'degraded' || primary.id === RULE_ID.TMDS_FALLBACK) {
     return {
       id: 'H-NULL-CHECK',
       kind: 'null-check',

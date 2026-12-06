@@ -1,3 +1,5 @@
+import { DEFAULT_CEC_ADDRESS } from '../constant/hdmi';
+import { EDID_WAIT_MS, RULE_ID } from '../constant/rules';
 import { analyzeLog } from './index';
 import { synthesizeEdidHex } from './edid';
 
@@ -14,17 +16,38 @@ import { synthesizeEdidHex } from './edid';
  */
 
 const SOURCES = [
-  { name: 'Laptop-V14', gpu: 'iGPU', fw: '31.0.104' },
-  { name: 'Workstation-GX', gpu: 'dGPU', fw: '566.20' },
-  { name: 'Console-K5', gpu: 'APU', fw: '24.12' },
-  { name: 'Mini-PC-Q1', gpu: 'iGPU', fw: '1.4.2' },
+  { name: 'Laptop-V14', gpu: 'iGPU', fw: '31.0.104', pcon: 'USB-C_DP_TO_HDMI' },
+  { name: 'Workstation-GX', gpu: 'dGPU', fw: '4.8.2', pcon: null },
+  { name: 'Console-K5', gpu: 'APU', fw: '24.12', pcon: null },
+  { name: 'Mini-PC-Q1', gpu: 'iGPU', fw: '1.4.2', pcon: 'HDMI_TO_DP_CONVERTER' },
 ];
 
 const SINKS = [
-  { name: 'Monitor-A27X', fw: '1.08', pnp: 'ZZX', productCode: 0xa270 },
-  { name: 'Display-U32P', fw: '2.14', pnp: 'QQA', productCode: 0xb320 },
-  { name: 'Panel-B24D', fw: '1.03', pnp: 'XXV', productCode: 0xc240 },
-  { name: 'TV-O65X', fw: '04.10', pnp: 'ZZV', productCode: 0xd650 },
+  {
+    name: 'Monitor-A27X',
+    fw: '1.08',
+    pnp: 'ZZX',
+    productCode: 0xa270,
+    cec: DEFAULT_CEC_ADDRESS,
+    audio: false,
+  },
+  { name: 'TV-Heron65', fw: '04.10', pnp: 'ZZV', productCode: 0xd650, cec: '1.1.0.0', audio: true },
+  {
+    name: 'Projector-Lumen4K',
+    fw: '2.14',
+    pnp: 'QQA',
+    productCode: 0xb320,
+    cec: DEFAULT_CEC_ADDRESS,
+    audio: true,
+  },
+  {
+    name: 'CaptureBox-Stream4K',
+    fw: '1.03',
+    pnp: 'XXV',
+    productCode: 0xc240,
+    cec: '2.1.0.0',
+    audio: true,
+  },
 ];
 
 const PORTS = ['HDMI1', 'HDMI2', 'HDMI3'];
@@ -33,30 +56,40 @@ const HIGH_MODES = ['3840x2160@120', '3840x2160@144', '2560x1440@240'];
 export const SCENARIO_CATALOG = [
   {
     id: 'frl-fallback',
-    expectedRule: 'R4',
+    expectedRule: RULE_ID.TMDS_FALLBACK,
     expectedVerdict: 'issue',
     label: 'FRL Failure to TMDS Fallback',
   },
   {
     id: 'frl-black',
-    expectedRule: 'R3',
+    expectedRule: RULE_ID.NO_VIDEO_AFTER_FRL,
     expectedVerdict: 'issue',
     label: 'FRL Failure to Black Screen',
   },
   {
     id: 'edid-fail',
-    expectedRule: 'R2',
+    expectedRule: RULE_ID.EDID_FAIL,
     expectedVerdict: 'issue',
     label: 'EDID Checksum / Read Failure',
   },
-  { id: 'hpd-storm', expectedRule: 'R1', expectedVerdict: 'issue', label: 'HPD Hot-Plug Storm' },
+  {
+    id: 'hpd-storm',
+    expectedRule: RULE_ID.HPD_STORM,
+    expectedVerdict: 'issue',
+    label: 'HPD Hot-Plug Storm',
+  },
   {
     id: 'hdcp-fail',
-    expectedRule: 'R5',
+    expectedRule: RULE_ID.HDCP_FAIL,
     expectedVerdict: 'issue',
     label: 'HDCP Authentication Failure',
   },
-  { id: 'no-edid', expectedRule: 'R6', expectedVerdict: 'issue', label: 'No EDID Read After HPD' },
+  {
+    id: 'no-edid',
+    expectedRule: RULE_ID.NO_EDID_AFTER_HPD,
+    expectedVerdict: 'issue',
+    label: 'No EDID Read After HPD',
+  },
   {
     id: 'normal',
     expectedRule: null,
@@ -138,7 +171,17 @@ export function generateSeededLog({
   };
 
   const validEdid = includeEdidHex
-    ? synthesizeEdidHex({ manufacturer: snk.pnp, productCode: snk.productCode, maxFrl: '12G×4' })
+    ? synthesizeEdidHex({
+        manufacturer: snk.pnp,
+        productCode: snk.productCode,
+        modelName: snk.name.slice(0, 13),
+        maxFrl: '12G×4',
+        hdmiMaxTmdsMhz: 600,
+        hdr10: true,
+        vrrRange: { minHz: 48, maxHz: 120 },
+        cecAddress: snk.cec,
+        basicAudio: snk.audio,
+      })
     : null;
   const badEdid = includeEdidHex
     ? synthesizeEdidHex({
@@ -172,8 +215,9 @@ export function generateSeededLog({
     normal: 'HDMI 2.1 Ultra High Speed (certified)',
   };
 
+  const pconTag = src.pcon ? ` pcon=${src.pcon}` : '';
   const headerLines = [
-    `# source=${src.name} gpu=${src.gpu} fw=${src.fw}`,
+    `# source=${src.name} gpu=${src.gpu} fw=${src.fw}${pconTag}`,
     `# sink=${snk.name} fw=${snk.fw} port=${port} seed=${seed}`,
     `# cable="${cables[scenarioId] ?? cables.normal}" symptom="${symptoms[scenarioId] ?? symptoms.normal}"`,
   ];
@@ -183,69 +227,90 @@ export function generateSeededLog({
 
   if (scenarioId === 'frl-fallback') {
     if (!dropOptional) events.push(`${step(100)} SRC RESUME`);
-    events.push(`${step(260)} SNK HPD state=HIGH`);
+    events.push(`${step(260)} SNK HPD state=HIGH pwr_5v=HIGH`);
     events.push(`${step(210)} SNK EDID_READ result=OK blocks=2 max_frl=12G${edidAttr}`);
     events.push(`${step(240)} SRC MODE_REQUEST mode=${mode} link=FRL`);
-    events.push(`${step(280)} SNK FRL_TRAIN rate=12G lanes=4 result=FAIL reason=LTS3_TIMEOUT`);
+    events.push(
+      `${step(280)} SNK FRL_TRAIN rate=12G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:HIGH,L3:LOW ced_err=${randInt(rng, 180, 620)}`,
+    );
     if (rng() < 0.7) {
-      events.push(`${step(180)} SNK FRL_TRAIN rate=6G lanes=3 result=FAIL reason=LTS3_TIMEOUT`);
+      events.push(
+        `${step(180)} SNK FRL_TRAIN rate=6G lanes=3 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW ced_err=${randInt(rng, 90, 260)}`,
+      );
     }
     events.push(`${step(170)} SRC TMDS_FALLBACK`);
     if (!dropOptional) events.push(`${step(220)} SNK HDCP_AUTH version=2.3 result=OK`);
-    events.push(`${step(210)} SNK VIDEO state=ON mode=1920x1080@60`);
+    events.push(`${step(210)} SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH`);
   } else if (scenarioId === 'frl-black') {
-    events.push(`${step(100)} SNK HPD state=HIGH`);
+    events.push(`${step(100)} SNK HPD state=HIGH pwr_5v=HIGH cec=IDLE`);
     events.push(`${step(190)} SNK EDID_READ result=OK blocks=2 max_frl=12G${edidAttr}`);
     events.push(`${step(220)} SRC MODE_REQUEST mode=${mode} link=FRL`);
-    events.push(`${step(350)} SNK FRL_TRAIN rate=10G lanes=4 result=FAIL reason=LTS3_TIMEOUT`);
-    events.push(`${step(340)} SNK FRL_TRAIN rate=8G lanes=4 result=FAIL reason=LTS3_TIMEOUT`);
-    events.push(`${step(330)} SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT`);
-    events.push(`${step(280)} SNK ERROR code=NO_SIGNAL`);
+    events.push(
+      `${step(350)} SNK FRL_TRAIN rate=10G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:LOW,L2:LOW,L3:LOW ced_err=${randInt(rng, 400, 950)}`,
+    );
+    events.push(
+      `${step(340)} SNK FRL_TRAIN rate=8G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=${randInt(rng, 250, 600)}`,
+    );
+    events.push(
+      `${step(330)} SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=${randInt(rng, 150, 420)}`,
+    );
+    events.push(`${step(280)} SNK ERROR code=NO_SIGNAL clk_det=LOW`);
     if (!dropOptional) events.push(`${step(900)} SNK VIDEO state=OFF`);
   } else if (scenarioId === 'edid-fail') {
-    events.push(`${step(100)} SNK HPD state=HIGH`);
+    events.push(`${step(100)} SNK HPD state=HIGH pwr_5v=HIGH`);
     events.push(`${step(180)} SNK EDID_READ result=CHECKSUM_FAIL block=0${badEdidAttr}`);
     events.push(`${step(230)} SNK EDID_READ result=CHECKSUM_FAIL block=0`);
     events.push(`${step(260)} SNK EDID_READ result=TIMEOUT block=0`);
     events.push(`${step(320)} SRC MODE_REQUEST mode=1024x768@60 link=TMDS`);
-    events.push(`${step(250)} SNK VIDEO state=ON mode=1024x768@60`);
+    events.push(`${step(250)} SNK VIDEO state=ON mode=1024x768@60 clk_det=HIGH`);
   } else if (scenarioId === 'hpd-storm') {
     const toggleCount = noise === 'heavy' && rng() < 0.25 ? 5 : randInt(rng, 6, 8);
     for (let i = 0; i < toggleCount; i += 1) {
       const state = i % 2 === 0 ? 'HIGH' : 'LOW';
+      const pwr = state === 'LOW' ? 'LOW' : 'HIGH';
       const baseStep = Math.min(230, Math.floor(1550 / toggleCount));
       const dt = Math.max(40, baseStep + randInt(rng, -25, 25));
       clock += dt;
-      events.push(`${formatTimeMs(clock)} SNK HPD state=${state}`);
+      events.push(`${formatTimeMs(clock)} SNK HPD state=${state} pwr_5v=${pwr}`);
     }
-    events.push(`${step(250)} SNK ERROR code=UNSTABLE_HPD`);
+    events.push(`${step(250)} SNK ERROR code=UNSTABLE_HPD cec=BLOCKED`);
   } else if (scenarioId === 'hdcp-fail') {
-    events.push(`${step(100)} SNK HPD state=HIGH`);
-    events.push(`${step(200)} SNK EDID_READ result=OK blocks=2 max_frl=12G${edidAttr}`);
+    events.push(`${step(100)} SNK HPD state=HIGH pwr_5v=HIGH`);
+    events.push(
+      `${step(200)} SNK EDID_READ result=OK blocks=2 max_frl=12G repeater=YES${edidAttr}`,
+    );
     events.push(`${step(220)} SRC MODE_REQUEST mode=${mode} link=FRL`);
-    events.push(`${step(260)} SNK FRL_TRAIN rate=12G lanes=4 result=OK`);
-    events.push(`${step(290)} SNK HDCP_AUTH version=2.3 result=FAIL reason=RI_MISMATCH`);
-    events.push(`${step(260)} SNK HDCP_AUTH version=2.3 result=FAIL reason=REAUTH_TIMEOUT`);
+    events.push(
+      `${step(260)} SNK FRL_TRAIN rate=12G lanes=4 result=OK lane_lock=L0:HIGH,L1:HIGH,L2:HIGH,L3:HIGH`,
+    );
+    events.push(
+      `${step(290)} SNK HDCP_AUTH version=2.3 repeater=YES result=FAIL reason=RI_MISMATCH`,
+    );
+    events.push(
+      `${step(260)} SNK HDCP_AUTH version=2.3 repeater=YES result=FAIL reason=REAUTH_TIMEOUT`,
+    );
     events.push(`${step(220)} SNK VIDEO state=OFF`);
   } else if (scenarioId === 'no-edid') {
     events.push(`${step(100)} SRC RESUME`);
-    events.push(`${step(200)} SNK HPD state=HIGH`);
+    events.push(`${step(200)} SNK HPD state=HIGH pwr_5v=HIGH cec=STANDBY`);
     const waitMs = noise === 'heavy' && rng() < 0.2 ? 1750 : 2800;
     clock += waitMs;
-    if (waitMs < 2000) {
+    if (waitMs < EDID_WAIT_MS) {
       events.push(`${formatTimeMs(clock)} SNK EDID_READ result=OK blocks=2 max_frl=12G`);
-      events.push(`${step(250)} SNK VIDEO state=ON mode=3840x2160@60`);
+      events.push(`${step(250)} SNK VIDEO state=ON mode=3840x2160@60 clk_det=HIGH`);
     } else {
       events.push(`${formatTimeMs(clock)} SNK ERROR code=NO_SOURCE_DDC`);
     }
   } else {
     events.push(`${step(100)} SRC RESUME`);
-    events.push(`${step(220)} SNK HPD state=HIGH`);
+    events.push(`${step(220)} SNK HPD state=HIGH pwr_5v=HIGH`);
     events.push(`${step(200)} SNK EDID_READ result=OK blocks=2 max_frl=12G${edidAttr}`);
     events.push(`${step(230)} SRC MODE_REQUEST mode=${mode} link=FRL`);
-    events.push(`${step(260)} SNK FRL_TRAIN rate=12G lanes=4 result=OK`);
+    events.push(
+      `${step(260)} SNK FRL_TRAIN rate=12G lanes=4 result=OK lane_lock=L0:HIGH,L1:HIGH,L2:HIGH,L3:HIGH ced_err=0`,
+    );
     if (!dropOptional) events.push(`${step(210)} SNK HDCP_AUTH version=2.3 result=OK`);
-    events.push(`${step(200)} SNK VIDEO state=ON mode=${mode}`);
+    events.push(`${step(200)} SNK VIDEO state=ON mode=${mode} clk_det=HIGH`);
   }
 
   if (noise !== 'none' && events.length >= 2) {
@@ -273,7 +338,7 @@ function runBoundaryProbes() {
         '10:00:01.400 SNK EDID_READ result=OK blocks=1',
         '10:00:01.800 SNK VIDEO state=ON mode=1920x1080@60',
       ].join('\n'),
-      check: (a) => !a.hits.some((h) => h.id === 'R1'),
+      check: (a) => !a.hits.some((h) => h.id === RULE_ID.HPD_STORM),
     },
     {
       id: 'hpd-6-toggles-at-1950ms',
@@ -285,7 +350,7 @@ function runBoundaryProbes() {
         '10:00:01.560 SNK HPD state=HIGH',
         '10:00:01.950 SNK HPD state=LOW',
       ].join('\n'),
-      check: (a) => a.hits.some((h) => h.id === 'R1'),
+      check: (a) => a.hits.some((h) => h.id === RULE_ID.HPD_STORM),
     },
     {
       id: 'edid-at-1900ms-within-threshold',
@@ -294,7 +359,8 @@ function runBoundaryProbes() {
         '10:00:01.900 SNK EDID_READ result=OK blocks=1',
         '10:00:02.300 SNK VIDEO state=ON mode=1920x1080@60',
       ].join('\n'),
-      check: (a) => !a.hits.some((h) => h.id === 'R6') && a.verdict === 'normal',
+      check: (a) =>
+        !a.hits.some((h) => h.id === RULE_ID.NO_EDID_AFTER_HPD) && a.verdict === 'normal',
     },
     {
       id: 'edid-at-2100ms-exceeds-threshold',
@@ -302,7 +368,7 @@ function runBoundaryProbes() {
         '10:00:00.000 SNK HPD state=HIGH',
         '10:00:02.100 SNK EDID_READ result=OK blocks=1',
       ].join('\n'),
-      check: (a) => a.hits.some((h) => h.id === 'R6'),
+      check: (a) => a.hits.some((h) => h.id === RULE_ID.NO_EDID_AFTER_HPD),
     },
   ];
 
@@ -322,7 +388,9 @@ function runBoundaryProbes() {
  * Evaluates determinism, noise tolerance, normal-control false-positive rate, and protocol
  * window boundary probes across `count` seeds.
  */
-export function runSeedBenchmark({ count = 50, startSeed = 1, noise = 'heavy' } = {}) {
+export const BENCHMARK_COUNT = 50;
+
+export function runSeedBenchmark({ count = BENCHMARK_COUNT, startSeed = 1, noise = 'heavy' } = {}) {
   const total = Math.max(1, Math.min(500, Number(count) || 50));
   let deterministicMatches = 0;
   let matchedExpectedRule = 0;

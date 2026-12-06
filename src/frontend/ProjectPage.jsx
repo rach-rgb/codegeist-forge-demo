@@ -4,7 +4,6 @@ import ForgeReconciler, {
   Spinner,
   Inline,
   Label,
-  Link,
   LoadingButton,
   SectionMessage,
   Select,
@@ -16,14 +15,23 @@ import ForgeReconciler, {
   Textfield,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
+import { deriveEnrichedAnalysis } from '../core/analysis/enriched';
+import { applyHardwareContextOverrides } from '../core/analysis/signalTelemetry';
+import { STORED_LOG_CHARS } from '../core/analysis/ticket';
+import { NO_HARDWARE_PICKS } from '../core/constant/hardware';
+import { gateRecordOf } from '../core/gate/verdict';
+import { RANDOM_LOG } from './constant/logSource';
 import { AnalysisView } from './AnalysisView';
-import { DecisionGate, gateRecord } from './DecisionGate';
+import { CaseConfirmation } from './CaseConfirmation';
+import { DecisionGate } from './DecisionGate';
 import { DemoHistory } from './DemoHistory';
-import { QuickDemo } from './QuickDemo';
+import { ErrorMessage } from './ErrorMessage';
+import { HardwareContextPicker } from './HardwareContextPicker';
+import { LogSource } from './LogSource';
+import { RealDeviceHelper } from './RealDeviceHelper';
 
-/** 프로젝트 페이지: 로그 입력 → 분석 → 판정 게이트 → 새 티켓 / 기존 티켓에 근거 추가 / 보류 */
+/** Project page: demo history, log/EDID input, analysis, decision gate, and case confirmation */
 
-/** 이슈가 아닌 판정의 안내 */
 const VERDICT_MESSAGE = {
   normal: {
     appearance: 'success',
@@ -35,12 +43,6 @@ const VERDICT_MESSAGE = {
   },
   empty: { appearance: 'warning', text: 'No recognized events. Check the log format.' },
 };
-
-const ErrorMessage = ({ children }) => (
-  <SectionMessage appearance="error">
-    <Text>{children}</Text>
-  </SectionMessage>
-);
 
 const TicketPreview = ({ text, draft, priorities, gate, onCreated }) => {
   const [summary, setSummary] = useState(draft.summary);
@@ -56,10 +58,10 @@ const TicketPreview = ({ text, draft, priorities, gate, onCreated }) => {
         text,
         summary,
         priority,
-        gate: gate ? gateRecord(gate) : undefined,
+        gate: gateRecordOf(gate),
       });
       if (result.error) setError(result.error);
-      else onCreated(result);
+      else onCreated({ ...result, summary });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -97,32 +99,68 @@ const TicketPreview = ({ text, draft, priorities, gate, onCreated }) => {
         </TagGroup>
       </Stack>
       <Text>
-        The description includes the symptom, stage progress, candidate causes with evidence lines,
-        environment and suggested reproduction.
+        The description includes the symptom, stage progress, candidate causes with verified
+        evidence lines, the bandwidth and cable assessment, hardware environment, suggested
+        reproduction steps and a lab reproduction recipe. Submitting issues a Case Confirmation.
       </Text>
       {error && <ErrorMessage>{error}</ErrorMessage>}
       <Inline>
         <LoadingButton appearance="primary" isLoading={creating} onClick={create}>
-          {error ? 'Try again' : 'Create Jira ticket'}
+          {error ? 'Try again' : 'Create Jira ticket & issue Case Confirmation'}
         </LoadingButton>
       </Inline>
     </Stack>
   );
 };
 
+function buildConfirmationPayload({
+  kind,
+  apiResult,
+  analysis,
+  effectiveText,
+  gate,
+  draftSummary,
+}) {
+  const { topology, validation, reproRecipe } = deriveEnrichedAnalysis(
+    analysis ?? {},
+    effectiveText,
+  );
+  const primary = analysis?.hits?.[0];
+  const recommendedTeam =
+    gate?.teams?.find((t) => t.id === gate?.recommendation?.teamId)?.name ?? null;
+
+  return {
+    kind,
+    key: apiResult.key,
+    url: apiResult.url,
+    issueType: apiResult.issueType,
+    reproCount: apiResult.reproCount ?? 1,
+    warnings: apiResult.warnings ?? [],
+    issuedAt: new Date().toISOString(),
+    summary: apiResult.summary || draftSummary || `${apiResult.key} HDMI diagnostic`,
+    team: recommendedTeam,
+    topologyLine: `${topology.source.name} (${topology.source.kind}) → ${topology.connectionPath} → ${topology.sink.name} (${topology.sink.kind})`,
+    cableLine: `${topology.cable.badge} · ${topology.cable.summary}`,
+    diagnosisLine: primary
+      ? `${primary.id} ${primary.title} (${validation.verifiedLines} verified evidence lines)`
+      : `Verdict: ${analysis?.verdict ?? 'unknown'}`,
+    reproRecipeLines: reproRecipe?.lines ?? [],
+  };
+}
+
 const App = () => {
   const [samples, setSamples] = useState([]);
-  const [sampleId, setSampleId] = useState(null);
+  const [choice, setChoice] = useState(null);
   const [text, setText] = useState('');
   const [result, setResult] = useState(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [error, setError] = useState(null);
-  const [created, setCreated] = useState(null);
   const [gate, setGate] = useState(null);
   const [gateLoading, setGateLoading] = useState(false);
   const [gateError, setGateError] = useState(null);
   const [decision, setDecision] = useState(null);
-  const [evidenceAdded, setEvidenceAdded] = useState(null);
+  const [hardware, setHardware] = useState(NO_HARDWARE_PICKS);
+  const [confirmation, setConfirmation] = useState(null);
 
   useEffect(() => {
     invoke('getSamples')
@@ -132,19 +170,22 @@ const App = () => {
 
   const reset = () => {
     setResult(null);
-    setCreated(null);
+    setConfirmation(null);
     setError(null);
     setGate(null);
     setGateError(null);
     setDecision(null);
-    setEvidenceAdded(null);
+    setHardware(NO_HARDWARE_PICKS);
   };
 
-  /** 판정 게이트: Teamwork Graph 맥락 + (설정된 경우) Jev. 실패해도 규칙 기준 미리보기로 진행합니다. */
-  const loadGate = async () => {
+  /** Decision gate: Teamwork Graph context + (if configured) Jev. */
+  const loadGate = async (logToCheck) => {
+    // Drop the previous gate first so its ticket keys cannot be used while reloading.
+    setGate(null);
+    setGateError(null);
     setGateLoading(true);
     try {
-      const data = await invoke('getDecision', { text });
+      const data = await invoke('getDecision', { text: logToCheck });
       if (data.error) {
         setGateError(data.error);
         setDecision('new');
@@ -160,11 +201,26 @@ const App = () => {
     }
   };
 
-  const pickSample = (option) => {
-    const sample = samples.find((s) => s.id === option?.value);
+  /**
+   * Demo tickets were deleted or created: the open gate may list tickets that no longer exist
+   * or miss the new ones, so run it again for the analyzed log.
+   */
+  const onDemoChanged = () => {
+    if (!result || ['normal', 'empty'].includes(result.analysis.verdict)) return;
+    setConfirmation(null);
+    loadGate(text);
+  };
+
+  const pickSample = (sample) => {
     if (!sample) return;
-    setSampleId(sample.id);
+    setChoice(sample.id);
     setText(sample.text);
+    reset();
+  };
+
+  const pickRandom = () => {
+    setChoice(RANDOM_LOG);
+    setText('');
     reset();
   };
 
@@ -176,7 +232,7 @@ const App = () => {
       if (data.error) setError(data.error);
       else {
         setResult(data);
-        if (!['normal', 'empty'].includes(data.analysis.verdict)) loadGate();
+        if (!['normal', 'empty'].includes(data.analysis.verdict)) loadGate(text);
       }
     } catch (err) {
       setError(err.message);
@@ -185,37 +241,62 @@ const App = () => {
     }
   };
 
-  const sampleOptions = samples.map((s) => ({ label: `${s.title} · ${s.kind}`, value: s.id }));
+  // Picks are appended to the header without moving lines, so evidence line numbers match `text`.
+  const effectiveText = applyHardwareContextOverrides(text, hardware);
+
+  const recordSubmission = (kind, apiResult) => {
+    const built = buildConfirmationPayload({
+      kind,
+      apiResult,
+      analysis: result?.analysis,
+      effectiveText,
+      gate,
+      draftSummary: result?.draft?.summary,
+    });
+    setConfirmation(built);
+  };
+
   const message = VERDICT_MESSAGE[result?.analysis.verdict] ?? null;
 
   return (
     <Stack space="space.300">
-      <QuickDemo />
-      <DemoHistory />
+      <DemoHistory onChanged={onDemoChanged} />
+
       <Stack space="space.100">
         <Heading as="h3">1. Log input</Heading>
-        <Text>
-          {
-            'Paste an HDMI log or pick a sample. Each line is "time SRC|SNK EVENT key=value", and device info goes in "# key=value" header lines.'
-          }
-        </Text>
-        <Select
-          placeholder={'Pick a sample log'}
-          options={sampleOptions}
-          value={sampleOptions.find((o) => o.value === sampleId) ?? null}
-          onChange={pickSample}
+        <Text>Paste an HDMI log or choose a sample.</Text>
+        <LogSource
+          samples={samples}
+          choice={choice}
+          onPickSample={pickSample}
+          onPickRandom={pickRandom}
+          onGenerated={(generated) => {
+            setText(generated);
+            reset();
+          }}
         />
+        <RealDeviceHelper />
         <TextArea
           value={text}
           isMonospaced
           minimumRows={12}
-          placeholder="09:14:02.120 SNK HPD state=HIGH"
+          placeholder="09:14:02.120 SNK HPD state=HIGH pwr_5v=HIGH"
           onChange={(e) => {
             setText(e.target.value);
-            setSampleId(null);
+            if (choice !== RANDOM_LOG) setChoice(null);
             reset();
           }}
         />
+        {text.length > STORED_LOG_CHARS && (
+          <SectionMessage appearance="warning">
+            <Text>
+              This log is {text.length.toLocaleString()} characters. Verified rule evidence lines
+              are still saved in the Jira ticket, but the raw log archive in the issue panel is
+              capped at {STORED_LOG_CHARS.toLocaleString()} characters—trim idle lines around the
+              failure if tail events matter.
+            </Text>
+          </SectionMessage>
+        )}
         <Inline>
           <LoadingButton
             appearance="primary"
@@ -232,7 +313,7 @@ const App = () => {
       {result && (
         <Stack space="space.100">
           <Heading as="h3">2. Analysis</Heading>
-          <AnalysisView analysis={result.analysis} />
+          <AnalysisView analysis={result.analysis} rawText={effectiveText} />
           {message && (
             <SectionMessage appearance={message.appearance}>
               <Text>{message.text}</Text>
@@ -249,24 +330,29 @@ const App = () => {
           </Text>
         </SectionMessage>
       )}
-      {gate && !created && !evidenceAdded && (
+
+      {result && !confirmation && (decision === 'new' || decision === 'add') && (
+        <HardwareContextPicker picks={hardware} onChange={setHardware} />
+      )}
+
+      {gate && !confirmation && (
         <DecisionGate
-          text={text}
+          text={effectiveText}
           gate={gate}
           decision={decision}
           onDecisionChange={setDecision}
-          onEvidenceAdded={setEvidenceAdded}
+          onEvidenceAdded={(added) => recordSubmission('add', added)}
         />
       )}
 
-      {result?.draft && decision === 'new' && !created && (
+      {result?.draft && decision === 'new' && !confirmation && (
         <TicketPreview
           key={text}
-          text={text}
+          text={effectiveText}
           draft={result.draft}
           priorities={result.priorities}
           gate={gate}
-          onCreated={setCreated}
+          onCreated={(created) => recordSubmission('new', created)}
         />
       )}
       {result && !result.draft && decision === 'new' && (
@@ -275,33 +361,7 @@ const App = () => {
         </Text>
       )}
 
-      {evidenceAdded && (
-        <SectionMessage appearance="success" title={'Evidence added to the existing ticket'}>
-          <Text>
-            <Link href={evidenceAdded.url} openNewTab>
-              {evidenceAdded.key}
-            </Link>{' '}
-            got a comment. This issue now has {evidenceAdded.reproCount} pieces of evidence.
-          </Text>
-          {evidenceAdded.warnings.map((warning) => (
-            <Text key={warning}>{warning}</Text>
-          ))}
-        </SectionMessage>
-      )}
-
-      {created && (
-        <SectionMessage appearance="success" title={'Ticket created'}>
-          <Text>
-            <Link href={created.url} openNewTab>
-              {created.key}
-            </Link>{' '}
-            {`(${created.issueType}). Open the issue and click "HDMI Analysis" once in the app menu next to the title to open the panel with the analysis and decision record.`}
-          </Text>
-          {created.warnings.map((warning) => (
-            <Text key={warning}>{warning}</Text>
-          ))}
-        </SectionMessage>
-      )}
+      {confirmation && <CaseConfirmation confirmation={confirmation} />}
     </Stack>
   );
 };

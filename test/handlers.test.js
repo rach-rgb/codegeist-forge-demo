@@ -1,17 +1,20 @@
 import {
   analyzeLog,
-  createDemoIssue,
+  countDemoTickets,
+  deleteDemoTickets,
   createTicket,
-  DEMO_ISSUE_LABEL,
+  generateScenarioLog,
   getIssueAnalysis,
   getSamples,
+  loadDemoHistory,
   loadSampleAnalysis,
-  STORED_LOG_CHARS,
-  STORED_VERSION,
-  toStoredAnalysis,
+  validateClaim,
 } from '../src/resolvers/handlers';
+import { STORED_VERSION, toStoredAnalysis } from '../src/flows/tickets';
+import { STORED_LOG_CHARS } from '../src/core/analysis/ticket';
+import { SCENARIO_CATALOG } from '../src/core/analysis/logGenerator';
 import { analyzeAndValidate, analyzeLog as runAnalysis } from '../src/core/analysis';
-import { sampleText, SAMPLES } from '../src/data/samples';
+import { sampleText } from '../src/data/samples';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
 
@@ -110,7 +113,7 @@ describe('createTicket', () => {
     expect(propPath).toBe('/rest/api/3/issue/NQ-9/properties/hdmi-analysis');
     const stored = JSON.parse(propOptions.body);
     expect(stored).toMatchObject({
-      version: 2,
+      version: STORED_VERSION,
       verdict: 'issue',
       log: demoLog,
       logTruncated: false,
@@ -160,6 +163,19 @@ describe('toStoredAnalysis', () => {
     expect(Buffer.byteLength(JSON.stringify(stored))).toBeLessThan(32 * 1024);
   });
 
+  it('v3: 가설·EDID·인과 주장 검사 요약도 저장한다', () => {
+    const stored = toStoredAnalysis(analyzeAndValidate(demoLog), demoLog);
+    expect(stored.version).toBe(3);
+    expect(stored.hypotheses.map((h) => h.kind)).toEqual(['rule', 'pc-blindspot', 'null-check']);
+    expect(stored.edid).toMatchObject({
+      manufacturer: 'ZZK',
+      modelName: 'Kite27-UHD120',
+      checksumOk: true,
+      maxFrl: '12G×4',
+    });
+    expect(stored.causalValidation).toMatchObject({ passed: true, droppedLines: 0 });
+  });
+
   it('v2: 타임라인과 근거 확인 결과를 저장한다', () => {
     const stored = toStoredAnalysis(analyzeAndValidate(demoLog), demoLog);
     expect(stored.version).toBe(STORED_VERSION);
@@ -193,56 +209,6 @@ describe('getIssueAnalysis', () => {
     const result = await getIssueAnalysis(issueContext);
     expect(result).toMatchObject({ issueKey: 'NQ-1', analysis: null, verdict: null });
     expect(Object.keys(result.outcomes)).toEqual(['confirmed', 'rejected', 'needs-more-data']);
-  });
-});
-
-describe('createDemoIssue', () => {
-  it('프로젝트 컨텍스트가 없거나 모르는 샘플이면 Jira 를 부르지 않고 오류', async () => {
-    expect((await createDemoIssue({ payload: {}, context: {} })).error).toMatch(
-      'Could not find the project',
-    );
-    expect(
-      (await createDemoIssue({ payload: { sampleId: 'nope' }, ...projectContext })).error,
-    ).toBe('Unknown sample.');
-    expect(requestJira).not.toHaveBeenCalled();
-  });
-
-  it('기본 샘플로 티켓을 만들고 Simulated 데모로 표시한다', async () => {
-    mockCreateFlow();
-    const result = await createDemoIssue({ payload: undefined, ...projectContext });
-
-    expect(result).toMatchObject({
-      key: 'NQ-9',
-      warnings: [],
-      sample: { id: 'frl-fallback', kind: 'Simulated' },
-    });
-    const fields = JSON.parse(requestJira.mock.calls[2][1].body).fields;
-    expect(fields.summary).toBe(
-      '[HDMI R4] Link (FRL/TMDS): TMDS Fallback After FRL Failure (HDMI1, 4K120)',
-    );
-    expect(fields.labels).toEqual(expect.arrayContaining(['rule-r4', DEMO_ISSUE_LABEL]));
-    expect(fields.description.content[0].content[0].text).toMatch(
-      'Demo issue from the built-in sample',
-    );
-
-    const put = (key) =>
-      requestJira.mock.calls.find(([path, o]) => o?.method === 'PUT' && path.endsWith(key));
-    const stored = JSON.parse(put('hdmi-analysis')[1].body);
-    expect(stored.sample).toEqual({
-      id: 'frl-fallback',
-      title: SAMPLES[0].title,
-      kind: 'Simulated',
-    });
-    expect(stored.log).toBe(demoLog);
-    const verdict = JSON.parse(put('hdmi-verdict')[1].body);
-    expect(verdict.records[0]).toMatchObject({ decision: 'new', ruleRecommended: 'new' });
-  });
-
-  it('정상 샘플로는 티켓을 만들지 않는다', async () => {
-    expect(
-      (await createDemoIssue({ payload: { sampleId: 'normal' }, ...projectContext })).error,
-    ).toMatch('No problem was found');
-    expect(requestJira).not.toHaveBeenCalled();
   });
 });
 
@@ -285,5 +251,133 @@ describe('loadSampleAnalysis', () => {
     expect(writes).toHaveLength(1);
     expect(writes[0][0]).toBe('/rest/api/3/issue/NQ-1/properties/hdmi-analysis');
     expect(JSON.parse(writes[0][1].body).hits[0].id).toBe('R4');
+  });
+});
+
+describe('analyzeLog: Wave 2 계약 필드', () => {
+  it('hypotheses·edid·causalValidation 을 붙이고 기존 validation 은 그대로 둔다', async () => {
+    const { analysis } = await analyzeLog({ payload: { text: demoLog } });
+    expect(analysis.validation).toMatchObject({ dropped: [] });
+    expect(analysis.hypotheses.find((h) => h.kind === 'rule').ruleId).toBe('R4');
+    expect(analysis.causalValidation).toEqual(
+      expect.objectContaining({
+        passed: expect.any(Boolean),
+        verifiedLines: expect.any(Number),
+        droppedLines: 0,
+        uncertainContext: expect.any(Boolean),
+        hasSourceBlindSpot: expect.any(Boolean),
+        violations: expect.any(Array),
+      }),
+    );
+    expect(analysis.edid).toMatchObject({
+      manufacturer: 'ZZK',
+      modelName: 'Kite27-UHD120',
+      checksumOk: true,
+      maxFrl: '12G×4',
+    });
+  });
+});
+
+describe('데모 값 채우기 전 삭제', () => {
+  it('countDemoTickets 는 데모 라벨 티켓 수만 센다', async () => {
+    requestJira.mockResolvedValueOnce(
+      ok({
+        issues: [
+          { key: 'NQ-1', fields: {} },
+          { key: 'NQ-2', fields: {} },
+        ],
+      }),
+    );
+    expect(await countDemoTickets(projectContext)).toEqual({ count: 2 });
+    const body = JSON.parse(requestJira.mock.calls[0][1].body);
+    expect(body.jql).toBe(
+      'project = "NQ" AND labels in ("hdmi-demo-seed-v2", "hdmi-demo-seed", "hdmi-demo-sample")',
+    );
+    expect((await countDemoTickets({ context: {} })).error).toMatch('Could not find the project');
+  });
+
+  const deleteResponse = (status) => ({
+    ok: false,
+    status,
+    json: async () => ({ errorMessages: [`HTTP ${status} from Jira`] }),
+  });
+  const deletes = () => requestJira.mock.calls.filter(([, o]) => o?.method === 'DELETE');
+
+  it('deleteDemoTickets 는 데모 티켓을 지우고, 이미 없는 이슈(404)는 지운 것으로 센다', async () => {
+    requestJira.mockResolvedValueOnce(
+      ok({
+        issues: [
+          { key: 'NQ-1', fields: {} },
+          { key: 'NQ-2', fields: {} },
+        ],
+      }),
+    );
+    requestJira.mockResolvedValueOnce({ ok: true, status: 204 });
+    requestJira.mockResolvedValueOnce(deleteResponse(404));
+    expect(await deleteDemoTickets(projectContext)).toEqual({ removed: 2 });
+    expect(deletes().map(([path]) => path)).toEqual([
+      '/rest/api/3/issue/NQ-1',
+      '/rest/api/3/issue/NQ-2',
+    ]);
+  });
+
+  it('삭제 권한이 없으면(403) 무엇이 필요한지 알려 준다', async () => {
+    requestJira.mockResolvedValueOnce(ok({ issues: [{ key: 'NQ-1', fields: {} }] }));
+    requestJira.mockResolvedValueOnce(deleteResponse(403));
+    const result = await deleteDemoTickets(projectContext);
+    expect(result.error).toMatch('Could not delete 1 of 1 earlier demo ticket(s)');
+    expect(result.error).toMatch('"Delete issues" permission');
+  });
+
+  it('그 밖의 삭제 실패는 Jira 오류를 그대로 보여 준다', async () => {
+    requestJira.mockResolvedValueOnce(ok({ issues: [{ key: 'NQ-1', fields: {} }] }));
+    requestJira.mockResolvedValueOnce(deleteResponse(400));
+    expect((await deleteDemoTickets(projectContext)).error).toMatch('NQ-1: HTTP 400 from Jira');
+  });
+
+  it('loadDemoHistory 는 지우지 않는다 (화면이 deleteDemoTickets 를 먼저 부름)', async () => {
+    requestJira.mockResolvedValue(ok({}));
+    await loadDemoHistory(projectContext);
+    expect(deletes()).toEqual([]);
+  });
+});
+
+describe('generateScenarioLog', () => {
+  it('같은 시드면 같은 로그, 모르는 시나리오는 고를 수 있는 목록과 함께 오류', async () => {
+    const a = await generateScenarioLog({ payload: { scenarioId: 'frl-black', seed: '7' } });
+    const b = await generateScenarioLog({ payload: { scenarioId: 'frl-black', seed: 7 } });
+    expect(a.text).toBe(b.text);
+    expect(a).toMatchObject({ scenarioId: 'frl-black', seed: 7 });
+    expect(a.scenarios).toBe(SCENARIO_CATALOG);
+    expect((await generateScenarioLog({ payload: { scenarioId: 'nope' } })).error).toMatch(
+      'frl-fallback',
+    );
+  });
+});
+
+describe('validateClaim', () => {
+  it('주장이 없으면 일부러 틀린 주장을 만들어 막는다', async () => {
+    const result = await validateClaim({ payload: { text: demoLog } });
+    expect(result.injected).toBe(true);
+    expect(result.validation.passed).toBe(false);
+    expect(result.validation.blockedClaims[0].reasons.join(' ')).toMatch('Phantom line citation');
+    expect(result.validation.hits).toBeUndefined();
+  });
+
+  it('로그에 있는 줄을 인용한 조심스러운 주장은 통과한다', async () => {
+    const result = await validateClaim({
+      payload: {
+        text: demoLog,
+        claim: 'L8 shows FRL training failed; a cable issue is a candidate.',
+      },
+    });
+    expect(result.injected).toBe(false);
+    expect(result.validation.blockedClaims).toEqual([]);
+  });
+
+  it('빈 로그면 오류', async () => {
+    expect((await validateClaim({ payload: { text: ' ' } })).error).toBe(
+      'Paste a log or pick a sample.',
+    );
   });
 });

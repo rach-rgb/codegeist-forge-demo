@@ -6,13 +6,6 @@ import { DECISION_KEYS } from './recommend';
  * 이슈 속성 값 한도(32KB) 안에 들도록 각 목록은 최근 MAX_ENTRIES 건만 남깁니다.
  */
 
-/** 재현 결과 키 → 이름 */
-export const OUTCOME_LABELS = {
-  confirmed: 'Confirmed (reproduced, cause is right)',
-  rejected: 'Rejected (not the cause)',
-  'needs-more-data': 'Needs more data',
-};
-export const OUTCOME_KEYS = Object.keys(OUTCOME_LABELS);
 export const MAX_ENTRIES = 50;
 
 export const emptyVerdict = () => ({ version: 1, records: [], outcomes: [] });
@@ -40,6 +33,22 @@ export function sanitizeGateInput(gate = {}) {
     jevModel: gate.jevModel ? String(gate.jevModel).slice(0, 40) : null,
     jevAnswers: Object.keys(answers).length ? answers : null,
     teamName: gate.teamName ? String(gate.teamName).slice(0, 120) : null,
+  };
+}
+
+/**
+ * 판정 게이트 결과(runGate 의 gate)에서 판정 기록에 남길 정보만 고릅니다.
+ * 프로젝트 페이지와 Rovo action 이 같은 모양으로 기록하게 합니다.
+ */
+export function gateRecordOf(gate) {
+  if (!gate) return undefined;
+  const team = (gate.teams ?? []).find((x) => x.id === gate.recommendation?.teamId);
+  return {
+    recommended: gate.recommendation?.decision,
+    provider: gate.judge?.provider === 'jev' && gate.judge?.status === 'ok' ? 'jev' : 'none',
+    jevModel: gate.judge?.model ?? null,
+    jevAnswers: gate.judge?.answers ?? null,
+    teamName: team?.name ?? null,
   };
 }
 

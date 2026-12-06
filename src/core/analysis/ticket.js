@@ -1,32 +1,21 @@
-import { PRIORITY_ORDER } from './rules';
+import { HEADER_LABELS } from '../constant/headers';
+import { STATUS_TEXT } from '../constant/stages';
+import { deriveEnrichedAnalysis } from './enriched';
+import { adapterKindOf } from './signalTelemetry';
 
 /** 분석 결과로 Jira 티켓 초안(요약, 우선순위, 라벨, ADF 설명)을 만듭니다. 순수 함수입니다. */
 
-/** 단계 상태 문구 (티켓 본문용) */
-export const STATUS_TEXT = {
-  ok: 'Passed',
-  degraded: 'Passed (degraded)',
-  fail: 'Failed',
-  skipped: 'Not in log (skipped)',
-  missing: 'Not reached',
-};
-
-export const BASE_LABELS = ['hdmi', 'display-evidence'];
+/** 이 앱이 만든 티켓 표시. 중복 후보·해결 이력 검색이 이 라벨로 찾습니다. */
+export const TRACKING_LABEL = 'display-evidence';
+export const BASE_LABELS = ['hdmi', TRACKING_LABEL];
+/** 이슈 속성 값 한도(32KB) 안에 들도록 원본 로그는 이 길이까지만 저장합니다. 화면의 길이 경고도 이 값을 씁니다. */
+export const STORED_LOG_CHARS = 12000;
 const SUMMARY_MAX = 255;
-/** 머리줄 키 이름 */
-export const HEADER_LABELS = {
-  source: 'Source',
-  gpu: 'GPU',
-  sink: 'Sink',
-  port: 'Port',
-  cable: 'Cable',
-  fw: 'Firmware',
-  source_fw: 'Source firmware',
-  sink_fw: 'Sink firmware',
-  symptom: 'Symptom',
-};
 /** 머리줄 키 이름 (모르는 키는 그대로) */
 export const headerLabel = (key) => HEADER_LABELS[key] ?? key;
+/** 머리줄 값 표시 (어댑터는 id 대신 이름) */
+export const headerValue = (key, value) =>
+  key === 'adapter' ? (adapterKindOf(value)?.label ?? value) : value;
 
 const text = (value, marks) => ({ type: 'text', text: String(value), ...(marks ? { marks } : {}) });
 const paragraph = (...content) => ({ type: 'paragraph', content });
@@ -45,7 +34,7 @@ const codeBlock = (value) => ({
 export function environmentLines(header = {}) {
   return Object.entries(header)
     .filter(([key]) => key !== 'symptom')
-    .map(([key, value]) => `${headerLabel(key)}: ${value}`);
+    .map(([key, value]) => `${headerLabel(key)}: ${headerValue(key, value)}`);
 }
 
 function shortMode(mode) {
@@ -87,7 +76,24 @@ export function buildLabels(analysis) {
   return [...new Set(labels)];
 }
 
-export function buildDescription(analysis) {
+/** 대역폭·케이블 판정 줄. 화면의 대역폭 절과 같은 문장입니다. */
+function linkAssessmentLines({ bandwidth, topology }) {
+  const lines = [];
+  if (bandwidth) {
+    lines.push(bandwidth.verdictHeadline, `Recommendation: ${bandwidth.actionAdvice}`);
+    lines.push(`Sink capability: ${bandwidth.sinkSpec.label}`);
+  }
+  if (topology?.cable) lines.push(`Cable: ${topology.cable.badge} · ${topology.cable.summary}`);
+  return lines;
+}
+
+/**
+ * Jira 설명(ADF).
+ * @param analysis analyzeAndValidate 결과
+ * @param {string} logText 원본 로그. 대역폭·케이블 판정과 재현 레시피를 이 로그로 계산합니다.
+ */
+export function buildDescription(analysis, logText = '') {
+  const enriched = deriveEnrichedAnalysis(analysis, logText);
   const content = [];
 
   content.push(heading('Symptom'));
@@ -108,16 +114,27 @@ export function buildDescription(analysis) {
     content.push(codeBlock(hit.evidence.map((e) => `L${e.line}  ${e.raw}`).join('\n')));
   });
 
+  const link = linkAssessmentLines(enriched);
+  if (link.length) {
+    content.push(heading('Bandwidth and cable assessment'));
+    content.push(bulletList(link));
+  }
+
   const env = environmentLines(analysis.header);
   if (env.length) {
     content.push(heading('Environment'));
     content.push(bulletList(env));
   }
 
-  const repro = [...new Set(analysis.hits.flatMap((hit) => hit.repro))];
+  const repro = [...new Set(analysis.hits.flatMap((hit) => hit.repro ?? []))];
   if (repro.length) {
     content.push(heading('Suggested reproduction'));
     content.push(bulletList(repro));
+  }
+
+  if (enriched.reproRecipe?.lines?.length) {
+    content.push(heading('Lab reproduction recipe'));
+    content.push(codeBlock(enriched.reproRecipe.lines.join('\n')));
   }
 
   content.push(
@@ -132,23 +149,26 @@ export function buildDescription(analysis) {
   return { type: 'doc', version: 1, content };
 }
 
-/** 티켓 초안. 이슈가 아니면 null. */
-export function buildTicketDraft(analysis) {
+/**
+ * 티켓 초안. 이슈가 아니면 null.
+ * @param {string} logText 분석한 원본 로그 (설명의 대역폭 판정·재현 레시피용)
+ */
+export function buildTicketDraft(analysis, logText = '') {
   if (analysis.verdict !== 'issue') return null;
   return {
     summary: buildSummary(analysis),
     priority: analysis.hits[0].priority,
     labels: buildLabels(analysis),
-    description: buildDescription(analysis),
+    description: buildDescription(analysis, logText),
   };
 }
 
-export { PRIORITY_ORDER };
-
 /**
- * 기존 티켓에 다는 "근거 추가" 코멘트(ADF). 같은 증상이 다시 나왔다는 사실과 근거 줄만 담습니다.
+ * 기존 티켓에 다는 "근거 추가" 코멘트(ADF). 같은 증상이 다시 나왔다는 사실, 근거 줄,
+ * 그리고 새 티켓 본문과 같은 대역폭·케이블 판정 줄을 담습니다.
+ * @param {{ reproCount?: number, logText?: string }} options logText 는 판정 계산에 쓰는 원본 로그
  */
-export function buildEvidenceComment(analysis, { reproCount = null } = {}) {
+export function buildEvidenceComment(analysis, { reproCount = null, logText = '' } = {}) {
   const primary = analysis.hits[0];
   const content = [
     paragraph(
@@ -170,6 +190,11 @@ export function buildEvidenceComment(analysis, { reproCount = null } = {}) {
     content.push(codeBlock(hit.evidence.map((e) => `L${e.line}  ${e.raw}`).join('\n')));
   });
   if (!primary) content.push(paragraph(text('No rule matched.')));
+  const link = linkAssessmentLines(deriveEnrichedAnalysis(analysis, logText));
+  if (link.length) {
+    content.push(paragraph(text('Bandwidth and cable assessment', [{ type: 'strong' }])));
+    content.push(bulletList(link));
+  }
   return { type: 'doc', version: 1, content };
 }
 

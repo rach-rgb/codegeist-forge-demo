@@ -1,72 +1,309 @@
 import { analyzeAndValidate } from '../core/analysis';
-import { DECISION_LABELS, holdHints, ruleRecommendation } from '../core/gate/recommend';
-import { readVerdict } from '../flows/record';
+import { evaluateEdidModes } from '../core/analysis/bandwidthMatrix';
+import { parseEdidHex } from '../core/analysis/edid';
+import { restoreLineBreaks } from '../core/analysis/parser';
+import { gateRecordOf } from '../core/gate/verdict';
+import { SAMPLES } from '../data/samples';
 import { runGate } from '../flows/runGate';
-import { getIssueProperty } from '../services/jira';
+import {
+  addEvidenceToIssue,
+  createTicketFromLog,
+  ISSUE_KEY,
+  projectIssueKey,
+} from '../flows/tickets';
+import { getIssueProperty, getProjectId, getSiteUrl, issueUrl } from '../services/jira';
+import {
+  ACTION_KEYS,
+  buildEdidSolution,
+  buildSolution,
+  nextAfterAnalyze,
+  nextAfterContext,
+  retryError,
+  SAMPLE_IDS,
+} from './solution';
 
 /**
- * Rovo action 핸들러. (payload, context) 를 받고, 둘 다 Jira 에 쓰지 않습니다.
- * - payload: manifest 의 inputs 값(LLM 이 채움) + payload.context (지금 보는 Jira 화면)
- * - 입력값은 권한 판단에 쓰지 않습니다. Jira 호출은 모두 사용자 권한(asUser)입니다.
+ * Rovo action 진입점 (manifest.yml 의 action 모듈). Forge 리졸버가 아니라 action 함수로 불립니다.
+ * - payload: action inputs (logText, sampleId, issueKey, edidHex, projectKey, targetIssueKey) + payload.context
+ *   (Jira 안에서 부르면 payload.context.jira 에 issueKey·projectKey·projectId, 그리고 cloudId)
+ * - 입력은 LLM 이 채우므로 형식을 검사하고, 권한은 api.asUser() 로 Jira 가 다시 확인합니다.
+ * 판정은 규칙이 하고, 응답은 solution.js 의 구조(diagnosis·guardrails·playbook·nextRecommendedAction)로 돌려줍니다.
  */
 
-const ISSUE_KEY = /^[A-Z][A-Z0-9_]*-\d+$/;
+/** 쓰기 action 을 끄는 Forge 변수. 'false' 면 쓰지 않고 판정 게이트 링크만 안내합니다. */
+export const WRITE_SWITCH = 'ROVO_WRITE_ENABLED';
+const PROJECT_KEY = /^[A-Z][A-Z0-9_]+$/;
+/** 로그를 고르는 입력 (edidHex 와 함께 받지 않습니다) */
+const LOG_INPUTS = ['logText', 'sampleId', 'issueKey'];
 
-const toCause = ({ id, title, priority, causes, evidence }) => ({
-  rule: id,
-  title,
-  priority,
-  causes,
-  evidence,
-});
+const jiraContext = (payload) => payload?.context?.jira ?? {};
+const accountIdOf = (payload, context) =>
+  context?.principal?.accountId ?? context?.accountId ?? payload?.context?.accountId ?? null;
+const clean = (value) =>
+  String(value ?? '')
+    .trim()
+    .toUpperCase();
 
 /**
- * action analyze-hdmi-log: 로그 분석 + 추천. 프로젝트를 알면 판정 게이트(비슷한 티켓·해결 이력)까지 돌립니다.
- * Teamwork Graph 는 Rovo action 안에서 권한 오류 보고가 있어 cloudId 를 넘기지 않고 건너뜁니다 (JQL 로 찾음).
+ * 분석할 로그를 고릅니다: logText → sampleId → issueKey(저장된 분석의 원본 로그) → 지금 보고 있는 이슈.
+ * @returns {Promise<{ text, source, logInput, sample } | { error, howToFix }>}
  */
-export async function analyzeHdmiLog(payload = {}) {
-  const text = String(payload.log ?? '');
-  if (!text.trim()) return { error: 'The log is empty. Ask the user to paste an HDMI log.' };
+export async function resolveLog(payload) {
+  const logText = restoreLineBreaks(String(payload?.logText ?? '')).trim();
+  if (logText) {
+    return {
+      text: logText,
+      source: { kind: 'logText', lines: logText.split('\n').length },
+      logInput: { logText: '<the same log text>' },
+      sample: null,
+    };
+  }
 
-  const analysis = analyzeAndValidate(text);
-  const projectKey = payload.context?.jira?.projectKey;
-  const gate = projectKey ? (await runGate({ text, projectKey, analysis })).gate : null;
-  const { decision, duplicateKey } = gate?.recommendation ?? ruleRecommendation(analysis);
+  const sampleId = String(payload?.sampleId ?? '').trim();
+  if (sampleId) {
+    const sample = SAMPLES.find((s) => s.id === sampleId.toLowerCase());
+    if (!sample)
+      return retryError(`Unknown sampleId "${sampleId}". Use one of: ${SAMPLE_IDS.join(', ')}.`, [
+        'sampleId',
+      ]);
+    return {
+      text: sample.text,
+      source: { kind: 'sample', sampleId: sample.id, title: sample.title, simulated: true },
+      logInput: { sampleId: sample.id },
+      sample,
+    };
+  }
+
+  const issueKey = clean(payload?.issueKey) || clean(jiraContext(payload).issueKey);
+  if (issueKey) {
+    if (!ISSUE_KEY.test(issueKey))
+      return retryError(`"${issueKey}" is not a Jira issue key. Use the form PROJ-123.`, [
+        'issueKey',
+      ]);
+    const stored = await getIssueProperty(issueKey);
+    if (stored.error)
+      return retryError(
+        `Could not read issue ${issueKey} (${stored.error}). Check the key and that you can see the issue.`,
+        ['issueKey', 'logText'],
+      );
+    if (!stored.value?.log)
+      return retryError(
+        `Issue ${issueKey} has no stored HDMI analysis. Pass the log as logText, or a built-in sampleId.`,
+        ['logText', 'sampleId'],
+      );
+    return {
+      text: stored.value.log,
+      source: {
+        kind: 'issue',
+        issueKey,
+        logTruncated: Boolean(stored.value.logTruncated),
+        simulated: Boolean(stored.value.sample),
+      },
+      logInput: { issueKey },
+      sample: null,
+    };
+  }
+
+  return retryError('No log given. Pass logText, a built-in sampleId, or an issueKey.');
+}
+
+/**
+ * 판정 게이트에 쓸 프로젝트: projectKey 입력 → 지금 보고 있는 프로젝트 → issueKey 의 앞부분.
+ * @returns {Promise<{ projectKey, projectId } | { error, howToFix }>}
+ */
+export async function resolveProject(payload) {
+  const ctx = jiraContext(payload);
+  const projectKey =
+    clean(payload?.projectKey) ||
+    clean(ctx.projectKey) ||
+    clean(payload?.issueKey).split('-')[0] ||
+    clean(payload?.targetIssueKey).split('-')[0];
+  if (!projectKey)
+    return retryError('No Jira project given. Pass projectKey (for example PROJ).', ['projectKey']);
+  if (!PROJECT_KEY.test(projectKey))
+    return retryError(`"${projectKey}" is not a Jira project key. Use capitals, such as PROJ.`, [
+      'projectKey',
+    ]);
+  if (ctx.projectId && clean(ctx.projectKey) === projectKey)
+    return { projectKey, projectId: String(ctx.projectId) };
+  const found = await getProjectId(projectKey);
+  if (found.error)
+    return retryError(`${found.error}. Check the project key and your access.`, ['projectKey']);
+  return { projectKey, projectId: found.id };
+}
+
+/** 사람이 확인하는 판정 게이트 (프로젝트 페이지) 안내 링크 */
+async function gateLink(projectKey) {
+  const siteUrl = await getSiteUrl();
+  return issueUrl(siteUrl, projectKey);
+}
+
+const gateHint = (url) =>
+  `Open ${url}, then the "HDMI Log Analyzer" tab of the project, paste the same log and use the decision gate.`;
+
+/**
+ * edidHex 만 받았을 때: EDID 해석과 대표 모드 가능 여부. 로그 입력과 같이 오면 고쳐 부르라고 돌려줍니다.
+ * @returns {object | null} edidHex 가 없으면 null
+ */
+function analyzeEdidOnly(payload) {
+  const edidHex = String(payload?.edidHex ?? '').trim();
+  if (!edidHex) return null;
+  if (LOG_INPUTS.some((k) => String(payload?.[k] ?? '').trim()))
+    return retryError(
+      'Give either edidHex or a log input (logText, sampleId or issueKey), not both. To analyze a log that includes the EDID, put it in the log as an EDID_READ line with edid=<hex>.',
+      ['edidHex', 'logText'],
+    );
+  const edid = parseEdidHex(edidHex);
+  if (!edid)
+    return retryError(
+      'edidHex is not an EDID. Pass only the hex bytes, at least 128 bytes (256 hex characters); spaces, line breaks and 0x prefixes are fine.',
+      ['edidHex'],
+    );
+  return buildEdidSolution(edid, evaluateEdidModes(edid));
+}
+
+/** action: analyze-hdmi-log (GET). 저장하지 않습니다. */
+export async function analyzeHdmiLog(payload) {
+  const edidOnly = analyzeEdidOnly(payload);
+  if (edidOnly) return edidOnly;
+  const log = await resolveLog(payload);
+  if (log.error) return log;
+  const analysis = analyzeAndValidate(log.text);
+  return buildSolution(analysis, {
+    source: log.source,
+    logText: log.text,
+    nextRecommendedAction: nextAfterAnalyze(analysis, log.logInput),
+  });
+}
+
+/** action: find-related-context (GET). 판정 게이트를 돌려 중복·해결 이력·담당 팀·추천을 돌려줍니다. 쓰지 않습니다. */
+export async function findRelatedContext(payload) {
+  const log = await resolveLog(payload);
+  if (log.error) return log;
+  const project = await resolveProject(payload);
+  if (project.error) return project;
+
+  const { analysis, gate } = await runGate({
+    text: log.text,
+    projectKey: project.projectKey,
+    projectId: project.projectId,
+    cloudId: payload?.context?.cloudId,
+  });
+  const gateUrl = await gateLink(project.projectKey);
   return {
-    verdict: analysis.verdict,
-    lastOkStage: analysis.lastOk,
-    firstFailedStage: analysis.firstFail,
-    findings: analysis.hits.map(toCause),
-    recommendation: DECISION_LABELS[decision],
-    similarTicket: duplicateKey,
-    projectChecked: projectKey ?? null,
-    pastFixes: (gate?.history.items ?? []).map(({ key, summary, note }) => ({
-      key,
-      summary,
-      note,
-    })),
-    moreLogsNeeded: decision === 'hold' ? holdHints(analysis) : [],
+    ...buildSolution(analysis, {
+      source: log.source,
+      logText: log.text,
+      history: gate.history,
+      nextRecommendedAction: nextAfterContext(gate, {
+        logInput: log.logInput,
+        projectKey: project.projectKey,
+        gateUrl,
+      }),
+    }),
+    relatedContext: {
+      projectKey: project.projectKey,
+      recommendation: {
+        decision: gate.recommendation.decision,
+        reasons: gate.recommendation.reasons ?? [],
+        duplicateKey: gate.recommendation.duplicateKey ?? null,
+        priority: gate.recommendation.priority ?? null,
+      },
+      openDuplicates: gate.duplicates.items.map((d) => ({
+        key: d.key,
+        summary: d.summary,
+        status: d.status ?? null,
+        url: d.url ?? null,
+      })),
+      duplicateSearch: gate.duplicates.note,
+      ownerTeams: gate.teams.slice(0, 3).map((t) => ({
+        name: t.name,
+        solvedSameStage: t.solved ?? 0,
+        members: (t.members ?? []).length,
+      })),
+      historyNote: gate.history.note,
+      teamworkGraphError: gate.teamworkGraphError ?? null,
+      gateUrl,
+    },
   };
 }
 
-/** action get-hdmi-analysis: 이슈에 저장된 분석 결과와 재현 결과. 이슈 키가 없으면 지금 보는 이슈 */
-export async function getHdmiAnalysis(payload = {}) {
-  const wanted = String(payload.issueKey ?? '')
-    .trim()
-    .toUpperCase();
-  const issueKey = ISSUE_KEY.test(wanted) ? wanted : payload.context?.jira?.issueKey;
-  if (!issueKey) return { error: 'No issue key. Ask the user which Jira issue to look at.' };
+/** 쓰지 않고 끝낼 때의 응답 (사람이 판정 게이트에서 이어가도록) */
+const notWritten = (reason, gateUrl, extra = {}) => ({
+  written: false,
+  reason,
+  fallback: { gateUrl, howTo: gateHint(gateUrl) },
+  ...extra,
+});
 
-  const [saved, verdict] = await Promise.all([getIssueProperty(issueKey), readVerdict(issueKey)]);
-  if (saved.error) return saved;
-  if (!saved.value) return { error: `${issueKey} has no saved HDMI analysis.` };
-  return {
-    issueKey,
-    simulated: Boolean(saved.value.sample),
-    verdict: saved.value.verdict,
-    lastOkStage: saved.value.lastOk,
-    firstFailedStage: saved.value.firstFail,
-    findings: saved.value.hits.map(toCause),
-    reproductionOutcomes: verdict.value?.outcomes ?? [],
-  };
+/**
+ * action: create-or-add-evidence (CREATE). 사용자가 동의한 뒤에만 부르도록 description 에 적혀 있습니다.
+ * targetIssueKey 가 있으면 그 이슈에 근거를 더하고, 없으면 판정 게이트가 'new' 를 추천할 때만 새 티켓을 만듭니다.
+ * 중복이 있거나(add) 근거가 부족하면(hold) 쓰지 않고 다음 입력을 안내합니다.
+ */
+export async function createOrAddEvidence(payload, context, env = process.env) {
+  const log = await resolveLog(payload);
+  if (log.error) return log;
+  const project = await resolveProject(payload);
+  if (project.error) return project;
+  const { projectKey } = project;
+  const gateUrl = await gateLink(projectKey);
+
+  if (env[WRITE_SWITCH] === 'false')
+    return notWritten('Writing from chat is turned off for this app.', gateUrl);
+
+  const accountId = accountIdOf(payload, context);
+  const { analysis, gate } = await runGate({
+    text: log.text,
+    projectKey,
+    projectId: project.projectId,
+    cloudId: payload?.context?.cloudId,
+  });
+  const record = gateRecordOf(gate);
+
+  const target = clean(payload?.targetIssueKey);
+  if (target) {
+    if (!projectIssueKey(target, projectKey))
+      return retryError(
+        `targetIssueKey must be an issue in project ${projectKey}, such as ${projectKey}-123.`,
+        ['issueKey'],
+      );
+    const added = await addEvidenceToIssue({
+      projectKey,
+      issueKey: target,
+      text: log.text,
+      gate: record,
+      accountId,
+    });
+    if (added.error) return notWritten(added.error, gateUrl);
+    return { written: true, action: 'evidence-added', issue: added, gateUrl };
+  }
+
+  const { decision, duplicateKey, reasons = [] } = gate.recommendation;
+  if (decision === 'add')
+    return notWritten(
+      `An open ticket already covers this (${duplicateKey}). Call ${ACTION_KEYS.write} again with targetIssueKey "${duplicateKey}" to add evidence instead of creating a duplicate.`,
+      gateUrl,
+      {
+        nextRecommendedAction: {
+          inputs: { ...log.logInput, projectKey, targetIssueKey: duplicateKey },
+        },
+      },
+    );
+  if (decision !== 'new')
+    return notWritten(
+      `The decision gate recommends "${decision}", so nothing was written. ${reasons.join(' ')}`.trim(),
+      gateUrl,
+      { collectBeforeRetry: gate.holdHints ?? [], verdict: analysis.verdict },
+    );
+
+  const created = await createTicketFromLog({
+    projectKey,
+    text: log.text,
+    gate: record,
+    accountId,
+    sample: log.sample,
+  });
+  if (created.error) return notWritten(created.error, gateUrl);
+  return { written: true, action: 'created', issue: created, gateUrl };
 }

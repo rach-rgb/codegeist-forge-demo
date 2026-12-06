@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Inline, LoadingButton, SectionMessage, Stack, Text } from '@forge/react';
+import { Inline, LoadingButton, Stack, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
+import { ErrorMessage } from './ErrorMessage';
 
 /** 분석이 없는 이슈 패널: 분석이 어디서 오는지 안내하고, 내장 샘플 분석을 이 이슈에 불러올 수 있게 합니다. */
 export const EmptyPanel = ({ onLoaded }) => {
@@ -36,11 +37,7 @@ export const EmptyPanel = ({ onLoaded }) => {
           {error ? 'Try again' : 'Load sample analysis into this issue'}
         </LoadingButton>
       </Inline>
-      {error && (
-        <SectionMessage appearance="error">
-          <Text>{error}</Text>
-        </SectionMessage>
-      )}
+      {error && <ErrorMessage>{error}</ErrorMessage>}
     </Stack>
   );
 };

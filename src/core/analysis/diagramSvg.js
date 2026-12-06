@@ -1,58 +1,10 @@
+import { STATUS_PALETTE } from '../constant/diagramPalette';
+import { STAGE_LABELS, STAGE_STATUS, STATUS_TEXT } from '../constant/stages';
+
 /**
  * Pure SVG state-machine diagram generator for HDMI handshake stages.
- * Produces compact, dependency-free SVG markup and utf8/base64 Data URIs.
+ * Produces compact, dependency-free SVG markup and a utf8 Data URI.
  */
-
-export const STAGE_LABELS_EN = {
-  hpd: 'HPD',
-  edid: 'EDID',
-  link: 'Link (FRL/TMDS)',
-  hdcp: 'HDCP',
-  video: 'VIDEO',
-};
-
-export const STATUS_PALETTE = {
-  ok: {
-    badge: 'PASS',
-    bg: '#DCFFF1',
-    border: '#1F845A',
-    text: '#164B35',
-    dash: '',
-    lozenge: 'success',
-  },
-  degraded: {
-    badge: 'DEGRADED',
-    bg: '#FFF7D6',
-    border: '#B65C02',
-    text: '#5F3811',
-    dash: '',
-    lozenge: 'moved',
-  },
-  fail: {
-    badge: 'FAIL',
-    bg: '#FFECEB',
-    border: '#C9372C',
-    text: '#5D1F1A',
-    dash: '',
-    lozenge: 'removed',
-  },
-  skipped: {
-    badge: 'SKIPPED',
-    bg: '#F1F2F4',
-    border: '#758195',
-    text: '#44546F',
-    dash: '4 3',
-    lozenge: 'default',
-  },
-  missing: {
-    badge: 'NOT REACHED',
-    bg: '#F7F8F9',
-    border: '#8590A2',
-    text: '#626F86',
-    dash: '4 3',
-    lozenge: 'default',
-  },
-};
 
 function escapeXml(value = '') {
   return String(value)
@@ -81,15 +33,15 @@ export function buildStageDiagramSvg(stages = [], { firstFail = null } = {}) {
   const nodes = list.map((stage, idx) => {
     const x = padX + idx * (boxW + gap);
     const y = padY;
-    const style = STATUS_PALETTE[stage.status] ?? STATUS_PALETTE.missing;
-    const label = STAGE_LABELS_EN[stage.id] ?? stage.label ?? stage.id;
-    const isPrimaryFail = firstFail && stage.id === firstFail && stage.status === 'fail';
+    const style = STATUS_PALETTE[stage.status] ?? STATUS_PALETTE[STAGE_STATUS.MISSING];
+    const label = STAGE_LABELS[stage.id] ?? stage.label ?? stage.id;
+    const isPrimaryFail = firstFail && stage.id === firstFail && stage.status === STAGE_STATUS.FAIL;
     const strokeW = isPrimaryFail ? 2.5 : 1.5;
     const dashAttr = style.dash ? ` stroke-dasharray="${style.dash}"` : '';
 
     const rect = `<rect x="${x}" y="${y}" width="${boxW}" height="${boxH}" rx="8" fill="${style.bg}" stroke="${style.border}" stroke-width="${strokeW}"${dashAttr} />`;
     const titleText = `<text x="${x + boxW / 2}" y="${y + 24}" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="${style.text}">${escapeXml(label)}</text>`;
-    const badgeText = `<text x="${x + boxW / 2}" y="${y + 44}" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" font-weight="600" fill="${style.border}">${escapeXml(style.badge)}</text>`;
+    const badgeText = `<text x="${x + boxW / 2}" y="${y + 44}" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" font-weight="600" fill="${style.border}">${escapeXml(STATUS_TEXT[stage.status] ?? STATUS_TEXT[STAGE_STATUS.MISSING])}</text>`;
 
     let arrow = '';
     if (idx < list.length - 1) {
@@ -105,13 +57,7 @@ export function buildStageDiagramSvg(stages = [], { firstFail = null } = {}) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${totalW}" height="${totalH}" viewBox="0 0 ${totalW} ${totalH}" role="img" aria-label="HDMI protocol stage diagram">${nodes.join('')}</svg>`;
 }
 
-/**
- * Encodes an SVG string as a `data:image/svg+xml` URI (`utf8` or `base64`).
- */
-export function toSvgDataUri(svg = '', encoding = 'utf8') {
-  if (encoding === 'base64') {
-    const encoded = Buffer.from(String(svg), 'utf8').toString('base64');
-    return `data:image/svg+xml;base64,${encoded}`;
-  }
+/** Encodes an SVG string as a `data:image/svg+xml;utf8` URI (shown by the UI Kit Image component). */
+export function toSvgDataUri(svg = '') {
   return `data:image/svg+xml;utf8,${encodeURIComponent(String(svg))}`;
 }
