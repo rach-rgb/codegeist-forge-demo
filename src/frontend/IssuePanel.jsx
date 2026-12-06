@@ -5,6 +5,7 @@ import ForgeReconciler, {
   CodeBlock,
   Heading,
   Inline,
+  Link,
   Lozenge,
   SectionMessage,
   Spinner,
@@ -82,18 +83,60 @@ const VerdictSection = ({ verdict, outcomes, onRecorded }) => {
   );
 };
 
-/** 원인 티켓: 이 원인으로 확정된 티켓은 이 티켓에 링크됩니다. */
-const CauseTicket = ({ cause, categories }) => (
-  <Stack space="space.100">
-    <Inline space="space.100" alignBlock="center">
+/** 원인 티켓: 이 원인으로 확정된 사례 티켓의 영향 범위(미해결·모델·펌웨어·고객사)를 보여줍니다. */
+const CauseTicket = ({ cause, impact, categories }) => (
+  <Stack space="space.150">
+    <Inline space="space.100" alignBlock="center" shouldWrap>
       <Lozenge appearance="new">Known cause</Lozenge>
       <Text weight="bold">{cause.title}</Text>
     </Inline>
     <Text>Category: {categories[cause.category] ?? cause.category}</Text>
-    <Text>
-      Tickets with this root cause are linked to this one. The decision gate shows this cause, its
-      fixes and who fixed it when a new log has the same symptom.
-    </Text>
+    {impact && impact.total > 0 ? (
+      <Stack space="space.100">
+        <Text weight="bold">
+          {`Impact: ${impact.total} linked ticket(s) · ${impact.open} open · ${impact.resolved} resolved · ${impact.verified} verified fix(es)`}
+        </Text>
+        {impact.latestFix && <Text>Latest fix: {impact.latestFix}</Text>}
+        {impact.models.length > 0 && <Text>Affected models: {impact.models.join(', ')}</Text>}
+        {impact.firmwares.length > 0 && (
+          <Text>
+            Sink firmwares: {impact.firmwares.join(', ')}
+            {impact.firmware
+              ? ` (${impact.firmware.count} of ${impact.firmware.of} on ${impact.firmware.value})`
+              : ''}
+          </Text>
+        )}
+        {impact.customers.length > 0 && (
+          <Text>Affected customers: {impact.customers.join(', ')}</Text>
+        )}
+        <Stack space="space.050">
+          <Text weight="bold">Linked tickets</Text>
+          {impact.cases.map((c) => (
+            <Inline key={c.key} space="space.100" alignBlock="center" shouldWrap>
+              <Lozenge appearance={c.done ? 'success' : 'inprogress'}>
+                {c.done ? 'Done' : 'Open'}
+              </Lozenge>
+              {c.url ? (
+                <Link href={c.url} openNewTab>
+                  {c.key}
+                </Link>
+              ) : (
+                <Text weight="bold">{c.key}</Text>
+              )}
+              <Text>
+                {c.summary || c.sink || ''}
+                {c.customer ? ` · ${c.customer}` : ''}
+              </Text>
+            </Inline>
+          ))}
+        </Stack>
+      </Stack>
+    ) : (
+      <Text>
+        No tickets have been linked to this cause yet. Confirm a root cause in a ticket&apos;s HDMI
+        Analysis panel to link it here.
+      </Text>
+    )}
   </Stack>
 );
 
@@ -119,7 +162,13 @@ const App = () => {
   }
   const categories = data.causeCategories ?? {};
   if (data.knowledge?.cause)
-    return <CauseTicket cause={data.knowledge.cause} categories={categories} />;
+    return (
+      <CauseTicket
+        cause={data.knowledge.cause}
+        impact={data.knowledge.impact ?? null}
+        categories={categories}
+      />
+    );
   const verdictSection = (
     <VerdictSection
       verdict={data.verdict}
