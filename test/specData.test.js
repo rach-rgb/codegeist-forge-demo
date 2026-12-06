@@ -15,10 +15,10 @@ describe('data/spec', () => {
     expect(new Set(claims.map((c) => c.id)).size).toBe(claims.length);
   });
 
-  test('every source has a url, publisher, tier and license', () => {
+  test('every source has a url, title, tier and license', () => {
     for (const s of sources) {
       expect(s.url).toMatch(/^https:\/\//);
-      expect(s.publisher).toBeTruthy();
+      expect(s.title).toBeTruthy();
       expect(s.tier).toBeTruthy();
       expect(s.license).toBeTruthy();
     }
@@ -26,14 +26,14 @@ describe('data/spec', () => {
 
   test('sourced claims cite a known source with excerpts, policy claims explain themselves', () => {
     for (const c of claims) {
-      expect(['sourced', 'policy']).toContain(c.basis);
-      if (c.basis === 'sourced') {
+      if (c.sourceId) {
         expect(sourceIds.has(c.sourceId)).toBe(true);
         expect(c.excerpts.length).toBeGreaterThan(0);
         c.excerpts.forEach((e) => expect(e.length).toBeGreaterThanOrEqual(8));
+        expect(c.note).toBeUndefined();
       } else {
         expect(c.note.length).toBeGreaterThan(20);
-        expect(c.sourceId).toBeUndefined();
+        expect(c.excerpts).toBeUndefined();
       }
     }
   });
@@ -53,7 +53,7 @@ describe('data/spec', () => {
     }
   });
 
-  // lock.json is produced by `npm run spec:fetch` (CI, which has internet access).
+  // lock.json is written by `npm run spec:fetch`.
   (fs.existsSync(lockPath) ? test : test.skip)(
     'every sourced claim is verified in lock.json',
     () => {

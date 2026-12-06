@@ -3,8 +3,6 @@
     "id": "wikipedia-hdmi",
     "title": "HDMI (Wikipedia)",
     "url": "https://en.wikipedia.org/wiki/HDMI",
-    "publisher": "Wikipedia",
-    "kind": "encyclopedia",
     "tier": "secondary",
     "license": "CC BY-SA 4.0"
   },
@@ -12,8 +10,6 @@
     "id": "wikipedia-hdcp",
     "title": "High-bandwidth Digital Content Protection (Wikipedia)",
     "url": "https://en.wikipedia.org/wiki/High-bandwidth_Digital_Content_Protection",
-    "publisher": "Wikipedia",
-    "kind": "encyclopedia",
     "tier": "secondary",
     "license": "CC BY-SA 4.0"
   },
@@ -21,8 +17,6 @@
     "id": "lkml-scdc-hdmi21",
     "title": "[PATCH v8 3/5] drm/scdc-helper: Implement parsing and printing HDMI 2.1 fields",
     "url": "https://lkml.iu.edu/2607.2/12554.html",
-    "publisher": "Linux kernel mailing list (drm)",
-    "kind": "kernel-patch",
     "tier": "primary-open",
     "license": "GPL-2.0 / MIT (kernel DRM headers; verify per file)"
   },
@@ -30,8 +24,6 @@
     "id": "lkml-dw-hdmi-debounce",
     "title": "[PATCH v7 19/23] drm: bridge: dw_hdmi: Use delayed_work to debounce hotplug event",
     "url": "https://lkml.iu.edu/2605.2/12087.html",
-    "publisher": "Linux kernel mailing list (drm)",
-    "kind": "kernel-discussion",
     "tier": "secondary",
     "license": "Authors' copyright; short quotes only"
   },
@@ -39,10 +31,6 @@
     "id": "kernel-i915-hotplug",
     "title": "drivers/gpu/drm/i915/intel_hotplug.c",
     "url": "https://android.googlesource.com/kernel/common/+/7fed98f4/drivers/gpu/drm/i915/intel_hotplug.c",
-    "fetchUrl": "https://android.googlesource.com/kernel/common/+/7fed98f4/drivers/gpu/drm/i915/intel_hotplug.c?format=TEXT",
-    "encoding": "base64",
-    "publisher": "Linux kernel (i915 driver)",
-    "kind": "kernel-source",
     "tier": "primary-open",
     "license": "MIT"
   },
@@ -50,8 +38,6 @@
     "id": "grl-hdcp2",
     "title": "HDCP 2 overview (Granite River Labs)",
     "url": "https://graniteriverlabs.com/en-us/technical-blog/hdcp-2-overview",
-    "publisher": "Granite River Labs",
-    "kind": "vendor-doc",
     "tier": "secondary",
     "license": "Copyright GRL; short quotes only"
   },
@@ -59,8 +45,6 @@
     "id": "synopsys-hdcp2",
     "title": "Understanding HDMI & HDCP 2.2 Authentication (Synopsys)",
     "url": "https://www.synopsys.com/blogs/chip-design/hdmi-hdcp2-authentication-process.html",
-    "publisher": "Synopsys",
-    "kind": "vendor-doc",
     "tier": "secondary",
     "license": "Copyright Synopsys; short quotes only"
   },
@@ -68,8 +52,6 @@
     "id": "ti-slla598",
     "title": "TI SLLA598: HDMI 2.1 FRL / TMDS1204 application note",
     "url": "https://ti.com/document-viewer/lit/html/SLLA598/GUID-CB87B598-8142-49D9-9344-E266007FCFE7",
-    "publisher": "Texas Instruments",
-    "kind": "vendor-doc",
     "tier": "secondary",
     "license": "Copyright TI; short quotes only"
   },
@@ -77,8 +59,6 @@
     "id": "freedesktop-i915-9705",
     "title": "drm/intel issue 9705: EDID has corrupt header",
     "url": "https://gitlab.freedesktop.org/drm/intel/-/issues/9705",
-    "publisher": "freedesktop.org GitLab (user bug report)",
-    "kind": "bug-report",
     "tier": "real-world-log",
     "license": "Author's copyright; short quotes only"
   },
@@ -86,8 +66,6 @@
     "id": "edid-decode-man",
     "title": "edid-decode(1) manual",
     "url": "https://manpages.debian.org/testing/edid-decode/edid-decode.1.en.html",
-    "publisher": "edid-decode (linuxtv.org)",
-    "kind": "tool-doc",
     "tier": "secondary",
     "license": "MIT"
   }

@@ -1,21 +1,17 @@
 /**
  * Fetches every source in data/spec/sources.json, checks that each excerpt in data/spec/claims.json
- * appears verbatim in the fetched text, and writes data/spec/lock.json (retrieval time, SHA-256, result).
- *
- *   npm run spec:fetch            fetch + verify, exit 1 if any sourced claim is not found
- *   npm run spec:fetch -- --keep  also keep the plain-text snapshots in data/spec/snapshots/ (git-ignored)
- *
- * Snapshots are not committed because most sources are copyrighted; the lock file records their hash.
+ * appears verbatim in the fetched text, and writes data/spec/lock.json (retrieval time and SHA-256 of
+ * each page text, verified flag of each claim). Run it by hand: `npm run spec:fetch`.
+ * Exits with 1 if any excerpt is not found. Page text is not stored because most sources are copyrighted.
  */
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SPEC_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'spec');
 const USER_AGENT =
   'codegeist-forge-demo spec verifier (+https://github.com/rach-rgb/codegeist-forge-demo)';
-const keepSnapshots = process.argv.includes('--keep');
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 
@@ -70,48 +66,45 @@ async function fetchWithRetry(url) {
   }
 }
 
-async function fetchSource(source) {
-  const response = await fetchWithRetry(source.fetchUrl ?? source.url);
+/** Gitiles serves raw file text only as base64 when asked with ?format=TEXT. */
+const GITILES_HOST = 'android.googlesource.com';
+
+async function fetchText(url) {
+  const isGitiles = new URL(url).host === GITILES_HOST;
+  const response = await fetchWithRetry(isGitiles ? `${url}?format=TEXT` : url);
   const raw = await response.text();
-  const body = source.encoding === 'base64' ? Buffer.from(raw, 'base64').toString('utf8') : raw;
-  return { status: response.status, text: normalize(toText(body)), bytes: Buffer.byteLength(raw) };
+  const body = isGitiles ? Buffer.from(raw, 'base64').toString('utf8') : raw;
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return normalize(toText(body));
 }
 
 async function main() {
   const sources = JSON.parse(await readFile(path.join(SPEC_DIR, 'sources.json'), 'utf8'));
   const claims = JSON.parse(await readFile(path.join(SPEC_DIR, 'claims.json'), 'utf8'));
-  const lock = { generatedAt: new Date().toISOString(), sources: {}, claims: {} };
+  const lock = { sources: {}, claims: {} };
   const texts = {};
-
-  if (keepSnapshots) await mkdir(path.join(SPEC_DIR, 'snapshots'), { recursive: true });
 
   for (const source of sources) {
     try {
-      const { status, text, bytes } = await fetchSource(source);
+      const text = await fetchText(source.url);
       texts[source.id] = text;
       lock.sources[source.id] = {
-        url: source.url,
-        httpStatus: status,
         retrievedAt: new Date().toISOString(),
-        bytes,
         sha256: createHash('sha256').update(text).digest('hex'),
       };
-      if (keepSnapshots) {
-        await writeFile(path.join(SPEC_DIR, 'snapshots', `${source.id}.txt`), text);
-      }
+      console.log(`${source.id}: ok`);
     } catch (error) {
-      lock.sources[source.id] = { url: source.url, error: String(error.message ?? error) };
+      console.error(`${source.id}: ${error.message}`);
     }
-    console.log(`${source.id}: ${JSON.stringify(lock.sources[source.id])}`);
   }
 
   let failed = 0;
-  for (const claim of claims.filter((c) => c.basis === 'sourced')) {
+  for (const claim of claims.filter((c) => c.sourceId)) {
     const text = texts[claim.sourceId];
     const missing = text
       ? claim.excerpts.filter((excerpt) => !text.includes(normalize(excerpt)))
       : claim.excerpts;
-    lock.claims[claim.id] = { sourceId: claim.sourceId, verified: missing.length === 0, missing };
+    lock.claims[claim.id] = missing.length === 0;
     if (missing.length > 0) {
       failed += 1;
       console.error(`NOT FOUND ${claim.id} (${claim.sourceId}): ${JSON.stringify(missing)}`);

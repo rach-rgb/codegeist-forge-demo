@@ -14,7 +14,7 @@ HDMI Display Evidence Agent: an Atlassian Forge app (Jira project page + issue p
 - `src/demo/` — the demo-history feature as one unit: seed data (`history.json`), pure conversion (`seed.js`), Jira writes (`loader.js`).
 - `src/data/` — static input values: `samples.js` (built-in Simulated sample logs).
 - `src/frontend/` — UI Kit screens (`constant/` holds UI color mappings): `ProjectPage.jsx` (`jira:projectPage`), `IssuePanel.jsx` (`jira:issuePanel`), shared components.
-- `data/spec/` — evidence for the judgement rules: cited sources (`sources.json`), claims with verbatim excerpts or an explicit `policy` label (`claims.json`), and the CI-generated `lock.json`. `scripts/spec-fetch.mjs` (`npm run spec:fetch`) re-fetches the sources and checks the excerpts. Add or change a rule constant together with its claim.
+- `data/spec/` — evidence for the judgement rules: cited sources (`sources.json`), claims with verbatim excerpts or an explicit `policy` label (`claims.json`), and `lock.json` written by `scripts/spec-fetch.mjs`. Run `npm run spec:fetch` by hand to re-fetch the sources and check the excerpts. Add or change a rule constant together with its claim.
 - `test/` — Jest tests, one file per area; `test/forgeApiMock.js` mocks `@forge/api`.
 - `docs/` — design documents (Korean).
 
