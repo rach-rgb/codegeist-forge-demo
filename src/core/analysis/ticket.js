@@ -164,9 +164,11 @@ export function buildTicketDraft(analysis, logText = '') {
 }
 
 /**
- * 기존 티켓에 다는 "근거 추가" 코멘트(ADF). 같은 증상이 다시 나왔다는 사실과 근거 줄만 담습니다.
+ * 기존 티켓에 다는 "근거 추가" 코멘트(ADF). 같은 증상이 다시 나왔다는 사실, 근거 줄,
+ * 그리고 새 티켓 본문과 같은 대역폭·케이블 판정 줄을 담습니다.
+ * @param {{ reproCount?: number, logText?: string }} options logText 는 판정 계산에 쓰는 원본 로그
  */
-export function buildEvidenceComment(analysis, { reproCount = null } = {}) {
+export function buildEvidenceComment(analysis, { reproCount = null, logText = '' } = {}) {
   const primary = analysis.hits[0];
   const content = [
     paragraph(
@@ -188,6 +190,11 @@ export function buildEvidenceComment(analysis, { reproCount = null } = {}) {
     content.push(codeBlock(hit.evidence.map((e) => `L${e.line}  ${e.raw}`).join('\n')));
   });
   if (!primary) content.push(paragraph(text('No rule matched.')));
+  const link = linkAssessmentLines(deriveEnrichedAnalysis(analysis, logText));
+  if (link.length) {
+    content.push(paragraph(text('Bandwidth and cable assessment', [{ type: 'strong' }])));
+    content.push(bulletList(link));
+  }
   return { type: 'doc', version: 1, content };
 }
 

@@ -6,12 +6,13 @@ HDMI Display Evidence Agent: an Atlassian Forge app (Jira project page + issue p
 
 ## Repository layout
 
-- `manifest.yml` — Forge modules (`jira:projectPage`, `jira:issuePanel`), one resolver function, scopes.
-- `src/index.js` → `src/resolvers/` — `index.js` registers invoke names, `handlers.js` holds resolvers. The only layer that reads Forge `context`.
-- `src/core/` — pure functions only (no `@forge/api`, no I/O). `constant/` holds values shared by more than one file (demo ticket labels, stage ids, rule ids, outcome keys, HDMI limits, adapter kinds, header labels). `analysis/`: parser, stages, rules, timeline, ticket draft (ADF), validator; `analyzeAndValidate` is the entry point for every resolver. `gate/`: `recommend`, `history`, `verdict`.
-- `src/flows/` — one business task each, built by calling `services/`: `runGate.js` (decision gate) and `record.js` (verdict property read/write). They take plain values, never the Forge context, so resolvers and future Rovo actions share them.
+- `manifest.yml` — Forge modules (`jira:projectPage`, `jira:issuePanel`, `rovo:agent`, `rovo:mcp`, three `action`s), the screen resolver function plus one function per Rovo action, scopes.
+- `src/index.js` → `src/resolvers/` — `index.js` registers invoke names, `handlers.js` holds resolvers. The only layer that reads Forge `context` for the screens.
+- `src/rovo/` — Rovo action entry points: `actions.js` (picks and checks the input, calls `flows/`), `solution.js` (pure: response shape with diagnosis, guardrails, playbook and next tool). Exposed to external clients through `rovo:mcp` (read-only actions only).
+- `src/core/` — pure functions only (no `@forge/api`, no I/O). `constant/` holds values shared by more than one file (demo ticket labels, stage ids, rule ids, outcome keys, HDMI limits, adapter kinds, header labels). `analysis/`: parser, stages, rules, timeline, ticket draft and evidence comment (ADF), validator, EDID decoding (`edid.js`), bandwidth and repro recipe (`bandwidthMatrix.js`), topology and pin checks (`signalTelemetry.js`), hypotheses and causal checks; `analyzeAndValidate` is the entry point for every resolver and action, and `enriched.js` (`deriveEnrichedAnalysis`) gathers the extra diagnostics that the screen, ticket text and Rovo responses share. `gate/`: `recommend`, `history`, `verdict`.
+- `src/flows/` — one business task each, built by calling `services/`: `runGate.js` (decision gate), `tickets.js` (new ticket, add evidence) and `record.js` (verdict property read/write). They take plain values, never the Forge context, so resolvers and Rovo actions share them.
 - `src/services/` — external calls: Jira REST (`jira.js`), Teamwork Graph (`teamworkGraph.js`), judge provider hook (`judge.js`, `jev.js`).
-- `src/demo/` — the demo-history feature as one unit: seed data (`history.json`), pure conversion (`seed.js`), Jira writes (`loader.js`).
+- `src/demo/` — the demo-history feature as one unit: seed data (`history.json`), pure conversion (`seed.js`), Jira writes (`loader.js`), demo ticket count and delete (`reset.js`).
 - `src/data/` — static input values: `samples.js` (built-in Simulated sample logs).
 - `src/frontend/` — UI Kit screens (`constant/` holds UI color mappings): `ProjectPage.jsx` (`jira:projectPage`), `IssuePanel.jsx` (`jira:issuePanel`), shared components.
 - `test/` — Jest tests, one file per area; `test/forgeApiMock.js` mocks `@forge/api`.

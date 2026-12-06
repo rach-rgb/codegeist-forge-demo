@@ -135,6 +135,40 @@ describe('getDecision', () => {
     );
   });
 
+  it('Teamwork Graph 최근 항목에 일치가 없으면 JQL 로 다시 찾고, 찾은 티켓에 링크를 붙인다', async () => {
+    twgRoutes({
+      spaceWorkItems: () =>
+        graph({
+          jiraSpaceWorkItems: edges([
+            { __typename: 'JiraWorkItem', key: 'NQ-4', summary: 'unrelated', webUrl: 'u4' },
+          ]),
+        }),
+    });
+    jiraRoutes({
+      open: ok({
+        issues: [
+          {
+            key: 'NQ-12',
+            fields: { summary: `${prefix} (HDMI1, 4K120)`, status: { name: 'To Do' } },
+          },
+        ],
+      }),
+    });
+
+    const { gate } = await getDecision({ payload: { text: demoLog }, ...projectContext });
+    expect(gate.duplicates.source).toBe('jql');
+    expect(gate.duplicates.note).toMatch('No match among the 25 most recently updated items');
+    expect(gate.duplicates.items).toEqual([
+      {
+        key: 'NQ-12',
+        summary: `${prefix} (HDMI1, 4K120)`,
+        status: 'To Do',
+        url: 'https://x.atlassian.net/browse/NQ-12',
+      },
+    ]);
+    expect(gate.recommendation).toMatchObject({ decision: 'add', duplicateKey: 'NQ-12' });
+  });
+
   it('JQL 도 실패하면 중복 후보 없이 진행한다', async () => {
     requestTeamworkGraph.mockResolvedValue(graph({}));
     jiraRoutes({
@@ -287,14 +321,27 @@ describe('addEvidence', () => {
     ).toMatch('No problem was found');
   });
 
+  const notFound = { ok: false, status: 404, json: async () => ({}) };
+  const verdictPath = '/rest/api/3/issue/NQ-7/properties/hdmi-verdict';
+  const analysisPath = '/rest/api/3/issue/NQ-7/properties/hdmi-analysis';
+  /** 경로로 답합니다. stored: 이미 저장된 분석 값 (없으면 404), comment: 코멘트 응답 */
+  const evidenceRoutes = ({ stored = null, comment = ok({ id: '100' }, 201) } = {}) =>
+    requestJira.mockImplementation(async (path, options) => {
+      if (path === verdictPath && !options?.method)
+        return ok({
+          value: { version: 1, records: [{ at: 't0', decision: 'new' }], outcomes: [] },
+        });
+      if (path === analysisPath && !options?.method)
+        return stored ? ok({ value: stored }) : notFound;
+      if (path === '/rest/api/3/issue/NQ-7/comment') return comment;
+      if (path === '/rest/api/3/serverInfo') return ok({ baseUrl: 'https://x.atlassian.net' });
+      return ok({});
+    });
+  const writesTo = (path) =>
+    requestJira.mock.calls.filter(([p, o]) => p === path && o?.method === 'PUT');
+
   it('코멘트를 달고 판정 기록을 덧붙인다', async () => {
-    requestJira
-      .mockResolvedValueOnce(
-        ok({ value: { version: 1, records: [{ at: 't0', decision: 'new' }], outcomes: [] } }),
-      )
-      .mockResolvedValueOnce(ok({ id: '100' }, 201))
-      .mockResolvedValueOnce(ok({}))
-      .mockResolvedValueOnce(ok({ baseUrl: 'https://x.atlassian.net' }));
+    evidenceRoutes({ stored: { version: 3, verdict: 'issue' } });
 
     const result = await addEvidence({
       payload: { text: demoLog, issueKey: 'nq-7', gate: { recommended: 'add', provider: 'none' } },
@@ -307,31 +354,58 @@ describe('addEvidence', () => {
       warnings: [],
     });
 
-    const [commentPath, commentOptions] = requestJira.mock.calls[1];
-    expect(commentPath).toBe('/rest/api/3/issue/NQ-7/comment');
-    expect(JSON.stringify(JSON.parse(commentOptions.body).body)).toMatch('evidence #2');
+    const [[, commentOptions]] = requestJira.mock.calls.filter(
+      ([p]) => p === '/rest/api/3/issue/NQ-7/comment',
+    );
+    const comment = JSON.stringify(JSON.parse(commentOptions.body).body);
+    expect(comment).toMatch('evidence #2');
+    expect(comment).toMatch('Bandwidth and cable assessment');
 
-    const [propPath, propOptions] = requestJira.mock.calls[2];
-    expect(propPath).toBe('/rest/api/3/issue/NQ-7/properties/hdmi-verdict');
+    const [[, propOptions]] = writesTo(verdictPath);
     const verdict = JSON.parse(propOptions.body);
     expect(verdict.records.map((r) => r.decision)).toEqual(['new', 'add']);
     expect(verdict.records[1]).toMatchObject({ followedRecommendation: true, actor: 'acc-1' });
+    // 원래 분석이 있으면 덮어쓰지 않는다
+    expect(writesTo(analysisPath)).toHaveLength(0);
+  });
+
+  it('분석이 없는 티켓(데모 이력)이면 이번 분석을 저장하고, 샘플 로그면 Simulated 로 표시한다', async () => {
+    evidenceRoutes();
+    const withPicks = demoLog.replace(/^# .*$/m, (line) => `${line} cable="Generic"`);
+
+    const result = await addEvidence({
+      payload: { text: withPicks, issueKey: 'NQ-7' },
+      ...projectContext,
+    });
+    expect(result.warnings).toEqual([]);
+    const [[, options]] = writesTo(analysisPath);
+    const stored = JSON.parse(options.body);
+    expect(stored).toMatchObject({
+      verdict: 'issue',
+      sample: { id: 'frl-fallback' },
+      log: withPicks,
+    });
+  });
+
+  it('직접 붙여넣은 로그면 Simulated 표시 없이 저장한다', async () => {
+    evidenceRoutes();
+    const ownLog = demoLog.replace('09:14:02.120', '09:14:02.121');
+    await addEvidence({ payload: { text: ownLog, issueKey: 'NQ-7' }, ...projectContext });
+    const [[, options]] = writesTo(analysisPath);
+    expect(JSON.parse(options.body).sample).toBeUndefined();
   });
 
   it('코멘트가 실패하면 기록하지 않는다', async () => {
-    requestJira
-      .mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({}) })
-      .mockResolvedValueOnce({
-        ok: false,
-        status: 403,
-        json: async () => ({ errorMessages: ['no permission'] }),
-      });
+    evidenceRoutes({
+      comment: { ok: false, status: 403, json: async () => ({ errorMessages: ['no permission'] }) },
+    });
     const result = await addEvidence({
       payload: { text: demoLog, issueKey: 'NQ-7' },
       ...projectContext,
     });
     expect(result.error).toMatch('no permission');
-    expect(requestJira).toHaveBeenCalledTimes(2);
+    expect(writesTo(verdictPath)).toHaveLength(0);
+    expect(writesTo(analysisPath)).toHaveLength(0);
   });
 });
 

@@ -170,7 +170,6 @@ export async function searchOpenIssuesByLabels(projectKey, labels = []) {
       key: issue.key,
       summary: issue.fields?.summary ?? '',
       status: issue.fields?.status?.name ?? null,
-      url: null,
     })),
   };
 }
