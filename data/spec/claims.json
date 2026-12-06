@@ -17,7 +17,7 @@
     "statement": "HDMI pin 18 carries +5 V, up to 50 mA.",
     "basis": "sourced",
     "sourceId": "wikipedia-hdmi",
-    "excerpts": ["Pin 18: +5 V (up to 50 mA)"],
+    "excerpts": ["+5 V (up to 50 mA)"],
     "appliesTo": [
       {
         "file": "src/core/analysis/signalTelemetry.js",
@@ -118,7 +118,7 @@
     "statement": "In 3-lane FRL modes lane 3 is not used, so logs for 3-lane rates list lanes L0-L2 only.",
     "basis": "sourced",
     "sourceId": "ti-slla598",
-    "excerpts": ["FRL data lane 3 is not used"],
+    "excerpts": ["the FRL data lane 3 is not being used."],
     "appliesTo": [
       {
         "file": "src/core/analysis/logGenerator.js",
