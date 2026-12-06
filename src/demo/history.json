@@ -141,7 +141,7 @@
       "resolved": false,
       "relates": ["seed-01", "seed-02"],
       "symptom": "Field return: Monitor-Kite27 units still on firmware 1.08 fall back to 1080p again after resuming from sleep",
-      "causeText": "Under investigation. Possibly units that never received 1.09 (see seed-01)",
+      "causeText": "Under investigation. Possibly units that never received 1.09 (see the linked ticket)",
       "fix": "Collecting firmware versions from field units"
     },
     {

@@ -38,6 +38,12 @@ export const DemoHistory = ({ onChanged }) => {
           {result.resolvedNow > 0 && (
             <Text>Moved {result.resolvedNow} resolved ticket(s) to done.</Text>
           )}
+          {result.causes > 0 && (
+            <Text>
+              Created {result.causes} known cause ticket(s) and linked each ticket with a confirmed
+              cause to its cause.
+            </Text>
+          )}
           {result.created.map((c) => (
             <Text key={c.key}>
               <Link href={c.url} openNewTab>
