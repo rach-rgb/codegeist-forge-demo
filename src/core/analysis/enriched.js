@@ -28,7 +28,6 @@ export function deriveEnrichedAnalysis(analysis = {}, rawText = '') {
     analysis,
     events: parsed.events,
     edid,
-    topology,
   });
   const reproRecipe = buildLabReproRecipe({
     analysis,

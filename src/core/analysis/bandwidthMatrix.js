@@ -3,6 +3,12 @@ import { RULE_ID } from '../constant/rules';
 
 const LIM14 = TMDS_LIMIT.HDMI_1_4;
 const LIM20 = TMDS_LIMIT.HDMI_2_0;
+/** fitsSink 결과(true / false / null=알 수 없음)별 기본 판정 문구 */
+const DEFAULT_HEADLINE = {
+  true: 'This video mode fits what the display supports.',
+  false: 'This video mode needs more than the display supports.',
+  null: 'Not enough display information to check this video mode.',
+};
 /** EDID 만으로 가능 여부를 볼 대표 모드 (로그가 없을 때) */
 const COMMON_MODES = [
   '1920x1080@60',
@@ -16,7 +22,7 @@ const COMMON_MODES = [
 
 /**
  * HDMI 1.4 / 2.0 / 2.1 Pixel Clock & Bandwidth Calculator,
- * 5-Path Compatibility & Side-Effect Matrix, Trigger Detector, and Lab Reproduction Recipe.
+ * Trigger Detector, and Lab Reproduction Recipe.
  *
  * Pure functions only (no @forge/api or I/O).
  */
@@ -168,13 +174,13 @@ export function evaluateEdidModes(edid) {
 }
 
 /**
- * Evaluates bandwidth fit and builds the 5-path compatibility & side-effect matrix.
+ * Evaluates whether the requested video mode fits the display's advertised limits.
+ * actionAdvice is null when no change is needed.
  */
 export function evaluateBandwidthAndCompatibility({
   analysis = {},
   events = [],
   edid = null,
-  topology = null,
 } = {}) {
   const modeStr =
     analysis.requestedMode ||
@@ -183,7 +189,6 @@ export function evaluateBandwidthAndCompatibility({
       : DEFAULT_MODE);
 
   const hdrActive = Boolean(edid?.hdr?.hdr10 || edid?.hdr?.hlg);
-  const vrrActive = Boolean(edid?.vrr);
   const dscSupported = Boolean(edid?.dsc1p2);
 
   const req8 = calculateModeBandwidth({ mode: modeStr, bpc: 8, colorFormat: 'RGB' });
@@ -197,8 +202,9 @@ export function evaluateBandwidthAndCompatibility({
     (edid?.preferredTiming?.width >= 3840 || (req8 && req8.tmdsGbps > LIM14.gbps)) &&
     sinkSpec.id === HDMI_ID.V1_4;
 
-  let verdictHeadline = 'Mode fits within detected link specification.';
-  let actionAdvice = 'No bandwidth downgrade required.';
+  const fits = fitsSink(req8, sinkSpec);
+  let verdictHeadline = DEFAULT_HEADLINE[fits];
+  let actionAdvice = null;
 
   if (req8) {
     if (sinkSpec.id === HDMI_ID.V1_4 && req8.tmdsGbps > LIM14.gbps) {
@@ -229,57 +235,6 @@ export function evaluateBandwidthAndCompatibility({
     }
   }
 
-  const matrix = [
-    {
-      id: 'hdmi-21-cable',
-      path: 'Certified HDMI 2.1 Cable (48 Gbps)',
-      status: sinkSpec.id === HDMI_ID.V2_1 ? 'ok' : sinkSpec.id === 'unknown' ? 'warn' : 'fail',
-      badge:
-        sinkSpec.id === HDMI_ID.V2_1
-          ? 'Recommended Fix'
-          : sinkSpec.id === 'unknown'
-            ? 'Verify Sink Port'
-            : 'Port Capped (No Gain)',
-      impact:
-        sinkSpec.id === HDMI_ID.V2_1
-          ? `Sustains ${req8?.mode ?? '4K120'}${hdrActive ? ' + HDR10' : ''}${vrrActive ? ` + VRR (${edid.vrr.minHz}–${edid.vrr.maxHz} Hz)` : ''}${dscSupported ? ' + DSC 1.2a' : ''} with zero feature loss.`
-          : `Sink EDID caps at ${sinkSpec.label}; a 48 Gbps cable will not unlock higher FRL modes on this port.`,
-    },
-    {
-      id: 'hdmi-20-downgrade',
-      path: `Step Down to HDMI 2.0 (${LIM20.gbps} Gbps / ${LIM20.clockMhz} MHz)`,
-      status: sinkSpec.id === HDMI_ID.V1_4 ? 'fail' : 'warn',
-      badge: sinkSpec.id === HDMI_ID.V1_4 ? 'Exceeds Sink Port' : 'Stable w/ Trade-offs',
-      impact:
-        `Fixes FRL flicker/noise at 4K@60Hz 8bpc RGB (17.82 Gbps). Side-effects: caps refresh at 60Hz (no 4K120)` +
-        `${hdrActive ? '; 10bpc HDR (22.28 Gbps) overflows 18G unless YCbCr 4:2:0 is used' : ''}.`,
-    },
-    {
-      id: 'hdmi-14-downgrade',
-      path: `Step Down to HDMI 1.4 (${LIM14.gbps} Gbps / ${LIM14.clockMhz} MHz)`,
-      status: 'warn',
-      badge: 'Safe Fallback',
-      impact:
-        'Eliminates high-frequency cable loss (1080p@120Hz or 4K@30Hz = 8.91 Gbps). Side-effects: disables 4K60+, HDMI Forum VRR, and 10bpc HDR.',
-    },
-    {
-      id: 'direct-dp',
-      path: 'Direct DisplayPort 1.4 (HBR3 25.92 Gbps + DSC)',
-      status: 'ok',
-      badge: 'Clean Bypass',
-      impact:
-        'If both PC and display have native DP ports, DP 1.4 + Adaptive-Sync passes high refresh + HDR + VRR cleanly without HDMI FRL cable sensitivity.',
-    },
-    {
-      id: 'dp-hdmi-adapter',
-      path: 'Active DP ↔ HDMI / USB-C PCON Adapter',
-      status: 'warn',
-      badge: topology?.hasAdapterOrRepeater ? 'Active in Chain (Check)' : 'Side-Effect Warning',
-      impact:
-        'Protocol bridge ICs frequently cap bandwidth at HDMI 2.0 (18 Gbps), strip HDMI Forum VRR / CEC, and passive/unpowered HDMI-to-DP converters can add clock jitter.',
-    },
-  ];
-
   return {
     requested: req8,
     requested10bpc: req10,
@@ -287,7 +242,6 @@ export function evaluateBandwidthAndCompatibility({
     deepColorOffSuspect,
     verdictHeadline,
     actionAdvice,
-    matrix,
     features: {
       modelName: edid?.modelName ?? null,
       hdr10: Boolean(edid?.hdr?.hdr10),

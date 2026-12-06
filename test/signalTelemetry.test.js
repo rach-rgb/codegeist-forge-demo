@@ -119,7 +119,7 @@ describe('deriveTopologyAndCable', () => {
 });
 
 describe('derivePinAndSignalCheck', () => {
-  it('evaluates all 5 physical/register channels using HIGH/LOW levels and official spec voltage bands', () => {
+  it('evaluates all 5 physical/register channels using HIGH/LOW levels only', () => {
     const sample = SAMPLES.find((s) => s.id === 'hpd-storm');
     const parsed = parseLog(sample.text);
     const edid = extractEdidFromEvents(parsed.events);
@@ -129,7 +129,7 @@ describe('derivePinAndSignalCheck', () => {
 
     const byId = Object.fromEntries(pins.map((p) => [p.id, p]));
     expect(byId['pin18-5v'].status).toBe('fail');
-    expect(byId['pin18-5v'].voltageBand).toContain('4.7V–5.3V');
+    expect(byId['pin18-5v']).not.toHaveProperty('voltageBand');
     expect(byId['pin19-hpd'].status).toBe('fail');
     expect(byId['pin19-hpd'].level).toMatch(/TOGGLING/);
     expect(byId['pin13-cec'].level).toBe('OPEN / NO ACK');

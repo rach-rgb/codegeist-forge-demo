@@ -148,7 +148,7 @@ export function deriveTopologyAndCable(header = {}, events = [], edid = null, an
     cableAssessment = {
       status: CABLE_STATUS.SUSPECT,
       badge: 'Check Physical Cable / Gender',
-      summary: `${declaredCable ? `Declared: ${declaredCable} · ` : ''}Passive cable (no digital Cable ID); HPD/DDC instability often stems from long (>3m) cable attenuation, loose connector, or unpowered dongle.`,
+      summary: `${declaredCable ? `Declared: ${declaredCable} · ` : ''}Passive cable (no digital Cable ID); HPD/DDC instability often points to a loose connector, a worn cable, or an unpowered dongle.`,
     };
   } else {
     cableAssessment = {
@@ -196,7 +196,6 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       id: 'pin18-5v',
       pin: 'Pin 18 (+5V_PWR)',
       level: 'LOW / DROOP',
-      voltageBand: '< 4.7V fault threshold (spec: 4.7V–5.3V)',
       status: STAGE_STATUS.FAIL,
       detail:
         'Source +5V power rail dropped below sink minimum threshold (common on unpowered USB-C dongles or splitters).',
@@ -206,7 +205,6 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       id: 'pin18-5v',
       pin: 'Pin 18 (+5V_PWR)',
       level: 'HIGH',
-      voltageBand: '4.7V–5.3V nominal spec band',
       status: STAGE_STATUS.OK,
       detail:
         pwrAttr === 'HIGH'
@@ -218,7 +216,6 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       id: 'pin18-5v',
       pin: 'Pin 18 (+5V_PWR)',
       level: 'NOT OBSERVED',
-      voltageBand: 'Spec: 4.7V–5.3V',
       status: STAGE_STATUS.MISSING,
       detail: 'No +5V or downstream handshake events recorded.',
     };
@@ -239,7 +236,6 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       id: 'pin19-hpd',
       pin: 'Pin 19 (HPD)',
       level: `TOGGLING (${storm.length}x)`,
-      voltageBand: 'Chattering across 0.4V LOW / 2.4V HIGH thresholds',
       status: STAGE_STATUS.FAIL,
       detail: `Unstable HPD transitions${minPulseMs !== null ? ` (shortest interval ${minPulseMs} ms)` : ''}; check connector seating, adapter power, or sink HPD pull-up.`,
     };
@@ -248,7 +244,6 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       id: 'pin19-hpd',
       pin: 'Pin 19 (HPD)',
       level: toggles.length > 1 ? `HIGH (${toggles.length} transitions)` : 'HIGH (Stable)',
-      voltageBand: '2.4V–5.3V HIGH threshold band',
       status: STAGE_STATUS.OK,
       detail: 'Hot-Plug Detect asserted HIGH cleanly.',
     };
@@ -257,7 +252,6 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       id: 'pin19-hpd',
       pin: 'Pin 19 (HPD)',
       level: 'LOW',
-      voltageBand: '0.0V–0.4V LOW threshold band',
       status: STAGE_STATUS.FAIL,
       detail: 'Sink held HPD LOW; display appears disconnected or in deep power-off.',
     };
@@ -266,7 +260,6 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       id: 'pin19-hpd',
       pin: 'Pin 19 (HPD)',
       level: 'NOT OBSERVED',
-      voltageBand: 'Spec HIGH: 2.4V–5.3V',
       status: STAGE_STATUS.MISSING,
       detail: 'No HPD line transitions captured.',
     };
@@ -280,7 +273,6 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       id: 'pin15-16-ddc',
       pin: 'Pin 15/16 (DDC SCL/SDA)',
       level: hasHpdHigh ? 'IDLE / NO POLL' : 'NOT OBSERVED',
-      voltageBand: '3.3V–5.0V I2C pull-up band',
       status: hasHpdHigh ? 'degraded' : 'missing',
       detail: hasHpdHigh
         ? 'HPD went HIGH, but no I2C 0x50 EDID transaction occurred.'
@@ -293,7 +285,6 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       id: 'pin15-16-ddc',
       pin: 'Pin 15/16 (DDC SCL/SDA)',
       level: 'LOW GLITCH / ERR',
-      voltageBand: '3.3V–5.0V I2C bus (capacitance / pull-up margin)',
       status: STAGE_STATUS.FAIL,
       detail: `DDC 0x50 read failed (${reasons}); inspect cable capacitance, adapter DDC buffer, or sink EEPROM.`,
     };
@@ -302,7 +293,6 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       id: 'pin15-16-ddc',
       pin: 'Pin 15/16 (DDC SCL/SDA)',
       level: 'HIGH (ACK OK)',
-      voltageBand: '3.3V–5.0V I2C pull-up nominal',
       status: STAGE_STATUS.OK,
       detail: `EDID read succeeded${edid ? ` (${edid.rawBytes}B verified)` : ''}.`,
     };
@@ -323,7 +313,6 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       id: 'pin1-12-lanes',
       pin: 'Pin 1–12 (CLK / FRL Lanes)',
       level: laneLockAttr || 'ALL LANES HIGH (LOCKED)',
-      voltageBand: 'Differential CML swing (SCDC lock HIGH)',
       status: STAGE_STATUS.OK,
       detail: `FRL link training locked${cedErrAttr ? ` · CED errors: ${cedErrAttr}` : ''}.`,
     };
@@ -337,7 +326,6 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
         : recovered
           ? 'FRL UNLOCK → TMDS HIGH'
           : 'UNLOCK (LOW)',
-      voltageBand: 'SCDC 0x40 lane lock / 0x50 CED counter',
       status: recovered ? 'degraded' : 'fail',
       detail: `${recovered ? 'FRL training unlocked and stepped down to TMDS' : 'High-speed lanes failed symbol lock'}${cedErrAttr ? ` (SCDC CED errors: ${cedErrAttr})` : ''}.`,
     };
@@ -346,7 +334,6 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       id: 'pin1-12-lanes',
       pin: 'Pin 1–12 (TMDS Clock & Data)',
       level: 'CLK_DET HIGH',
-      voltageBand: 'Differential TMDS clock locked',
       status: STAGE_STATUS.OK,
       detail: 'TMDS clock detected and active video locked.',
     };
@@ -355,7 +342,6 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       id: 'pin1-12-lanes',
       pin: 'Pin 1–12 (CLK / FRL Lanes)',
       level: clkDetAttr === 'LOW' ? 'CLK_DET LOW' : 'NOT LOCKED',
-      voltageBand: 'SCDC 0x40 status',
       status: STAGE_STATUS.MISSING,
       detail: 'High-speed link did not reach active clock/lane lock.',
     };
@@ -373,7 +359,6 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       id: 'pin13-cec',
       pin: 'Pin 13 (CEC Bus)',
       level: cecRaw === 'LOW_STUCK' ? 'LOW STUCK' : 'STANDBY EVENT',
-      voltageBand: 'Spec: 2.5V–3.6V idle pull-up',
       status: STAGE_STATUS.DEGRADED,
       detail:
         cecRaw === 'LOW_STUCK'
@@ -385,7 +370,6 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       id: 'pin13-cec',
       pin: 'Pin 13 (CEC Bus)',
       level: 'OPEN / NO ACK',
-      voltageBand: 'Pin 13 isolated or CEC disabled',
       status: STAGE_STATUS.OK,
       detail:
         'No CEC response (CEC disabled in sink menu or CEC-blocking gender fitted on Pin 13).',
@@ -395,7 +379,6 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       id: 'pin13-cec',
       pin: 'Pin 13 (CEC Bus)',
       level: 'HIGH (IDLE)',
-      voltageBand: '2.5V–3.6V nominal idle band',
       status: STAGE_STATUS.OK,
       detail: edid?.cecPhysicalAddress
         ? `CEC physical address ${edid.cecPhysicalAddress} assigned; no spurious power commands.`
@@ -406,7 +389,6 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       id: 'pin13-cec',
       pin: 'Pin 13 (CEC Bus)',
       level: 'NOT POLLED',
-      voltageBand: 'Spec: 2.5V–3.6V idle',
       status: STAGE_STATUS.SKIPPED,
       detail: 'CEC bus was not polled in this capture (normal for PC monitors without CEC).',
     };
