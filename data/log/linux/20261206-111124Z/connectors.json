@@ -1,0 +1,6 @@
+[
+  {"connector": "DP-1", "card": "card1", "status": "disconnected", "enabled": "disabled", "dpms": "On", "edid_bytes": 0, "mode_count": 0, "modes": []},
+  {"connector": "DP-2", "card": "card1", "status": "disconnected", "enabled": "disabled", "dpms": "On", "edid_bytes": 0, "mode_count": 0, "modes": []},
+  {"connector": "DP-3", "card": "card1", "status": "disconnected", "enabled": "disabled", "dpms": "On", "edid_bytes": 0, "mode_count": 0, "modes": []},
+  {"connector": "HDMI-A-1", "card": "card1", "status": "connected", "enabled": "enabled", "dpms": "On", "edid_bytes": 256, "mode_count": 34, "modes": ["3840x2160", "3840x2160", "3840x2160", "3840x2160", "3840x2160", "3840x2160", "3840x2160", "3840x2160", "3840x2160", "3840x2160", "2560x1440", "1920x1080", "1920x1080", "1920x1080", "1920x1080", "1920x1080", "1920x1080", "1920x1080", "1920x1080", "1600x900", "1280x1024", "1280x800", "1152x864", "1280x720", "1280x720", "1280x720", "1024x768", "800x600", "720x576", "720x480", "720x480", "640x480", "640x480", "640x480"]}
+]

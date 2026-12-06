@@ -1,0 +1,3 @@
+[
+  {"file": "edid-card1-HDMI-A-1-GSM7706-ef6339.bin", "connector": "HDMI-A-1", "serial_scrubbed": true, "summary": {"manufacturer": "GSM", "product_code": "7706", "monitor_name": "LG HDR 4K", "manufacture_year": 2022, "edid_version": "1.3", "extension_blocks": 1, "length_bytes": 256, "header_ok": true}}
+]

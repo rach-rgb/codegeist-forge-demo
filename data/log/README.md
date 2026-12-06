@@ -5,3 +5,4 @@
 | 폴더 | 장비 | 내용 |
 | --- | --- | --- |
 | `windows/20261206-042540Z` | Windows 11, 내장 패널 1개 | 외부 HDMI 모니터는 연결하지 않음. EDID(시리얼 없는 내장 패널), 연결 종류(Internal), 해상도, 절전·복귀 1회, PnP 이벤트. HDMI 연결·해제 이벤트는 없음 |
+| `linux/20261206-111124Z` | Lenovo Legion T730-28ICO, RTX 2080 SUPER, Ubuntu 26.04.1 라이브(nouveau), 외부 HDMI 모니터 LG HDR 4K | 4K 연결 상태, EDID(시리얼 제거), 지원 모드 34개, `drm.debug=0x14`, 90초 안내 모드에서 케이블을 두 번 뽑았다 꽂은 연결·해제 4회(UTC 밀리초), udev 이벤트, 커널 로그. HDCP 속성은 얻지 못함 |

@@ -1,0 +1,17 @@
+{
+  "dmi": {
+    "sys_vendor": "LENOVO",
+    "product_name": "90JF00E9KA",
+    "product_version": "Legion T730-28ICO",
+    "board_name": "36E9",
+    "bios_version": "O3NKT24A",
+    "bios_date": "08/01/2019"
+  },
+  "gpu_lspci": ["01:00.0 VGA compatible controller [0300]: NVIDIA Corporation TU104 [GeForce RTX 2080 SUPER] [10de:1e81] (rev a1)"],
+  "drm_cards": [{"card": "card1", "pci_vendor": "0x10de", "pci_device": "0x1e81", "driver": "nouveau", "module_version": ""}],
+  "kernel_release": "7.0.0-30-generic",
+  "architecture": "x86_64",
+  "os": "Ubuntu 26.04.1 LTS",
+  "uptime_seconds": 245,
+  "boot_time_utc_approx": "2026-12-06T11:07:19Z"
+}
