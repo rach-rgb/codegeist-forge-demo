@@ -91,6 +91,7 @@ export async function createTicket({ payload, context }) {
     text: payload?.text ?? '',
     summary: payload?.summary,
     priority: payload?.priority,
+    assigneeId: payload?.assigneeId,
     gate: payload?.gate,
     accountId: context?.accountId,
   });

@@ -12,6 +12,7 @@ import {
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { deriveEnrichedAnalysis } from '../core/analysis/enriched';
+import { ruleById } from '../core/analysis/rules';
 import { ErrorMessage } from './ErrorMessage';
 import { StageDiagram } from './StageDiagram';
 import {
@@ -58,7 +59,11 @@ function hypothesisBadge(h, verdict) {
 
 const SummarySection = ({ analysis, verifiedLines }) => {
   const summary = VERDICT_SUMMARY[analysis.verdict] ?? VERDICT_SUMMARY.unknown;
-  const primary = analysis.hits[0];
+  const hits = analysis.hits ?? [];
+  const primary = hits[0];
+  const nextStep = primary
+    ? (primary.repro?.[0] ?? ruleById(primary.id)?.repro?.[0] ?? null)
+    : null;
 
   return (
     <Stack space="space.075">
@@ -71,9 +76,9 @@ const SummarySection = ({ analysis, verifiedLines }) => {
       </Inline>
       {primary && (
         <>
-          {primary.repro?.[0] && <Text>Suggested next step: {primary.repro[0]}</Text>}
+          {nextStep && <Text>Suggested next step: {nextStep}</Text>}
           <Text size="small">
-            Based on {verifiedLines} log line(s) · {analysis.hits.length} possible cause(s) below
+            Based on {verifiedLines} log line(s) · {hits.length} possible cause(s) below
           </Text>
         </>
       )}

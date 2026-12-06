@@ -151,6 +151,35 @@ describe('createTicket', () => {
     expect(result.key).toBe('NQ-10');
     expect(result.warnings.at(-1)).toMatch('Could not save the analysis');
   });
+
+  it('assigneeId 가 있으면 담당자를 지정하고, Jira 가 거절하면 미배정으로 재시도 후 경고한다', async () => {
+    requestJira
+      .mockResolvedValueOnce(ok({ issueTypes: [{ id: '1', name: 'Bug' }] }))
+      .mockResolvedValueOnce(ok({ fields: [{ fieldId: 'labels' }] }))
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 400,
+        json: async () => ({ errors: { assignee: 'cannot be assigned' } }),
+      })
+      .mockResolvedValueOnce(ok({ key: 'NQ-11' }, 201))
+      .mockResolvedValueOnce(ok({ baseUrl: 'https://x.atlassian.net' }))
+      .mockResolvedValueOnce(ok({}))
+      .mockResolvedValueOnce(ok({}));
+
+    const result = await createTicket({
+      payload: { text: demoLog, assigneeId: 'acc-ann' },
+      ...projectContext,
+    });
+    expect(result.key).toBe('NQ-11');
+    const posts = requestJira.mock.calls.filter(
+      ([path, o]) => path === '/rest/api/3/issue' && o?.method === 'POST',
+    );
+    expect(JSON.parse(posts[0][1].body).fields.assignee).toEqual({ accountId: 'acc-ann' });
+    expect(JSON.parse(posts[1][1].body).fields.assignee).toBeUndefined();
+    expect(result.warnings).toContain(
+      'Could not assign the ticket to the selected person, so it was created unassigned.',
+    );
+  });
 });
 
 describe('toStoredAnalysis', () => {
