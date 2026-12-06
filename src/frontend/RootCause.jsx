@@ -131,7 +131,7 @@ export const RootCause = ({ resolution, categories, onSaved }) => {
               id="root-cause-title"
               value={title}
               maxLength={TITLE_MAX}
-              placeholder="Uncertified cable at 4K120"
+              placeholder="For example: uncertified cable at 4K120"
               onChange={(e) => setTitle(e.target.value)}
             />
           </Stack>
@@ -152,7 +152,7 @@ export const RootCause = ({ resolution, categories, onSaved }) => {
           id="root-cause-fix"
           value={fix}
           maxLength={FIX_MAX}
-          placeholder="Replaced with a certified Ultra High Speed cable"
+          placeholder="For example: updated the sink firmware to 1.09"
           onChange={(e) => setFix(e.target.value)}
         />
       </Stack>
