@@ -1,8 +1,9 @@
 import { analyzeAndValidate } from '../core/analysis';
 import { trimTimeline } from '../core/analysis/timeline';
-import { buildEvidenceComment, buildTicketDraft, STORED_LOG_CHARS } from '../core/analysis/ticket';
+import { buildEvidenceComment, buildTicketDraft } from '../core/analysis/ticket';
 import { DEMO_ISSUE_LABEL } from '../core/constant/demo';
 import { PRIORITY_ORDER } from '../core/constant/rules';
+import { STORED_LOG_CHARS } from '../core/constant/storage';
 import { reproCount } from '../core/gate/verdict';
 import { SAMPLES } from '../data/samples';
 import {
@@ -22,7 +23,7 @@ import { readVerdict, recordDecision } from './record';
  */
 
 /** 저장하는 타임라인 이벤트 수. 그래도 크면 STORED_BUDGET_BYTES 안에 들 때까지 줄입니다. */
-export const STORED_TIMELINE_EVENTS = 120;
+const STORED_TIMELINE_EVENTS = 120;
 const STORED_BUDGET_BYTES = 30 * 1024;
 export const STORED_VERSION = 3;
 const SUMMARY_MAX = 255;
@@ -31,7 +32,7 @@ export const ISSUE_KEY = /^[A-Z][A-Z0-9_]*-\d+$/;
 const fail = (error) => ({ error });
 
 /** 내장 샘플에서 온 분석 표시. 패널이 Simulated 로 보여줍니다. */
-export const sampleInfo = (sample) => ({ id: sample.id, title: sample.title, kind: sample.kind });
+const sampleInfo = (sample) => ({ id: sample.id, title: sample.title, kind: sample.kind });
 
 /** 머리줄(#)과 빈 줄을 뺀 이벤트 줄. 하드웨어 선택값은 머리줄에만 붙으므로 샘플 비교에 씁니다. */
 const eventLines = (text) =>

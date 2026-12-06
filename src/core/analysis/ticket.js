@@ -6,10 +6,8 @@ import { adapterKindOf } from './signalTelemetry';
 /** 분석 결과로 Jira 티켓 초안(요약, 우선순위, 라벨, ADF 설명)을 만듭니다. 순수 함수입니다. */
 
 /** 이 앱이 만든 티켓 표시. 중복 후보·해결 이력 검색이 이 라벨로 찾습니다. */
-export const TRACKING_LABEL = 'display-evidence';
+const TRACKING_LABEL = 'display-evidence';
 export const BASE_LABELS = ['hdmi', TRACKING_LABEL];
-/** 이슈 속성 값 한도(32KB) 안에 들도록 원본 로그는 이 길이까지만 저장합니다. 화면의 길이 경고도 이 값을 씁니다. */
-export const STORED_LOG_CHARS = 12000;
 const SUMMARY_MAX = 255;
 /** 머리줄 키 이름 (모르는 키는 그대로) */
 export const headerLabel = (key) => HEADER_LABELS[key] ?? key;
@@ -68,7 +66,7 @@ export function buildSummary(analysis) {
   );
 }
 
-export function buildLabels(analysis) {
+function buildLabels(analysis) {
   const labels = [...BASE_LABELS];
   const primary = analysis.hits[0];
   if (primary) labels.push(`stage-${primary.stage}`);
@@ -92,7 +90,7 @@ function linkAssessmentLines({ bandwidth, topology }) {
  * @param analysis analyzeAndValidate 결과
  * @param {string} logText 원본 로그. 대역폭·케이블 판정과 재현 레시피를 이 로그로 계산합니다.
  */
-export function buildDescription(analysis, logText = '') {
+function buildDescription(analysis, logText = '') {
   const enriched = deriveEnrichedAnalysis(analysis, logText);
   const content = [];
 

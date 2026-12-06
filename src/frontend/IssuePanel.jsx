@@ -57,7 +57,6 @@ const VerdictSection = ({ verdict, outcomes, onRecorded }) => {
           {r.followedRecommendation
             ? ' (as recommended)'
             : ` (recommended: ${decisionText(r.recommended)})`}
-          {r.provider === 'jev' ? ` · Jev ${r.jevModel ?? ''}` : ' · rules'}
           {r.team ? ` · owner team ${r.team}` : ''}
         </Text>
       ))}

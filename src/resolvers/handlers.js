@@ -4,6 +4,7 @@ import { generateSeededLog, SCENARIO_CATALOG } from '../core/analysis/logGenerat
 import { buildOutcomeComment, buildTicketDraft } from '../core/analysis/ticket';
 import { OUTCOME_KEYS, OUTCOME_LABELS } from '../core/constant/outcomes';
 import { PRIORITY_ORDER } from '../core/constant/rules';
+import { VERDICT_PROPERTY } from '../core/constant/storage';
 import { appendOutcome } from '../core/gate/verdict';
 import { readVerdict } from '../flows/record';
 import { runGate } from '../flows/runGate';
@@ -13,18 +14,16 @@ import {
   createTicketFromLog,
   toStoredAnalysis,
 } from '../flows/tickets';
-import { SAMPLES } from '../data/samples';
+import { DEFAULT_SAMPLE_ID, sampleById, SAMPLES } from '../data/samples';
 import { loadDemoHistory as runLoadDemoHistory } from '../demo/loader';
 import {
   countDemoTickets as runCountDemoTickets,
   deleteDemoTickets as runDeleteDemoTickets,
 } from '../demo/reset';
-import { addComment, getIssueProperty, setIssueProperty, VERDICT_PROPERTY } from '../services/jira';
+import { addComment, getIssueProperty, setIssueProperty } from '../services/jira';
 
-/** 원클릭 데모가 쓰는 기본 샘플 */
-export const DEFAULT_SAMPLE_ID = 'frl-fallback';
 /** validateClaim 이 검사하는 주장 길이 한도 */
-export const CLAIM_MAX_CHARS = 2000;
+const CLAIM_MAX_CHARS = 2000;
 const DEFAULT_SEED = 42;
 const SEED_MAX_CHARS = 40;
 
@@ -38,8 +37,7 @@ const projectOf = (context) =>
 const issueKeyOf = (context) => context?.extension?.issue?.key ?? null;
 
 /** 내장 샘플 (없으면 기본 샘플). 모르는 id 면 null */
-const findSample = (sampleId) =>
-  SAMPLES.find((s) => s.id === (sampleId ?? DEFAULT_SAMPLE_ID)) ?? null;
+const findSample = (sampleId) => sampleById(sampleId ?? DEFAULT_SAMPLE_ID);
 
 /** invoke('getSamples'): 내장 샘플 로그 목록 */
 export async function getSamples() {

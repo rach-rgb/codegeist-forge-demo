@@ -10,7 +10,7 @@ import { ruleById } from './rules';
  *   2. A forced Null / Alternative check (preventing premature root-cause lock-in)
  */
 
-export const MIN_CONFIDENT_EVIDENCE = 3;
+const MIN_CONFIDENT_EVIDENCE = 3;
 
 function resolveEvents(eventsOrLog) {
   if (Array.isArray(eventsOrLog)) return eventsOrLog;

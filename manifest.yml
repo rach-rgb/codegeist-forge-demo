@@ -1,5 +1,5 @@
 # Forge 앱 매니페스트: HDMI Log Analyzer
-# - Jira project page: 로그 입력 → 분석 → 판정 게이트(Teamwork Graph 맥락, 선택: Jev) → 티켓 생성 / 근거 추가 / 보류
+# - Jira project page: 로그 입력 → 분석 → 판정 게이트(Teamwork Graph 맥락) → 티켓 생성 / 근거 추가 / 보류
 # - Jira issue panel: 생성된 이슈에 저장된 분석 결과(이슈 속성 hdmi-analysis) 표시
 # scope 를 바꾸면 `forge deploy` 후 `forge install --upgrade` 로 재동의가 필요합니다.
 modules:
@@ -162,14 +162,7 @@ permissions:
     - read:graph:issue:jira
     - read:graph:team:atlassian
     - read:graph:user:atlassian
-  # Jev(TypeSafe AI 판단 모델)는 보류 중이라 egress 를 선언하지 않습니다.
-  # 켤 때만 아래 주석을 풀고 `forge variables set --encrypt TYPESAFE_API_KEY <키>` 를 실행합니다.
-  # egress 추가는 메이저 버전 업그레이드(재동의)가 되고 Runs on Atlassian 자격을 잃습니다.
-  # external:
-  #   fetch:
-  #     backend:
-  #       - address: api.typesafe.ai
-  #         inScopeEUD: true
+  # 외부 egress 를 선언하지 않습니다 (Runs on Atlassian 자격 유지).
 app:
   # app.rovo 메타데이터는 rovo:mcp 앱에 2027-01-05 부터 필수지만, 지금 CLI(16.0.0)의 스키마(@forge/manifest 13.9.1)가
   # 아직 받지 않아 넣으면 lint·deploy 가 실패합니다. 스키마가 지원하면 아래를 app 밑에 추가합니다.

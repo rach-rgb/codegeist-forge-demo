@@ -6,11 +6,12 @@ import {
   resolveProject,
   WRITE_SWITCH,
 } from '../src/rovo/actions';
-import { ACTION_KEYS, SAMPLE_IDS } from '../src/rovo/solution';
+import { SAMPLE_IDS } from '../src/data/samples';
+import { ACTION_KEYS } from '../src/core/analysis/solution';
 import { synthesizeEdidHex } from '../src/core/analysis/edid';
 import { restoreLineBreaks } from '../src/core/analysis/parser';
 import { gateRecordOf } from '../src/core/gate/verdict';
-import { sampleText } from '../src/data/samples';
+import { sampleById } from '../src/data/samples';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
 
@@ -18,7 +19,7 @@ const { requestJira } = jest.requireMock('@forge/api').mocks;
 const ok = (body, status = 200) => ({ ok: true, status, json: async () => body });
 const notFound = { ok: false, status: 404, json: async () => ({ errorMessages: ['Not found'] }) };
 
-const demoLog = sampleText('frl-fallback');
+const demoLog = sampleById('frl-fallback').text;
 const prefix = '[HDMI R4] Link (FRL/TMDS): TMDS Fallback After FRL Failure';
 
 /**
@@ -367,14 +368,10 @@ describe('gateRecordOf', () => {
   it('판정 게이트 결과에서 기록할 값만 고른다', () => {
     const gate = {
       recommendation: { decision: 'new', teamId: 't1' },
-      judge: { provider: 'none' },
       teams: [{ id: 't1', name: 'Display Link Team' }],
     };
     expect(gateRecordOf(gate)).toEqual({
       recommended: 'new',
-      provider: 'none',
-      jevModel: null,
-      jevAnswers: null,
       teamName: 'Display Link Team',
     });
     expect(gateRecordOf(undefined)).toBeUndefined();

@@ -8,30 +8,17 @@ import { DECISION_KEYS } from './recommend';
 
 export const MAX_ENTRIES = 50;
 
-export const emptyVerdict = () => ({ version: 1, records: [], outcomes: [] });
+const emptyVerdict = () => ({ version: 1, records: [], outcomes: [] });
 
 const pick = (value, allowed, fallback = null) => (allowed.includes(value) ? value : fallback);
-const num = (v) =>
-  typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 1000) / 1000 : null;
 
 /**
  * 화면이 보낸 판정 정보를 기록용으로 정리합니다. 화면 값은 믿지 않고 형식만 남깁니다.
  * (규칙 추천은 서버가 다시 계산한 값을 씁니다.)
  */
 export function sanitizeGateInput(gate = {}) {
-  const answers = {};
-  for (const [name, a] of Object.entries(gate.jevAnswers ?? {}).slice(0, 10)) {
-    if (!a || typeof a !== 'object') continue;
-    answers[String(name).slice(0, 40)] = {
-      value: typeof a.value === 'boolean' ? a.value : String(a.value ?? '').slice(0, 80),
-      confidence: num(a.confidence),
-    };
-  }
   return {
     recommended: pick(gate.recommended, DECISION_KEYS),
-    provider: pick(gate.provider, ['none', 'jev'], 'none'),
-    jevModel: gate.jevModel ? String(gate.jevModel).slice(0, 40) : null,
-    jevAnswers: Object.keys(answers).length ? answers : null,
     teamName: gate.teamName ? String(gate.teamName).slice(0, 120) : null,
   };
 }
@@ -45,9 +32,6 @@ export function gateRecordOf(gate) {
   const team = (gate.teams ?? []).find((x) => x.id === gate.recommendation?.teamId);
   return {
     recommended: gate.recommendation?.decision,
-    provider: gate.judge?.provider === 'jev' && gate.judge?.status === 'ok' ? 'jev' : 'none',
-    jevModel: gate.judge?.model ?? null,
-    jevAnswers: gate.judge?.answers ?? null,
     teamName: team?.name ?? null,
   };
 }
@@ -67,9 +51,6 @@ export function buildRecord({
     ruleRecommended: ruleDecision,
     recommended: clean.recommended ?? ruleDecision,
     followedRecommendation: decision === (clean.recommended ?? ruleDecision),
-    provider: clean.provider,
-    jevModel: clean.jevModel,
-    jevAnswers: clean.jevAnswers,
     team: clean.teamName,
     rules: analysis.hits.map((h) => h.id),
     actor: accountId ?? null,

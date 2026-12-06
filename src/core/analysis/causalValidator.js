@@ -10,7 +10,7 @@ import { validateEvidence } from './validator';
  *      (source blind spot or thin evidence < minEvidenceLines).
  */
 
-export const DEFAULT_MIN_EVIDENCE_LINES = 3;
+const DEFAULT_MIN_EVIDENCE_LINES = 3;
 
 export const OVERCLAIM_PATTERNS = [
   {

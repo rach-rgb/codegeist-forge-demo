@@ -1,9 +1,9 @@
 import { analyzeLog } from '../src/core/analysis';
 import { parseLog, parseAttrs } from '../src/core/analysis/parser';
-import { sampleText, SAMPLES } from '../src/data/samples';
+import { sampleById, SAMPLES } from '../src/data/samples';
 import HISTORY from '../src/demo/history.json';
 
-const sample = (id) => sampleText(id);
+const sample = (id) => sampleById(id).text;
 const statusOf = (analysis) => Object.fromEntries(analysis.stages.map((s) => [s.id, s.status]));
 const hitIds = (analysis) => analysis.hits.map((h) => h.id);
 
@@ -31,7 +31,7 @@ describe('parseLog', () => {
 
 describe('parseLog 머리줄', () => {
   it('소스·싱크 펌웨어를 따로 저장한다', () => {
-    const { header } = parseLog(sampleText('frl-fallback'));
+    const { header } = parseLog(sampleById('frl-fallback').text);
     expect(header).toMatchObject({
       source: 'Laptop-Wren14',
       source_fw: '31.0.101',

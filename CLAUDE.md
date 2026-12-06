@@ -8,10 +8,10 @@ HDMI Display Evidence Agent: an Atlassian Forge app (Jira project page + issue p
 
 - `manifest.yml` — Forge modules (`jira:projectPage`, `jira:issuePanel`, `rovo:agent`, `rovo:mcp`, three `action`s), the screen resolver function plus one function per Rovo action, scopes.
 - `src/index.js` → `src/resolvers/` — `index.js` registers invoke names, `handlers.js` holds resolvers. The only layer that reads Forge `context` for the screens.
-- `src/rovo/` — Rovo action entry points: `actions.js` (picks and checks the input, calls `flows/`), `solution.js` (pure: response shape with diagnosis, guardrails, playbook and next tool). Exposed to external clients through `rovo:mcp` (read-only actions only).
-- `src/core/` — pure functions only (no `@forge/api`, no I/O). `constant/` holds values shared by more than one file (demo ticket labels, stage ids, rule ids, outcome keys, HDMI limits, adapter kinds, header labels). `analysis/`: parser, stages, rules, timeline, ticket draft and evidence comment (ADF), validator, EDID decoding (`edid.js`), bandwidth and repro recipe (`bandwidthMatrix.js`), topology and pin checks (`signalTelemetry.js`), hypotheses and causal checks; `analyzeAndValidate` is the entry point for every resolver and action, and `enriched.js` (`deriveEnrichedAnalysis`) gathers the extra diagnostics that the screen, ticket text and Rovo responses share. `gate/`: `recommend`, `history`, `verdict`.
+- `src/rovo/` — Rovo action entry points: `actions.js` (picks and checks the input, calls `flows/`; the pure response shape lives in `core/analysis/solution.js`). Exposed to external clients through `rovo:mcp` (read-only actions only).
+- `src/core/` — pure functions only (no `@forge/api`, no I/O). `constant/` holds values shared by more than one file (demo ticket labels, stage ids, rule ids, outcome keys, HDMI limits, adapter kinds, header labels). `analysis/`: parser, stages, rules, timeline, ticket draft and evidence comment (ADF), validator, EDID decoding (`edid.js`), bandwidth and repro recipe (`bandwidthMatrix.js`), topology and pin checks (`signalTelemetry.js`), hypotheses and causal checks, `solution.js` (Rovo/MCP response shape: diagnosis, guardrails, playbook, next tool); `analyzeAndValidate` is the entry point for every resolver and action, and `enriched.js` (`deriveEnrichedAnalysis`) gathers the extra diagnostics that the screen, ticket text and Rovo responses share. `gate/`: `recommend`, `history`, `verdict`.
 - `src/flows/` — one business task each, built by calling `services/`: `runGate.js` (decision gate), `tickets.js` (new ticket, add evidence) and `record.js` (verdict property read/write). They take plain values, never the Forge context, so resolvers and Rovo actions share them.
-- `src/services/` — external calls: Jira REST (`jira.js`), Teamwork Graph (`teamworkGraph.js`), judge provider hook (`judge.js`, `jev.js`).
+- `src/services/` — external calls: Jira REST (`jira.js`), Teamwork Graph (`teamworkGraph.js`).
 - `src/demo/` — the demo-history feature as one unit: seed data (`history.json`), pure conversion (`seed.js`), Jira writes (`loader.js`), demo ticket count and delete (`reset.js`).
 - `src/data/` — static input values: `samples.js` (built-in Simulated sample logs).
 - `src/frontend/` — UI Kit screens (`constant/` holds UI color mappings): `ProjectPage.jsx` (`jira:projectPage`), `IssuePanel.jsx` (`jira:issuePanel`), shared components.
@@ -37,6 +37,11 @@ HDMI Display Evidence Agent: an Atlassian Forge app (Jira project page + issue p
 - UI Kit components only (`@forge/react`, `render: native`). Keep state and invoke logic out of render components; consider splitting a component past ~150 lines.
 - Refactors keep behavior unchanged: update tests to mirror moved code, fix path mentions in `docs/`, `README.md` and the layout above, then run `npm run verify`.
 - Docs describe only what is implemented and settled. Keep `docs/architecture.md` to stack, modules, resolvers and layout, and do not write unfinalized specifics (for example the current HDMI recognition rules) into `CLAUDE.md` or `docs/` as fact.
+
+## Git, PR and Issue language
+
+- Write commit messages and pull request titles in English.
+- Write pull request descriptions and issue titles and bodies in Korean.
 
 ## Testing & formatting
 
