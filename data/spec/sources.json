@@ -74,15 +74,6 @@
     "license": "Copyright TI; short quotes only"
   },
   {
-    "id": "intel-fpga-scdc-frl-status",
-    "title": "HDMI Intel FPGA IP User Guide: SCDC FRL Status (0x2E)",
-    "url": "https://www.intel.com/content/www/us/en/docs/programmable/683798/current/scdc-frl-status-0x2e.html",
-    "publisher": "Intel",
-    "kind": "vendor-doc",
-    "tier": "secondary",
-    "license": "Copyright Intel; short quotes only"
-  },
-  {
     "id": "freedesktop-i915-9705",
     "title": "drm/intel issue 9705: EDID has corrupt header",
     "url": "https://gitlab.freedesktop.org/drm/intel/-/issues/9705",

@@ -37,7 +37,9 @@ export function normalize(text) {
     .replace(/[“”]/g, '"')
     .replace(/[‐-―−]/g, '-')
     .replace(/\[\s*(?:\d+|[a-z])\s*\]/g, ' ') // citation markers such as [ 110 ]
+    .replace(/&nbsp;/g, ' ') // double-encoded in some Wikipedia infobox data
     .replace(/\s+/g, ' ')
+    .replace(/(?: >)+(?= )/g, '') // mail quote markers between wrapped lines
     .replace(/ ([.,;:])/g, '$1')
     .trim();
 }

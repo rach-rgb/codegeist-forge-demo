@@ -4,8 +4,13 @@
     "statement": "HDMI pin 19 is Hot Plug Detect in all versions.",
     "basis": "sourced",
     "sourceId": "wikipedia-hdmi",
-    "excerpts": ["Pin 19: All versions: Hot plug detect"],
-    "appliesTo": [{ "file": "src/core/analysis/signalTelemetry.js", "symbol": "pin19-hpd" }]
+    "excerpts": ["All versions: Hot plug detect"],
+    "appliesTo": [
+      {
+        "file": "src/core/analysis/signalTelemetry.js",
+        "symbol": "pin19-hpd"
+      }
+    ]
   },
   {
     "id": "pin-5v",
@@ -13,7 +18,12 @@
     "basis": "sourced",
     "sourceId": "wikipedia-hdmi",
     "excerpts": ["Pin 18: +5 V (up to 50 mA)"],
-    "appliesTo": [{ "file": "src/core/analysis/signalTelemetry.js", "symbol": "pin18-5v" }]
+    "appliesTo": [
+      {
+        "file": "src/core/analysis/signalTelemetry.js",
+        "symbol": "pin18-5v"
+      }
+    ]
   },
   {
     "id": "tmds-2-0-limit",
@@ -21,7 +31,12 @@
     "basis": "sourced",
     "sourceId": "wikipedia-hdmi",
     "excerpts": ["HDMI 2.0 increases the maximum bandwidth to 18.0 Gbit/s."],
-    "appliesTo": [{ "file": "src/core/constant/hdmi.js", "symbol": "TMDS_LIMIT" }]
+    "appliesTo": [
+      {
+        "file": "src/core/constant/hdmi.js",
+        "symbol": "TMDS_LIMIT"
+      }
+    ]
   },
   {
     "id": "tmds-1-4-limit",
@@ -29,7 +44,12 @@
     "basis": "sourced",
     "sourceId": "wikipedia-hdmi",
     "excerpts": ["increased the maximum TMDS clock to 340"],
-    "appliesTo": [{ "file": "src/core/constant/hdmi.js", "symbol": "TMDS_LIMIT" }]
+    "appliesTo": [
+      {
+        "file": "src/core/constant/hdmi.js",
+        "symbol": "TMDS_LIMIT"
+      }
+    ]
   },
   {
     "id": "tmds-8b10b",
@@ -37,7 +57,12 @@
     "basis": "sourced",
     "sourceId": "wikipedia-hdmi",
     "excerpts": ["encoded using 8b/10b encoding"],
-    "appliesTo": [{ "file": "src/core/analysis/bandwidthMatrix.js", "symbol": "tmdsGbps" }]
+    "appliesTo": [
+      {
+        "file": "src/core/analysis/bandwidthMatrix.js",
+        "symbol": "tmdsGbps"
+      }
+    ]
   },
   {
     "id": "frl-16b18b",
@@ -45,7 +70,12 @@
     "basis": "sourced",
     "sourceId": "wikipedia-hdmi",
     "excerpts": ["16b/18b encoding uses 18 bits of bandwidth to send 16 bits of data"],
-    "appliesTo": [{ "file": "src/core/constant/hdmi.js", "symbol": "FRL_MAX_GBPS" }]
+    "appliesTo": [
+      {
+        "file": "src/core/constant/hdmi.js",
+        "symbol": "FRL_MAX_GBPS"
+      }
+    ]
   },
   {
     "id": "frl-clock-lane-is-lane3",
@@ -56,7 +86,12 @@
       "existing TMDS data lane 0 to 2 are re-defined as FRL data lane 0 to 2",
       "TMDS clock lane are re-defined as FRL data lane 3"
     ],
-    "appliesTo": [{ "file": "src/core/analysis/signalTelemetry.js", "symbol": "pin1-12-lanes" }]
+    "appliesTo": [
+      {
+        "file": "src/core/analysis/signalTelemetry.js",
+        "symbol": "pin1-12-lanes"
+      }
+    ]
   },
   {
     "id": "frl-rate-codes",
@@ -71,15 +106,25 @@
       "SCDC_FRL_RATE_10X4 = 5,",
       "SCDC_FRL_RATE_12X4 = 6"
     ],
-    "appliesTo": [{ "file": "src/core/constant/hdmi.js", "symbol": "FRL_RATES" }]
+    "appliesTo": [
+      {
+        "file": "src/core/constant/hdmi.js",
+        "symbol": "FRL_RATES"
+      }
+    ]
   },
   {
     "id": "frl-three-lane-mode",
     "statement": "In 3-lane FRL modes lane 3 is not used, so logs for 3-lane rates list lanes L0-L2 only.",
     "basis": "sourced",
-    "sourceId": "intel-fpga-scdc-frl-status",
-    "excerpts": ["Bit 3 is never asserted at 3-lane mode."],
-    "appliesTo": [{ "file": "src/core/analysis/logGenerator.js", "symbol": "lane_lock=" }]
+    "sourceId": "ti-slla598",
+    "excerpts": ["FRL data lane 3 is not used"],
+    "appliesTo": [
+      {
+        "file": "src/core/analysis/logGenerator.js",
+        "symbol": "lane_lock="
+      }
+    ]
   },
   {
     "id": "scdc-status-flags",
@@ -91,7 +136,12 @@
       "#define SCDC_FLT_READY (1 << 6)",
       "#define SCDC_LN3_LOCK (1 << 4)"
     ],
-    "appliesTo": [{ "file": "src/core/analysis/signalTelemetry.js", "symbol": "SCDC" }]
+    "appliesTo": [
+      {
+        "file": "src/core/analysis/signalTelemetry.js",
+        "symbol": "SCDC"
+      }
+    ]
   },
   {
     "id": "scdc-update-flags",
@@ -99,7 +149,12 @@
     "basis": "sourced",
     "sourceId": "lkml-scdc-hdmi21",
     "excerpts": ["#define SCDC_CED_UPDATE (1 << 1)", "#define SCDC_FLT_UPDATE (1 << 5)"],
-    "appliesTo": [{ "file": "src/core/analysis/signalTelemetry.js", "symbol": "CED" }]
+    "appliesTo": [
+      {
+        "file": "src/core/analysis/signalTelemetry.js",
+        "symbol": "CED"
+      }
+    ]
   },
   {
     "id": "scdc-config-1",
@@ -107,7 +162,12 @@
     "basis": "sourced",
     "sourceId": "lkml-scdc-hdmi21",
     "excerpts": ["#define SCDC_FRL_RATE 0x0f", "#define SCDC_FFE_LEVELS 0xf0"],
-    "appliesTo": [{ "file": "src/core/constant/hdmi.js", "symbol": "FRL_RATES" }]
+    "appliesTo": [
+      {
+        "file": "src/core/constant/hdmi.js",
+        "symbol": "FRL_RATES"
+      }
+    ]
   },
   {
     "id": "hpd-min-low-pulse",
@@ -118,7 +178,12 @@
       "HDMI Specification Version 1.4b chapter 8.5 mentions:",
       "This pulse shall be at least 100 msec."
     ],
-    "appliesTo": [{ "file": "src/core/constant/rules.js", "symbol": "HPD_STORM_WINDOW_MS" }]
+    "appliesTo": [
+      {
+        "file": "src/core/constant/rules.js",
+        "symbol": "HPD_STORM_WINDOW_MS"
+      }
+    ]
   },
   {
     "id": "hpd-real-pulses",
@@ -126,7 +191,12 @@
     "basis": "sourced",
     "sourceId": "lkml-dw-hdmi-debounce",
     "excerpts": ["around 200+ ms", "around 700-900 ms"],
-    "appliesTo": [{ "file": "src/core/constant/rules.js", "symbol": "HPD_STORM_TOGGLES" }]
+    "appliesTo": [
+      {
+        "file": "src/core/constant/rules.js",
+        "symbol": "HPD_STORM_TOGGLES"
+      }
+    ]
   },
   {
     "id": "hpd-storm-kernel",
@@ -137,7 +207,12 @@
       "#define HPD_STORM_DETECT_PERIOD 1000",
       "number of interrupts per hotplug pin per a period of time"
     ],
-    "appliesTo": [{ "file": "src/core/constant/rules.js", "symbol": "HPD_STORM_WINDOW_MS" }]
+    "appliesTo": [
+      {
+        "file": "src/core/constant/rules.js",
+        "symbol": "HPD_STORM_WINDOW_MS"
+      }
+    ]
   },
   {
     "id": "hdcp2-locality",
@@ -145,7 +220,12 @@
     "basis": "sourced",
     "sourceId": "grl-hdcp2",
     "excerpts": ["does not receive L' within 20ms, the authentication will fail"],
-    "appliesTo": [{ "file": "src/core/analysis/logGenerator.js", "symbol": "HDCP_AUTH" }]
+    "appliesTo": [
+      {
+        "file": "src/core/analysis/logGenerator.js",
+        "symbol": "HDCP_AUTH"
+      }
+    ]
   },
   {
     "id": "hdcp2-cert-timeout",
@@ -153,7 +233,12 @@
     "basis": "sourced",
     "sourceId": "grl-hdcp2",
     "excerpts": ["AKE_Send_Cert within 100ms"],
-    "appliesTo": [{ "file": "src/core/analysis/logGenerator.js", "symbol": "HDCP_AUTH" }]
+    "appliesTo": [
+      {
+        "file": "src/core/analysis/logGenerator.js",
+        "symbol": "HDCP_AUTH"
+      }
+    ]
   },
   {
     "id": "hdcp2-repeater-limits",
@@ -161,7 +246,12 @@
     "basis": "sourced",
     "sourceId": "grl-hdcp2",
     "excerpts": ["4 layer hierarchy, 31 units"],
-    "appliesTo": [{ "file": "src/core/analysis/rules.js", "symbol": "HDCP_FAIL" }]
+    "appliesTo": [
+      {
+        "file": "src/core/analysis/rules.js",
+        "symbol": "HDCP_FAIL"
+      }
+    ]
   },
   {
     "id": "hdcp-2-3-hdmi",
@@ -169,7 +259,12 @@
     "basis": "sourced",
     "sourceId": "wikipedia-hdcp",
     "excerpts": ["2.3 for HDMI", "28 February 2018"],
-    "appliesTo": [{ "file": "src/core/analysis/logGenerator.js", "symbol": "version=2.3" }]
+    "appliesTo": [
+      {
+        "file": "src/core/analysis/logGenerator.js",
+        "symbol": "version=2.3"
+      }
+    ]
   },
   {
     "id": "hdcp2-encryption-after-auth",
@@ -177,7 +272,12 @@
     "basis": "sourced",
     "sourceId": "synopsys-hdcp2",
     "excerpts": ["Encryption, transmitter can start sending the encrypted data to receiver"],
-    "appliesTo": [{ "file": "src/core/analysis/stages.js", "symbol": "hdcpStatus" }]
+    "appliesTo": [
+      {
+        "file": "src/core/analysis/stages.js",
+        "symbol": "hdcpStatus"
+      }
+    ]
   },
   {
     "id": "real-edid-corrupt-header",
@@ -185,7 +285,12 @@
     "basis": "sourced",
     "sourceId": "freedesktop-i915-9705",
     "excerpts": ["EDID has corrupt header"],
-    "appliesTo": [{ "file": "src/core/analysis/rules.js", "symbol": "matchEdidFail" }]
+    "appliesTo": [
+      {
+        "file": "src/core/analysis/rules.js",
+        "symbol": "matchEdidFail"
+      }
+    ]
   },
   {
     "id": "edid-decode-coverage",
@@ -193,41 +298,71 @@
     "basis": "sourced",
     "sourceId": "edid-decode-man",
     "excerpts": ["CTA-861-H", "HDMI 2.1"],
-    "appliesTo": [{ "file": "src/core/analysis/edid.js", "symbol": "parseEdidHex" }]
+    "appliesTo": [
+      {
+        "file": "src/core/analysis/edid.js",
+        "symbol": "parseEdidHex"
+      }
+    ]
   },
   {
     "id": "policy-hpd-storm-threshold",
     "statement": "R1 fires on 6 HPD state changes within 2000 ms.",
     "basis": "policy",
     "note": "No public source defines an HPD storm in toggles per window. HDMI only requires low pulses of at least 100 ms, real devices produce 200-900 ms pulses, and the i915 driver counts interrupts per 1000 ms. The numbers are tuned heuristics, not a standard.",
-    "appliesTo": [{ "file": "src/core/constant/rules.js", "symbol": "HPD_STORM_TOGGLES" }]
+    "appliesTo": [
+      {
+        "file": "src/core/constant/rules.js",
+        "symbol": "HPD_STORM_TOGGLES"
+      }
+    ]
   },
   {
     "id": "policy-edid-wait",
     "statement": "R6 fires when no EDID read follows HPD HIGH within 2000 ms.",
     "basis": "policy",
     "note": "No source found for a 2 s limit. Drivers debounce HPD for hundreds of ms (proposals 150-1100 ms in the dw_hdmi discussion). Treated as a heuristic.",
-    "appliesTo": [{ "file": "src/core/constant/rules.js", "symbol": "EDID_WAIT_MS" }]
+    "appliesTo": [
+      {
+        "file": "src/core/constant/rules.js",
+        "symbol": "EDID_WAIT_MS"
+      }
+    ]
   },
   {
     "id": "policy-priority",
     "statement": "Rule priorities (Highest for no video after FRL failure, High for HPD/EDID/HDCP failures, Medium for TMDS fallback and missing EDID read).",
     "basis": "policy",
     "note": "HDMI defines no priority. These reflect assumed customer impact (no picture is worse than a degraded picture) and are editable product policy.",
-    "appliesTo": [{ "file": "src/core/constant/rules.js", "symbol": "PRIORITY_ORDER" }]
+    "appliesTo": [
+      {
+        "file": "src/core/constant/rules.js",
+        "symbol": "PRIORITY_ORDER"
+      }
+    ]
   },
   {
     "id": "policy-chroma-factor",
     "statement": "Bandwidth model scales payload by 1.0 (RGB/4:4:4), 0.667 (4:2:2) and 0.5 (4:2:0).",
     "basis": "policy",
     "note": "The 4:2:0 factor matches HDMI 2.0 behavior; the 4:2:2 factor was not confirmed against a source and may be inaccurate. Non-4K/1080p timings use an approximation (width+160, height*1.035) rather than CTA-861 tables.",
-    "appliesTo": [{ "file": "src/core/analysis/bandwidthMatrix.js", "symbol": "CHROMA_FACTOR" }]
+    "appliesTo": [
+      {
+        "file": "src/core/analysis/bandwidthMatrix.js",
+        "symbol": "CHROMA_FACTOR"
+      }
+    ]
   },
   {
     "id": "policy-log-format",
     "statement": "Log line format 'HH:MM:SS.mmm SRC|SNK EVENT key=value' and event names such as FRL_TRAIN, HDCP_AUTH, reason tokens.",
     "basis": "policy",
     "note": "Defined by this app as a normalized intermediate format. Real devices and kernels write different text, so real logs need an adapter.",
-    "appliesTo": [{ "file": "src/core/analysis/parser.js", "symbol": "KNOWN_EVENTS" }]
+    "appliesTo": [
+      {
+        "file": "src/core/analysis/parser.js",
+        "symbol": "KNOWN_EVENTS"
+      }
+    ]
   }
 ]
