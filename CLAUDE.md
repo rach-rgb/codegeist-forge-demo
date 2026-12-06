@@ -38,6 +38,11 @@ HDMI Display Evidence Agent: an Atlassian Forge app (Jira project page + issue p
 - Refactors keep behavior unchanged: update tests to mirror moved code, fix path mentions in `docs/`, `README.md` and the layout above, then run `npm run verify`.
 - Docs describe only what is implemented and settled. Keep `docs/architecture.md` to stack, modules, resolvers and layout, and do not write unfinalized specifics (for example the current HDMI recognition rules) into `CLAUDE.md` or `docs/` as fact.
 
+## Git, PR and Issue language
+
+- Write commit messages and pull request titles in English.
+- Write pull request descriptions and issue titles and bodies in Korean.
+
 ## Testing & formatting
 
 - Before pushing: `npm run verify` (Prettier check + lint + tests). The Husky `pre-push` hook runs it and CI runs it too; do not bypass it with `--no-verify`.
