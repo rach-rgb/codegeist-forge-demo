@@ -1,0 +1,28 @@
+[
+    {
+        "file":  "edid-SDC4159-d21ada.bin",
+        "device_id":  "DISPLAY\\SDC4159\\\u003cinstance:d21ada\u003e",
+        "serial_scrubbed":  true,
+        "summary":  {
+                        "manufacturer":  "SDC",
+                        "product_code":  "4159",
+                        "manufacture_year":  2020,
+                        "edid_version":  "1.4",
+                        "extension_blocks":  1,
+                        "length_bytes":  128
+                    }
+    },
+    {
+        "file":  "edid-SDC4159-603a98.bin",
+        "device_id":  "DISPLAY\\SDC4159\\\u003cinstance:603a98\u003e",
+        "serial_scrubbed":  true,
+        "summary":  {
+                        "manufacturer":  "SDC",
+                        "product_code":  "4159",
+                        "manufacture_year":  2020,
+                        "edid_version":  "1.4",
+                        "extension_blocks":  1,
+                        "length_bytes":  256
+                    }
+    }
+]
