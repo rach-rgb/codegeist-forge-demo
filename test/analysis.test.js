@@ -1,4 +1,5 @@
 import { analyzeLog } from '../src/core/analysis';
+import { synthesizeEdidHex } from '../src/core/analysis/edid';
 import { parseLog, parseAttrs } from '../src/core/analysis/parser';
 import { sampleById, SAMPLES } from '../src/data/samples';
 import HISTORY from '../src/demo/history.json';
@@ -26,6 +27,45 @@ describe('parseLog', () => {
     expect(events).toHaveLength(1);
     expect(events[0]).toMatchObject({ line: 3, timeMs: 32400500, source: 'SNK', type: 'HPD' });
     expect(unknownLines).toEqual([4, 5]);
+  });
+
+  it('자정을 넘긴 시각은 하루를 더해 시간이 계속 늘게 한다', () => {
+    const { events } = parseLog(
+      [
+        '23:59:59.900 SNK HPD state=HIGH',
+        '00:00:00.300 SNK EDID_READ result=OK',
+        '00:00:00.200 SNK VIDEO state=ON',
+      ].join('\n'),
+    );
+    expect(events[1].timeMs - events[0].timeMs).toBe(400);
+    // 반나절보다 작게 거꾸로 가는 시각(줄 순서가 조금 섞인 로그)은 그대로 둔다
+    expect(events[2].timeMs - events[1].timeMs).toBe(-100);
+  });
+
+  it('자정을 넘겨도 HPD 뒤 EDID 읽기를 놓치지 않는다', () => {
+    const analysis = analyzeLog(
+      ['23:59:59.900 SNK HPD state=HIGH', '00:00:00.300 SNK EDID_READ result=OK'].join('\n'),
+    );
+    expect(analysis.hits.map((h) => h.id)).not.toContain('R6');
+  });
+});
+
+describe('analyzeLog: 머리줄 EDID', () => {
+  const edidHex = synthesizeEdidHex({ manufacturer: 'ZZF', modelName: 'Forge-27' });
+  const log = `# sink=M edid=${edidHex}\n09:00:00.000 SNK HPD state=HIGH`;
+
+  it('로그에 EDID 덤프가 없으면 "# edid=" 머리줄을 해석한다', () => {
+    expect(analyzeLog(log).edid).toMatchObject({ manufacturer: 'ZZF' });
+  });
+
+  it('EDID hex 는 기기 정보(header)에 넣지 않는다', () => {
+    expect(analyzeLog(log).header).toEqual({ sink: 'M' });
+  });
+
+  it('로그 안의 EDID 덤프가 머리줄보다 먼저다', () => {
+    const own = synthesizeEdidHex({ manufacturer: 'ZZO' });
+    const analysis = analyzeLog(`${log}\n09:00:00.200 SNK EDID_READ result=OK edid=${own}`);
+    expect(analysis.edid).toMatchObject({ manufacturer: 'ZZO' });
   });
 });
 
