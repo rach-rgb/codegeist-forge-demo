@@ -27,9 +27,7 @@ export const RealDeviceHelper = () => {
         <Stack space="space.050">
           <Text>
             Run the command for your system on the PC connected to the display. Add the result to
-            the log as a line right after HPD, with a time just after it, for example{' '}
-            {'"09:14:02.340 SNK EDID_READ result=OK edid=<hex>"'}. Lines without a time and SNK are
-            not recognized.
+            the top of the log as {'"# edid=<hex>"'}.
           </Text>
           <Text weight="bold">Windows PowerShell:</Text>
           <CodeBlock

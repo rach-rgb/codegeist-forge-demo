@@ -21,6 +21,7 @@ const KNOWN_EVENTS = [
 ];
 
 const MAX_LOG_CHARS = 100000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const EVENT_LINE =
   /^(\d{1,2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?\s+(SRC|SNK)\s+([A-Z][A-Z0-9_]*)\s*(.*)$/;
@@ -69,6 +70,8 @@ export function parseLog(text = '') {
   const header = {};
   const events = [];
   const unknownLines = [];
+  let dayOffset = 0;
+  let previousMs = null;
 
   String(text)
     .slice(0, MAX_LOG_CHARS)
@@ -95,9 +98,13 @@ export function parseLog(text = '') {
       }
 
       const [, h, m, s, frac, source, type, rest] = match;
+      const clockMs = toMs(h, m, s, frac);
+      // 시각이 반나절 넘게 거꾸로 가면 자정을 넘긴 것으로 보고 하루를 더합니다 (23:59 → 00:00).
+      if (previousMs !== null && clockMs < previousMs - DAY_MS / 2) dayOffset += DAY_MS;
+      previousMs = clockMs;
       events.push({
         line,
-        timeMs: toMs(h, m, s, frac),
+        timeMs: clockMs + dayOffset,
         time: `${h.padStart(2, '0')}:${m}:${s}${frac ? `.${frac}` : ''}`,
         source,
         type,

@@ -1,5 +1,5 @@
 import { validateReport } from './causalValidator';
-import { extractEdidFromEvents } from './edid';
+import { extractEdidFromEvents, parseEdidHex } from './edid';
 import { assessSourceCoverage, buildHypotheses } from './hypotheses';
 import { parseLog } from './parser';
 import { RULE_ID } from '../constant/rules';
@@ -19,7 +19,10 @@ import { validateEvidence } from './validator';
  *   empty     인식한 이벤트가 없음
  */
 export function analyzeLog(text) {
-  const { header, events, unknownLines } = parseLog(text);
+  const parsed = parseLog(text);
+  const { events, unknownLines } = parsed;
+  // 머리줄 "# edid=<hex>" 는 EDID 해석(edid)으로만 쓰고, 기기 정보(header)에는 넣지 않습니다.
+  const { edid: edidHex, ...header } = parsed.header;
   if (events.length === 0) {
     return {
       verdict: 'empty',
@@ -55,7 +58,8 @@ export function analyzeLog(text) {
     hits,
     requestedMode: events.find((e) => e.type === 'MODE_REQUEST')?.attrs.mode ?? null,
     timeline: buildTimeline(events, hits),
-    edid: extractEdidFromEvents(events),
+    // 로그에 EDID 덤프가 없으면 머리줄 "# edid=<hex>" 를 씁니다 (따로 읽은 EDID 를 붙일 때).
+    edid: extractEdidFromEvents(events) ?? (edidHex ? parseEdidHex(edidHex) : null),
   };
 }
 
