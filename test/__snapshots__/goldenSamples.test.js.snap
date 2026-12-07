@@ -1,0 +1,6239 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`golden sample edid-fail analysis 1`] = `
+{
+  "causalValidation": {
+    "droppedLines": 0,
+    "hasSourceBlindSpot": false,
+    "passed": true,
+    "uncertainContext": false,
+    "verifiedLines": 3,
+    "violations": [],
+  },
+  "edid": {
+    "baseChecksumOk": false,
+    "basicAudio": false,
+    "checksumOk": false,
+    "dsc1p2": false,
+    "edidVersion": "1.4",
+    "extensionChecksumOk": true,
+    "extensionCount": 0,
+    "extensions": [],
+    "hdmiVsdbPresent": false,
+    "hdr": {
+      "hdr10": false,
+      "hlg": false,
+    },
+    "hfVsdbPresent": false,
+    "manufactureWeek": 40,
+    "manufactureYear": 2025,
+    "manufacturer": "ZZR",
+    "missingExtensionBlocks": 0,
+    "modelName": "Robin24-FHD",
+    "preferredTiming": {
+      "height": 1080,
+      "pixelClockMhz": 148.5,
+      "width": 1920,
+    },
+    "productCode": "0x2410",
+    "rawBytes": 128,
+    "validHeader": true,
+    "vrr": null,
+  },
+  "eventCount": 6,
+  "firstFail": "edid",
+  "header": {
+    "cable": "HDMI 1.4 (3m)",
+    "gpu": "dGPU",
+    "pcon": "DP_TO_HDMI_PASSIVE",
+    "port": "HDMI2",
+    "sink": "Monitor-Robin24",
+    "sink_fw": "2.01",
+    "source": "Desktop-Finch",
+    "source_fw": "4.2.7",
+    "symptom": "The monitor shows up as Generic PnP Monitor with only a few resolutions to pick",
+  },
+  "hits": [
+    {
+      "causes": [
+        "Degraded DDC signal quality",
+        "Corrupted sink EDID",
+      ],
+      "condition": "No EDID_READ result is OK (CHECKSUM_FAIL, TIMEOUT, ...)",
+      "evidence": [
+        {
+          "line": 5,
+          "raw": "10:30:00.180 SNK EDID_READ result=CHECKSUM_FAIL block=0 edid=00ffffffffffff006b5210244210000028230104a5000000000000000000000000000000000000000000000000000000000000000000023a803070382d4000000000000000000000000000fc00526f62696e32342d4648440a20000000000000000000000000000000000000000000000000000000000000000000000000001d",
+          "time": "10:30:00.180",
+          "verified": true,
+        },
+        {
+          "line": 6,
+          "raw": "10:30:00.420 SNK EDID_READ result=CHECKSUM_FAIL block=0",
+          "time": "10:30:00.420",
+          "verified": true,
+        },
+        {
+          "line": 7,
+          "raw": "10:30:00.700 SNK EDID_READ result=TIMEOUT block=0",
+          "time": "10:30:00.700",
+          "verified": true,
+        },
+      ],
+      "id": "R2",
+      "priority": "High",
+      "repro": [
+        "Read the same sink EDID from a different source device and compare",
+        "Check DDC signal quality with a shorter cable",
+      ],
+      "stage": "edid",
+      "title": "EDID Read Failure",
+    },
+  ],
+  "hypotheses": [
+    {
+      "canRuleOut": false,
+      "causes": [
+        "Degraded DDC signal quality",
+        "Corrupted sink EDID",
+      ],
+      "evidenceLines": [
+        5,
+        6,
+        7,
+      ],
+      "id": "H-R2",
+      "kind": "rule",
+      "priority": "High",
+      "ruleId": "R2",
+      "stage": "edid",
+      "summary": "All captured EDID_READ attempts failed; DDC channel integrity or sink EDID EEPROM content may be compromised.",
+      "title": "R2: EDID Read Failure",
+    },
+    {
+      "canRuleOut": true,
+      "evidenceLines": [
+        8,
+      ],
+      "id": "H-PC-BLINDSPOT",
+      "kind": "pc-blindspot",
+      "summary": "Source actively negotiated mode transitions across the handshake, ruling out a full host OS hang or unresponsive GPU driver.",
+      "title": "PC / Source Hang Ruled Out by Active Host Transitions",
+    },
+    {
+      "canRuleOut": true,
+      "evidenceLines": [
+        5,
+        6,
+        7,
+      ],
+      "id": "H-NULL-CHECK",
+      "kind": "null-check",
+      "summary": "Repeated failure events (3 verified lines) without full-mode video recovery rule out a normal handshake.",
+      "title": "Benign / Normal Handshake Ruled Out",
+    },
+  ],
+  "lastOk": "hpd",
+  "requestedMode": "1024x768@60",
+  "stages": [
+    {
+      "id": "hpd",
+      "label": "HPD",
+      "status": "ok",
+    },
+    {
+      "id": "edid",
+      "label": "EDID",
+      "status": "fail",
+    },
+    {
+      "id": "link",
+      "label": "Link (FRL/TMDS)",
+      "status": "ok",
+    },
+    {
+      "id": "hdcp",
+      "label": "HDCP",
+      "status": "skipped",
+    },
+    {
+      "id": "video",
+      "label": "VIDEO",
+      "status": "ok",
+    },
+  ],
+  "timeline": {
+    "events": [
+      {
+        "detail": "pwr_5v=HIGH",
+        "line": 4,
+        "offsetMs": 0,
+        "rules": [],
+        "source": "SNK",
+        "stage": "hpd",
+        "status": "HIGH",
+        "time": "10:30:00.000",
+        "type": "HPD",
+      },
+      {
+        "detail": "block=0 edid=00ffffffffffff006b5210244210000028230104a5000000000000000000000000000000000000000000000000000000000000000000023a803070382d4000000000000000000000000000fc00526f62696e32342d4648440a20000000000000000000000000000000000000000000000000000000000000000000000000001d",
+        "line": 5,
+        "offsetMs": 180,
+        "rules": [
+          "R2",
+        ],
+        "source": "SNK",
+        "stage": "edid",
+        "status": "CHECKSUM_FAIL",
+        "time": "10:30:00.180",
+        "type": "EDID_READ",
+      },
+      {
+        "detail": "block=0",
+        "line": 6,
+        "offsetMs": 420,
+        "rules": [
+          "R2",
+        ],
+        "source": "SNK",
+        "stage": "edid",
+        "status": "CHECKSUM_FAIL",
+        "time": "10:30:00.420",
+        "type": "EDID_READ",
+      },
+      {
+        "detail": "block=0",
+        "line": 7,
+        "offsetMs": 700,
+        "rules": [
+          "R2",
+        ],
+        "source": "SNK",
+        "stage": "edid",
+        "status": "TIMEOUT",
+        "time": "10:30:00.700",
+        "type": "EDID_READ",
+      },
+      {
+        "detail": "mode=1024x768@60 link=TMDS",
+        "line": 8,
+        "offsetMs": 1100,
+        "rules": [],
+        "source": "SRC",
+        "stage": "link",
+        "status": null,
+        "time": "10:30:01.100",
+        "type": "MODE_REQUEST",
+      },
+      {
+        "detail": "mode=1024x768@60 clk_det=HIGH",
+        "line": 9,
+        "offsetMs": 1400,
+        "rules": [],
+        "source": "SNK",
+        "stage": "video",
+        "status": "ON",
+        "time": "10:30:01.400",
+        "type": "VIDEO",
+      },
+    ],
+    "startTime": "10:30:00.000",
+    "truncated": false,
+  },
+  "unknownLines": [],
+  "validation": {
+    "checked": 3,
+    "dropped": [],
+    "droppedRules": [],
+    "verified": 3,
+  },
+  "verdict": "issue",
+}
+`;
+
+exports[`golden sample edid-fail enriched diagnostics 1`] = `
+{
+  "bandwidth": {
+    "actionAdvice": null,
+    "deepColorOffSuspect": false,
+    "features": {
+      "dsc1p2": false,
+      "hdr10": false,
+      "hlg": false,
+      "modelName": "Robin24-FHD",
+      "vrr": null,
+    },
+    "requested": {
+      "bpc": 8,
+      "colorFormat": "RGB",
+      "height": 768,
+      "hz": 60,
+      "mode": "1024x768@60",
+      "payloadGbps": 1.36,
+      "pixelClockMhz": 56.48,
+      "requiredSpec": "HDMI 1.4",
+      "tmdsGbps": 1.7,
+      "width": 1024,
+    },
+    "requested10bpc": {
+      "bpc": 10,
+      "colorFormat": "RGB",
+      "height": 768,
+      "hz": 60,
+      "mode": "1024x768@60",
+      "payloadGbps": 1.69,
+      "pixelClockMhz": 56.48,
+      "requiredSpec": "HDMI 1.4",
+      "tmdsGbps": 2.11,
+      "width": 1024,
+    },
+    "sinkSpec": {
+      "fromEdid": false,
+      "id": "unknown",
+      "label": "Unknown (no valid EDID cap read)",
+      "maxClockMhz": null,
+      "maxGbps": null,
+    },
+    "verdictHeadline": "Not enough display information to check this video mode.",
+  },
+  "edid": {
+    "baseChecksumOk": false,
+    "basicAudio": false,
+    "checksumOk": false,
+    "dsc1p2": false,
+    "edidVersion": "1.4",
+    "extensionChecksumOk": true,
+    "extensionCount": 0,
+    "extensions": [],
+    "hdmiVsdbPresent": false,
+    "hdr": {
+      "hdr10": false,
+      "hlg": false,
+    },
+    "hfVsdbPresent": false,
+    "manufactureWeek": 40,
+    "manufactureYear": 2025,
+    "manufacturer": "ZZR",
+    "missingExtensionBlocks": 0,
+    "modelName": "Robin24-FHD",
+    "preferredTiming": {
+      "height": 1080,
+      "pixelClockMhz": 148.5,
+      "width": 1920,
+    },
+    "productCode": "0x2410",
+    "rawBytes": 128,
+    "validHeader": true,
+    "vrr": null,
+  },
+  "effectiveLog": "# source=Desktop-Finch gpu=dGPU fw=4.2.7 pcon=DP_TO_HDMI_PASSIVE
+# sink=Monitor-Robin24 fw=2.01 port=HDMI2
+# cable="HDMI 1.4 (3m)" symptom="The monitor shows up as Generic PnP Monitor with only a few resolutions to pick"
+10:30:00.000 SNK HPD state=HIGH pwr_5v=HIGH
+10:30:00.180 SNK EDID_READ result=CHECKSUM_FAIL block=0 edid=00ffffffffffff006b5210244210000028230104a5000000000000000000000000000000000000000000000000000000000000000000023a803070382d4000000000000000000000000000fc00526f62696e32342d4648440a20000000000000000000000000000000000000000000000000000000000000000000000000001d
+10:30:00.420 SNK EDID_READ result=CHECKSUM_FAIL block=0
+10:30:00.700 SNK EDID_READ result=TIMEOUT block=0
+10:30:01.100 SRC MODE_REQUEST mode=1024x768@60 link=TMDS
+10:30:01.400 SNK VIDEO state=ON mode=1024x768@60 clk_det=HIGH",
+  "hypotheses": [
+    {
+      "canRuleOut": false,
+      "causes": [
+        "Degraded DDC signal quality",
+        "Corrupted sink EDID",
+      ],
+      "evidenceLines": [
+        5,
+        6,
+        7,
+      ],
+      "id": "H-R2",
+      "kind": "rule",
+      "priority": "High",
+      "ruleId": "R2",
+      "stage": "edid",
+      "summary": "All captured EDID_READ attempts failed; DDC channel integrity or sink EDID EEPROM content may be compromised.",
+      "title": "R2: EDID Read Failure",
+    },
+    {
+      "canRuleOut": true,
+      "evidenceLines": [
+        8,
+      ],
+      "id": "H-PC-BLINDSPOT",
+      "kind": "pc-blindspot",
+      "summary": "Source actively negotiated mode transitions across the handshake, ruling out a full host OS hang or unresponsive GPU driver.",
+      "title": "PC / Source Hang Ruled Out by Active Host Transitions",
+    },
+    {
+      "canRuleOut": true,
+      "evidenceLines": [
+        5,
+        6,
+        7,
+      ],
+      "id": "H-NULL-CHECK",
+      "kind": "null-check",
+      "summary": "Repeated failure events (3 verified lines) without full-mode video recovery rule out a normal handshake.",
+      "title": "Benign / Normal Handshake Ruled Out",
+    },
+  ],
+  "pinChecks": [
+    {
+      "detail": "5V power-good asserted in telemetry.",
+      "id": "pin18-5v",
+      "level": "HIGH",
+      "pin": "Pin 18 (+5V_PWR)",
+      "status": "ok",
+    },
+    {
+      "detail": "Hot-Plug Detect asserted HIGH cleanly.",
+      "id": "pin19-hpd",
+      "level": "HIGH (Stable)",
+      "pin": "Pin 19 (HPD)",
+      "status": "ok",
+    },
+    {
+      "detail": "DDC 0x50 read failed (CHECKSUM_FAIL, TIMEOUT); inspect cable capacitance, adapter DDC buffer, or sink EEPROM.",
+      "id": "pin15-16-ddc",
+      "level": "LOW GLITCH / ERR",
+      "pin": "Pin 15/16 (DDC SCL/SDA)",
+      "status": "fail",
+    },
+    {
+      "detail": "TMDS clock detected and active video locked.",
+      "id": "pin1-12-lanes",
+      "level": "CLK_DET HIGH",
+      "pin": "Pin 1–12 (TMDS Clock & Data)",
+      "status": "ok",
+    },
+    {
+      "detail": "CEC bus was not polled in this capture (normal for PC monitors without CEC).",
+      "id": "pin13-cec",
+      "level": "NOT POLLED",
+      "pin": "Pin 13 (CEC Bus)",
+      "status": "skipped",
+    },
+  ],
+  "reproRecipe": {
+    "failOffsetSec": 0.18,
+    "frequency": "Auto (not specified — repeat 5x if intermittent)",
+    "lines": [
+      "1. Target Chain: Desktop-Finch → USB-C / DP-to-HDMI PCON (DP_TO_HDMI_PASSIVE) → Robin24-FHD (HDMI2) · FW 2.01",
+      "2. Mode & Feature Load: 1024x768@60 (56.48 MHz / 1.7 Gbps) · HDR10:No · VRR:No · DSC:No",
+      "3. Trigger & Timing: Display mode / refresh switch (1024x768@60) · Frequency: Auto (not specified — repeat 5x if intermittent) · Fails 0.18s after sequence start",
+      "4. Expected Failure Signature: R2 EDID Read Failure (CHECKSUM_FAIL, TIMEOUT)",
+      "5. A/B Isolation Step: Read the same sink EDID from a different source device and compare",
+    ],
+    "trigger": "Display mode / refresh switch (1024x768@60)",
+  },
+  "topology": {
+    "cable": {
+      "badge": "Check Physical Cable / Gender",
+      "status": "suspect",
+      "summary": "Declared: HDMI 1.4 (3m) · Passive cable (no digital Cable ID); HPD/DDC instability often points to a loose connector, a worn cable, or an unpowered dongle.",
+    },
+    "connectionPath": "USB-C / DP-to-HDMI PCON (DP_TO_HDMI_PASSIVE)",
+    "hasAdapterOrRepeater": true,
+    "sink": {
+      "cecPhysicalAddress": null,
+      "detail": "HDMI2 · fw 2.01 · EDID ZZR",
+      "kind": "Monitor",
+      "name": "Monitor-Robin24",
+    },
+    "source": {
+      "detail": "dGPU, fw 4.2.7",
+      "kind": "Desktop PC",
+      "name": "Desktop-Finch",
+    },
+  },
+  "validation": {
+    "droppedLines": 0,
+    "hasSourceBlindSpot": false,
+    "passed": true,
+    "uncertainContext": false,
+    "verifiedLines": 3,
+    "violations": [],
+  },
+}
+`;
+
+exports[`golden sample edid-fail parse result 1`] = `
+{
+  "events": [
+    {
+      "attrs": {
+        "pwr_5v": "HIGH",
+        "state": "HIGH",
+      },
+      "line": 4,
+      "raw": "10:30:00.000 SNK HPD state=HIGH pwr_5v=HIGH",
+      "source": "SNK",
+      "time": "10:30:00.000",
+      "timeMs": 37800000,
+      "type": "HPD",
+    },
+    {
+      "attrs": {
+        "block": "0",
+        "edid": "00ffffffffffff006b5210244210000028230104a5000000000000000000000000000000000000000000000000000000000000000000023a803070382d4000000000000000000000000000fc00526f62696e32342d4648440a20000000000000000000000000000000000000000000000000000000000000000000000000001d",
+        "result": "CHECKSUM_FAIL",
+      },
+      "line": 5,
+      "raw": "10:30:00.180 SNK EDID_READ result=CHECKSUM_FAIL block=0 edid=00ffffffffffff006b5210244210000028230104a5000000000000000000000000000000000000000000000000000000000000000000023a803070382d4000000000000000000000000000fc00526f62696e32342d4648440a20000000000000000000000000000000000000000000000000000000000000000000000000001d",
+      "source": "SNK",
+      "time": "10:30:00.180",
+      "timeMs": 37800180,
+      "type": "EDID_READ",
+    },
+    {
+      "attrs": {
+        "block": "0",
+        "result": "CHECKSUM_FAIL",
+      },
+      "line": 6,
+      "raw": "10:30:00.420 SNK EDID_READ result=CHECKSUM_FAIL block=0",
+      "source": "SNK",
+      "time": "10:30:00.420",
+      "timeMs": 37800420,
+      "type": "EDID_READ",
+    },
+    {
+      "attrs": {
+        "block": "0",
+        "result": "TIMEOUT",
+      },
+      "line": 7,
+      "raw": "10:30:00.700 SNK EDID_READ result=TIMEOUT block=0",
+      "source": "SNK",
+      "time": "10:30:00.700",
+      "timeMs": 37800700,
+      "type": "EDID_READ",
+    },
+    {
+      "attrs": {
+        "link": "TMDS",
+        "mode": "1024x768@60",
+      },
+      "line": 8,
+      "raw": "10:30:01.100 SRC MODE_REQUEST mode=1024x768@60 link=TMDS",
+      "source": "SRC",
+      "time": "10:30:01.100",
+      "timeMs": 37801100,
+      "type": "MODE_REQUEST",
+    },
+    {
+      "attrs": {
+        "clk_det": "HIGH",
+        "mode": "1024x768@60",
+        "state": "ON",
+      },
+      "line": 9,
+      "raw": "10:30:01.400 SNK VIDEO state=ON mode=1024x768@60 clk_det=HIGH",
+      "source": "SNK",
+      "time": "10:30:01.400",
+      "timeMs": 37801400,
+      "type": "VIDEO",
+    },
+  ],
+  "header": {
+    "cable": "HDMI 1.4 (3m)",
+    "gpu": "dGPU",
+    "pcon": "DP_TO_HDMI_PASSIVE",
+    "port": "HDMI2",
+    "sink": "Monitor-Robin24",
+    "sink_fw": "2.01",
+    "source": "Desktop-Finch",
+    "source_fw": "4.2.7",
+    "symptom": "The monitor shows up as Generic PnP Monitor with only a few resolutions to pick",
+  },
+  "unknownLines": [],
+}
+`;
+
+exports[`golden sample edid-fail ticket text 1`] = `
+{
+  "comment": {
+    "content": [
+      {
+        "content": [
+          {
+            "marks": [
+              {
+                "type": "strong",
+              },
+            ],
+            "text": "HDMI Log Analyzer: a log with the same symptom came in again",
+            "type": "text",
+          },
+          {
+            "text": "",
+            "type": "text",
+          },
+        ],
+        "type": "paragraph",
+      },
+      {
+        "content": [
+          {
+            "text": "Symptom: The monitor shows up as Generic PnP Monitor with only a few resolutions to pick",
+            "type": "text",
+          },
+        ],
+        "type": "paragraph",
+      },
+      {
+        "content": [
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Source: Desktop-Finch",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "GPU: dGPU",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Source firmware: 4.2.7",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Adapter hint: DP_TO_HDMI_PASSIVE",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Sink: Monitor-Robin24",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Sink firmware: 2.01",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Port: HDMI2",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Cable: HDMI 1.4 (3m)",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+        ],
+        "type": "bulletList",
+      },
+      {
+        "content": [
+          {
+            "marks": [
+              {
+                "type": "strong",
+              },
+            ],
+            "text": "R2 EDID Read Failure",
+            "type": "text",
+          },
+          {
+            "text": " · 3 evidence lines",
+            "type": "text",
+          },
+        ],
+        "type": "paragraph",
+      },
+      {
+        "attrs": {
+          "language": "text",
+        },
+        "content": [
+          {
+            "text": "L5  10:30:00.180 SNK EDID_READ result=CHECKSUM_FAIL block=0 edid=00ffffffffffff006b5210244210000028230104a5000000000000000000000000000000000000000000000000000000000000000000023a803070382d4000000000000000000000000000fc00526f62696e32342d4648440a20000000000000000000000000000000000000000000000000000000000000000000000000001d
+L6  10:30:00.420 SNK EDID_READ result=CHECKSUM_FAIL block=0
+L7  10:30:00.700 SNK EDID_READ result=TIMEOUT block=0",
+            "type": "text",
+          },
+        ],
+        "type": "codeBlock",
+      },
+      {
+        "content": [
+          {
+            "marks": [
+              {
+                "type": "strong",
+              },
+            ],
+            "text": "Bandwidth and cable assessment",
+            "type": "text",
+          },
+        ],
+        "type": "paragraph",
+      },
+      {
+        "content": [
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Not enough display information to check this video mode.",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Sink capability: Unknown (no valid EDID cap read)",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Cable: Check Physical Cable / Gender · Declared: HDMI 1.4 (3m) · Passive cable (no digital Cable ID); HPD/DDC instability often points to a loose connector, a worn cable, or an unpowered dongle.",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+        ],
+        "type": "bulletList",
+      },
+    ],
+    "type": "doc",
+    "version": 1,
+  },
+  "draft": {
+    "description": {
+      "content": [
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Symptom",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "content": [
+            {
+              "text": "The monitor shows up as Generic PnP Monitor with only a few resolutions to pick",
+              "type": "text",
+            },
+          ],
+          "type": "paragraph",
+        },
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Stage progress",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "content": [
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "HPD: Passed",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "EDID: Failed",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Link (FRL/TMDS): Passed",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "HDCP: Not in log (skipped)",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "VIDEO: Passed",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+          ],
+          "type": "bulletList",
+        },
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Candidate causes",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "content": [
+            {
+              "marks": [
+                {
+                  "type": "strong",
+                },
+              ],
+              "text": "R2 EDID Read Failure",
+              "type": "text",
+            },
+            {
+              "text": " · Suggested priority High · Condition: No EDID_READ result is OK (CHECKSUM_FAIL, TIMEOUT, ...)",
+              "type": "text",
+            },
+          ],
+          "type": "paragraph",
+        },
+        {
+          "content": [
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Degraded DDC signal quality",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Corrupted sink EDID",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+          ],
+          "type": "bulletList",
+        },
+        {
+          "attrs": {
+            "language": "text",
+          },
+          "content": [
+            {
+              "text": "L5  10:30:00.180 SNK EDID_READ result=CHECKSUM_FAIL block=0 edid=00ffffffffffff006b5210244210000028230104a5000000000000000000000000000000000000000000000000000000000000000000023a803070382d4000000000000000000000000000fc00526f62696e32342d4648440a20000000000000000000000000000000000000000000000000000000000000000000000000001d
+L6  10:30:00.420 SNK EDID_READ result=CHECKSUM_FAIL block=0
+L7  10:30:00.700 SNK EDID_READ result=TIMEOUT block=0",
+              "type": "text",
+            },
+          ],
+          "type": "codeBlock",
+        },
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Bandwidth and cable assessment",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "content": [
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Not enough display information to check this video mode.",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Sink capability: Unknown (no valid EDID cap read)",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Cable: Check Physical Cable / Gender · Declared: HDMI 1.4 (3m) · Passive cable (no digital Cable ID); HPD/DDC instability often points to a loose connector, a worn cable, or an unpowered dongle.",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+          ],
+          "type": "bulletList",
+        },
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Environment",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "content": [
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Source: Desktop-Finch",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "GPU: dGPU",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Source firmware: 4.2.7",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Adapter hint: DP_TO_HDMI_PASSIVE",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Sink: Monitor-Robin24",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Sink firmware: 2.01",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Port: HDMI2",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Cable: HDMI 1.4 (3m)",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+          ],
+          "type": "bulletList",
+        },
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Suggested reproduction",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "content": [
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Read the same sink EDID from a different source device and compare",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Check DDC signal quality with a shorter cable",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+          ],
+          "type": "bulletList",
+        },
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Lab reproduction recipe",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "attrs": {
+            "language": "text",
+          },
+          "content": [
+            {
+              "text": "1. Target Chain: Desktop-Finch → USB-C / DP-to-HDMI PCON (DP_TO_HDMI_PASSIVE) → Robin24-FHD (HDMI2) · FW 2.01
+2. Mode & Feature Load: 1024x768@60 (56.48 MHz / 1.7 Gbps) · HDR10:No · VRR:No · DSC:No
+3. Trigger & Timing: Display mode / refresh switch (1024x768@60) · Frequency: Auto (not specified — repeat 5x if intermittent) · Fails 0.18s after sequence start
+4. Expected Failure Signature: R2 EDID Read Failure (CHECKSUM_FAIL, TIMEOUT)
+5. A/B Isolation Step: Read the same sink EDID from a different source device and compare",
+              "type": "text",
+            },
+          ],
+          "type": "codeBlock",
+        },
+        {
+          "content": [
+            {
+              "marks": [
+                {
+                  "type": "em",
+                },
+              ],
+              "text": "Created by HDMI Log Analyzer. Open the HDMI Analysis panel from the app menu next to the issue title to see the analysis (click it once the first time).",
+              "type": "text",
+            },
+          ],
+          "type": "paragraph",
+        },
+      ],
+      "type": "doc",
+      "version": 1,
+    },
+    "labels": [
+      "hdmi",
+      "display-evidence",
+      "stage-edid",
+      "rule-r2",
+    ],
+    "priority": "High",
+    "summary": "[HDMI R2] EDID: EDID Read Failure (HDMI2, 1024x768@60)",
+  },
+}
+`;
+
+exports[`golden sample frl-black analysis 1`] = `
+{
+  "causalValidation": {
+    "droppedLines": 0,
+    "hasSourceBlindSpot": false,
+    "passed": true,
+    "uncertainContext": false,
+    "verifiedLines": 3,
+    "violations": [],
+  },
+  "edid": {
+    "baseChecksumOk": true,
+    "basicAudio": true,
+    "cecPhysicalAddress": "1.1.0.0",
+    "checksumOk": true,
+    "dsc1p2": false,
+    "edidVersion": "1.4",
+    "extensionChecksumOk": true,
+    "extensionCount": 1,
+    "extensions": [
+      {
+        "checksumOk": true,
+        "index": 1,
+        "kind": "CTA-861",
+      },
+    ],
+    "hdmiVsdbPresent": true,
+    "hdr": {
+      "hdr10": true,
+      "hlg": true,
+    },
+    "hfVsdbPresent": true,
+    "manufactureWeek": 11,
+    "manufactureYear": 2026,
+    "manufacturer": "ZZH",
+    "maxFrl": "12G×4",
+    "maxTmdsClockMhz": 600,
+    "missingExtensionBlocks": 0,
+    "modelName": "Heron65-OLED",
+    "preferredTiming": {
+      "height": 2160,
+      "pixelClockMhz": 594,
+      "width": 3840,
+    },
+    "productCode": "0x6510",
+    "rawBytes": 256,
+    "validHeader": true,
+    "vrr": {
+      "maxHz": 120,
+      "minHz": 40,
+    },
+  },
+  "eventCount": 8,
+  "firstFail": "link",
+  "header": {
+    "cable": "HDMI 2.0 (bundled)",
+    "port": "HDMI3",
+    "sink": "TV-Heron65",
+    "sink_fw": "03.21.15",
+    "source": "Console-Tern",
+    "source_fw": "24.10",
+    "symptom": "No picture on TV via soundbar after switching to 4K120",
+  },
+  "hits": [
+    {
+      "causes": [
+        "Insufficient cable bandwidth (not Ultra High Speed certified)",
+        "FRL rate negotiation error",
+      ],
+      "condition": "FRL_TRAIN failed and no VIDEO ON followed",
+      "evidence": [
+        {
+          "line": 7,
+          "raw": "21:02:10.900 SNK FRL_TRAIN rate=10G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:LOW,L2:LOW,L3:LOW ced_err=920",
+          "time": "21:02:10.900",
+          "verified": true,
+        },
+        {
+          "line": 8,
+          "raw": "21:02:11.300 SNK FRL_TRAIN rate=8G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=610",
+          "time": "21:02:11.300",
+          "verified": true,
+        },
+        {
+          "line": 9,
+          "raw": "21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=445",
+          "time": "21:02:11.700",
+          "verified": true,
+        },
+      ],
+      "id": "R3",
+      "priority": "Highest",
+      "repro": [
+        "Retry with a certified Ultra High Speed HDMI cable",
+        "Lower the source output to 4K60 and check whether video appears without FRL",
+        "Repeat sleep/resume 5 times and record the reproduction rate",
+      ],
+      "stage": "link",
+      "title": "No Video After FRL Training Failure",
+    },
+  ],
+  "hypotheses": [
+    {
+      "canRuleOut": false,
+      "causes": [
+        "Insufficient cable bandwidth (not Ultra High Speed certified)",
+        "FRL rate negotiation error",
+      ],
+      "evidenceLines": [
+        7,
+        8,
+        9,
+      ],
+      "id": "H-R3",
+      "kind": "rule",
+      "priority": "Highest",
+      "ruleId": "R3",
+      "stage": "link",
+      "summary": "FRL link training failed without subsequent VIDEO ON recovery; link margin or cable bandwidth may not sustain the requested rate.",
+      "title": "R3: No Video After FRL Training Failure",
+    },
+    {
+      "canRuleOut": false,
+      "evidenceLines": [
+        6,
+      ],
+      "id": "H-PC-BLINDSPOT",
+      "kind": "pc-blindspot",
+      "summary": "Source initiated the mode request, but no post-failure host recovery telemetry is present; source TX PHY margin or GPU driver state remains open.",
+      "title": "PC / Source TX Margin or Post-Failure Driver State Unverified",
+    },
+    {
+      "canRuleOut": true,
+      "evidenceLines": [
+        7,
+        8,
+        9,
+      ],
+      "id": "H-NULL-CHECK",
+      "kind": "null-check",
+      "summary": "Repeated failure events (3 verified lines) without full-mode video recovery rule out a normal handshake.",
+      "title": "Benign / Normal Handshake Ruled Out",
+    },
+  ],
+  "lastOk": "edid",
+  "requestedMode": "3840x2160@120",
+  "stages": [
+    {
+      "id": "hpd",
+      "label": "HPD",
+      "status": "ok",
+    },
+    {
+      "id": "edid",
+      "label": "EDID",
+      "status": "ok",
+    },
+    {
+      "id": "link",
+      "label": "Link (FRL/TMDS)",
+      "status": "fail",
+    },
+    {
+      "id": "hdcp",
+      "label": "HDCP",
+      "status": "missing",
+    },
+    {
+      "id": "video",
+      "label": "VIDEO",
+      "status": "missing",
+    },
+  ],
+  "timeline": {
+    "events": [
+      {
+        "detail": "pwr_5v=HIGH cec=IDLE",
+        "line": 4,
+        "offsetMs": 0,
+        "rules": [],
+        "source": "SNK",
+        "stage": "hpd",
+        "status": "HIGH",
+        "time": "21:02:10.010",
+        "type": "HPD",
+      },
+      {
+        "detail": "blocks=2 max_frl=12G repeater=YES edid=00ffffffffffff006b481065421000000b240104a500000000000000000000000000000000000000000000000000000000000000000008e80030f0702d8000000000000000000000000000fc004865726f6e36352d4f4c45440a00000000000000000000000000000000000000000000000000000000000000000000000001c702031b4067030c00110000786ad85dc401788060002878e3060c01000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004f",
+        "line": 5,
+        "offsetMs": 190,
+        "rules": [],
+        "source": "SNK",
+        "stage": "edid",
+        "status": "OK",
+        "time": "21:02:10.200",
+        "type": "EDID_READ",
+      },
+      {
+        "detail": "mode=3840x2160@120 link=FRL",
+        "line": 6,
+        "offsetMs": 410,
+        "rules": [],
+        "source": "SRC",
+        "stage": "link",
+        "status": null,
+        "time": "21:02:10.420",
+        "type": "MODE_REQUEST",
+      },
+      {
+        "detail": "rate=10G lanes=4 reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:LOW,L2:LOW,L3:LOW ced_err=920",
+        "line": 7,
+        "offsetMs": 890,
+        "rules": [
+          "R3",
+        ],
+        "source": "SNK",
+        "stage": "link",
+        "status": "FAIL",
+        "time": "21:02:10.900",
+        "type": "FRL_TRAIN",
+      },
+      {
+        "detail": "rate=8G lanes=4 reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=610",
+        "line": 8,
+        "offsetMs": 1290,
+        "rules": [
+          "R3",
+        ],
+        "source": "SNK",
+        "stage": "link",
+        "status": "FAIL",
+        "time": "21:02:11.300",
+        "type": "FRL_TRAIN",
+      },
+      {
+        "detail": "rate=6G lanes=4 reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=445",
+        "line": 9,
+        "offsetMs": 1690,
+        "rules": [
+          "R3",
+        ],
+        "source": "SNK",
+        "stage": "link",
+        "status": "FAIL",
+        "time": "21:02:11.700",
+        "type": "FRL_TRAIN",
+      },
+      {
+        "detail": "code=NO_SIGNAL clk_det=LOW",
+        "line": 10,
+        "offsetMs": 1990,
+        "rules": [],
+        "source": "SNK",
+        "stage": null,
+        "status": null,
+        "time": "21:02:12.000",
+        "type": "ERROR",
+      },
+      {
+        "detail": null,
+        "line": 11,
+        "offsetMs": 4990,
+        "rules": [],
+        "source": "SNK",
+        "stage": "video",
+        "status": "OFF",
+        "time": "21:02:15.000",
+        "type": "VIDEO",
+      },
+    ],
+    "startTime": "21:02:10.010",
+    "truncated": false,
+  },
+  "unknownLines": [],
+  "validation": {
+    "checked": 3,
+    "dropped": [],
+    "droppedRules": [],
+    "verified": 3,
+  },
+  "verdict": "issue",
+}
+`;
+
+exports[`golden sample frl-black enriched diagnostics 1`] = `
+{
+  "bandwidth": {
+    "actionAdvice": "Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.",
+    "deepColorOffSuspect": false,
+    "features": {
+      "dsc1p2": false,
+      "hdr10": true,
+      "hlg": true,
+      "modelName": "Heron65-OLED",
+      "vrr": {
+        "maxHz": 120,
+        "minHz": 40,
+      },
+    },
+    "requested": {
+      "bpc": 8,
+      "colorFormat": "RGB",
+      "height": 2160,
+      "hz": 120,
+      "mode": "3840x2160@120",
+      "payloadGbps": 28.51,
+      "pixelClockMhz": 1188,
+      "requiredSpec": "HDMI 2.1 (FRL)",
+      "tmdsGbps": 35.64,
+      "width": 3840,
+    },
+    "requested10bpc": {
+      "bpc": 10,
+      "colorFormat": "RGB",
+      "height": 2160,
+      "hz": 120,
+      "mode": "3840x2160@120",
+      "payloadGbps": 35.64,
+      "pixelClockMhz": 1188,
+      "requiredSpec": "HDMI 2.1 (FRL)",
+      "tmdsGbps": 44.55,
+      "width": 3840,
+    },
+    "sinkSpec": {
+      "fromEdid": true,
+      "id": "hdmi-2.1",
+      "label": "HDMI 2.1 FRL (12G×4, 48 Gbps)",
+      "maxClockMhz": 600,
+      "maxGbps": 48,
+    },
+    "verdictHeadline": "Requested 3840x2160@120 (1188 MHz, 35.64 Gbps) requires HDMI 2.1 (>18 Gbps). Sink supports HDMI 2.1 FRL (12G×4, 48 Gbps), but link failed at FRL training.",
+  },
+  "edid": {
+    "baseChecksumOk": true,
+    "basicAudio": true,
+    "cecPhysicalAddress": "1.1.0.0",
+    "checksumOk": true,
+    "dsc1p2": false,
+    "edidVersion": "1.4",
+    "extensionChecksumOk": true,
+    "extensionCount": 1,
+    "extensions": [
+      {
+        "checksumOk": true,
+        "index": 1,
+        "kind": "CTA-861",
+      },
+    ],
+    "hdmiVsdbPresent": true,
+    "hdr": {
+      "hdr10": true,
+      "hlg": true,
+    },
+    "hfVsdbPresent": true,
+    "manufactureWeek": 11,
+    "manufactureYear": 2026,
+    "manufacturer": "ZZH",
+    "maxFrl": "12G×4",
+    "maxTmdsClockMhz": 600,
+    "missingExtensionBlocks": 0,
+    "modelName": "Heron65-OLED",
+    "preferredTiming": {
+      "height": 2160,
+      "pixelClockMhz": 594,
+      "width": 3840,
+    },
+    "productCode": "0x6510",
+    "rawBytes": 256,
+    "validHeader": true,
+    "vrr": {
+      "maxHz": 120,
+      "minHz": 40,
+    },
+  },
+  "effectiveLog": "# source=Console-Tern fw=24.10
+# sink=TV-Heron65 fw=03.21.15 port=HDMI3
+# cable="HDMI 2.0 (bundled)" symptom="No picture on TV via soundbar after switching to 4K120"
+21:02:10.010 SNK HPD state=HIGH pwr_5v=HIGH cec=IDLE
+21:02:10.200 SNK EDID_READ result=OK blocks=2 max_frl=12G repeater=YES edid=00ffffffffffff006b481065421000000b240104a500000000000000000000000000000000000000000000000000000000000000000008e80030f0702d8000000000000000000000000000fc004865726f6e36352d4f4c45440a00000000000000000000000000000000000000000000000000000000000000000000000001c702031b4067030c00110000786ad85dc401788060002878e3060c01000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004f
+21:02:10.420 SRC MODE_REQUEST mode=3840x2160@120 link=FRL
+21:02:10.900 SNK FRL_TRAIN rate=10G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:LOW,L2:LOW,L3:LOW ced_err=920
+21:02:11.300 SNK FRL_TRAIN rate=8G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=610
+21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=445
+21:02:12.000 SNK ERROR code=NO_SIGNAL clk_det=LOW
+21:02:15.000 SNK VIDEO state=OFF",
+  "hypotheses": [
+    {
+      "canRuleOut": false,
+      "causes": [
+        "Insufficient cable bandwidth (not Ultra High Speed certified)",
+        "FRL rate negotiation error",
+      ],
+      "evidenceLines": [
+        7,
+        8,
+        9,
+      ],
+      "id": "H-R3",
+      "kind": "rule",
+      "priority": "Highest",
+      "ruleId": "R3",
+      "stage": "link",
+      "summary": "FRL link training failed without subsequent VIDEO ON recovery; link margin or cable bandwidth may not sustain the requested rate.",
+      "title": "R3: No Video After FRL Training Failure",
+    },
+    {
+      "canRuleOut": false,
+      "evidenceLines": [
+        6,
+      ],
+      "id": "H-PC-BLINDSPOT",
+      "kind": "pc-blindspot",
+      "summary": "Source initiated the mode request, but no post-failure host recovery telemetry is present; source TX PHY margin or GPU driver state remains open.",
+      "title": "PC / Source TX Margin or Post-Failure Driver State Unverified",
+    },
+    {
+      "canRuleOut": true,
+      "evidenceLines": [
+        7,
+        8,
+        9,
+      ],
+      "id": "H-NULL-CHECK",
+      "kind": "null-check",
+      "summary": "Repeated failure events (3 verified lines) without full-mode video recovery rule out a normal handshake.",
+      "title": "Benign / Normal Handshake Ruled Out",
+    },
+  ],
+  "pinChecks": [
+    {
+      "detail": "5V power-good asserted in telemetry.",
+      "id": "pin18-5v",
+      "level": "HIGH",
+      "pin": "Pin 18 (+5V_PWR)",
+      "status": "ok",
+    },
+    {
+      "detail": "Hot-Plug Detect asserted HIGH cleanly.",
+      "id": "pin19-hpd",
+      "level": "HIGH (Stable)",
+      "pin": "Pin 19 (HPD)",
+      "status": "ok",
+    },
+    {
+      "detail": "EDID read succeeded (256B verified).",
+      "id": "pin15-16-ddc",
+      "level": "HIGH (ACK OK)",
+      "pin": "Pin 15/16 (DDC SCL/SDA)",
+      "status": "ok",
+    },
+    {
+      "detail": "High-speed lanes failed symbol lock (SCDC CED errors: 445).",
+      "id": "pin1-12-lanes",
+      "level": "L0:HIGH,L1:HIGH,L2:LOW,L3:LOW",
+      "pin": "Pin 1–12 (CLK / FRL Lanes)",
+      "status": "fail",
+    },
+    {
+      "detail": "CEC physical address 1.1.0.0 assigned; no spurious power commands.",
+      "id": "pin13-cec",
+      "level": "HIGH (IDLE)",
+      "pin": "Pin 13 (CEC Bus)",
+      "status": "ok",
+    },
+  ],
+  "reproRecipe": {
+    "failOffsetSec": 0.89,
+    "frequency": "Auto (not specified — repeat 5x if intermittent)",
+    "lines": [
+      "1. Target Chain: Console-Tern → AVR / Splitter Repeater (CEC 1.1.0.0) → Heron65-OLED (HDMI3) · FW 03.21.15",
+      "2. Mode & Feature Load: 3840x2160@120 (1188 MHz / 35.64 Gbps) · HDR10:Yes · VRR:40-120Hz · DSC:No",
+      "3. Trigger & Timing: Display mode / refresh switch (3840x2160@120) · Frequency: Auto (not specified — repeat 5x if intermittent) · Fails 0.89s after sequence start",
+      "4. Expected Failure Signature: R3 No Video After FRL Training Failure (LTS3_TIMEOUT, NO_SIGNAL)",
+      "5. A/B Isolation Step: Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.",
+    ],
+    "trigger": "Display mode / refresh switch (3840x2160@120)",
+  },
+  "topology": {
+    "cable": {
+      "badge": "Suspected Bandwidth Limit",
+      "status": "suspect",
+      "summary": "Declared: HDMI 2.0 (bundled) · Passive cable (no digital Cable ID); sink advertises FRL capability, but high-rate link training failed—uncertified or degraded cable suspected.",
+    },
+    "connectionPath": "AVR / Splitter Repeater (CEC 1.1.0.0)",
+    "hasAdapterOrRepeater": true,
+    "sink": {
+      "cecPhysicalAddress": "1.1.0.0",
+      "detail": "HDMI3 · fw 03.21.15 · EDID ZZH",
+      "kind": "TV",
+      "name": "TV-Heron65",
+    },
+    "source": {
+      "detail": "fw 24.10",
+      "kind": "Console / Set-Top",
+      "name": "Console-Tern",
+    },
+  },
+  "validation": {
+    "droppedLines": 0,
+    "hasSourceBlindSpot": false,
+    "passed": true,
+    "uncertainContext": false,
+    "verifiedLines": 3,
+    "violations": [],
+  },
+}
+`;
+
+exports[`golden sample frl-black parse result 1`] = `
+{
+  "events": [
+    {
+      "attrs": {
+        "cec": "IDLE",
+        "pwr_5v": "HIGH",
+        "state": "HIGH",
+      },
+      "line": 4,
+      "raw": "21:02:10.010 SNK HPD state=HIGH pwr_5v=HIGH cec=IDLE",
+      "source": "SNK",
+      "time": "21:02:10.010",
+      "timeMs": 75730010,
+      "type": "HPD",
+    },
+    {
+      "attrs": {
+        "blocks": "2",
+        "edid": "00ffffffffffff006b481065421000000b240104a500000000000000000000000000000000000000000000000000000000000000000008e80030f0702d8000000000000000000000000000fc004865726f6e36352d4f4c45440a00000000000000000000000000000000000000000000000000000000000000000000000001c702031b4067030c00110000786ad85dc401788060002878e3060c01000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004f",
+        "max_frl": "12G",
+        "repeater": "YES",
+        "result": "OK",
+      },
+      "line": 5,
+      "raw": "21:02:10.200 SNK EDID_READ result=OK blocks=2 max_frl=12G repeater=YES edid=00ffffffffffff006b481065421000000b240104a500000000000000000000000000000000000000000000000000000000000000000008e80030f0702d8000000000000000000000000000fc004865726f6e36352d4f4c45440a00000000000000000000000000000000000000000000000000000000000000000000000001c702031b4067030c00110000786ad85dc401788060002878e3060c01000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004f",
+      "source": "SNK",
+      "time": "21:02:10.200",
+      "timeMs": 75730200,
+      "type": "EDID_READ",
+    },
+    {
+      "attrs": {
+        "link": "FRL",
+        "mode": "3840x2160@120",
+      },
+      "line": 6,
+      "raw": "21:02:10.420 SRC MODE_REQUEST mode=3840x2160@120 link=FRL",
+      "source": "SRC",
+      "time": "21:02:10.420",
+      "timeMs": 75730420,
+      "type": "MODE_REQUEST",
+    },
+    {
+      "attrs": {
+        "ced_err": "920",
+        "lane_lock": "L0:HIGH,L1:LOW,L2:LOW,L3:LOW",
+        "lanes": "4",
+        "rate": "10G",
+        "reason": "LTS3_TIMEOUT",
+        "result": "FAIL",
+      },
+      "line": 7,
+      "raw": "21:02:10.900 SNK FRL_TRAIN rate=10G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:LOW,L2:LOW,L3:LOW ced_err=920",
+      "source": "SNK",
+      "time": "21:02:10.900",
+      "timeMs": 75730900,
+      "type": "FRL_TRAIN",
+    },
+    {
+      "attrs": {
+        "ced_err": "610",
+        "lane_lock": "L0:HIGH,L1:HIGH,L2:LOW,L3:LOW",
+        "lanes": "4",
+        "rate": "8G",
+        "reason": "LTS3_TIMEOUT",
+        "result": "FAIL",
+      },
+      "line": 8,
+      "raw": "21:02:11.300 SNK FRL_TRAIN rate=8G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=610",
+      "source": "SNK",
+      "time": "21:02:11.300",
+      "timeMs": 75731300,
+      "type": "FRL_TRAIN",
+    },
+    {
+      "attrs": {
+        "ced_err": "445",
+        "lane_lock": "L0:HIGH,L1:HIGH,L2:LOW,L3:LOW",
+        "lanes": "4",
+        "rate": "6G",
+        "reason": "LTS3_TIMEOUT",
+        "result": "FAIL",
+      },
+      "line": 9,
+      "raw": "21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=445",
+      "source": "SNK",
+      "time": "21:02:11.700",
+      "timeMs": 75731700,
+      "type": "FRL_TRAIN",
+    },
+    {
+      "attrs": {
+        "clk_det": "LOW",
+        "code": "NO_SIGNAL",
+      },
+      "line": 10,
+      "raw": "21:02:12.000 SNK ERROR code=NO_SIGNAL clk_det=LOW",
+      "source": "SNK",
+      "time": "21:02:12.000",
+      "timeMs": 75732000,
+      "type": "ERROR",
+    },
+    {
+      "attrs": {
+        "state": "OFF",
+      },
+      "line": 11,
+      "raw": "21:02:15.000 SNK VIDEO state=OFF",
+      "source": "SNK",
+      "time": "21:02:15.000",
+      "timeMs": 75735000,
+      "type": "VIDEO",
+    },
+  ],
+  "header": {
+    "cable": "HDMI 2.0 (bundled)",
+    "port": "HDMI3",
+    "sink": "TV-Heron65",
+    "sink_fw": "03.21.15",
+    "source": "Console-Tern",
+    "source_fw": "24.10",
+    "symptom": "No picture on TV via soundbar after switching to 4K120",
+  },
+  "unknownLines": [],
+}
+`;
+
+exports[`golden sample frl-black ticket text 1`] = `
+{
+  "comment": {
+    "content": [
+      {
+        "content": [
+          {
+            "marks": [
+              {
+                "type": "strong",
+              },
+            ],
+            "text": "HDMI Log Analyzer: a log with the same symptom came in again",
+            "type": "text",
+          },
+          {
+            "text": "",
+            "type": "text",
+          },
+        ],
+        "type": "paragraph",
+      },
+      {
+        "content": [
+          {
+            "text": "Symptom: No picture on TV via soundbar after switching to 4K120",
+            "type": "text",
+          },
+        ],
+        "type": "paragraph",
+      },
+      {
+        "content": [
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Source: Console-Tern",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Source firmware: 24.10",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Sink: TV-Heron65",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Sink firmware: 03.21.15",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Port: HDMI3",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Cable: HDMI 2.0 (bundled)",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+        ],
+        "type": "bulletList",
+      },
+      {
+        "content": [
+          {
+            "marks": [
+              {
+                "type": "strong",
+              },
+            ],
+            "text": "R3 No Video After FRL Training Failure",
+            "type": "text",
+          },
+          {
+            "text": " · 3 evidence lines",
+            "type": "text",
+          },
+        ],
+        "type": "paragraph",
+      },
+      {
+        "attrs": {
+          "language": "text",
+        },
+        "content": [
+          {
+            "text": "L7  21:02:10.900 SNK FRL_TRAIN rate=10G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:LOW,L2:LOW,L3:LOW ced_err=920
+L8  21:02:11.300 SNK FRL_TRAIN rate=8G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=610
+L9  21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=445",
+            "type": "text",
+          },
+        ],
+        "type": "codeBlock",
+      },
+      {
+        "content": [
+          {
+            "marks": [
+              {
+                "type": "strong",
+              },
+            ],
+            "text": "Bandwidth and cable assessment",
+            "type": "text",
+          },
+        ],
+        "type": "paragraph",
+      },
+      {
+        "content": [
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Requested 3840x2160@120 (1188 MHz, 35.64 Gbps) requires HDMI 2.1 (>18 Gbps). Sink supports HDMI 2.1 FRL (12G×4, 48 Gbps), but link failed at FRL training.",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Recommendation: Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Sink capability: HDMI 2.1 FRL (12G×4, 48 Gbps)",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Cable: Suspected Bandwidth Limit · Declared: HDMI 2.0 (bundled) · Passive cable (no digital Cable ID); sink advertises FRL capability, but high-rate link training failed—uncertified or degraded cable suspected.",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+        ],
+        "type": "bulletList",
+      },
+    ],
+    "type": "doc",
+    "version": 1,
+  },
+  "draft": {
+    "description": {
+      "content": [
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Symptom",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "content": [
+            {
+              "text": "No picture on TV via soundbar after switching to 4K120",
+              "type": "text",
+            },
+          ],
+          "type": "paragraph",
+        },
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Stage progress",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "content": [
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "HPD: Passed",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "EDID: Passed",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Link (FRL/TMDS): Failed",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "HDCP: Not reached",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "VIDEO: Not reached",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+          ],
+          "type": "bulletList",
+        },
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Candidate causes",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "content": [
+            {
+              "marks": [
+                {
+                  "type": "strong",
+                },
+              ],
+              "text": "R3 No Video After FRL Training Failure",
+              "type": "text",
+            },
+            {
+              "text": " · Suggested priority Highest · Condition: FRL_TRAIN failed and no VIDEO ON followed",
+              "type": "text",
+            },
+          ],
+          "type": "paragraph",
+        },
+        {
+          "content": [
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Insufficient cable bandwidth (not Ultra High Speed certified)",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "FRL rate negotiation error",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+          ],
+          "type": "bulletList",
+        },
+        {
+          "attrs": {
+            "language": "text",
+          },
+          "content": [
+            {
+              "text": "L7  21:02:10.900 SNK FRL_TRAIN rate=10G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:LOW,L2:LOW,L3:LOW ced_err=920
+L8  21:02:11.300 SNK FRL_TRAIN rate=8G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=610
+L9  21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=445",
+              "type": "text",
+            },
+          ],
+          "type": "codeBlock",
+        },
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Bandwidth and cable assessment",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "content": [
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Requested 3840x2160@120 (1188 MHz, 35.64 Gbps) requires HDMI 2.1 (>18 Gbps). Sink supports HDMI 2.1 FRL (12G×4, 48 Gbps), but link failed at FRL training.",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Recommendation: Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Sink capability: HDMI 2.1 FRL (12G×4, 48 Gbps)",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Cable: Suspected Bandwidth Limit · Declared: HDMI 2.0 (bundled) · Passive cable (no digital Cable ID); sink advertises FRL capability, but high-rate link training failed—uncertified or degraded cable suspected.",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+          ],
+          "type": "bulletList",
+        },
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Environment",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "content": [
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Source: Console-Tern",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Source firmware: 24.10",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Sink: TV-Heron65",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Sink firmware: 03.21.15",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Port: HDMI3",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Cable: HDMI 2.0 (bundled)",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+          ],
+          "type": "bulletList",
+        },
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Suggested reproduction",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "content": [
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Retry with a certified Ultra High Speed HDMI cable",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Lower the source output to 4K60 and check whether video appears without FRL",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Repeat sleep/resume 5 times and record the reproduction rate",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+          ],
+          "type": "bulletList",
+        },
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Lab reproduction recipe",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "attrs": {
+            "language": "text",
+          },
+          "content": [
+            {
+              "text": "1. Target Chain: Console-Tern → AVR / Splitter Repeater (CEC 1.1.0.0) → Heron65-OLED (HDMI3) · FW 03.21.15
+2. Mode & Feature Load: 3840x2160@120 (1188 MHz / 35.64 Gbps) · HDR10:Yes · VRR:40-120Hz · DSC:No
+3. Trigger & Timing: Display mode / refresh switch (3840x2160@120) · Frequency: Auto (not specified — repeat 5x if intermittent) · Fails 0.89s after sequence start
+4. Expected Failure Signature: R3 No Video After FRL Training Failure (LTS3_TIMEOUT, NO_SIGNAL)
+5. A/B Isolation Step: Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.",
+              "type": "text",
+            },
+          ],
+          "type": "codeBlock",
+        },
+        {
+          "content": [
+            {
+              "marks": [
+                {
+                  "type": "em",
+                },
+              ],
+              "text": "Created by HDMI Log Analyzer. Open the HDMI Analysis panel from the app menu next to the issue title to see the analysis (click it once the first time).",
+              "type": "text",
+            },
+          ],
+          "type": "paragraph",
+        },
+      ],
+      "type": "doc",
+      "version": 1,
+    },
+    "labels": [
+      "hdmi",
+      "display-evidence",
+      "stage-link",
+      "rule-r3",
+    ],
+    "priority": "Highest",
+    "summary": "[HDMI R3] Link (FRL/TMDS): No Video After FRL Training Failure (HDMI3, 4K120)",
+  },
+}
+`;
+
+exports[`golden sample frl-fallback analysis 1`] = `
+{
+  "causalValidation": {
+    "droppedLines": 0,
+    "hasSourceBlindSpot": false,
+    "passed": true,
+    "uncertainContext": false,
+    "verifiedLines": 5,
+    "violations": [],
+  },
+  "edid": {
+    "baseChecksumOk": true,
+    "basicAudio": false,
+    "cecPhysicalAddress": "1.0.0.0",
+    "checksumOk": true,
+    "dsc1p2": true,
+    "edidVersion": "1.4",
+    "extensionChecksumOk": true,
+    "extensionCount": 1,
+    "extensions": [
+      {
+        "checksumOk": true,
+        "index": 1,
+        "kind": "CTA-861",
+      },
+    ],
+    "hdmiVsdbPresent": true,
+    "hdr": {
+      "hdr10": true,
+      "hlg": false,
+    },
+    "hfVsdbPresent": true,
+    "manufactureWeek": 8,
+    "manufactureYear": 2026,
+    "manufacturer": "ZZK",
+    "maxFrl": "12G×4",
+    "maxTmdsClockMhz": 600,
+    "missingExtensionBlocks": 0,
+    "modelName": "Kite27-UHD120",
+    "preferredTiming": {
+      "height": 2160,
+      "pixelClockMhz": 594,
+      "width": 3840,
+    },
+    "productCode": "0x2710",
+    "rawBytes": 256,
+    "validHeader": true,
+    "vrr": {
+      "maxHz": 120,
+      "minHz": 48,
+    },
+  },
+  "eventCount": 9,
+  "firstFail": null,
+  "header": {
+    "cable": "HDMI 2.1 (unverified)",
+    "gpu": "iGPU",
+    "pcon": "USB-C_DP_TO_HDMI",
+    "port": "HDMI1",
+    "sink": "Monitor-Kite27",
+    "sink_fw": "1.08",
+    "source": "Laptop-Wren14",
+    "source_fw": "31.0.101",
+    "symptom": "After resuming from sleep the screen flickers, then drops to 1080p",
+  },
+  "hits": [
+    {
+      "causes": [
+        "Insufficient cable bandwidth (not Ultra High Speed certified)",
+        "Source FRL settings",
+      ],
+      "condition": "FRL_TRAIN failed → TMDS_FALLBACK → VIDEO ON in a lower mode",
+      "evidence": [
+        {
+          "line": 7,
+          "raw": "09:14:02.610 SRC MODE_REQUEST mode=3840x2160@120 link=FRL",
+          "time": "09:14:02.610",
+          "verified": true,
+        },
+        {
+          "line": 8,
+          "raw": "09:14:02.900 SNK FRL_TRAIN rate=12G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:HIGH,L3:LOW ced_err=384",
+          "time": "09:14:02.900",
+          "verified": true,
+        },
+        {
+          "line": 9,
+          "raw": "09:14:03.050 SNK FRL_TRAIN rate=6G lanes=3 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW ced_err=192",
+          "time": "09:14:03.050",
+          "verified": true,
+        },
+        {
+          "line": 10,
+          "raw": "09:14:03.210 SRC TMDS_FALLBACK",
+          "time": "09:14:03.210",
+          "verified": true,
+        },
+        {
+          "line": 12,
+          "raw": "09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH",
+          "time": "09:14:03.700",
+          "verified": true,
+        },
+      ],
+      "id": "R4",
+      "priority": "Medium",
+      "repro": [
+        "Retry with a certified Ultra High Speed HDMI cable",
+        "Lower the source to 4K60 and check without FRL",
+        "Repeat sleep/resume 5 times and record the reproduction rate",
+      ],
+      "stage": "link",
+      "title": "TMDS Fallback After FRL Failure",
+    },
+  ],
+  "hypotheses": [
+    {
+      "canRuleOut": false,
+      "causes": [
+        "Insufficient cable bandwidth (not Ultra High Speed certified)",
+        "Source FRL settings",
+      ],
+      "evidenceLines": [
+        7,
+        8,
+        9,
+        10,
+        12,
+      ],
+      "id": "H-R4",
+      "kind": "rule",
+      "priority": "Medium",
+      "ruleId": "R4",
+      "stage": "link",
+      "summary": "FRL link training failed and fell back to lower-bandwidth TMDS mode before VIDEO ON.",
+      "title": "R4: TMDS Fallback After FRL Failure",
+    },
+    {
+      "canRuleOut": true,
+      "evidenceLines": [
+        4,
+        7,
+        10,
+      ],
+      "id": "H-PC-BLINDSPOT",
+      "kind": "pc-blindspot",
+      "summary": "Source actively negotiated mode transitions across the handshake, ruling out a full host OS hang or unresponsive GPU driver.",
+      "title": "PC / Source Hang Ruled Out by Active Host Transitions",
+    },
+    {
+      "canRuleOut": false,
+      "evidenceLines": [
+        7,
+        8,
+        9,
+        10,
+        12,
+      ],
+      "id": "H-NULL-CHECK",
+      "kind": "null-check",
+      "summary": "Video output succeeded via TMDS fallback. If an uncertified or HDMI 2.0 cable is attached, stepping down from FRL is expected protocol recovery rather than a device bug.",
+      "title": "Expected Bandwidth Fallback on Non-Certified Cable",
+    },
+  ],
+  "lastOk": "video",
+  "requestedMode": "3840x2160@120",
+  "stages": [
+    {
+      "id": "hpd",
+      "label": "HPD",
+      "status": "ok",
+    },
+    {
+      "id": "edid",
+      "label": "EDID",
+      "status": "ok",
+    },
+    {
+      "id": "link",
+      "label": "Link (FRL/TMDS)",
+      "status": "degraded",
+    },
+    {
+      "id": "hdcp",
+      "label": "HDCP",
+      "status": "ok",
+    },
+    {
+      "id": "video",
+      "label": "VIDEO",
+      "status": "ok",
+    },
+  ],
+  "timeline": {
+    "events": [
+      {
+        "detail": null,
+        "line": 4,
+        "offsetMs": 0,
+        "rules": [],
+        "source": "SRC",
+        "stage": null,
+        "status": null,
+        "time": "09:14:01.800",
+        "type": "RESUME",
+      },
+      {
+        "detail": "pwr_5v=HIGH",
+        "line": 5,
+        "offsetMs": 320,
+        "rules": [],
+        "source": "SNK",
+        "stage": "hpd",
+        "status": "HIGH",
+        "time": "09:14:02.120",
+        "type": "HPD",
+      },
+      {
+        "detail": "blocks=2 max_frl=12G edid=00ffffffffffff006b4b10274210000008240104a500000000000000000000000000000000000000000000000000000000000000000008e80030f0702d8000000000000000000000000000fc004b69746532372d554844313230000000000000000000000000000000000000000000000000000000000000000000000000013002031c0067030c00100000786bd85dc40178806000307880e30604010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e",
+        "line": 6,
+        "offsetMs": 540,
+        "rules": [],
+        "source": "SNK",
+        "stage": "edid",
+        "status": "OK",
+        "time": "09:14:02.340",
+        "type": "EDID_READ",
+      },
+      {
+        "detail": "mode=3840x2160@120 link=FRL",
+        "line": 7,
+        "offsetMs": 810,
+        "rules": [
+          "R4",
+        ],
+        "source": "SRC",
+        "stage": "link",
+        "status": null,
+        "time": "09:14:02.610",
+        "type": "MODE_REQUEST",
+      },
+      {
+        "detail": "rate=12G lanes=4 reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:HIGH,L3:LOW ced_err=384",
+        "line": 8,
+        "offsetMs": 1100,
+        "rules": [
+          "R4",
+        ],
+        "source": "SNK",
+        "stage": "link",
+        "status": "FAIL",
+        "time": "09:14:02.900",
+        "type": "FRL_TRAIN",
+      },
+      {
+        "detail": "rate=6G lanes=3 reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW ced_err=192",
+        "line": 9,
+        "offsetMs": 1250,
+        "rules": [
+          "R4",
+        ],
+        "source": "SNK",
+        "stage": "link",
+        "status": "FAIL",
+        "time": "09:14:03.050",
+        "type": "FRL_TRAIN",
+      },
+      {
+        "detail": null,
+        "line": 10,
+        "offsetMs": 1410,
+        "rules": [
+          "R4",
+        ],
+        "source": "SRC",
+        "stage": "link",
+        "status": null,
+        "time": "09:14:03.210",
+        "type": "TMDS_FALLBACK",
+      },
+      {
+        "detail": "version=2.3",
+        "line": 11,
+        "offsetMs": 1680,
+        "rules": [],
+        "source": "SNK",
+        "stage": "hdcp",
+        "status": "OK",
+        "time": "09:14:03.480",
+        "type": "HDCP_AUTH",
+      },
+      {
+        "detail": "mode=1920x1080@60 clk_det=HIGH",
+        "line": 12,
+        "offsetMs": 1900,
+        "rules": [
+          "R4",
+        ],
+        "source": "SNK",
+        "stage": "video",
+        "status": "ON",
+        "time": "09:14:03.700",
+        "type": "VIDEO",
+      },
+    ],
+    "startTime": "09:14:01.800",
+    "truncated": false,
+  },
+  "unknownLines": [],
+  "validation": {
+    "checked": 5,
+    "dropped": [],
+    "droppedRules": [],
+    "verified": 5,
+  },
+  "verdict": "issue",
+}
+`;
+
+exports[`golden sample frl-fallback enriched diagnostics 1`] = `
+{
+  "bandwidth": {
+    "actionAdvice": "Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.",
+    "deepColorOffSuspect": false,
+    "features": {
+      "dsc1p2": true,
+      "hdr10": true,
+      "hlg": false,
+      "modelName": "Kite27-UHD120",
+      "vrr": {
+        "maxHz": 120,
+        "minHz": 48,
+      },
+    },
+    "requested": {
+      "bpc": 8,
+      "colorFormat": "RGB",
+      "height": 2160,
+      "hz": 120,
+      "mode": "3840x2160@120",
+      "payloadGbps": 28.51,
+      "pixelClockMhz": 1188,
+      "requiredSpec": "HDMI 2.1 (FRL)",
+      "tmdsGbps": 35.64,
+      "width": 3840,
+    },
+    "requested10bpc": {
+      "bpc": 10,
+      "colorFormat": "RGB",
+      "height": 2160,
+      "hz": 120,
+      "mode": "3840x2160@120",
+      "payloadGbps": 35.64,
+      "pixelClockMhz": 1188,
+      "requiredSpec": "HDMI 2.1 (FRL)",
+      "tmdsGbps": 44.55,
+      "width": 3840,
+    },
+    "sinkSpec": {
+      "fromEdid": true,
+      "id": "hdmi-2.1",
+      "label": "HDMI 2.1 FRL (12G×4, 48 Gbps)",
+      "maxClockMhz": 600,
+      "maxGbps": 48,
+    },
+    "verdictHeadline": "Requested 3840x2160@120 (1188 MHz, 35.64 Gbps) requires HDMI 2.1 (>18 Gbps). Sink supports HDMI 2.1 FRL (12G×4, 48 Gbps), but link failed at FRL training.",
+  },
+  "edid": {
+    "baseChecksumOk": true,
+    "basicAudio": false,
+    "cecPhysicalAddress": "1.0.0.0",
+    "checksumOk": true,
+    "dsc1p2": true,
+    "edidVersion": "1.4",
+    "extensionChecksumOk": true,
+    "extensionCount": 1,
+    "extensions": [
+      {
+        "checksumOk": true,
+        "index": 1,
+        "kind": "CTA-861",
+      },
+    ],
+    "hdmiVsdbPresent": true,
+    "hdr": {
+      "hdr10": true,
+      "hlg": false,
+    },
+    "hfVsdbPresent": true,
+    "manufactureWeek": 8,
+    "manufactureYear": 2026,
+    "manufacturer": "ZZK",
+    "maxFrl": "12G×4",
+    "maxTmdsClockMhz": 600,
+    "missingExtensionBlocks": 0,
+    "modelName": "Kite27-UHD120",
+    "preferredTiming": {
+      "height": 2160,
+      "pixelClockMhz": 594,
+      "width": 3840,
+    },
+    "productCode": "0x2710",
+    "rawBytes": 256,
+    "validHeader": true,
+    "vrr": {
+      "maxHz": 120,
+      "minHz": 48,
+    },
+  },
+  "effectiveLog": "# source=Laptop-Wren14 gpu=iGPU fw=31.0.101 pcon=USB-C_DP_TO_HDMI
+# sink=Monitor-Kite27 fw=1.08 port=HDMI1
+# cable="HDMI 2.1 (unverified)" symptom="After resuming from sleep the screen flickers, then drops to 1080p"
+09:14:01.800 SRC RESUME
+09:14:02.120 SNK HPD state=HIGH pwr_5v=HIGH
+09:14:02.340 SNK EDID_READ result=OK blocks=2 max_frl=12G edid=00ffffffffffff006b4b10274210000008240104a500000000000000000000000000000000000000000000000000000000000000000008e80030f0702d8000000000000000000000000000fc004b69746532372d554844313230000000000000000000000000000000000000000000000000000000000000000000000000013002031c0067030c00100000786bd85dc40178806000307880e30604010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e
+09:14:02.610 SRC MODE_REQUEST mode=3840x2160@120 link=FRL
+09:14:02.900 SNK FRL_TRAIN rate=12G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:HIGH,L3:LOW ced_err=384
+09:14:03.050 SNK FRL_TRAIN rate=6G lanes=3 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW ced_err=192
+09:14:03.210 SRC TMDS_FALLBACK
+09:14:03.480 SNK HDCP_AUTH version=2.3 result=OK
+09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH",
+  "hypotheses": [
+    {
+      "canRuleOut": false,
+      "causes": [
+        "Insufficient cable bandwidth (not Ultra High Speed certified)",
+        "Source FRL settings",
+      ],
+      "evidenceLines": [
+        7,
+        8,
+        9,
+        10,
+        12,
+      ],
+      "id": "H-R4",
+      "kind": "rule",
+      "priority": "Medium",
+      "ruleId": "R4",
+      "stage": "link",
+      "summary": "FRL link training failed and fell back to lower-bandwidth TMDS mode before VIDEO ON.",
+      "title": "R4: TMDS Fallback After FRL Failure",
+    },
+    {
+      "canRuleOut": true,
+      "evidenceLines": [
+        4,
+        7,
+        10,
+      ],
+      "id": "H-PC-BLINDSPOT",
+      "kind": "pc-blindspot",
+      "summary": "Source actively negotiated mode transitions across the handshake, ruling out a full host OS hang or unresponsive GPU driver.",
+      "title": "PC / Source Hang Ruled Out by Active Host Transitions",
+    },
+    {
+      "canRuleOut": false,
+      "evidenceLines": [
+        7,
+        8,
+        9,
+        10,
+        12,
+      ],
+      "id": "H-NULL-CHECK",
+      "kind": "null-check",
+      "summary": "Video output succeeded via TMDS fallback. If an uncertified or HDMI 2.0 cable is attached, stepping down from FRL is expected protocol recovery rather than a device bug.",
+      "title": "Expected Bandwidth Fallback on Non-Certified Cable",
+    },
+  ],
+  "pinChecks": [
+    {
+      "detail": "5V power-good asserted in telemetry.",
+      "id": "pin18-5v",
+      "level": "HIGH",
+      "pin": "Pin 18 (+5V_PWR)",
+      "status": "ok",
+    },
+    {
+      "detail": "Hot-Plug Detect asserted HIGH cleanly.",
+      "id": "pin19-hpd",
+      "level": "HIGH (Stable)",
+      "pin": "Pin 19 (HPD)",
+      "status": "ok",
+    },
+    {
+      "detail": "EDID read succeeded (256B verified).",
+      "id": "pin15-16-ddc",
+      "level": "HIGH (ACK OK)",
+      "pin": "Pin 15/16 (DDC SCL/SDA)",
+      "status": "ok",
+    },
+    {
+      "detail": "FRL training unlocked and stepped down to TMDS (SCDC CED errors: 192).",
+      "id": "pin1-12-lanes",
+      "level": "L0:HIGH,L1:HIGH,L2:LOW → TMDS OK",
+      "pin": "Pin 1–12 (CLK / FRL Lanes)",
+      "status": "degraded",
+    },
+    {
+      "detail": "CEC physical address 1.0.0.0 assigned; no spurious power commands.",
+      "id": "pin13-cec",
+      "level": "HIGH (IDLE)",
+      "pin": "Pin 13 (CEC Bus)",
+      "status": "ok",
+    },
+  ],
+  "reproRecipe": {
+    "failOffsetSec": 1.1,
+    "frequency": "Auto (not specified — repeat 5x if intermittent)",
+    "lines": [
+      "1. Target Chain: Laptop-Wren14 → USB-C / DP-to-HDMI PCON (USB-C_DP_TO_HDMI) → Kite27-UHD120 (HDMI1) · FW 1.08",
+      "2. Mode & Feature Load: 3840x2160@120 (1188 MHz / 35.64 Gbps) · HDR10:Yes · VRR:48-120Hz · DSC:Yes",
+      "3. Trigger & Timing: Sleep / Standby resume (SRC RESUME) · Frequency: Auto (not specified — repeat 5x if intermittent) · Fails 1.1s after sequence start",
+      "4. Expected Failure Signature: R4 TMDS Fallback After FRL Failure (LTS3_TIMEOUT)",
+      "5. A/B Isolation Step: Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.",
+    ],
+    "trigger": "Sleep / Standby resume (SRC RESUME)",
+  },
+  "topology": {
+    "cable": {
+      "badge": "Suspected Bandwidth Limit",
+      "status": "suspect",
+      "summary": "Declared: HDMI 2.1 (unverified) · Passive cable (no digital Cable ID); sink advertises FRL capability, but high-rate link training failed—uncertified or degraded cable suspected.",
+    },
+    "connectionPath": "USB-C / DP-to-HDMI PCON (USB-C_DP_TO_HDMI)",
+    "hasAdapterOrRepeater": true,
+    "sink": {
+      "cecPhysicalAddress": "1.0.0.0",
+      "detail": "HDMI1 · fw 1.08 · EDID ZZK",
+      "kind": "Monitor",
+      "name": "Monitor-Kite27",
+    },
+    "source": {
+      "detail": "iGPU, fw 31.0.101",
+      "kind": "Laptop",
+      "name": "Laptop-Wren14",
+    },
+  },
+  "validation": {
+    "droppedLines": 0,
+    "hasSourceBlindSpot": false,
+    "passed": true,
+    "uncertainContext": false,
+    "verifiedLines": 5,
+    "violations": [],
+  },
+}
+`;
+
+exports[`golden sample frl-fallback parse result 1`] = `
+{
+  "events": [
+    {
+      "attrs": {},
+      "line": 4,
+      "raw": "09:14:01.800 SRC RESUME",
+      "source": "SRC",
+      "time": "09:14:01.800",
+      "timeMs": 33241800,
+      "type": "RESUME",
+    },
+    {
+      "attrs": {
+        "pwr_5v": "HIGH",
+        "state": "HIGH",
+      },
+      "line": 5,
+      "raw": "09:14:02.120 SNK HPD state=HIGH pwr_5v=HIGH",
+      "source": "SNK",
+      "time": "09:14:02.120",
+      "timeMs": 33242120,
+      "type": "HPD",
+    },
+    {
+      "attrs": {
+        "blocks": "2",
+        "edid": "00ffffffffffff006b4b10274210000008240104a500000000000000000000000000000000000000000000000000000000000000000008e80030f0702d8000000000000000000000000000fc004b69746532372d554844313230000000000000000000000000000000000000000000000000000000000000000000000000013002031c0067030c00100000786bd85dc40178806000307880e30604010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e",
+        "max_frl": "12G",
+        "result": "OK",
+      },
+      "line": 6,
+      "raw": "09:14:02.340 SNK EDID_READ result=OK blocks=2 max_frl=12G edid=00ffffffffffff006b4b10274210000008240104a500000000000000000000000000000000000000000000000000000000000000000008e80030f0702d8000000000000000000000000000fc004b69746532372d554844313230000000000000000000000000000000000000000000000000000000000000000000000000013002031c0067030c00100000786bd85dc40178806000307880e30604010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e",
+      "source": "SNK",
+      "time": "09:14:02.340",
+      "timeMs": 33242340,
+      "type": "EDID_READ",
+    },
+    {
+      "attrs": {
+        "link": "FRL",
+        "mode": "3840x2160@120",
+      },
+      "line": 7,
+      "raw": "09:14:02.610 SRC MODE_REQUEST mode=3840x2160@120 link=FRL",
+      "source": "SRC",
+      "time": "09:14:02.610",
+      "timeMs": 33242610,
+      "type": "MODE_REQUEST",
+    },
+    {
+      "attrs": {
+        "ced_err": "384",
+        "lane_lock": "L0:HIGH,L1:HIGH,L2:HIGH,L3:LOW",
+        "lanes": "4",
+        "rate": "12G",
+        "reason": "LTS3_TIMEOUT",
+        "result": "FAIL",
+      },
+      "line": 8,
+      "raw": "09:14:02.900 SNK FRL_TRAIN rate=12G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:HIGH,L3:LOW ced_err=384",
+      "source": "SNK",
+      "time": "09:14:02.900",
+      "timeMs": 33242900,
+      "type": "FRL_TRAIN",
+    },
+    {
+      "attrs": {
+        "ced_err": "192",
+        "lane_lock": "L0:HIGH,L1:HIGH,L2:LOW",
+        "lanes": "3",
+        "rate": "6G",
+        "reason": "LTS3_TIMEOUT",
+        "result": "FAIL",
+      },
+      "line": 9,
+      "raw": "09:14:03.050 SNK FRL_TRAIN rate=6G lanes=3 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW ced_err=192",
+      "source": "SNK",
+      "time": "09:14:03.050",
+      "timeMs": 33243050,
+      "type": "FRL_TRAIN",
+    },
+    {
+      "attrs": {},
+      "line": 10,
+      "raw": "09:14:03.210 SRC TMDS_FALLBACK",
+      "source": "SRC",
+      "time": "09:14:03.210",
+      "timeMs": 33243210,
+      "type": "TMDS_FALLBACK",
+    },
+    {
+      "attrs": {
+        "result": "OK",
+        "version": "2.3",
+      },
+      "line": 11,
+      "raw": "09:14:03.480 SNK HDCP_AUTH version=2.3 result=OK",
+      "source": "SNK",
+      "time": "09:14:03.480",
+      "timeMs": 33243480,
+      "type": "HDCP_AUTH",
+    },
+    {
+      "attrs": {
+        "clk_det": "HIGH",
+        "mode": "1920x1080@60",
+        "state": "ON",
+      },
+      "line": 12,
+      "raw": "09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH",
+      "source": "SNK",
+      "time": "09:14:03.700",
+      "timeMs": 33243700,
+      "type": "VIDEO",
+    },
+  ],
+  "header": {
+    "cable": "HDMI 2.1 (unverified)",
+    "gpu": "iGPU",
+    "pcon": "USB-C_DP_TO_HDMI",
+    "port": "HDMI1",
+    "sink": "Monitor-Kite27",
+    "sink_fw": "1.08",
+    "source": "Laptop-Wren14",
+    "source_fw": "31.0.101",
+    "symptom": "After resuming from sleep the screen flickers, then drops to 1080p",
+  },
+  "unknownLines": [],
+}
+`;
+
+exports[`golden sample frl-fallback ticket text 1`] = `
+{
+  "comment": {
+    "content": [
+      {
+        "content": [
+          {
+            "marks": [
+              {
+                "type": "strong",
+              },
+            ],
+            "text": "HDMI Log Analyzer: a log with the same symptom came in again",
+            "type": "text",
+          },
+          {
+            "text": "",
+            "type": "text",
+          },
+        ],
+        "type": "paragraph",
+      },
+      {
+        "content": [
+          {
+            "text": "Symptom: After resuming from sleep the screen flickers, then drops to 1080p",
+            "type": "text",
+          },
+        ],
+        "type": "paragraph",
+      },
+      {
+        "content": [
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Source: Laptop-Wren14",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "GPU: iGPU",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Source firmware: 31.0.101",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Adapter hint: USB-C_DP_TO_HDMI",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Sink: Monitor-Kite27",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Sink firmware: 1.08",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Port: HDMI1",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Cable: HDMI 2.1 (unverified)",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+        ],
+        "type": "bulletList",
+      },
+      {
+        "content": [
+          {
+            "marks": [
+              {
+                "type": "strong",
+              },
+            ],
+            "text": "R4 TMDS Fallback After FRL Failure",
+            "type": "text",
+          },
+          {
+            "text": " · 5 evidence lines",
+            "type": "text",
+          },
+        ],
+        "type": "paragraph",
+      },
+      {
+        "attrs": {
+          "language": "text",
+        },
+        "content": [
+          {
+            "text": "L7  09:14:02.610 SRC MODE_REQUEST mode=3840x2160@120 link=FRL
+L8  09:14:02.900 SNK FRL_TRAIN rate=12G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:HIGH,L3:LOW ced_err=384
+L9  09:14:03.050 SNK FRL_TRAIN rate=6G lanes=3 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW ced_err=192
+L10  09:14:03.210 SRC TMDS_FALLBACK
+L12  09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH",
+            "type": "text",
+          },
+        ],
+        "type": "codeBlock",
+      },
+      {
+        "content": [
+          {
+            "marks": [
+              {
+                "type": "strong",
+              },
+            ],
+            "text": "Bandwidth and cable assessment",
+            "type": "text",
+          },
+        ],
+        "type": "paragraph",
+      },
+      {
+        "content": [
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Requested 3840x2160@120 (1188 MHz, 35.64 Gbps) requires HDMI 2.1 (>18 Gbps). Sink supports HDMI 2.1 FRL (12G×4, 48 Gbps), but link failed at FRL training.",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Recommendation: Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Sink capability: HDMI 2.1 FRL (12G×4, 48 Gbps)",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Cable: Suspected Bandwidth Limit · Declared: HDMI 2.1 (unverified) · Passive cable (no digital Cable ID); sink advertises FRL capability, but high-rate link training failed—uncertified or degraded cable suspected.",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+        ],
+        "type": "bulletList",
+      },
+    ],
+    "type": "doc",
+    "version": 1,
+  },
+  "draft": {
+    "description": {
+      "content": [
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Symptom",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "content": [
+            {
+              "text": "After resuming from sleep the screen flickers, then drops to 1080p",
+              "type": "text",
+            },
+          ],
+          "type": "paragraph",
+        },
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Stage progress",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "content": [
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "HPD: Passed",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "EDID: Passed",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Link (FRL/TMDS): Passed (degraded)",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "HDCP: Passed",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "VIDEO: Passed",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+          ],
+          "type": "bulletList",
+        },
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Candidate causes",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "content": [
+            {
+              "marks": [
+                {
+                  "type": "strong",
+                },
+              ],
+              "text": "R4 TMDS Fallback After FRL Failure",
+              "type": "text",
+            },
+            {
+              "text": " · Suggested priority Medium · Condition: FRL_TRAIN failed → TMDS_FALLBACK → VIDEO ON in a lower mode",
+              "type": "text",
+            },
+          ],
+          "type": "paragraph",
+        },
+        {
+          "content": [
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Insufficient cable bandwidth (not Ultra High Speed certified)",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Source FRL settings",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+          ],
+          "type": "bulletList",
+        },
+        {
+          "attrs": {
+            "language": "text",
+          },
+          "content": [
+            {
+              "text": "L7  09:14:02.610 SRC MODE_REQUEST mode=3840x2160@120 link=FRL
+L8  09:14:02.900 SNK FRL_TRAIN rate=12G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:HIGH,L3:LOW ced_err=384
+L9  09:14:03.050 SNK FRL_TRAIN rate=6G lanes=3 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW ced_err=192
+L10  09:14:03.210 SRC TMDS_FALLBACK
+L12  09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH",
+              "type": "text",
+            },
+          ],
+          "type": "codeBlock",
+        },
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Bandwidth and cable assessment",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "content": [
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Requested 3840x2160@120 (1188 MHz, 35.64 Gbps) requires HDMI 2.1 (>18 Gbps). Sink supports HDMI 2.1 FRL (12G×4, 48 Gbps), but link failed at FRL training.",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Recommendation: Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Sink capability: HDMI 2.1 FRL (12G×4, 48 Gbps)",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Cable: Suspected Bandwidth Limit · Declared: HDMI 2.1 (unverified) · Passive cable (no digital Cable ID); sink advertises FRL capability, but high-rate link training failed—uncertified or degraded cable suspected.",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+          ],
+          "type": "bulletList",
+        },
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Environment",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "content": [
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Source: Laptop-Wren14",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "GPU: iGPU",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Source firmware: 31.0.101",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Adapter hint: USB-C_DP_TO_HDMI",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Sink: Monitor-Kite27",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Sink firmware: 1.08",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Port: HDMI1",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Cable: HDMI 2.1 (unverified)",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+          ],
+          "type": "bulletList",
+        },
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Suggested reproduction",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "content": [
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Retry with a certified Ultra High Speed HDMI cable",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Lower the source to 4K60 and check without FRL",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Repeat sleep/resume 5 times and record the reproduction rate",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+          ],
+          "type": "bulletList",
+        },
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Lab reproduction recipe",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "attrs": {
+            "language": "text",
+          },
+          "content": [
+            {
+              "text": "1. Target Chain: Laptop-Wren14 → USB-C / DP-to-HDMI PCON (USB-C_DP_TO_HDMI) → Kite27-UHD120 (HDMI1) · FW 1.08
+2. Mode & Feature Load: 3840x2160@120 (1188 MHz / 35.64 Gbps) · HDR10:Yes · VRR:48-120Hz · DSC:Yes
+3. Trigger & Timing: Sleep / Standby resume (SRC RESUME) · Frequency: Auto (not specified — repeat 5x if intermittent) · Fails 1.1s after sequence start
+4. Expected Failure Signature: R4 TMDS Fallback After FRL Failure (LTS3_TIMEOUT)
+5. A/B Isolation Step: Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.",
+              "type": "text",
+            },
+          ],
+          "type": "codeBlock",
+        },
+        {
+          "content": [
+            {
+              "marks": [
+                {
+                  "type": "em",
+                },
+              ],
+              "text": "Created by HDMI Log Analyzer. Open the HDMI Analysis panel from the app menu next to the issue title to see the analysis (click it once the first time).",
+              "type": "text",
+            },
+          ],
+          "type": "paragraph",
+        },
+      ],
+      "type": "doc",
+      "version": 1,
+    },
+    "labels": [
+      "hdmi",
+      "display-evidence",
+      "stage-link",
+      "rule-r4",
+    ],
+    "priority": "Medium",
+    "summary": "[HDMI R4] Link (FRL/TMDS): TMDS Fallback After FRL Failure (HDMI1, 4K120)",
+  },
+}
+`;
+
+exports[`golden sample hpd-storm analysis 1`] = `
+{
+  "causalValidation": {
+    "droppedLines": 0,
+    "hasSourceBlindSpot": true,
+    "passed": true,
+    "uncertainContext": true,
+    "verifiedLines": 8,
+    "violations": [],
+  },
+  "edid": {
+    "baseChecksumOk": true,
+    "basicAudio": false,
+    "checksumOk": true,
+    "dsc1p2": false,
+    "edidVersion": "1.4",
+    "extensionChecksumOk": true,
+    "extensionCount": 0,
+    "extensions": [],
+    "hdmiVsdbPresent": false,
+    "hdr": {
+      "hdr10": false,
+      "hlg": false,
+    },
+    "hfVsdbPresent": false,
+    "manufactureWeek": 50,
+    "manufactureYear": 2025,
+    "manufacturer": "ZZP",
+    "missingExtensionBlocks": 0,
+    "modelName": "Plover32-QHD",
+    "preferredTiming": {
+      "height": 1440,
+      "pixelClockMhz": 241.5,
+      "width": 2560,
+    },
+    "productCode": "0x3210",
+    "rawBytes": 128,
+    "validHeader": true,
+    "vrr": null,
+  },
+  "eventCount": 10,
+  "firstFail": "hpd",
+  "header": {
+    "cable": "HDMI 2.0 (5m)",
+    "cec": "BLOCKED",
+    "port": "HDMI1",
+    "sink": "Monitor-Plover32",
+    "sink_fw": "1.15",
+    "source": "MiniPC-Quail",
+    "source_fw": "1.2.0",
+    "symptom": "The screen turns off and on about once a second",
+  },
+  "hits": [
+    {
+      "causes": [
+        "Poor connector contact",
+        "Faulty cable",
+        "Unstable sink power",
+      ],
+      "condition": "HPD state changes 6 or more times within 2s",
+      "evidence": [
+        {
+          "line": 4,
+          "raw": "14:05:00.000 SNK HPD state=HIGH pwr_5v=LOW",
+          "time": "14:05:00.000",
+          "verified": true,
+        },
+        {
+          "line": 5,
+          "raw": "14:05:00.150 SNK HPD state=LOW pwr_5v=LOW",
+          "time": "14:05:00.150",
+          "verified": true,
+        },
+        {
+          "line": 6,
+          "raw": "14:05:00.400 SNK HPD state=HIGH pwr_5v=HIGH",
+          "time": "14:05:00.400",
+          "verified": true,
+        },
+        {
+          "line": 7,
+          "raw": "14:05:00.520 SNK HPD state=LOW pwr_5v=LOW",
+          "time": "14:05:00.520",
+          "verified": true,
+        },
+        {
+          "line": 8,
+          "raw": "14:05:00.810 SNK HPD state=HIGH pwr_5v=HIGH",
+          "time": "14:05:00.810",
+          "verified": true,
+        },
+        {
+          "line": 9,
+          "raw": "14:05:01.020 SNK HPD state=LOW pwr_5v=LOW",
+          "time": "14:05:01.020",
+          "verified": true,
+        },
+        {
+          "line": 10,
+          "raw": "14:05:01.300 SNK HPD state=HIGH pwr_5v=HIGH",
+          "time": "14:05:01.300",
+          "verified": true,
+        },
+        {
+          "line": 12,
+          "raw": "14:05:01.600 SNK HPD state=LOW pwr_5v=LOW",
+          "time": "14:05:01.600",
+          "verified": true,
+        },
+      ],
+      "id": "R1",
+      "priority": "High",
+      "repro": [
+        "Retry with a different certified cable",
+        "Retry on another HDMI port of the sink",
+        "Plug the sink directly into a wall outlet and retry",
+      ],
+      "stage": "hpd",
+      "title": "HPD Storm",
+    },
+  ],
+  "hypotheses": [
+    {
+      "canRuleOut": false,
+      "causes": [
+        "Poor connector contact",
+        "Faulty cable",
+        "Unstable sink power",
+      ],
+      "evidenceLines": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        12,
+      ],
+      "id": "H-R1",
+      "kind": "rule",
+      "priority": "High",
+      "ruleId": "R1",
+      "stage": "hpd",
+      "summary": "Rapid HPD toggles within a 2-second window indicate unstable hot-plug signaling across connector, cable, or sink power.",
+      "title": "R1: HPD Storm",
+    },
+    {
+      "canRuleOut": false,
+      "evidenceLines": [],
+      "id": "H-PC-BLINDSPOT",
+      "kind": "pc-blindspot",
+      "summary": "Zero SRC events were captured in this log. A host GPU driver reset (TDR), source TX timeout, or OS display mode-set failure cannot be ruled out from sink logs alone.",
+      "title": "PC / Source Blind Spot (GPU TDR or OS Mode-Set Unverified)",
+    },
+    {
+      "canRuleOut": true,
+      "evidenceLines": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        12,
+      ],
+      "id": "H-NULL-CHECK",
+      "kind": "null-check",
+      "summary": "Repeated failure events (8 verified lines) without full-mode video recovery rule out a normal handshake.",
+      "title": "Benign / Normal Handshake Ruled Out",
+    },
+  ],
+  "lastOk": null,
+  "requestedMode": null,
+  "stages": [
+    {
+      "id": "hpd",
+      "label": "HPD",
+      "status": "fail",
+    },
+    {
+      "id": "edid",
+      "label": "EDID",
+      "status": "ok",
+    },
+    {
+      "id": "link",
+      "label": "Link (FRL/TMDS)",
+      "status": "missing",
+    },
+    {
+      "id": "hdcp",
+      "label": "HDCP",
+      "status": "missing",
+    },
+    {
+      "id": "video",
+      "label": "VIDEO",
+      "status": "missing",
+    },
+  ],
+  "timeline": {
+    "events": [
+      {
+        "detail": "pwr_5v=LOW",
+        "line": 4,
+        "offsetMs": 0,
+        "rules": [
+          "R1",
+        ],
+        "source": "SNK",
+        "stage": "hpd",
+        "status": "HIGH",
+        "time": "14:05:00.000",
+        "type": "HPD",
+      },
+      {
+        "detail": "pwr_5v=LOW",
+        "line": 5,
+        "offsetMs": 150,
+        "rules": [
+          "R1",
+        ],
+        "source": "SNK",
+        "stage": "hpd",
+        "status": "LOW",
+        "time": "14:05:00.150",
+        "type": "HPD",
+      },
+      {
+        "detail": "pwr_5v=HIGH",
+        "line": 6,
+        "offsetMs": 400,
+        "rules": [
+          "R1",
+        ],
+        "source": "SNK",
+        "stage": "hpd",
+        "status": "HIGH",
+        "time": "14:05:00.400",
+        "type": "HPD",
+      },
+      {
+        "detail": "pwr_5v=LOW",
+        "line": 7,
+        "offsetMs": 520,
+        "rules": [
+          "R1",
+        ],
+        "source": "SNK",
+        "stage": "hpd",
+        "status": "LOW",
+        "time": "14:05:00.520",
+        "type": "HPD",
+      },
+      {
+        "detail": "pwr_5v=HIGH",
+        "line": 8,
+        "offsetMs": 810,
+        "rules": [
+          "R1",
+        ],
+        "source": "SNK",
+        "stage": "hpd",
+        "status": "HIGH",
+        "time": "14:05:00.810",
+        "type": "HPD",
+      },
+      {
+        "detail": "pwr_5v=LOW",
+        "line": 9,
+        "offsetMs": 1020,
+        "rules": [
+          "R1",
+        ],
+        "source": "SNK",
+        "stage": "hpd",
+        "status": "LOW",
+        "time": "14:05:01.020",
+        "type": "HPD",
+      },
+      {
+        "detail": "pwr_5v=HIGH",
+        "line": 10,
+        "offsetMs": 1300,
+        "rules": [
+          "R1",
+        ],
+        "source": "SNK",
+        "stage": "hpd",
+        "status": "HIGH",
+        "time": "14:05:01.300",
+        "type": "HPD",
+      },
+      {
+        "detail": "blocks=1 edid=00ffffffffffff006b5010324210000032230104a5000000000000000000000000000000000000000000000000000000000000000000565e0030a0a02d5000000000000000000000000000fc00506c6f76657233322d5148440a000000000000000000000000000000000000000000000000000000000000000000000000002a",
+        "line": 11,
+        "offsetMs": 1450,
+        "rules": [],
+        "source": "SNK",
+        "stage": "edid",
+        "status": "OK",
+        "time": "14:05:01.450",
+        "type": "EDID_READ",
+      },
+      {
+        "detail": "pwr_5v=LOW",
+        "line": 12,
+        "offsetMs": 1600,
+        "rules": [
+          "R1",
+        ],
+        "source": "SNK",
+        "stage": "hpd",
+        "status": "LOW",
+        "time": "14:05:01.600",
+        "type": "HPD",
+      },
+      {
+        "detail": "pwr_5v=HIGH",
+        "line": 13,
+        "offsetMs": 2100,
+        "rules": [],
+        "source": "SNK",
+        "stage": "hpd",
+        "status": "HIGH",
+        "time": "14:05:02.100",
+        "type": "HPD",
+      },
+    ],
+    "startTime": "14:05:00.000",
+    "truncated": false,
+  },
+  "unknownLines": [],
+  "validation": {
+    "checked": 8,
+    "dropped": [],
+    "droppedRules": [],
+    "verified": 8,
+  },
+  "verdict": "issue",
+}
+`;
+
+exports[`golden sample hpd-storm enriched diagnostics 1`] = `
+{
+  "bandwidth": {
+    "actionAdvice": null,
+    "deepColorOffSuspect": false,
+    "features": {
+      "dsc1p2": false,
+      "hdr10": false,
+      "hlg": false,
+      "modelName": "Plover32-QHD",
+      "vrr": null,
+    },
+    "requested": {
+      "bpc": 8,
+      "colorFormat": "RGB",
+      "height": 1440,
+      "hz": 60,
+      "mode": "2560x1440@60",
+      "payloadGbps": 5.84,
+      "pixelClockMhz": 243.17,
+      "requiredSpec": "HDMI 1.4",
+      "tmdsGbps": 7.3,
+      "width": 2560,
+    },
+    "requested10bpc": {
+      "bpc": 10,
+      "colorFormat": "RGB",
+      "height": 1440,
+      "hz": 60,
+      "mode": "2560x1440@60",
+      "payloadGbps": 7.3,
+      "pixelClockMhz": 243.17,
+      "requiredSpec": "HDMI 1.4",
+      "tmdsGbps": 9.13,
+      "width": 2560,
+    },
+    "sinkSpec": {
+      "fromEdid": false,
+      "id": "unknown",
+      "label": "Unknown (no valid EDID cap read)",
+      "maxClockMhz": null,
+      "maxGbps": null,
+    },
+    "verdictHeadline": "Not enough display information to check this video mode.",
+  },
+  "edid": {
+    "baseChecksumOk": true,
+    "basicAudio": false,
+    "checksumOk": true,
+    "dsc1p2": false,
+    "edidVersion": "1.4",
+    "extensionChecksumOk": true,
+    "extensionCount": 0,
+    "extensions": [],
+    "hdmiVsdbPresent": false,
+    "hdr": {
+      "hdr10": false,
+      "hlg": false,
+    },
+    "hfVsdbPresent": false,
+    "manufactureWeek": 50,
+    "manufactureYear": 2025,
+    "manufacturer": "ZZP",
+    "missingExtensionBlocks": 0,
+    "modelName": "Plover32-QHD",
+    "preferredTiming": {
+      "height": 1440,
+      "pixelClockMhz": 241.5,
+      "width": 2560,
+    },
+    "productCode": "0x3210",
+    "rawBytes": 128,
+    "validHeader": true,
+    "vrr": null,
+  },
+  "effectiveLog": "# source=MiniPC-Quail fw=1.2.0
+# sink=Monitor-Plover32 fw=1.15 port=HDMI1 cec=BLOCKED
+# cable="HDMI 2.0 (5m)" symptom="The screen turns off and on about once a second"
+14:05:00.000 SNK HPD state=HIGH pwr_5v=LOW
+14:05:00.150 SNK HPD state=LOW pwr_5v=LOW
+14:05:00.400 SNK HPD state=HIGH pwr_5v=HIGH
+14:05:00.520 SNK HPD state=LOW pwr_5v=LOW
+14:05:00.810 SNK HPD state=HIGH pwr_5v=HIGH
+14:05:01.020 SNK HPD state=LOW pwr_5v=LOW
+14:05:01.300 SNK HPD state=HIGH pwr_5v=HIGH
+14:05:01.450 SNK EDID_READ result=OK blocks=1 edid=00ffffffffffff006b5010324210000032230104a5000000000000000000000000000000000000000000000000000000000000000000565e0030a0a02d5000000000000000000000000000fc00506c6f76657233322d5148440a000000000000000000000000000000000000000000000000000000000000000000000000002a
+14:05:01.600 SNK HPD state=LOW pwr_5v=LOW
+14:05:02.100 SNK HPD state=HIGH pwr_5v=HIGH",
+  "hypotheses": [
+    {
+      "canRuleOut": false,
+      "causes": [
+        "Poor connector contact",
+        "Faulty cable",
+        "Unstable sink power",
+      ],
+      "evidenceLines": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        12,
+      ],
+      "id": "H-R1",
+      "kind": "rule",
+      "priority": "High",
+      "ruleId": "R1",
+      "stage": "hpd",
+      "summary": "Rapid HPD toggles within a 2-second window indicate unstable hot-plug signaling across connector, cable, or sink power.",
+      "title": "R1: HPD Storm",
+    },
+    {
+      "canRuleOut": false,
+      "evidenceLines": [],
+      "id": "H-PC-BLINDSPOT",
+      "kind": "pc-blindspot",
+      "summary": "Zero SRC events were captured in this log. A host GPU driver reset (TDR), source TX timeout, or OS display mode-set failure cannot be ruled out from sink logs alone.",
+      "title": "PC / Source Blind Spot (GPU TDR or OS Mode-Set Unverified)",
+    },
+    {
+      "canRuleOut": true,
+      "evidenceLines": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        12,
+      ],
+      "id": "H-NULL-CHECK",
+      "kind": "null-check",
+      "summary": "Repeated failure events (8 verified lines) without full-mode video recovery rule out a normal handshake.",
+      "title": "Benign / Normal Handshake Ruled Out",
+    },
+  ],
+  "pinChecks": [
+    {
+      "detail": "Source +5V power rail dropped below sink minimum threshold (common on unpowered USB-C dongles or splitters).",
+      "id": "pin18-5v",
+      "level": "LOW / DROOP",
+      "pin": "Pin 18 (+5V_PWR)",
+      "status": "fail",
+    },
+    {
+      "detail": "Unstable HPD transitions (shortest interval 120 ms); check connector seating, adapter power, or sink HPD pull-up.",
+      "id": "pin19-hpd",
+      "level": "TOGGLING (8x)",
+      "pin": "Pin 19 (HPD)",
+      "status": "fail",
+    },
+    {
+      "detail": "EDID read succeeded (128B verified).",
+      "id": "pin15-16-ddc",
+      "level": "HIGH (ACK OK)",
+      "pin": "Pin 15/16 (DDC SCL/SDA)",
+      "status": "ok",
+    },
+    {
+      "detail": "High-speed link did not reach active clock/lane lock.",
+      "id": "pin1-12-lanes",
+      "level": "NOT LOCKED",
+      "pin": "Pin 1–12 (CLK / FRL Lanes)",
+      "status": "missing",
+    },
+    {
+      "detail": "No CEC response (CEC disabled in sink menu or CEC-blocking gender fitted on Pin 13).",
+      "id": "pin13-cec",
+      "level": "OPEN / NO ACK",
+      "pin": "Pin 13 (CEC Bus)",
+      "status": "ok",
+    },
+  ],
+  "reproRecipe": {
+    "failOffsetSec": null,
+    "frequency": "Auto (not specified — repeat 5x if intermittent)",
+    "lines": [
+      "1. Target Chain: MiniPC-Quail → CEC-Blocking Gender / Pin 13 Open → Plover32-QHD (HDMI1) · FW 1.15",
+      "2. Mode & Feature Load: 2560x1440@60 (243.17 MHz / 7.3 Gbps) · HDR10:No · VRR:No · DSC:No",
+      "3. Trigger & Timing: Cold boot / Hot-plug attach · Frequency: Auto (not specified — repeat 5x if intermittent)",
+      "4. Expected Failure Signature: R1 HPD Storm",
+      "5. A/B Isolation Step: Retry with a different certified cable",
+    ],
+    "trigger": "Cold boot / Hot-plug attach",
+  },
+  "topology": {
+    "cable": {
+      "badge": "Check Physical Cable / Gender",
+      "status": "suspect",
+      "summary": "Declared: HDMI 2.0 (5m) · Passive cable (no digital Cable ID); HPD/DDC instability often points to a loose connector, a worn cable, or an unpowered dongle.",
+    },
+    "connectionPath": "CEC-Blocking Gender / Pin 13 Open",
+    "hasAdapterOrRepeater": true,
+    "sink": {
+      "cecPhysicalAddress": null,
+      "detail": "HDMI1 · fw 1.15 · EDID ZZP",
+      "kind": "Monitor",
+      "name": "Monitor-Plover32",
+    },
+    "source": {
+      "detail": "fw 1.2.0",
+      "kind": "Mini PC",
+      "name": "MiniPC-Quail",
+    },
+  },
+  "validation": {
+    "droppedLines": 0,
+    "hasSourceBlindSpot": true,
+    "passed": true,
+    "uncertainContext": true,
+    "verifiedLines": 8,
+    "violations": [],
+  },
+}
+`;
+
+exports[`golden sample hpd-storm parse result 1`] = `
+{
+  "events": [
+    {
+      "attrs": {
+        "pwr_5v": "LOW",
+        "state": "HIGH",
+      },
+      "line": 4,
+      "raw": "14:05:00.000 SNK HPD state=HIGH pwr_5v=LOW",
+      "source": "SNK",
+      "time": "14:05:00.000",
+      "timeMs": 50700000,
+      "type": "HPD",
+    },
+    {
+      "attrs": {
+        "pwr_5v": "LOW",
+        "state": "LOW",
+      },
+      "line": 5,
+      "raw": "14:05:00.150 SNK HPD state=LOW pwr_5v=LOW",
+      "source": "SNK",
+      "time": "14:05:00.150",
+      "timeMs": 50700150,
+      "type": "HPD",
+    },
+    {
+      "attrs": {
+        "pwr_5v": "HIGH",
+        "state": "HIGH",
+      },
+      "line": 6,
+      "raw": "14:05:00.400 SNK HPD state=HIGH pwr_5v=HIGH",
+      "source": "SNK",
+      "time": "14:05:00.400",
+      "timeMs": 50700400,
+      "type": "HPD",
+    },
+    {
+      "attrs": {
+        "pwr_5v": "LOW",
+        "state": "LOW",
+      },
+      "line": 7,
+      "raw": "14:05:00.520 SNK HPD state=LOW pwr_5v=LOW",
+      "source": "SNK",
+      "time": "14:05:00.520",
+      "timeMs": 50700520,
+      "type": "HPD",
+    },
+    {
+      "attrs": {
+        "pwr_5v": "HIGH",
+        "state": "HIGH",
+      },
+      "line": 8,
+      "raw": "14:05:00.810 SNK HPD state=HIGH pwr_5v=HIGH",
+      "source": "SNK",
+      "time": "14:05:00.810",
+      "timeMs": 50700810,
+      "type": "HPD",
+    },
+    {
+      "attrs": {
+        "pwr_5v": "LOW",
+        "state": "LOW",
+      },
+      "line": 9,
+      "raw": "14:05:01.020 SNK HPD state=LOW pwr_5v=LOW",
+      "source": "SNK",
+      "time": "14:05:01.020",
+      "timeMs": 50701020,
+      "type": "HPD",
+    },
+    {
+      "attrs": {
+        "pwr_5v": "HIGH",
+        "state": "HIGH",
+      },
+      "line": 10,
+      "raw": "14:05:01.300 SNK HPD state=HIGH pwr_5v=HIGH",
+      "source": "SNK",
+      "time": "14:05:01.300",
+      "timeMs": 50701300,
+      "type": "HPD",
+    },
+    {
+      "attrs": {
+        "blocks": "1",
+        "edid": "00ffffffffffff006b5010324210000032230104a5000000000000000000000000000000000000000000000000000000000000000000565e0030a0a02d5000000000000000000000000000fc00506c6f76657233322d5148440a000000000000000000000000000000000000000000000000000000000000000000000000002a",
+        "result": "OK",
+      },
+      "line": 11,
+      "raw": "14:05:01.450 SNK EDID_READ result=OK blocks=1 edid=00ffffffffffff006b5010324210000032230104a5000000000000000000000000000000000000000000000000000000000000000000565e0030a0a02d5000000000000000000000000000fc00506c6f76657233322d5148440a000000000000000000000000000000000000000000000000000000000000000000000000002a",
+      "source": "SNK",
+      "time": "14:05:01.450",
+      "timeMs": 50701450,
+      "type": "EDID_READ",
+    },
+    {
+      "attrs": {
+        "pwr_5v": "LOW",
+        "state": "LOW",
+      },
+      "line": 12,
+      "raw": "14:05:01.600 SNK HPD state=LOW pwr_5v=LOW",
+      "source": "SNK",
+      "time": "14:05:01.600",
+      "timeMs": 50701600,
+      "type": "HPD",
+    },
+    {
+      "attrs": {
+        "pwr_5v": "HIGH",
+        "state": "HIGH",
+      },
+      "line": 13,
+      "raw": "14:05:02.100 SNK HPD state=HIGH pwr_5v=HIGH",
+      "source": "SNK",
+      "time": "14:05:02.100",
+      "timeMs": 50702100,
+      "type": "HPD",
+    },
+  ],
+  "header": {
+    "cable": "HDMI 2.0 (5m)",
+    "cec": "BLOCKED",
+    "port": "HDMI1",
+    "sink": "Monitor-Plover32",
+    "sink_fw": "1.15",
+    "source": "MiniPC-Quail",
+    "source_fw": "1.2.0",
+    "symptom": "The screen turns off and on about once a second",
+  },
+  "unknownLines": [],
+}
+`;
+
+exports[`golden sample hpd-storm ticket text 1`] = `
+{
+  "comment": {
+    "content": [
+      {
+        "content": [
+          {
+            "marks": [
+              {
+                "type": "strong",
+              },
+            ],
+            "text": "HDMI Log Analyzer: a log with the same symptom came in again",
+            "type": "text",
+          },
+          {
+            "text": "",
+            "type": "text",
+          },
+        ],
+        "type": "paragraph",
+      },
+      {
+        "content": [
+          {
+            "text": "Symptom: The screen turns off and on about once a second",
+            "type": "text",
+          },
+        ],
+        "type": "paragraph",
+      },
+      {
+        "content": [
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Source: MiniPC-Quail",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Source firmware: 1.2.0",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Sink: Monitor-Plover32",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Sink firmware: 1.15",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Port: HDMI1",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "cec: BLOCKED",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Cable: HDMI 2.0 (5m)",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+        ],
+        "type": "bulletList",
+      },
+      {
+        "content": [
+          {
+            "marks": [
+              {
+                "type": "strong",
+              },
+            ],
+            "text": "R1 HPD Storm",
+            "type": "text",
+          },
+          {
+            "text": " · 8 evidence lines",
+            "type": "text",
+          },
+        ],
+        "type": "paragraph",
+      },
+      {
+        "attrs": {
+          "language": "text",
+        },
+        "content": [
+          {
+            "text": "L4  14:05:00.000 SNK HPD state=HIGH pwr_5v=LOW
+L5  14:05:00.150 SNK HPD state=LOW pwr_5v=LOW
+L6  14:05:00.400 SNK HPD state=HIGH pwr_5v=HIGH
+L7  14:05:00.520 SNK HPD state=LOW pwr_5v=LOW
+L8  14:05:00.810 SNK HPD state=HIGH pwr_5v=HIGH
+L9  14:05:01.020 SNK HPD state=LOW pwr_5v=LOW
+L10  14:05:01.300 SNK HPD state=HIGH pwr_5v=HIGH
+L12  14:05:01.600 SNK HPD state=LOW pwr_5v=LOW",
+            "type": "text",
+          },
+        ],
+        "type": "codeBlock",
+      },
+      {
+        "content": [
+          {
+            "marks": [
+              {
+                "type": "strong",
+              },
+            ],
+            "text": "Bandwidth and cable assessment",
+            "type": "text",
+          },
+        ],
+        "type": "paragraph",
+      },
+      {
+        "content": [
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Not enough display information to check this video mode.",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Sink capability: Unknown (no valid EDID cap read)",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Cable: Check Physical Cable / Gender · Declared: HDMI 2.0 (5m) · Passive cable (no digital Cable ID); HPD/DDC instability often points to a loose connector, a worn cable, or an unpowered dongle.",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+        ],
+        "type": "bulletList",
+      },
+    ],
+    "type": "doc",
+    "version": 1,
+  },
+  "draft": {
+    "description": {
+      "content": [
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Symptom",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "content": [
+            {
+              "text": "The screen turns off and on about once a second",
+              "type": "text",
+            },
+          ],
+          "type": "paragraph",
+        },
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Stage progress",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "content": [
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "HPD: Failed",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "EDID: Passed",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Link (FRL/TMDS): Not reached",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "HDCP: Not reached",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "VIDEO: Not reached",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+          ],
+          "type": "bulletList",
+        },
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Candidate causes",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "content": [
+            {
+              "marks": [
+                {
+                  "type": "strong",
+                },
+              ],
+              "text": "R1 HPD Storm",
+              "type": "text",
+            },
+            {
+              "text": " · Suggested priority High · Condition: HPD state changes 6 or more times within 2s",
+              "type": "text",
+            },
+          ],
+          "type": "paragraph",
+        },
+        {
+          "content": [
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Poor connector contact",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Faulty cable",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Unstable sink power",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+          ],
+          "type": "bulletList",
+        },
+        {
+          "attrs": {
+            "language": "text",
+          },
+          "content": [
+            {
+              "text": "L4  14:05:00.000 SNK HPD state=HIGH pwr_5v=LOW
+L5  14:05:00.150 SNK HPD state=LOW pwr_5v=LOW
+L6  14:05:00.400 SNK HPD state=HIGH pwr_5v=HIGH
+L7  14:05:00.520 SNK HPD state=LOW pwr_5v=LOW
+L8  14:05:00.810 SNK HPD state=HIGH pwr_5v=HIGH
+L9  14:05:01.020 SNK HPD state=LOW pwr_5v=LOW
+L10  14:05:01.300 SNK HPD state=HIGH pwr_5v=HIGH
+L12  14:05:01.600 SNK HPD state=LOW pwr_5v=LOW",
+              "type": "text",
+            },
+          ],
+          "type": "codeBlock",
+        },
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Bandwidth and cable assessment",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "content": [
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Not enough display information to check this video mode.",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Sink capability: Unknown (no valid EDID cap read)",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Cable: Check Physical Cable / Gender · Declared: HDMI 2.0 (5m) · Passive cable (no digital Cable ID); HPD/DDC instability often points to a loose connector, a worn cable, or an unpowered dongle.",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+          ],
+          "type": "bulletList",
+        },
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Environment",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "content": [
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Source: MiniPC-Quail",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Source firmware: 1.2.0",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Sink: Monitor-Plover32",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Sink firmware: 1.15",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Port: HDMI1",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "cec: BLOCKED",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Cable: HDMI 2.0 (5m)",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+          ],
+          "type": "bulletList",
+        },
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Suggested reproduction",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "content": [
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Retry with a different certified cable",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Retry on another HDMI port of the sink",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Plug the sink directly into a wall outlet and retry",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+          ],
+          "type": "bulletList",
+        },
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Lab reproduction recipe",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "attrs": {
+            "language": "text",
+          },
+          "content": [
+            {
+              "text": "1. Target Chain: MiniPC-Quail → CEC-Blocking Gender / Pin 13 Open → Plover32-QHD (HDMI1) · FW 1.15
+2. Mode & Feature Load: 2560x1440@60 (243.17 MHz / 7.3 Gbps) · HDR10:No · VRR:No · DSC:No
+3. Trigger & Timing: Cold boot / Hot-plug attach · Frequency: Auto (not specified — repeat 5x if intermittent)
+4. Expected Failure Signature: R1 HPD Storm
+5. A/B Isolation Step: Retry with a different certified cable",
+              "type": "text",
+            },
+          ],
+          "type": "codeBlock",
+        },
+        {
+          "content": [
+            {
+              "marks": [
+                {
+                  "type": "em",
+                },
+              ],
+              "text": "Created by HDMI Log Analyzer. Open the HDMI Analysis panel from the app menu next to the issue title to see the analysis (click it once the first time).",
+              "type": "text",
+            },
+          ],
+          "type": "paragraph",
+        },
+      ],
+      "type": "doc",
+      "version": 1,
+    },
+    "labels": [
+      "hdmi",
+      "display-evidence",
+      "stage-hpd",
+      "rule-r1",
+    ],
+    "priority": "High",
+    "summary": "[HDMI R1] HPD: HPD Storm (HDMI1)",
+  },
+}
+`;
+
+exports[`golden sample normal analysis 1`] = `
+{
+  "causalValidation": {
+    "droppedLines": 0,
+    "hasSourceBlindSpot": false,
+    "passed": true,
+    "uncertainContext": true,
+    "verifiedLines": 0,
+    "violations": [],
+  },
+  "edid": {
+    "baseChecksumOk": true,
+    "basicAudio": false,
+    "cecPhysicalAddress": "1.0.0.0",
+    "checksumOk": true,
+    "dsc1p2": true,
+    "edidVersion": "1.4",
+    "extensionChecksumOk": true,
+    "extensionCount": 1,
+    "extensions": [
+      {
+        "checksumOk": true,
+        "index": 1,
+        "kind": "CTA-861",
+      },
+    ],
+    "hdmiVsdbPresent": true,
+    "hdr": {
+      "hdr10": true,
+      "hlg": false,
+    },
+    "hfVsdbPresent": true,
+    "manufactureWeek": 8,
+    "manufactureYear": 2026,
+    "manufacturer": "ZZK",
+    "maxFrl": "12G×4",
+    "maxTmdsClockMhz": 600,
+    "missingExtensionBlocks": 0,
+    "modelName": "Kite27-UHD120",
+    "preferredTiming": {
+      "height": 2160,
+      "pixelClockMhz": 594,
+      "width": 3840,
+    },
+    "productCode": "0x2710",
+    "rawBytes": 256,
+    "validHeader": true,
+    "vrr": {
+      "maxHz": 120,
+      "minHz": 48,
+    },
+  },
+  "eventCount": 7,
+  "firstFail": null,
+  "header": {
+    "cable": "HDMI 2.1 Ultra High Speed (certified)",
+    "gpu": "iGPU",
+    "port": "HDMI1",
+    "sink": "Monitor-Kite27",
+    "sink_fw": "1.09",
+    "source": "Laptop-Wren14",
+    "source_fw": "31.0.101",
+    "symptom": "Check after updating to firmware 1.09",
+  },
+  "hits": [],
+  "hypotheses": [
+    {
+      "canRuleOut": true,
+      "evidenceLines": [
+        4,
+        7,
+      ],
+      "id": "H-PC-BLINDSPOT",
+      "kind": "pc-blindspot",
+      "summary": "Source actively negotiated mode transitions across the handshake, ruling out a full host OS hang or unresponsive GPU driver.",
+      "title": "PC / Source Hang Ruled Out by Active Host Transitions",
+    },
+    {
+      "canRuleOut": false,
+      "evidenceLines": [],
+      "id": "H-NULL-CHECK",
+      "kind": "null-check",
+      "summary": "Connection reached stable VIDEO ON with zero rule violations; no hardware or firmware defect is indicated.",
+      "title": "Normal Handshake (No Protocol Fault)",
+    },
+  ],
+  "lastOk": "video",
+  "requestedMode": "3840x2160@120",
+  "stages": [
+    {
+      "id": "hpd",
+      "label": "HPD",
+      "status": "ok",
+    },
+    {
+      "id": "edid",
+      "label": "EDID",
+      "status": "ok",
+    },
+    {
+      "id": "link",
+      "label": "Link (FRL/TMDS)",
+      "status": "ok",
+    },
+    {
+      "id": "hdcp",
+      "label": "HDCP",
+      "status": "ok",
+    },
+    {
+      "id": "video",
+      "label": "VIDEO",
+      "status": "ok",
+    },
+  ],
+  "timeline": {
+    "events": [
+      {
+        "detail": null,
+        "line": 4,
+        "offsetMs": 0,
+        "rules": [],
+        "source": "SRC",
+        "stage": null,
+        "status": null,
+        "time": "09:20:01.800",
+        "type": "RESUME",
+      },
+      {
+        "detail": "pwr_5v=HIGH",
+        "line": 5,
+        "offsetMs": 310,
+        "rules": [],
+        "source": "SNK",
+        "stage": "hpd",
+        "status": "HIGH",
+        "time": "09:20:02.110",
+        "type": "HPD",
+      },
+      {
+        "detail": "blocks=2 max_frl=12G edid=00ffffffffffff006b4b10274210000008240104a500000000000000000000000000000000000000000000000000000000000000000008e80030f0702d8000000000000000000000000000fc004b69746532372d554844313230000000000000000000000000000000000000000000000000000000000000000000000000013002031c0067030c00100000786bd85dc40178806000307880e30604010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e",
+        "line": 6,
+        "offsetMs": 530,
+        "rules": [],
+        "source": "SNK",
+        "stage": "edid",
+        "status": "OK",
+        "time": "09:20:02.330",
+        "type": "EDID_READ",
+      },
+      {
+        "detail": "mode=3840x2160@120 link=FRL",
+        "line": 7,
+        "offsetMs": 800,
+        "rules": [],
+        "source": "SRC",
+        "stage": "link",
+        "status": null,
+        "time": "09:20:02.600",
+        "type": "MODE_REQUEST",
+      },
+      {
+        "detail": "rate=12G lanes=4 lane_lock=L0:HIGH,L1:HIGH,L2:HIGH,L3:HIGH ced_err=0",
+        "line": 8,
+        "offsetMs": 1080,
+        "rules": [],
+        "source": "SNK",
+        "stage": "link",
+        "status": "OK",
+        "time": "09:20:02.880",
+        "type": "FRL_TRAIN",
+      },
+      {
+        "detail": "version=2.3",
+        "line": 9,
+        "offsetMs": 1300,
+        "rules": [],
+        "source": "SNK",
+        "stage": "hdcp",
+        "status": "OK",
+        "time": "09:20:03.100",
+        "type": "HDCP_AUTH",
+      },
+      {
+        "detail": "mode=3840x2160@120 clk_det=HIGH",
+        "line": 10,
+        "offsetMs": 1500,
+        "rules": [],
+        "source": "SNK",
+        "stage": "video",
+        "status": "ON",
+        "time": "09:20:03.300",
+        "type": "VIDEO",
+      },
+    ],
+    "startTime": "09:20:01.800",
+    "truncated": false,
+  },
+  "unknownLines": [],
+  "validation": {
+    "checked": 0,
+    "dropped": [],
+    "droppedRules": [],
+    "verified": 0,
+  },
+  "verdict": "normal",
+}
+`;
+
+exports[`golden sample normal enriched diagnostics 1`] = `
+{
+  "bandwidth": {
+    "actionAdvice": null,
+    "deepColorOffSuspect": false,
+    "features": {
+      "dsc1p2": true,
+      "hdr10": true,
+      "hlg": false,
+      "modelName": "Kite27-UHD120",
+      "vrr": {
+        "maxHz": 120,
+        "minHz": 48,
+      },
+    },
+    "requested": {
+      "bpc": 8,
+      "colorFormat": "RGB",
+      "height": 2160,
+      "hz": 120,
+      "mode": "3840x2160@120",
+      "payloadGbps": 28.51,
+      "pixelClockMhz": 1188,
+      "requiredSpec": "HDMI 2.1 (FRL)",
+      "tmdsGbps": 35.64,
+      "width": 3840,
+    },
+    "requested10bpc": {
+      "bpc": 10,
+      "colorFormat": "RGB",
+      "height": 2160,
+      "hz": 120,
+      "mode": "3840x2160@120",
+      "payloadGbps": 35.64,
+      "pixelClockMhz": 1188,
+      "requiredSpec": "HDMI 2.1 (FRL)",
+      "tmdsGbps": 44.55,
+      "width": 3840,
+    },
+    "sinkSpec": {
+      "fromEdid": true,
+      "id": "hdmi-2.1",
+      "label": "HDMI 2.1 FRL (12G×4, 48 Gbps)",
+      "maxClockMhz": 600,
+      "maxGbps": 48,
+    },
+    "verdictHeadline": "This video mode fits what the display supports.",
+  },
+  "edid": {
+    "baseChecksumOk": true,
+    "basicAudio": false,
+    "cecPhysicalAddress": "1.0.0.0",
+    "checksumOk": true,
+    "dsc1p2": true,
+    "edidVersion": "1.4",
+    "extensionChecksumOk": true,
+    "extensionCount": 1,
+    "extensions": [
+      {
+        "checksumOk": true,
+        "index": 1,
+        "kind": "CTA-861",
+      },
+    ],
+    "hdmiVsdbPresent": true,
+    "hdr": {
+      "hdr10": true,
+      "hlg": false,
+    },
+    "hfVsdbPresent": true,
+    "manufactureWeek": 8,
+    "manufactureYear": 2026,
+    "manufacturer": "ZZK",
+    "maxFrl": "12G×4",
+    "maxTmdsClockMhz": 600,
+    "missingExtensionBlocks": 0,
+    "modelName": "Kite27-UHD120",
+    "preferredTiming": {
+      "height": 2160,
+      "pixelClockMhz": 594,
+      "width": 3840,
+    },
+    "productCode": "0x2710",
+    "rawBytes": 256,
+    "validHeader": true,
+    "vrr": {
+      "maxHz": 120,
+      "minHz": 48,
+    },
+  },
+  "effectiveLog": "# source=Laptop-Wren14 gpu=iGPU fw=31.0.101
+# sink=Monitor-Kite27 fw=1.09 port=HDMI1
+# cable="HDMI 2.1 Ultra High Speed (certified)" symptom="Check after updating to firmware 1.09"
+09:20:01.800 SRC RESUME
+09:20:02.110 SNK HPD state=HIGH pwr_5v=HIGH
+09:20:02.330 SNK EDID_READ result=OK blocks=2 max_frl=12G edid=00ffffffffffff006b4b10274210000008240104a500000000000000000000000000000000000000000000000000000000000000000008e80030f0702d8000000000000000000000000000fc004b69746532372d554844313230000000000000000000000000000000000000000000000000000000000000000000000000013002031c0067030c00100000786bd85dc40178806000307880e30604010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e
+09:20:02.600 SRC MODE_REQUEST mode=3840x2160@120 link=FRL
+09:20:02.880 SNK FRL_TRAIN rate=12G lanes=4 result=OK lane_lock=L0:HIGH,L1:HIGH,L2:HIGH,L3:HIGH ced_err=0
+09:20:03.100 SNK HDCP_AUTH version=2.3 result=OK
+09:20:03.300 SNK VIDEO state=ON mode=3840x2160@120 clk_det=HIGH",
+  "hypotheses": [
+    {
+      "canRuleOut": true,
+      "evidenceLines": [
+        4,
+        7,
+      ],
+      "id": "H-PC-BLINDSPOT",
+      "kind": "pc-blindspot",
+      "summary": "Source actively negotiated mode transitions across the handshake, ruling out a full host OS hang or unresponsive GPU driver.",
+      "title": "PC / Source Hang Ruled Out by Active Host Transitions",
+    },
+    {
+      "canRuleOut": false,
+      "evidenceLines": [],
+      "id": "H-NULL-CHECK",
+      "kind": "null-check",
+      "summary": "Connection reached stable VIDEO ON with zero rule violations; no hardware or firmware defect is indicated.",
+      "title": "Normal Handshake (No Protocol Fault)",
+    },
+  ],
+  "pinChecks": [
+    {
+      "detail": "5V power-good asserted in telemetry.",
+      "id": "pin18-5v",
+      "level": "HIGH",
+      "pin": "Pin 18 (+5V_PWR)",
+      "status": "ok",
+    },
+    {
+      "detail": "Hot-Plug Detect asserted HIGH cleanly.",
+      "id": "pin19-hpd",
+      "level": "HIGH (Stable)",
+      "pin": "Pin 19 (HPD)",
+      "status": "ok",
+    },
+    {
+      "detail": "EDID read succeeded (256B verified).",
+      "id": "pin15-16-ddc",
+      "level": "HIGH (ACK OK)",
+      "pin": "Pin 15/16 (DDC SCL/SDA)",
+      "status": "ok",
+    },
+    {
+      "detail": "FRL link training locked · CED errors: 0.",
+      "id": "pin1-12-lanes",
+      "level": "L0:HIGH,L1:HIGH,L2:HIGH,L3:HIGH",
+      "pin": "Pin 1–12 (CLK / FRL Lanes)",
+      "status": "ok",
+    },
+    {
+      "detail": "CEC physical address 1.0.0.0 assigned; no spurious power commands.",
+      "id": "pin13-cec",
+      "level": "HIGH (IDLE)",
+      "pin": "Pin 13 (CEC Bus)",
+      "status": "ok",
+    },
+  ],
+  "reproRecipe": {
+    "failOffsetSec": null,
+    "frequency": "Auto (not specified — repeat 5x if intermittent)",
+    "lines": [
+      "1. Target Chain: Laptop-Wren14 → Direct HDMI-to-HDMI → Kite27-UHD120 (HDMI1) · FW 1.09",
+      "2. Mode & Feature Load: 3840x2160@120 (1188 MHz / 35.64 Gbps) · HDR10:Yes · VRR:48-120Hz · DSC:Yes",
+      "3. Trigger & Timing: Sleep / Standby resume (SRC RESUME) · Frequency: Auto (not specified — repeat 5x if intermittent)",
+      "4. Expected Failure Signature: normal",
+      "5. A/B Isolation Step: Compare certified HDMI 2.1 cable vs 4K60 8bpc fallback.",
+    ],
+    "trigger": "Sleep / Standby resume (SRC RESUME)",
+  },
+  "topology": {
+    "cable": {
+      "badge": "Declared",
+      "status": "ok",
+      "summary": "HDMI 2.1 Ultra High Speed (certified) (passive copper cables do not report electronic serials; link is stable)",
+    },
+    "connectionPath": "Direct HDMI-to-HDMI",
+    "hasAdapterOrRepeater": false,
+    "sink": {
+      "cecPhysicalAddress": "1.0.0.0",
+      "detail": "HDMI1 · fw 1.09 · EDID ZZK",
+      "kind": "Monitor",
+      "name": "Monitor-Kite27",
+    },
+    "source": {
+      "detail": "iGPU, fw 31.0.101",
+      "kind": "Laptop",
+      "name": "Laptop-Wren14",
+    },
+  },
+  "validation": {
+    "droppedLines": 0,
+    "hasSourceBlindSpot": false,
+    "passed": true,
+    "uncertainContext": true,
+    "verifiedLines": 0,
+    "violations": [],
+  },
+}
+`;
+
+exports[`golden sample normal parse result 1`] = `
+{
+  "events": [
+    {
+      "attrs": {},
+      "line": 4,
+      "raw": "09:20:01.800 SRC RESUME",
+      "source": "SRC",
+      "time": "09:20:01.800",
+      "timeMs": 33601800,
+      "type": "RESUME",
+    },
+    {
+      "attrs": {
+        "pwr_5v": "HIGH",
+        "state": "HIGH",
+      },
+      "line": 5,
+      "raw": "09:20:02.110 SNK HPD state=HIGH pwr_5v=HIGH",
+      "source": "SNK",
+      "time": "09:20:02.110",
+      "timeMs": 33602110,
+      "type": "HPD",
+    },
+    {
+      "attrs": {
+        "blocks": "2",
+        "edid": "00ffffffffffff006b4b10274210000008240104a500000000000000000000000000000000000000000000000000000000000000000008e80030f0702d8000000000000000000000000000fc004b69746532372d554844313230000000000000000000000000000000000000000000000000000000000000000000000000013002031c0067030c00100000786bd85dc40178806000307880e30604010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e",
+        "max_frl": "12G",
+        "result": "OK",
+      },
+      "line": 6,
+      "raw": "09:20:02.330 SNK EDID_READ result=OK blocks=2 max_frl=12G edid=00ffffffffffff006b4b10274210000008240104a500000000000000000000000000000000000000000000000000000000000000000008e80030f0702d8000000000000000000000000000fc004b69746532372d554844313230000000000000000000000000000000000000000000000000000000000000000000000000013002031c0067030c00100000786bd85dc40178806000307880e30604010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e",
+      "source": "SNK",
+      "time": "09:20:02.330",
+      "timeMs": 33602330,
+      "type": "EDID_READ",
+    },
+    {
+      "attrs": {
+        "link": "FRL",
+        "mode": "3840x2160@120",
+      },
+      "line": 7,
+      "raw": "09:20:02.600 SRC MODE_REQUEST mode=3840x2160@120 link=FRL",
+      "source": "SRC",
+      "time": "09:20:02.600",
+      "timeMs": 33602600,
+      "type": "MODE_REQUEST",
+    },
+    {
+      "attrs": {
+        "ced_err": "0",
+        "lane_lock": "L0:HIGH,L1:HIGH,L2:HIGH,L3:HIGH",
+        "lanes": "4",
+        "rate": "12G",
+        "result": "OK",
+      },
+      "line": 8,
+      "raw": "09:20:02.880 SNK FRL_TRAIN rate=12G lanes=4 result=OK lane_lock=L0:HIGH,L1:HIGH,L2:HIGH,L3:HIGH ced_err=0",
+      "source": "SNK",
+      "time": "09:20:02.880",
+      "timeMs": 33602880,
+      "type": "FRL_TRAIN",
+    },
+    {
+      "attrs": {
+        "result": "OK",
+        "version": "2.3",
+      },
+      "line": 9,
+      "raw": "09:20:03.100 SNK HDCP_AUTH version=2.3 result=OK",
+      "source": "SNK",
+      "time": "09:20:03.100",
+      "timeMs": 33603100,
+      "type": "HDCP_AUTH",
+    },
+    {
+      "attrs": {
+        "clk_det": "HIGH",
+        "mode": "3840x2160@120",
+        "state": "ON",
+      },
+      "line": 10,
+      "raw": "09:20:03.300 SNK VIDEO state=ON mode=3840x2160@120 clk_det=HIGH",
+      "source": "SNK",
+      "time": "09:20:03.300",
+      "timeMs": 33603300,
+      "type": "VIDEO",
+    },
+  ],
+  "header": {
+    "cable": "HDMI 2.1 Ultra High Speed (certified)",
+    "gpu": "iGPU",
+    "port": "HDMI1",
+    "sink": "Monitor-Kite27",
+    "sink_fw": "1.09",
+    "source": "Laptop-Wren14",
+    "source_fw": "31.0.101",
+    "symptom": "Check after updating to firmware 1.09",
+  },
+  "unknownLines": [],
+}
+`;
+
+exports[`golden sample normal ticket text 1`] = `
+{
+  "comment": {
+    "content": [
+      {
+        "content": [
+          {
+            "marks": [
+              {
+                "type": "strong",
+              },
+            ],
+            "text": "HDMI Log Analyzer: a log with the same symptom came in again",
+            "type": "text",
+          },
+          {
+            "text": "",
+            "type": "text",
+          },
+        ],
+        "type": "paragraph",
+      },
+      {
+        "content": [
+          {
+            "text": "Symptom: Check after updating to firmware 1.09",
+            "type": "text",
+          },
+        ],
+        "type": "paragraph",
+      },
+      {
+        "content": [
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Source: Laptop-Wren14",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "GPU: iGPU",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Source firmware: 31.0.101",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Sink: Monitor-Kite27",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Sink firmware: 1.09",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Port: HDMI1",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Cable: HDMI 2.1 Ultra High Speed (certified)",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+        ],
+        "type": "bulletList",
+      },
+      {
+        "content": [
+          {
+            "text": "No rule matched.",
+            "type": "text",
+          },
+        ],
+        "type": "paragraph",
+      },
+      {
+        "content": [
+          {
+            "marks": [
+              {
+                "type": "strong",
+              },
+            ],
+            "text": "Bandwidth and cable assessment",
+            "type": "text",
+          },
+        ],
+        "type": "paragraph",
+      },
+      {
+        "content": [
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "This video mode fits what the display supports.",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Sink capability: HDMI 2.1 FRL (12G×4, 48 Gbps)",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Cable: Declared · HDMI 2.1 Ultra High Speed (certified) (passive copper cables do not report electronic serials; link is stable)",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+        ],
+        "type": "bulletList",
+      },
+    ],
+    "type": "doc",
+    "version": 1,
+  },
+  "draft": null,
+}
+`;
