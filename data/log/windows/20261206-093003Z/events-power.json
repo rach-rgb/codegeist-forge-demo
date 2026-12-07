@@ -1,0 +1,210 @@
+[
+    {
+        "time_utc":  "2026-11-22T13:40:36.234Z",
+        "log":  "System",
+        "provider":  "Microsoft-Windows-Kernel-Power",
+        "event_id":  42,
+        "level":  "정보",
+        "message":  "시스템이 절전 모드로 전환하는 중입니다.\r\n\r\n절전 모드 전환 이유: Application API"
+    },
+    {
+        "time_utc":  "2026-11-22T13:40:43.440Z",
+        "log":  "System",
+        "provider":  "Microsoft-Windows-Kernel-Power",
+        "event_id":  107,
+        "level":  "정보",
+        "message":  "시스템이 절전 모드에서 다시 시작되었습니다."
+    },
+    {
+        "time_utc":  "2026-11-23T13:42:04.905Z",
+        "log":  "System",
+        "provider":  "Microsoft-Windows-Kernel-Power",
+        "event_id":  42,
+        "level":  "정보",
+        "message":  "시스템이 절전 모드로 전환하는 중입니다.\r\n\r\n절전 모드 전환 이유: Application API"
+    },
+    {
+        "time_utc":  "2026-11-23T13:42:12.213Z",
+        "log":  "System",
+        "provider":  "Microsoft-Windows-Kernel-Power",
+        "event_id":  107,
+        "level":  "정보",
+        "message":  "시스템이 절전 모드에서 다시 시작되었습니다."
+    },
+    {
+        "time_utc":  "2026-11-24T13:53:27.123Z",
+        "log":  "System",
+        "provider":  "Microsoft-Windows-Kernel-Power",
+        "event_id":  42,
+        "level":  "정보",
+        "message":  "시스템이 절전 모드로 전환하는 중입니다.\r\n\r\n절전 모드 전환 이유: Application API"
+    },
+    {
+        "time_utc":  "2026-11-24T13:53:35.170Z",
+        "log":  "System",
+        "provider":  "Microsoft-Windows-Kernel-Power",
+        "event_id":  107,
+        "level":  "정보",
+        "message":  "시스템이 절전 모드에서 다시 시작되었습니다."
+    },
+    {
+        "time_utc":  "2026-11-24T14:00:41.759Z",
+        "log":  "System",
+        "provider":  "Microsoft-Windows-Kernel-Power",
+        "event_id":  42,
+        "level":  "정보",
+        "message":  "시스템이 절전 모드로 전환하는 중입니다.\r\n\r\n절전 모드 전환 이유: Application API"
+    },
+    {
+        "time_utc":  "2026-11-24T14:00:44.474Z",
+        "log":  "System",
+        "provider":  "Microsoft-Windows-Kernel-Power",
+        "event_id":  107,
+        "level":  "정보",
+        "message":  "시스템이 절전 모드에서 다시 시작되었습니다."
+    },
+    {
+        "time_utc":  "2026-11-25T14:38:27.958Z",
+        "log":  "System",
+        "provider":  "Microsoft-Windows-Kernel-Power",
+        "event_id":  42,
+        "level":  "정보",
+        "message":  "시스템이 절전 모드로 전환하는 중입니다.\r\n\r\n절전 모드 전환 이유: Application API"
+    },
+    {
+        "time_utc":  "2026-11-25T14:38:35.655Z",
+        "log":  "System",
+        "provider":  "Microsoft-Windows-Kernel-Power",
+        "event_id":  107,
+        "level":  "정보",
+        "message":  "시스템이 절전 모드에서 다시 시작되었습니다."
+    },
+    {
+        "time_utc":  "2026-11-26T14:09:30.044Z",
+        "log":  "System",
+        "provider":  "Microsoft-Windows-Kernel-Power",
+        "event_id":  42,
+        "level":  "정보",
+        "message":  "시스템이 절전 모드로 전환하는 중입니다.\r\n\r\n절전 모드 전환 이유: Application API"
+    },
+    {
+        "time_utc":  "2026-11-26T14:09:37.443Z",
+        "log":  "System",
+        "provider":  "Microsoft-Windows-Kernel-Power",
+        "event_id":  107,
+        "level":  "정보",
+        "message":  "시스템이 절전 모드에서 다시 시작되었습니다."
+    },
+    {
+        "time_utc":  "2026-11-30T07:50:09.015Z",
+        "log":  "System",
+        "provider":  "Microsoft-Windows-Kernel-Power",
+        "event_id":  42,
+        "level":  "정보",
+        "message":  "시스템이 절전 모드로 전환하는 중입니다.\r\n\r\n절전 모드 전환 이유: Application API"
+    },
+    {
+        "time_utc":  "2026-11-30T07:50:12.252Z",
+        "log":  "System",
+        "provider":  "Microsoft-Windows-Kernel-Power",
+        "event_id":  107,
+        "level":  "정보",
+        "message":  "시스템이 절전 모드에서 다시 시작되었습니다."
+    },
+    {
+        "time_utc":  "2026-11-30T09:13:09.219Z",
+        "log":  "System",
+        "provider":  "Microsoft-Windows-Kernel-Power",
+        "event_id":  42,
+        "level":  "정보",
+        "message":  "시스템이 절전 모드로 전환하는 중입니다.\r\n\r\n절전 모드 전환 이유: Application API"
+    },
+    {
+        "time_utc":  "2026-11-30T09:13:16.822Z",
+        "log":  "System",
+        "provider":  "Microsoft-Windows-Kernel-Power",
+        "event_id":  107,
+        "level":  "정보",
+        "message":  "시스템이 절전 모드에서 다시 시작되었습니다."
+    },
+    {
+        "time_utc":  "2026-11-30T11:59:53.757Z",
+        "log":  "System",
+        "provider":  "Microsoft-Windows-Kernel-Power",
+        "event_id":  42,
+        "level":  "정보",
+        "message":  "시스템이 절전 모드로 전환하는 중입니다.\r\n\r\n절전 모드 전환 이유: Application API"
+    },
+    {
+        "time_utc":  "2026-11-30T12:00:01.159Z",
+        "log":  "System",
+        "provider":  "Microsoft-Windows-Kernel-Power",
+        "event_id":  107,
+        "level":  "정보",
+        "message":  "시스템이 절전 모드에서 다시 시작되었습니다."
+    },
+    {
+        "time_utc":  "2026-12-01T14:20:49.365Z",
+        "log":  "System",
+        "provider":  "Microsoft-Windows-Kernel-Power",
+        "event_id":  42,
+        "level":  "정보",
+        "message":  "시스템이 절전 모드로 전환하는 중입니다.\r\n\r\n절전 모드 전환 이유: Application API"
+    },
+    {
+        "time_utc":  "2026-12-01T14:20:59.143Z",
+        "log":  "System",
+        "provider":  "Microsoft-Windows-Kernel-Power",
+        "event_id":  107,
+        "level":  "정보",
+        "message":  "시스템이 절전 모드에서 다시 시작되었습니다."
+    },
+    {
+        "time_utc":  "2026-12-03T14:30:06.086Z",
+        "log":  "System",
+        "provider":  "Microsoft-Windows-Kernel-Power",
+        "event_id":  42,
+        "level":  "정보",
+        "message":  "시스템이 절전 모드로 전환하는 중입니다.\r\n\r\n절전 모드 전환 이유: Application API"
+    },
+    {
+        "time_utc":  "2026-12-03T14:30:09.864Z",
+        "log":  "System",
+        "provider":  "Microsoft-Windows-Kernel-Power",
+        "event_id":  107,
+        "level":  "정보",
+        "message":  "시스템이 절전 모드에서 다시 시작되었습니다."
+    },
+    {
+        "time_utc":  "2026-12-04T14:52:01.055Z",
+        "log":  "System",
+        "provider":  "Microsoft-Windows-Kernel-Power",
+        "event_id":  42,
+        "level":  "정보",
+        "message":  "시스템이 절전 모드로 전환하는 중입니다.\r\n\r\n절전 모드 전환 이유: Application API"
+    },
+    {
+        "time_utc":  "2026-12-04T14:52:08.514Z",
+        "log":  "System",
+        "provider":  "Microsoft-Windows-Kernel-Power",
+        "event_id":  107,
+        "level":  "정보",
+        "message":  "시스템이 절전 모드에서 다시 시작되었습니다."
+    },
+    {
+        "time_utc":  "2026-12-05T03:11:33.767Z",
+        "log":  "System",
+        "provider":  "Microsoft-Windows-Kernel-Power",
+        "event_id":  42,
+        "level":  "정보",
+        "message":  "시스템이 절전 모드로 전환하는 중입니다.\r\n\r\n절전 모드 전환 이유: Application API"
+    },
+    {
+        "time_utc":  "2026-12-05T03:11:38.538Z",
+        "log":  "System",
+        "provider":  "Microsoft-Windows-Kernel-Power",
+        "event_id":  107,
+        "level":  "정보",
+        "message":  "시스템이 절전 모드에서 다시 시작되었습니다."
+    }
+]

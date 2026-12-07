@@ -1,0 +1,12 @@
+[
+    {
+        "adapter":  "NVIDIA GeForce RTX 2080 SUPER",
+        "width":  3840,
+        "height":  2160,
+        "refresh_hz":  60,
+        "bits_per_pixel":  32,
+        "driver_version":  "32.0.15.6109",
+        "driver_date":  "2024-09-05T00:00:00.000Z",
+        "status":  "OK"
+    }
+]

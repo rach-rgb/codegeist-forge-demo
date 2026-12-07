@@ -1,0 +1,2000 @@
+[  224.287337] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000fe34e92e
+[  224.289613] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  224.290210] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  224.302194] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 0000000097f57db3
+[  224.302203] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000a36261fa state to 0000000097f57db3
+[  224.302207] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000c39dcf33 state to 0000000097f57db3
+[  224.302209] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 00000000c39dcf33
+[  224.302212] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 0000000097f57db3
+[  224.302217] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  224.302218] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  224.302221] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  224.302223] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 0000000097f57db3 nonblocking
+[  224.302226] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  224.302272] nouveau 0000:01:00.0: drm: commit 0 0
+[  224.302279] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  224.302281] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  224.302282] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  224.302283] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  224.302284] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  224.303968] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  224.303971] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 0000000097f57db3
+[  224.303976] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 0000000097f57db3
+[  224.378847] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  224.378966] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  224.385475] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000429a55a3
+[  224.385480] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 000000007997dc9c state to 00000000429a55a3
+[  224.385484] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 000000007620cb97 state to 00000000429a55a3
+[  224.385486] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 000000007620cb97
+[  224.385489] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000429a55a3
+[  224.385493] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  224.385495] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  224.385496] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  224.385498] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000429a55a3 nonblocking
+[  224.385501] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  224.385536] nouveau 0000:01:00.0: drm: commit 0 0
+[  224.385540] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  224.385542] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  224.385543] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  224.385544] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  224.385545] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  224.387299] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  224.387301] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000429a55a3
+[  224.387305] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000429a55a3
+[  224.397250] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  224.397364] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  224.402122] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000af829ec4
+[  224.402130] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000c6d6c250 state to 00000000af829ec4
+[  224.402133] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000cd687f13 state to 00000000af829ec4
+[  224.402135] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 00000000cd687f13
+[  224.402138] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000af829ec4
+[  224.402143] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  224.402144] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  224.402146] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  224.402148] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000af829ec4 nonblocking
+[  224.402151] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  224.402201] nouveau 0000:01:00.0: drm: commit 0 0
+[  224.402207] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  224.402209] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  224.402210] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  224.402211] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  224.402212] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  224.403969] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  224.403972] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000af829ec4
+[  224.403976] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000af829ec4
+[  224.505326] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  224.505918] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  224.518880] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000358d1ffa
+[  224.518900] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 000000005e071f45 state to 00000000358d1ffa
+[  224.518913] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000a92836f2 state to 00000000358d1ffa
+[  224.518921] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 00000000a92836f2
+[  224.518947] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000358d1ffa
+[  224.518962] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  224.518967] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  224.518972] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  224.518979] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000358d1ffa nonblocking
+[  224.518989] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  224.519058] nouveau 0000:01:00.0: drm: commit 0 0
+[  224.519074] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  224.519081] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  224.519086] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  224.519090] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  224.519094] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  224.520647] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  224.520656] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000358d1ffa
+[  224.520670] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000358d1ffa
+[  224.531630] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  224.532059] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  224.535569] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000c50cfb0b
+[  224.535589] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 000000006d30847f state to 00000000c50cfb0b
+[  224.535601] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000b9d912a7 state to 00000000c50cfb0b
+[  224.535609] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 00000000b9d912a7
+[  224.535619] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000c50cfb0b
+[  224.535633] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  224.535637] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  224.535644] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  224.535650] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000c50cfb0b nonblocking
+[  224.535660] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  224.535724] nouveau 0000:01:00.0: drm: commit 0 0
+[  224.535742] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  224.535748] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  224.535753] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  224.535757] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  224.535761] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  224.537314] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  224.537322] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000c50cfb0b
+[  224.537337] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000c50cfb0b
+[  224.594421] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  224.595043] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  224.602226] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000322e01b4
+[  224.602254] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000072093a6 state to 00000000322e01b4
+[  224.602271] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000ab32b585 state to 00000000322e01b4
+[  224.602284] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 00000000ab32b585
+[  224.602299] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000322e01b4
+[  224.602318] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  224.602324] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  224.602332] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  224.602342] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000322e01b4 nonblocking
+[  224.602356] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  224.602445] nouveau 0000:01:00.0: drm: commit 0 0
+[  224.602468] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  224.602477] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  224.602484] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  224.602491] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  224.602496] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  224.603970] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  224.603981] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000322e01b4
+[  224.604003] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000322e01b4
+[  224.606186] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  224.606762] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  224.618923] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 000000006485a374
+[  224.618987] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 0000000065c35a86 state to 000000006485a374
+[  224.619005] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 000000007ff0fc7c state to 000000006485a374
+[  224.619018] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 000000007ff0fc7c
+[  224.619033] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 000000006485a374
+[  224.619050] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  224.619056] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  224.619063] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  224.619071] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 000000006485a374 nonblocking
+[  224.619085] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  224.619159] nouveau 0000:01:00.0: drm: commit 0 0
+[  224.619181] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  224.619190] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  224.619198] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  224.619204] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  224.619210] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  224.620636] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  224.620648] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 000000006485a374
+[  224.620667] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 000000006485a374
+[  224.872370] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  224.872988] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  224.885632] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000cbfd0355
+[  224.885665] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 000000009e09b5ad state to 00000000cbfd0355
+[  224.885683] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 0000000036408698 state to 00000000cbfd0355
+[  224.885696] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 0000000036408698
+[  224.885710] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000cbfd0355
+[  224.885730] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  224.885736] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  224.885744] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  224.885754] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000cbfd0355 nonblocking
+[  224.885768] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  224.885862] nouveau 0000:01:00.0: drm: commit 0 0
+[  224.885887] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  224.885897] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  224.885904] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  224.885911] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  224.885916] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  224.887309] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  224.887320] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000cbfd0355
+[  224.887340] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000cbfd0355
+[  224.889954] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  224.890533] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  224.902363] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 000000002b62996f
+[  224.902372] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 000000004e548555 state to 000000002b62996f
+[  224.902376] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000fb678426 state to 000000002b62996f
+[  224.902378] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 00000000fb678426
+[  224.902381] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 000000002b62996f
+[  224.902386] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  224.902388] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  224.902390] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  224.902392] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 000000002b62996f nonblocking
+[  224.902395] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  224.902435] nouveau 0000:01:00.0: drm: commit 0 0
+[  224.902441] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  224.902443] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  224.902444] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  224.902446] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  224.902446] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  224.903962] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  224.903966] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 000000002b62996f
+[  224.903971] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 000000002b62996f
+[  225.068462] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  225.069079] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  225.085774] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000dec405eb
+[  225.085806] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 0000000076f2ecac state to 00000000dec405eb
+[  225.085823] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000351e13c4 state to 00000000dec405eb
+[  225.085837] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 00000000351e13c4
+[  225.085851] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000dec405eb
+[  225.085871] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  225.085878] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  225.085886] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  225.085896] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000dec405eb nonblocking
+[  225.085975] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  225.086058] nouveau 0000:01:00.0: drm: commit 0 0
+[  225.086083] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  225.086093] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  225.086102] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  225.086108] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  225.086114] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  225.087305] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  225.087316] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000dec405eb
+[  225.087337] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000dec405eb
+[  225.098779] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  225.099388] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  225.102139] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000975c57b9
+[  225.102165] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000a310ac99 state to 00000000975c57b9
+[  225.102182] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000a1b11bf1 state to 00000000975c57b9
+[  225.102194] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 00000000a1b11bf1
+[  225.102208] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000975c57b9
+[  225.102225] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  225.102231] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  225.102238] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  225.102247] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000975c57b9 nonblocking
+[  225.102261] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  225.102333] nouveau 0000:01:00.0: drm: commit 0 0
+[  225.102355] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  225.102364] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  225.102371] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  225.102378] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  225.102383] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  225.103969] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  225.103981] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000975c57b9
+[  225.104001] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000975c57b9
+[  225.670882] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  225.671498] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  225.685559] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000a95a17c2
+[  225.685588] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 0000000089a8b22c state to 00000000a95a17c2
+[  225.685605] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 000000004511c9a7 state to 00000000a95a17c2
+[  225.685618] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 000000004511c9a7
+[  225.685633] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000a95a17c2
+[  225.685652] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  225.685658] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  225.685666] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  225.685676] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000a95a17c2 nonblocking
+[  225.685690] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  225.685768] nouveau 0000:01:00.0: drm: commit 0 0
+[  225.685789] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  225.685799] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  225.685807] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  225.685813] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  225.685818] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  225.687293] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  225.687304] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000a95a17c2
+[  225.687324] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000a95a17c2
+[  226.270258] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  226.270854] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  226.285513] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 000000006a4164e9
+[  226.285541] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 000000000cff3359 state to 000000006a4164e9
+[  226.285558] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000b216200b state to 000000006a4164e9
+[  226.285571] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 00000000b216200b
+[  226.285586] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 000000006a4164e9
+[  226.285605] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  226.285612] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  226.285620] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  226.285630] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 000000006a4164e9 nonblocking
+[  226.285645] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  226.285728] nouveau 0000:01:00.0: drm: commit 0 0
+[  226.285751] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  226.285761] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  226.285768] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  226.285775] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  226.285781] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  226.287296] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  226.287308] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 000000006a4164e9
+[  226.287329] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 000000006a4164e9
+[  226.871318] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  226.871942] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  226.885535] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000806f343d
+[  226.885563] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000cc0e069b state to 00000000806f343d
+[  226.885580] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000540cd4c6 state to 00000000806f343d
+[  226.885593] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 00000000540cd4c6
+[  226.885608] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000806f343d
+[  226.885626] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  226.885632] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  226.885641] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  226.885650] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000806f343d nonblocking
+[  226.885664] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  226.885740] nouveau 0000:01:00.0: drm: commit 0 0
+[  226.885763] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  226.885772] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  226.885779] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  226.885786] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  226.885791] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  226.887289] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  226.887301] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000806f343d
+[  226.887321] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000806f343d
+[  227.471690] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  227.472315] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  227.485501] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000a01bd259
+[  227.485528] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 0000000075610262 state to 00000000a01bd259
+[  227.485546] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 0000000081e62dc6 state to 00000000a01bd259
+[  227.485558] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 0000000081e62dc6
+[  227.485572] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000a01bd259
+[  227.485591] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  227.485597] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  227.485605] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  227.485614] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000a01bd259 nonblocking
+[  227.485629] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  227.485706] nouveau 0000:01:00.0: drm: commit 0 0
+[  227.485728] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  227.485737] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  227.485745] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  227.485751] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  227.485757] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  227.487286] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  227.487297] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000a01bd259
+[  227.487316] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000a01bd259
+[  227.920887] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  227.921508] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  227.935729] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000104e1c7f
+[  227.935761] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 0000000018b87c98 state to 00000000104e1c7f
+[  227.935779] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000d2d20ade state to 00000000104e1c7f
+[  227.935792] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 00000000d2d20ade
+[  227.935806] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000104e1c7f
+[  227.935826] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  227.935832] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  227.935840] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  227.935850] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000104e1c7f nonblocking
+[  227.935864] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  227.935944] nouveau 0000:01:00.0: drm: commit 0 0
+[  227.935969] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  227.935979] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  227.935986] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  227.935993] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  227.935999] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  227.937284] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  227.937296] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000104e1c7f
+[  227.937317] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000104e1c7f
+[  227.939697] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  227.940306] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  227.952051] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000ef05e87a
+[  227.952060] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000e88ebbfa state to 00000000ef05e87a
+[  227.952064] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 000000007791084d state to 00000000ef05e87a
+[  227.952067] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 000000007791084d
+[  227.952070] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000ef05e87a
+[  227.952075] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  227.952076] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  227.952078] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  227.952080] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000ef05e87a nonblocking
+[  227.952083] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  227.952122] nouveau 0000:01:00.0: drm: commit 0 0
+[  227.952128] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  227.952129] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  227.952131] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  227.952132] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  227.952133] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  227.953940] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  227.953943] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000ef05e87a
+[  227.953948] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000ef05e87a
+[  228.333964] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  228.334555] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  228.335374] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 000000007a9453bd
+[  228.335402] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 0000000013667856 state to 000000007a9453bd
+[  228.335419] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000c04bf5e7 state to 000000007a9453bd
+[  228.335432] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 00000000c04bf5e7
+[  228.335446] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 000000007a9453bd
+[  228.335465] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  228.335471] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  228.335480] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  228.335489] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 000000007a9453bd nonblocking
+[  228.335503] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  228.335578] nouveau 0000:01:00.0: drm: commit 0 0
+[  228.335601] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  228.335610] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  228.335618] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  228.335624] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  228.335630] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  228.337283] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  228.337295] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 000000007a9453bd
+[  228.337316] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 000000007a9453bd
+[  228.467750] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  228.468366] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  228.485423] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000085dd865
+[  228.485456] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 000000000c895659 state to 00000000085dd865
+[  228.485473] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 000000001b41b799 state to 00000000085dd865
+[  228.485487] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 000000001b41b799
+[  228.485502] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000085dd865
+[  228.485521] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  228.485528] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  228.485536] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  228.485546] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000085dd865 nonblocking
+[  228.485560] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  228.485653] nouveau 0000:01:00.0: drm: commit 0 0
+[  228.485677] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  228.485687] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  228.485695] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  228.485702] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  228.485707] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  228.487279] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  228.487291] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000085dd865
+[  228.487311] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000085dd865
+[  228.606931] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  228.607522] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  228.618875] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000deed7950
+[  228.618919] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 000000003168e5b8 state to 00000000deed7950
+[  228.618936] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 0000000001e79de1 state to 00000000deed7950
+[  228.618949] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 0000000001e79de1
+[  228.618963] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000deed7950
+[  228.618983] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  228.618990] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  228.618998] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  228.619007] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000deed7950 nonblocking
+[  228.619021] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  228.619112] nouveau 0000:01:00.0: drm: commit 0 0
+[  228.619135] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  228.619145] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  228.619152] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  228.619158] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  228.619164] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  228.620614] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  228.620626] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000deed7950
+[  228.620646] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000deed7950
+[  228.820366] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  228.820981] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  228.835575] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000bf0a376d
+[  228.835609] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000a1b11bf1 state to 00000000bf0a376d
+[  228.835627] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000a310ac99 state to 00000000bf0a376d
+[  228.835640] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 00000000a310ac99
+[  228.835654] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000bf0a376d
+[  228.835675] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  228.835681] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  228.835689] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  228.835698] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000bf0a376d nonblocking
+[  228.835713] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  228.835793] nouveau 0000:01:00.0: drm: commit 0 0
+[  228.835818] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  228.835828] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  228.835836] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  228.835843] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  228.835848] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  228.837270] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  228.837282] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000bf0a376d
+[  228.837303] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000bf0a376d
+[  228.839790] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  228.840405] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  228.852051] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 000000003b41fc31
+[  228.852060] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000351e13c4 state to 000000003b41fc31
+[  228.852064] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 0000000076f2ecac state to 000000003b41fc31
+[  228.852066] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 0000000076f2ecac
+[  228.852069] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 000000003b41fc31
+[  228.852074] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  228.852076] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  228.852078] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  228.852080] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 000000003b41fc31 nonblocking
+[  228.852083] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  228.852094] nouveau 0000:01:00.0: drm: commit 0 0
+[  228.852100] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  228.852102] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  228.852104] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  228.852106] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  228.852107] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  228.853934] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  228.853938] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 000000003b41fc31
+[  228.853943] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 000000003b41fc31
+[  229.072483] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  229.073109] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  229.085472] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 000000009fecfa36
+[  229.085499] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000fb678426 state to 000000009fecfa36
+[  229.085516] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 000000004e548555 state to 000000009fecfa36
+[  229.085529] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 000000004e548555
+[  229.085544] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 000000009fecfa36
+[  229.085563] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  229.085569] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  229.085577] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  229.085586] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 000000009fecfa36 nonblocking
+[  229.085600] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  229.085674] nouveau 0000:01:00.0: drm: commit 0 0
+[  229.085697] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  229.085706] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  229.085713] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  229.085720] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  229.085726] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  229.087275] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  229.087287] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 000000009fecfa36
+[  229.087308] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 000000009fecfa36
+[  229.089470] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  229.090062] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  229.102166] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000f3fb97ba
+[  229.102197] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 0000000036408698 state to 00000000f3fb97ba
+[  229.102215] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 000000009e09b5ad state to 00000000f3fb97ba
+[  229.102227] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 000000009e09b5ad
+[  229.102242] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000f3fb97ba
+[  229.102261] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  229.102268] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  229.102277] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  229.102286] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000f3fb97ba nonblocking
+[  229.102301] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  229.102380] nouveau 0000:01:00.0: drm: commit 0 0
+[  229.102405] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  229.102414] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  229.102422] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  229.102429] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  229.102434] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  229.103946] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  229.103959] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000f3fb97ba
+[  229.103980] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000f3fb97ba
+[  229.324298] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  229.324923] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  229.335467] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000d24c9a67
+[  229.335495] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 000000007ff0fc7c state to 00000000d24c9a67
+[  229.335512] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 0000000065c35a86 state to 00000000d24c9a67
+[  229.335525] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 0000000065c35a86
+[  229.335540] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000d24c9a67
+[  229.335558] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  229.335565] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  229.335573] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  229.335582] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000d24c9a67 nonblocking
+[  229.335596] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  229.335671] nouveau 0000:01:00.0: drm: commit 0 0
+[  229.335693] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  229.335703] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  229.335710] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  229.335717] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  229.335722] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  229.337275] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  229.337287] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000d24c9a67
+[  229.337308] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000d24c9a67
+[  229.339454] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  229.340048] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  229.352131] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 0000000076a6b804
+[  229.352164] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000ab32b585 state to 0000000076a6b804
+[  229.352182] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000072093a6 state to 0000000076a6b804
+[  229.352195] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 00000000072093a6
+[  229.352210] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 0000000076a6b804
+[  229.352230] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  229.352237] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  229.352245] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  229.352254] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 0000000076a6b804 nonblocking
+[  229.352269] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  229.352345] nouveau 0000:01:00.0: drm: commit 0 0
+[  229.352370] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  229.352380] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  229.352388] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  229.352394] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  229.352399] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  229.353936] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  229.353948] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 0000000076a6b804
+[  229.353969] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 0000000076a6b804
+[  229.846036] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  229.846623] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  229.852045] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 000000006d53f4b2
+[  229.852073] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000b9d912a7 state to 000000006d53f4b2
+[  229.852091] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 000000006d30847f state to 000000006d53f4b2
+[  229.852103] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 000000006d30847f
+[  229.852118] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 000000006d53f4b2
+[  229.852137] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  229.852144] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  229.852152] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  229.852162] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 000000006d53f4b2 nonblocking
+[  229.852176] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  229.852252] nouveau 0000:01:00.0: drm: commit 0 0
+[  229.852276] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  229.852285] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  229.852292] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  229.852299] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  229.852304] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  229.853932] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  229.853944] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 000000006d53f4b2
+[  229.853964] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 000000006d53f4b2
+[  230.077043] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  230.077608] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  230.085474] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000aa69762b
+[  230.085502] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000a92836f2 state to 00000000aa69762b
+[  230.085520] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 000000005e071f45 state to 00000000aa69762b
+[  230.085532] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 000000005e071f45
+[  230.085546] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000aa69762b
+[  230.085565] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  230.085572] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  230.085580] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  230.085589] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000aa69762b nonblocking
+[  230.085603] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  230.085692] nouveau 0000:01:00.0: drm: commit 0 0
+[  230.085715] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  230.085724] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  230.085732] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  230.085738] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  230.085744] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  230.087271] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  230.087283] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000aa69762b
+[  230.087304] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000aa69762b
+[  230.559208] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  230.559318] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  230.568803] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 000000002bba682c
+[  230.568808] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000cd687f13 state to 000000002bba682c
+[  230.568812] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000c6d6c250 state to 000000002bba682c
+[  230.568814] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 00000000c6d6c250
+[  230.568817] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 000000002bba682c
+[  230.568821] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  230.568822] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  230.568824] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  230.568826] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 000000002bba682c nonblocking
+[  230.568828] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  230.568885] nouveau 0000:01:00.0: drm: commit 0 0
+[  230.568889] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  230.568890] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  230.568891] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  230.568911] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  230.568912] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  230.570582] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  230.570603] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 000000002bba682c
+[  230.570607] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 000000002bba682c
+[  230.571276] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  230.571385] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  230.585505] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000c003c3c1
+[  230.585514] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 000000007620cb97 state to 00000000c003c3c1
+[  230.585518] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 000000007997dc9c state to 00000000c003c3c1
+[  230.585520] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 000000007997dc9c
+[  230.585523] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000c003c3c1
+[  230.585528] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  230.585529] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  230.585531] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  230.585533] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000c003c3c1 nonblocking
+[  230.585536] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  230.585590] nouveau 0000:01:00.0: drm: commit 0 0
+[  230.585596] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  230.585597] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  230.585598] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  230.585600] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  230.585600] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  230.587258] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  230.587261] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000c003c3c1
+[  230.587266] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000c003c3c1
+[  230.618613] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  230.618760] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  230.635361] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000032ab689
+[  230.635373] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000c39dcf33 state to 00000000032ab689
+[  230.635379] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000a36261fa state to 00000000032ab689
+[  230.635383] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 00000000a36261fa
+[  230.635388] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000032ab689
+[  230.635395] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  230.635398] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  230.635401] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  230.635404] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000032ab689 nonblocking
+[  230.635409] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  230.635450] nouveau 0000:01:00.0: drm: commit 0 0
+[  230.635459] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  230.635462] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  230.635464] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  230.635466] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  230.635468] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  230.637255] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  230.637260] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000032ab689
+[  230.637268] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000032ab689
+[  230.647838] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  230.648116] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  230.652037] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000174f035d
+[  230.652051] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 0000000081699576 state to 00000000174f035d
+[  230.652060] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 000000007cd946d3 state to 00000000174f035d
+[  230.652066] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 000000007cd946d3
+[  230.652073] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000174f035d
+[  230.652083] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  230.652086] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  230.652090] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  230.652095] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000174f035d nonblocking
+[  230.652102] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  230.652152] nouveau 0000:01:00.0: drm: commit 0 0
+[  230.652165] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  230.652170] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  230.652173] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  230.652177] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  230.652179] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  230.653920] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  230.653928] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000174f035d
+[  230.653941] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000174f035d
+[  230.965416] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  230.966029] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  230.968833] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000a1905797
+[  230.968861] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000bc6de6b4 state to 00000000a1905797
+[  230.968899] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 0000000077622c55 state to 00000000a1905797
+[  230.968913] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 0000000077622c55
+[  230.968927] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000a1905797
+[  230.968947] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  230.968953] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  230.968962] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  230.968972] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000a1905797 nonblocking
+[  230.968987] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  230.969070] nouveau 0000:01:00.0: drm: commit 0 0
+[  230.969094] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  230.969103] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  230.969111] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  230.969117] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  230.969123] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  230.970594] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  230.970605] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000a1905797
+[  230.970625] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000a1905797
+[  230.972831] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  230.973442] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  230.985545] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000587a112b
+[  230.985570] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000496c17aa state to 00000000587a112b
+[  230.985587] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 000000007b218a44 state to 00000000587a112b
+[  230.985600] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 000000007b218a44
+[  230.985614] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000587a112b
+[  230.985631] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  230.985637] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  230.985644] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  230.985652] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000587a112b nonblocking
+[  230.985666] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  230.985738] nouveau 0000:01:00.0: drm: commit 0 0
+[  230.985761] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  230.985770] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  230.985777] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  230.985784] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  230.985789] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  230.987260] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  230.987272] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000587a112b
+[  230.987293] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000587a112b
+[  231.276321] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  231.276931] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  231.285547] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 000000003b41fc31
+[  231.285574] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000a310ac99 state to 000000003b41fc31
+[  231.285591] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000a1b11bf1 state to 000000003b41fc31
+[  231.285604] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 00000000a1b11bf1
+[  231.285619] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 000000003b41fc31
+[  231.285637] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  231.285644] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  231.285652] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  231.285661] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 000000003b41fc31 nonblocking
+[  231.285676] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  231.285756] nouveau 0000:01:00.0: drm: commit 0 0
+[  231.285778] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  231.285787] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  231.285795] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  231.285802] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  231.285807] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  231.287252] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  231.287264] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 000000003b41fc31
+[  231.287285] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 000000003b41fc31
+[  231.289529] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  231.290127] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  231.302340] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000649e31b5
+[  231.302349] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 000000004848edcc state to 00000000649e31b5
+[  231.302352] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 000000006cfea636 state to 00000000649e31b5
+[  231.302355] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 000000006cfea636
+[  231.302357] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000649e31b5
+[  231.302363] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  231.302364] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  231.302366] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  231.302368] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000649e31b5 nonblocking
+[  231.302371] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  231.302411] nouveau 0000:01:00.0: drm: commit 0 0
+[  231.302417] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  231.302418] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  231.302420] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  231.302421] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  231.302422] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  231.303913] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  231.303916] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000649e31b5
+[  231.303921] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000649e31b5
+[  231.771566] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  231.772187] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  231.785538] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000a04e4397
+[  231.785570] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 0000000032f60f4d state to 00000000a04e4397
+[  231.785588] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000c8ef60f1 state to 00000000a04e4397
+[  231.785600] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 00000000c8ef60f1
+[  231.785615] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000a04e4397
+[  231.785635] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  231.785641] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  231.785650] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  231.785659] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000a04e4397 nonblocking
+[  231.785672] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  231.785755] nouveau 0000:01:00.0: drm: commit 0 0
+[  231.785781] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  231.785790] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  231.785798] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  231.785805] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  231.785810] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  231.787253] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  231.787265] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000a04e4397
+[  231.787285] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000a04e4397
+[  231.789770] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  231.790386] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  231.802212] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 0000000020ba60b4
+[  231.802217] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 000000008edacdc9 state to 0000000020ba60b4
+[  231.802220] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000ba17ed8b state to 0000000020ba60b4
+[  231.802223] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 00000000ba17ed8b
+[  231.802225] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 0000000020ba60b4
+[  231.802229] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  231.802230] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  231.802231] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  231.802233] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 0000000020ba60b4 nonblocking
+[  231.802236] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  231.802270] nouveau 0000:01:00.0: drm: commit 0 0
+[  231.802274] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  231.802275] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  231.802277] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  231.802278] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  231.802279] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  231.803906] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  231.803908] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 0000000020ba60b4
+[  231.803912] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 0000000020ba60b4
+[  231.993491] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  231.994099] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  232.002184] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000688bf186
+[  232.002211] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 0000000038797fcc state to 00000000688bf186
+[  232.002229] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000b9baa140 state to 00000000688bf186
+[  232.002242] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 00000000b9baa140
+[  232.002256] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000688bf186
+[  232.002275] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  232.002281] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  232.002289] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  232.002298] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000688bf186 nonblocking
+[  232.002313] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  232.002393] nouveau 0000:01:00.0: drm: commit 0 0
+[  232.002415] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  232.002425] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  232.002432] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  232.002438] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  232.002444] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  232.003920] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  232.003931] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000688bf186
+[  232.003952] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000688bf186
+[  232.006109] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  232.006680] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  232.018929] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 000000002774aaba
+[  232.018955] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000e41bc400 state to 000000002774aaba
+[  232.018972] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000e5b0a6db state to 000000002774aaba
+[  232.018984] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 00000000e5b0a6db
+[  232.018999] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 000000002774aaba
+[  232.019015] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  232.019021] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  232.019028] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  232.019037] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 000000002774aaba nonblocking
+[  232.019051] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  232.019121] nouveau 0000:01:00.0: drm: commit 0 0
+[  232.019143] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  232.019152] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  232.019160] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  232.019167] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  232.019172] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  232.020588] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  232.020599] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 000000002774aaba
+[  232.020618] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 000000002774aaba
+[  232.159219] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  232.159806] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  232.168856] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000752daa1e
+[  232.168902] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000c68c7bf8 state to 00000000752daa1e
+[  232.168921] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 0000000004920800 state to 00000000752daa1e
+[  232.168935] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 0000000004920800
+[  232.168949] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000752daa1e
+[  232.168968] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  232.168974] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  232.168982] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  232.168991] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000752daa1e nonblocking
+[  232.169005] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  232.169098] nouveau 0000:01:00.0: drm: commit 0 0
+[  232.169119] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  232.169128] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  232.169136] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  232.169143] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  232.169148] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  232.170577] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  232.170588] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000752daa1e
+[  232.170609] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000752daa1e
+[  232.172717] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  232.173329] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  232.185575] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 000000000fa87a35
+[  232.185607] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000b9a628c8 state to 000000000fa87a35
+[  232.185625] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 0000000035215405 state to 000000000fa87a35
+[  232.185638] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 0000000035215405
+[  232.185653] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 000000000fa87a35
+[  232.185673] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  232.185679] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  232.185688] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  232.185697] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 000000000fa87a35 nonblocking
+[  232.185711] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  232.185803] nouveau 0000:01:00.0: drm: commit 0 0
+[  232.185828] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  232.185837] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  232.185845] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  232.185852] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  232.185857] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  232.187253] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  232.187265] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 000000000fa87a35
+[  232.187286] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 000000000fa87a35
+[  232.234661] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  232.235272] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  232.235589] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000efe39915
+[  232.235618] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 000000005c07e90d state to 00000000efe39915
+[  232.235635] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 000000003e6d5eab state to 00000000efe39915
+[  232.235649] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 000000003e6d5eab
+[  232.235663] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000efe39915
+[  232.235683] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  232.235689] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  232.235697] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  232.235707] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000efe39915 nonblocking
+[  232.235720] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  232.235793] nouveau 0000:01:00.0: drm: commit 0 0
+[  232.235816] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  232.235825] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  232.235833] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  232.235839] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  232.235845] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  232.237253] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  232.237266] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000efe39915
+[  232.237287] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000efe39915
+[  232.239423] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  232.240020] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  232.252240] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 0000000086cc25cd
+[  232.252271] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000641de734 state to 0000000086cc25cd
+[  232.252290] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 0000000065743d35 state to 0000000086cc25cd
+[  232.252302] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 0000000065743d35
+[  232.252317] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 0000000086cc25cd
+[  232.252337] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  232.252343] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  232.252351] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  232.252360] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 0000000086cc25cd nonblocking
+[  232.252375] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  232.252466] nouveau 0000:01:00.0: drm: commit 0 0
+[  232.252489] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  232.252499] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  232.252506] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  232.252513] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  232.252518] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  232.253919] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  232.253931] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 0000000086cc25cd
+[  232.253951] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 0000000086cc25cd
+[  232.318324] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  232.318943] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  232.335574] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 0000000035d7cb07
+[  232.335602] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000c9688712 state to 0000000035d7cb07
+[  232.335619] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000da3b56a9 state to 0000000035d7cb07
+[  232.335632] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 00000000da3b56a9
+[  232.335647] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 0000000035d7cb07
+[  232.335665] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  232.335672] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  232.335680] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  232.335689] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 0000000035d7cb07 nonblocking
+[  232.335704] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  232.335778] nouveau 0000:01:00.0: drm: commit 0 0
+[  232.335800] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  232.335809] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  232.335816] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  232.335823] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  232.335828] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  232.337250] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  232.337262] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 0000000035d7cb07
+[  232.337282] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 0000000035d7cb07
+[  232.339413] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  232.340009] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  232.352250] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000c3bdbc29
+[  232.352284] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000e5b0a6db state to 00000000c3bdbc29
+[  232.352302] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000e41bc400 state to 00000000c3bdbc29
+[  232.352315] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 00000000e41bc400
+[  232.352330] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000c3bdbc29
+[  232.352349] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  232.352356] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  232.352364] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  232.352373] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000c3bdbc29 nonblocking
+[  232.352388] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  232.352465] nouveau 0000:01:00.0: drm: commit 0 0
+[  232.352490] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  232.352499] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  232.352507] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  232.352514] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  232.352520] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  232.353912] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  232.353924] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000c3bdbc29
+[  232.353944] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000c3bdbc29
+[  232.491523] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  232.491719] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  232.502221] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000b36d77ab
+[  232.502230] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000b9baa140 state to 00000000b36d77ab
+[  232.502235] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 0000000038797fcc state to 00000000b36d77ab
+[  232.502237] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 0000000038797fcc
+[  232.502240] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000b36d77ab
+[  232.502245] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  232.502246] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  232.502248] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  232.502251] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000b36d77ab nonblocking
+[  232.502254] nouveau 0000:01:00.0: drm: wndw-0 prepare: 0000000027f8c5df
+[  232.502293] nouveau 0000:01:00.0: drm: commit 0 0
+[  232.502299] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  232.502301] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  232.502302] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  232.502303] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  232.502304] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  232.503903] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  232.503906] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000b36d77ab
+[  232.503911] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000b36d77ab
+[  232.504666] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  232.504790] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  232.518965] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000b6a73ac2
+[  232.518976] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000ba17ed8b state to 00000000b6a73ac2
+[  232.518981] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 000000008edacdc9 state to 00000000b6a73ac2
+[  232.518985] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 000000008edacdc9
+[  232.518989] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000b6a73ac2
+[  232.518995] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  232.518997] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  232.519000] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  232.519002] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000b6a73ac2 nonblocking
+[  232.519006] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  232.519045] nouveau 0000:01:00.0: drm: commit 0 0
+[  232.519052] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  232.519055] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  232.519057] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  232.519058] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  232.519060] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  232.520575] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 0000000027f8c5df
+[  232.520578] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000b6a73ac2
+[  232.520583] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000b6a73ac2
+[  232.616394] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  232.617036] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  232.618905] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000f0b65e5d
+[  232.618934] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000c8ef60f1 state to 00000000f0b65e5d
+[  232.618952] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 0000000032f60f4d state to 00000000f0b65e5d
+[  232.618965] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 0000000032f60f4d
+[  232.618979] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000f0b65e5d
+[  232.618998] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  232.619004] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  232.619013] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  232.619022] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000f0b65e5d nonblocking
+[  232.619036] nouveau 0000:01:00.0: drm: wndw-0 prepare: 0000000027f8c5df
+[  232.619124] nouveau 0000:01:00.0: drm: commit 0 0
+[  232.619148] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  232.619157] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  232.619165] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  232.619171] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  232.619177] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  232.620582] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  232.620594] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000f0b65e5d
+[  232.620615] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000f0b65e5d
+[  232.622667] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  232.623289] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  232.635679] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000a0813d71
+[  232.635712] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 000000006cfea636 state to 00000000a0813d71
+[  232.635729] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 000000004848edcc state to 00000000a0813d71
+[  232.635741] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 000000004848edcc
+[  232.635755] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000a0813d71
+[  232.635775] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  232.635781] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  232.635790] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  232.635799] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000a0813d71 nonblocking
+[  232.635813] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  232.635898] nouveau 0000:01:00.0: drm: commit 0 0
+[  232.635924] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  232.635933] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  232.635941] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  232.635947] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  232.635953] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  232.637250] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 0000000027f8c5df
+[  232.637262] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000a0813d71
+[  232.637282] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000a0813d71
+[  232.812385] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  232.812997] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  232.818856] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000c7a65047
+[  232.818901] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000a1b11bf1 state to 00000000c7a65047
+[  232.818919] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000a310ac99 state to 00000000c7a65047
+[  232.818932] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 00000000a310ac99
+[  232.818946] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000c7a65047
+[  232.818965] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  232.818971] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  232.818979] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  232.818989] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000c7a65047 nonblocking
+[  232.819002] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  232.819076] nouveau 0000:01:00.0: drm: commit 0 0
+[  232.819098] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  232.819107] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  232.819115] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  232.819122] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  232.819127] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  232.820580] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  232.820591] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000c7a65047
+[  232.820611] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000c7a65047
+[  232.822727] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  232.823326] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  232.835433] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 000000006b241e66
+[  232.835458] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 000000007b218a44 state to 000000006b241e66
+[  232.835474] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000496c17aa state to 000000006b241e66
+[  232.835486] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 00000000496c17aa
+[  232.835501] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 000000006b241e66
+[  232.835517] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  232.835523] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  232.835530] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  232.835538] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 000000006b241e66 nonblocking
+[  232.835552] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  232.835638] nouveau 0000:01:00.0: drm: commit 0 0
+[  232.835659] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  232.835668] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  232.835676] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  232.835682] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  232.835688] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  232.837245] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  232.837256] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 000000006b241e66
+[  232.837275] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 000000006b241e66
+[  232.935310] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  232.935929] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  232.952120] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000f162c68c
+[  232.952153] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 0000000077622c55 state to 00000000f162c68c
+[  232.952171] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000bc6de6b4 state to 00000000f162c68c
+[  232.952184] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 00000000bc6de6b4
+[  232.952199] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000f162c68c
+[  232.952219] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  232.952225] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  232.952233] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  232.952242] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000f162c68c nonblocking
+[  232.952257] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  232.952334] nouveau 0000:01:00.0: drm: commit 0 0
+[  232.952359] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  232.952369] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  232.952377] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  232.952384] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  232.952389] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  232.953907] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  232.953919] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000f162c68c
+[  232.953940] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000f162c68c
+[  232.956349] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  232.956960] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  232.968766] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 000000001fc70138
+[  232.968791] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 000000007cd946d3 state to 000000001fc70138
+[  232.968808] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 0000000081699576 state to 000000001fc70138
+[  232.968821] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 0000000081699576
+[  232.968835] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 000000001fc70138
+[  232.968851] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  232.968879] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  232.968887] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  232.968896] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 000000001fc70138 nonblocking
+[  232.968910] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  232.968962] nouveau 0000:01:00.0: drm: commit 0 0
+[  232.968991] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  232.969005] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  232.969016] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  232.969024] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  232.969030] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  232.970584] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  232.970596] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 000000001fc70138
+[  232.970617] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 000000001fc70138
+[  233.196223] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  233.196811] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  233.202056] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 000000009cf8c675
+[  233.202083] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000a36261fa state to 000000009cf8c675
+[  233.202100] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000c39dcf33 state to 000000009cf8c675
+[  233.202113] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 00000000c39dcf33
+[  233.202128] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 000000009cf8c675
+[  233.202146] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  233.202152] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  233.202160] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  233.202170] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 000000009cf8c675 nonblocking
+[  233.202184] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  233.202259] nouveau 0000:01:00.0: drm: commit 0 0
+[  233.202282] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  233.202292] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  233.202299] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  233.202306] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  233.202311] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  233.203915] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  233.203930] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 000000009cf8c675
+[  233.203950] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 000000009cf8c675
+[  233.206016] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  233.206590] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  233.218947] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 000000009aa07ed5
+[  233.218979] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 000000007997dc9c state to 000000009aa07ed5
+[  233.218997] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 000000007620cb97 state to 000000009aa07ed5
+[  233.219010] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 000000007620cb97
+[  233.219024] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 000000009aa07ed5
+[  233.219044] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  233.219051] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  233.219059] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  233.219068] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 000000009aa07ed5 nonblocking
+[  233.219082] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  233.219161] nouveau 0000:01:00.0: drm: commit 0 0
+[  233.219187] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  233.219196] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  233.219204] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  233.219211] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  233.219216] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  233.220592] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  233.220609] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 000000009aa07ed5
+[  233.220629] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 000000009aa07ed5
+[  233.383179] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  233.383764] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  233.385521] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000f9c67141
+[  233.385548] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000c6d6c250 state to 00000000f9c67141
+[  233.385566] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000cd687f13 state to 00000000f9c67141
+[  233.385579] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 00000000cd687f13
+[  233.385593] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000f9c67141
+[  233.385612] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  233.385619] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  233.385627] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  233.385637] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000f9c67141 nonblocking
+[  233.385651] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  233.385709] nouveau 0000:01:00.0: drm: commit 0 0
+[  233.385739] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  233.385753] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  233.385766] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  233.385775] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  233.385783] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  233.387247] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  233.387261] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000f9c67141
+[  233.387282] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000f9c67141
+[  233.389380] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  233.389976] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  233.402098] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000591b6d3d
+[  233.402123] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 000000005e071f45 state to 00000000591b6d3d
+[  233.402140] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000a92836f2 state to 00000000591b6d3d
+[  233.402152] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 00000000a92836f2
+[  233.402166] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000591b6d3d
+[  233.402183] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  233.402188] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  233.402195] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  233.402204] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000591b6d3d nonblocking
+[  233.402218] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  233.402297] nouveau 0000:01:00.0: drm: commit 0 0
+[  233.402319] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  233.402328] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  233.402335] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  233.402342] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  233.402347] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  233.403904] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  233.403919] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000591b6d3d
+[  233.403939] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000591b6d3d
+[  233.824335] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  233.824954] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  233.835557] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000ff135c8d
+[  233.835589] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 000000006d30847f state to 00000000ff135c8d
+[  233.835607] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000b9d912a7 state to 00000000ff135c8d
+[  233.835620] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 00000000b9d912a7
+[  233.835635] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000ff135c8d
+[  233.835655] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  233.835662] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  233.835670] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  233.835679] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000ff135c8d nonblocking
+[  233.835694] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  233.835778] nouveau 0000:01:00.0: drm: commit 0 0
+[  233.835804] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  233.835813] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  233.835821] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  233.835828] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  233.835833] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  233.837234] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  233.837247] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000ff135c8d
+[  233.837268] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000ff135c8d
+[  233.839676] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  233.840290] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  233.852101] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 000000000a0b3f69
+[  233.852110] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 0000000077622c55 state to 000000000a0b3f69
+[  233.852114] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000ffa5867e state to 000000000a0b3f69
+[  233.852116] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 00000000ffa5867e
+[  233.852119] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 000000000a0b3f69
+[  233.852125] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  233.852126] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  233.852128] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  233.852130] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 000000000a0b3f69 nonblocking
+[  233.852133] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  233.852173] nouveau 0000:01:00.0: drm: commit 0 0
+[  233.852179] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  233.852181] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  233.852182] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  233.852183] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  233.852184] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  233.853894] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  233.853898] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 000000000a0b3f69
+[  233.853902] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 000000000a0b3f69
+[  233.973344] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  233.973963] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  233.985442] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 0000000046515d99
+[  233.985473] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 0000000044b20f3c state to 0000000046515d99
+[  233.985491] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 0000000065c7a137 state to 0000000046515d99
+[  233.985503] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 0000000065c7a137
+[  233.985518] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 0000000046515d99
+[  233.985537] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  233.985544] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  233.985552] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  233.985562] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 0000000046515d99 nonblocking
+[  233.985576] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  233.985658] nouveau 0000:01:00.0: drm: commit 0 0
+[  233.985683] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  233.985693] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  233.985701] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  233.985707] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  233.985713] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  233.987240] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  233.987255] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 0000000046515d99
+[  233.987275] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 0000000046515d99
+[  233.989726] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  233.990334] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  234.002144] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 000000003923f077
+[  234.002176] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000345d4692 state to 000000003923f077
+[  234.002195] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 0000000055590ea4 state to 000000003923f077
+[  234.002208] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 0000000055590ea4
+[  234.002222] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 000000003923f077
+[  234.002242] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  234.002249] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  234.002257] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  234.002266] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 000000003923f077 nonblocking
+[  234.002281] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  234.002364] nouveau 0000:01:00.0: drm: commit 0 0
+[  234.002395] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  234.002408] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  234.002420] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  234.002429] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  234.002438] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  234.003910] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  234.003924] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 000000003923f077
+[  234.003946] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 000000003923f077
+[  234.078197] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  234.078791] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  234.085436] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 0000000005fab3fb
+[  234.085464] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000ef840acc state to 0000000005fab3fb
+[  234.085481] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 000000009e1321a2 state to 0000000005fab3fb
+[  234.085493] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 000000009e1321a2
+[  234.085508] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 0000000005fab3fb
+[  234.085527] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  234.085533] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  234.085541] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  234.085550] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 0000000005fab3fb nonblocking
+[  234.085564] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  234.085640] nouveau 0000:01:00.0: drm: commit 0 0
+[  234.085662] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  234.085671] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  234.085679] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  234.085685] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  234.085691] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  234.087238] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  234.087253] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 0000000005fab3fb
+[  234.087273] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 0000000005fab3fb
+[  234.089390] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  234.089988] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  234.102134] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000087c15f4
+[  234.102166] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000f0735f74 state to 00000000087c15f4
+[  234.102183] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 000000007564beb9 state to 00000000087c15f4
+[  234.102197] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 000000007564beb9
+[  234.102212] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000087c15f4
+[  234.102231] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  234.102237] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  234.102245] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  234.102254] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000087c15f4 nonblocking
+[  234.102268] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  234.102348] nouveau 0000:01:00.0: drm: commit 0 0
+[  234.102374] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  234.102383] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  234.102391] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  234.102397] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  234.102403] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  234.103913] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  234.103927] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000087c15f4
+[  234.103949] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000087c15f4
+[  234.430780] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  234.430893] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  234.435414] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000db0c5b76
+[  234.435421] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000029b86ae state to 00000000db0c5b76
+[  234.435424] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 000000005f24c0d3 state to 00000000db0c5b76
+[  234.435427] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 000000005f24c0d3
+[  234.435429] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000db0c5b76
+[  234.435434] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  234.435435] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  234.435437] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  234.435439] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000db0c5b76 nonblocking
+[  234.435442] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  234.435478] nouveau 0000:01:00.0: drm: commit 0 0
+[  234.435483] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  234.435484] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  234.435486] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  234.435487] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  234.435488] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  234.437227] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  234.437229] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000db0c5b76
+[  234.437234] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000db0c5b76
+[  234.713222] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  234.713813] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  234.718841] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 000000008778fa1b
+[  234.718886] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000ab4bd054 state to 000000008778fa1b
+[  234.718904] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000889f9f93 state to 000000008778fa1b
+[  234.718917] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 00000000889f9f93
+[  234.718931] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 000000008778fa1b
+[  234.718950] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  234.718956] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  234.718964] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  234.718974] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 000000008778fa1b nonblocking
+[  234.718988] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  234.719050] nouveau 0000:01:00.0: drm: commit 0 0
+[  234.719080] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  234.719094] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  234.719105] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  234.719114] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  234.719124] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  234.720568] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  234.720582] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 000000008778fa1b
+[  234.720603] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 000000008778fa1b
+[  234.722710] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  234.723314] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  234.735416] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000e9e3c807
+[  234.735441] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000ac1c2751 state to 00000000e9e3c807
+[  234.735458] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 000000009069deb1 state to 00000000e9e3c807
+[  234.735470] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 000000009069deb1
+[  234.735484] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000e9e3c807
+[  234.735501] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  234.735507] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  234.735514] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  234.735522] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000e9e3c807 nonblocking
+[  234.735536] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  234.735608] nouveau 0000:01:00.0: drm: commit 0 0
+[  234.735630] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  234.735639] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  234.735647] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  234.735653] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  234.735659] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  234.737237] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  234.737250] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000e9e3c807
+[  234.737270] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000e9e3c807
+[  235.070628] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  235.070745] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  235.085333] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 000000002b01a391
+[  235.085339] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000f7872250 state to 000000002b01a391
+[  235.085344] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000fa882625 state to 000000002b01a391
+[  235.085346] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 00000000fa882625
+[  235.085350] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 000000002b01a391
+[  235.085354] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  235.085356] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  235.085358] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  235.085361] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 000000002b01a391 nonblocking
+[  235.085364] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  235.085403] nouveau 0000:01:00.0: drm: commit 0 0
+[  235.085408] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  235.085410] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  235.085411] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.085413] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.085414] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  235.087217] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  235.087221] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 000000002b01a391
+[  235.087225] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 000000002b01a391
+[  235.087838] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  235.087970] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  235.102058] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000edfa76bf
+[  235.102070] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 000000008f975aa9 state to 00000000edfa76bf
+[  235.102076] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000a9fcaea5 state to 00000000edfa76bf
+[  235.102080] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 00000000a9fcaea5
+[  235.102084] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000edfa76bf
+[  235.102091] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  235.102093] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  235.102096] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  235.102099] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000edfa76bf nonblocking
+[  235.102103] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  235.102147] nouveau 0000:01:00.0: drm: commit 0 0
+[  235.102156] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  235.102158] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  235.102160] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.102163] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.102164] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  235.103887] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  235.103892] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000edfa76bf
+[  235.103900] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000edfa76bf
+[  235.104878] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  235.105075] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  235.118707] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000db2aa940
+[  235.118725] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000e9e14c77 state to 00000000db2aa940
+[  235.118734] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000e07a51b7 state to 00000000db2aa940
+[  235.118741] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 00000000e07a51b7
+[  235.118748] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000db2aa940
+[  235.118759] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  235.118762] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  235.118767] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  235.118772] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000db2aa940 nonblocking
+[  235.118780] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  235.118838] nouveau 0000:01:00.0: drm: commit 0 0
+[  235.118867] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  235.118875] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  235.118882] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.118888] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.118892] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  235.120563] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  235.120571] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000db2aa940
+[  235.120582] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000db2aa940
+[  235.122063] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  235.122365] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  235.135435] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000a3bfb335
+[  235.135464] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000b04a3fe6 state to 00000000a3bfb335
+[  235.135478] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000899638bc state to 00000000a3bfb335
+[  235.135489] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 00000000899638bc
+[  235.135501] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000a3bfb335
+[  235.135518] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  235.135523] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  235.135530] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  235.135538] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000a3bfb335 nonblocking
+[  235.135550] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  235.135635] nouveau 0000:01:00.0: drm: commit 0 0
+[  235.135656] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  235.135663] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  235.135669] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.135674] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.135679] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  235.137230] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  235.137242] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000a3bfb335
+[  235.137260] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000a3bfb335
+[  235.139523] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  235.140029] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  235.152125] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000e2693752
+[  235.152152] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000f61470d6 state to 00000000e2693752
+[  235.152167] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 0000000015d4cc47 state to 00000000e2693752
+[  235.152177] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 0000000015d4cc47
+[  235.152189] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000e2693752
+[  235.152205] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  235.152210] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  235.152218] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  235.152225] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000e2693752 nonblocking
+[  235.152237] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  235.152323] nouveau 0000:01:00.0: drm: commit 0 0
+[  235.152345] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  235.152352] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  235.152358] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.152364] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.152368] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  235.153898] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  235.153910] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000e2693752
+[  235.153927] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000e2693752
+[  235.156155] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  235.156689] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  235.168788] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 000000000ce0fb43
+[  235.168816] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000eeef245b state to 000000000ce0fb43
+[  235.168830] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 000000003ef2af19 state to 000000000ce0fb43
+[  235.168867] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 000000003ef2af19
+[  235.168880] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 000000000ce0fb43
+[  235.168897] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  235.168903] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  235.168910] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  235.168918] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 000000000ce0fb43 nonblocking
+[  235.168930] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  235.168971] nouveau 0000:01:00.0: drm: commit 0 0
+[  235.168998] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  235.169008] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  235.169018] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.169028] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.169034] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  235.170566] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  235.170579] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 000000000ce0fb43
+[  235.170598] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 000000000ce0fb43
+[  235.172565] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  235.173065] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  235.185403] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000bbb58ab4
+[  235.185424] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000899638bc state to 00000000bbb58ab4
+[  235.185438] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000b04a3fe6 state to 00000000bbb58ab4
+[  235.185448] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 00000000b04a3fe6
+[  235.185459] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000bbb58ab4
+[  235.185473] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  235.185478] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  235.185483] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  235.185490] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000bbb58ab4 nonblocking
+[  235.185502] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  235.185581] nouveau 0000:01:00.0: drm: commit 0 0
+[  235.185598] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  235.185606] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  235.185612] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.185617] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.185621] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  235.187225] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  235.187237] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000bbb58ab4
+[  235.187253] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000bbb58ab4
+[  235.188951] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  235.189391] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  235.202075] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000f23e9859
+[  235.202096] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000e07a51b7 state to 00000000f23e9859
+[  235.202107] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000e9e14c77 state to 00000000f23e9859
+[  235.202114] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 00000000e9e14c77
+[  235.202123] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000f23e9859
+[  235.202135] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  235.202139] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  235.202144] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  235.202150] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000f23e9859 nonblocking
+[  235.202158] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  235.202218] nouveau 0000:01:00.0: drm: commit 0 0
+[  235.202234] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  235.202239] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  235.202243] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.202247] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.202251] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  235.203888] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  235.203897] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000f23e9859
+[  235.203910] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000f23e9859
+[  235.205427] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  235.205771] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  235.218726] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000d6a9349e
+[  235.218741] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000a9fcaea5 state to 00000000d6a9349e
+[  235.218751] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 000000008f975aa9 state to 00000000d6a9349e
+[  235.218758] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 000000008f975aa9
+[  235.218766] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000d6a9349e
+[  235.218776] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  235.218779] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  235.218783] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  235.218788] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000d6a9349e nonblocking
+[  235.218796] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  235.218863] nouveau 0000:01:00.0: drm: commit 0 0
+[  235.218880] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  235.218887] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  235.218893] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.218899] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.218904] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  235.220563] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  235.220572] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000d6a9349e
+[  235.220582] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000d6a9349e
+[  235.232652] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  235.233019] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  235.235366] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 0000000096334b7d
+[  235.235383] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000fa882625 state to 0000000096334b7d
+[  235.235393] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000f7872250 state to 0000000096334b7d
+[  235.235401] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 00000000f7872250
+[  235.235409] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 0000000096334b7d
+[  235.235420] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  235.235424] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  235.235429] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  235.235435] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 0000000096334b7d nonblocking
+[  235.235443] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  235.235501] nouveau 0000:01:00.0: drm: commit 0 0
+[  235.235516] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  235.235521] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  235.235525] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.235529] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.235532] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  235.237229] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  235.237238] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 0000000096334b7d
+[  235.237250] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 0000000096334b7d
+[  235.238526] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  235.238871] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  235.252085] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 000000002dabd73d
+[  235.252106] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 000000009069deb1 state to 000000002dabd73d
+[  235.252117] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000ac1c2751 state to 000000002dabd73d
+[  235.252124] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 00000000ac1c2751
+[  235.252133] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 000000002dabd73d
+[  235.252145] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  235.252149] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  235.252155] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  235.252160] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 000000002dabd73d nonblocking
+[  235.252169] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  235.252240] nouveau 0000:01:00.0: drm: commit 0 0
+[  235.252255] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  235.252261] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  235.252265] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.252269] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.252272] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  235.253897] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  235.253907] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 000000002dabd73d
+[  235.253919] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 000000002dabd73d
+[  235.255417] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  235.255759] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  235.268707] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000ae0a5b45
+[  235.268722] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 0000000090be5758 state to 00000000ae0a5b45
+[  235.268732] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 000000005c30a3f6 state to 00000000ae0a5b45
+[  235.268739] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 000000005c30a3f6
+[  235.268747] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000ae0a5b45
+[  235.268758] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  235.268761] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  235.268765] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  235.268770] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000ae0a5b45 nonblocking
+[  235.268778] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  235.268833] nouveau 0000:01:00.0: drm: commit 0 0
+[  235.268858] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  235.268866] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  235.268873] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.268880] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.268886] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  235.270556] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  235.270565] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000ae0a5b45
+[  235.270576] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000ae0a5b45
+[  235.271853] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  235.272185] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  235.285510] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000390be85f
+[  235.285531] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 000000001b956293 state to 00000000390be85f
+[  235.285542] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 0000000034768256 state to 00000000390be85f
+[  235.285549] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 0000000034768256
+[  235.285558] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000390be85f
+[  235.285570] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  235.285574] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  235.285580] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  235.285585] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000390be85f nonblocking
+[  235.285593] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  235.285655] nouveau 0000:01:00.0: drm: commit 0 0
+[  235.285672] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  235.285677] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  235.285681] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.285685] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.285688] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  235.287234] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  235.287243] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000390be85f
+[  235.287256] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000390be85f
+[  235.299185] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  235.299532] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  235.302000] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 0000000026f7efab
+[  235.302017] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 0000000041ddc17b state to 0000000026f7efab
+[  235.302028] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 0000000052347099 state to 0000000026f7efab
+[  235.302035] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 0000000052347099
+[  235.302044] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 0000000026f7efab
+[  235.302055] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  235.302059] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  235.302064] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  235.302070] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 0000000026f7efab nonblocking
+[  235.302078] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  235.302136] nouveau 0000:01:00.0: drm: commit 0 0
+[  235.302150] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  235.302156] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  235.302160] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.302164] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.302167] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  235.303892] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  235.303901] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 0000000026f7efab
+[  235.303913] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 0000000026f7efab
+[  235.305189] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  235.305523] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  235.318836] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 000000008075cd08
+[  235.318875] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 0000000040d81ac1 state to 000000008075cd08
+[  235.318886] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 0000000016242899 state to 000000008075cd08
+[  235.318893] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 0000000016242899
+[  235.318902] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 000000008075cd08
+[  235.318914] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  235.318918] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  235.318924] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  235.318929] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 000000008075cd08 nonblocking
+[  235.318938] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  235.319000] nouveau 0000:01:00.0: drm: commit 0 0
+[  235.319017] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  235.319022] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  235.319026] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.319030] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.319033] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  235.320562] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  235.320571] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 000000008075cd08
+[  235.320583] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 000000008075cd08
+[  235.322084] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  235.322428] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  235.335511] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000c198bee9
+[  235.335532] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 000000000903fe4d state to 00000000c198bee9
+[  235.335543] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000ab32522f state to 00000000c198bee9
+[  235.335550] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 00000000ab32522f
+[  235.335559] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000c198bee9
+[  235.335572] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  235.335576] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  235.335581] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  235.335587] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000c198bee9 nonblocking
+[  235.335596] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  235.335657] nouveau 0000:01:00.0: drm: commit 0 0
+[  235.335673] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  235.335678] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  235.335683] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.335687] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.335690] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  235.337227] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  235.337236] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000c198bee9
+[  235.337249] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000c198bee9
+[  235.338776] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  235.339138] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  235.352093] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000c58905a2
+[  235.352114] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000fa487a2e state to 00000000c58905a2
+[  235.352124] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 000000009369b6f0 state to 00000000c58905a2
+[  235.352131] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 000000009369b6f0
+[  235.352140] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000c58905a2
+[  235.352152] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  235.352156] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  235.352162] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  235.352167] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000c58905a2 nonblocking
+[  235.352176] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  235.352237] nouveau 0000:01:00.0: drm: commit 0 0
+[  235.352253] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  235.352258] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  235.352263] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.352266] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.352269] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  235.353896] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  235.353906] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000c58905a2
+[  235.353919] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000c58905a2
+[  235.355392] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  235.355738] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  235.368765] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 000000008ab20e93
+[  235.368786] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000e35a3d03 state to 000000008ab20e93
+[  235.368796] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 0000000037ad7ae9 state to 000000008ab20e93
+[  235.368804] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 0000000037ad7ae9
+[  235.368812] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 000000008ab20e93
+[  235.368825] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  235.368828] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  235.368834] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  235.368859] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 000000008ab20e93 nonblocking
+[  235.368868] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  235.368903] nouveau 0000:01:00.0: drm: commit 0 0
+[  235.368923] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  235.368929] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  235.368935] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.368940] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.368944] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  235.370564] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  235.370574] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 000000008ab20e93
+[  235.370587] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 000000008ab20e93
+[  235.372085] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  235.372427] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  235.385397] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000bac3dc5e
+[  235.385413] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 000000007564beb9 state to 00000000bac3dc5e
+[  235.385423] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000f0735f74 state to 00000000bac3dc5e
+[  235.385430] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 00000000f0735f74
+[  235.385439] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000bac3dc5e
+[  235.385450] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  235.385453] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  235.385458] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  235.385463] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000bac3dc5e nonblocking
+[  235.385472] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  235.385529] nouveau 0000:01:00.0: drm: commit 0 0
+[  235.385542] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  235.385547] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  235.385552] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.385555] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.385559] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  235.387219] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  235.387228] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000bac3dc5e
+[  235.387239] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000bac3dc5e
+[  235.646545] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  235.647164] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  235.652033] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 000000004b0b3edf
+[  235.652061] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 000000003c4d464f state to 000000004b0b3edf
+[  235.652078] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 000000007267861b state to 000000004b0b3edf
+[  235.652091] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 000000007267861b
+[  235.652106] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 000000004b0b3edf
+[  235.652125] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  235.652131] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  235.652139] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  235.652148] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 000000004b0b3edf nonblocking
+[  235.652162] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  235.652251] nouveau 0000:01:00.0: drm: commit 0 0
+[  235.652275] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  235.652284] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  235.652291] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.652298] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  235.652304] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  235.653898] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  235.653912] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 000000004b0b3edf
+[  235.653934] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 000000004b0b3edf
+[  236.244205] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  236.244366] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  236.252313] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000038d46c7
+[  236.252325] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000834994f6 state to 00000000038d46c7
+[  236.252330] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 000000006bb30708 state to 00000000038d46c7
+[  236.252334] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 000000006bb30708
+[  236.252338] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000038d46c7
+[  236.252345] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  236.252347] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  236.252350] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  236.252353] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000038d46c7 nonblocking
+[  236.252357] nouveau 0000:01:00.0: drm: wndw-0 prepare: 0000000027f8c5df
+[  236.252374] nouveau 0000:01:00.0: drm: commit 0 0
+[  236.252385] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  236.252388] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  236.252390] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  236.252392] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  236.252394] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  236.253881] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  236.253886] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000038d46c7
+[  236.253893] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000038d46c7
+[  236.847751] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  236.848385] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  236.852086] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000ac2e1f2e
+[  236.852115] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 0000000037ad7ae9 state to 00000000ac2e1f2e
+[  236.852133] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000e35a3d03 state to 00000000ac2e1f2e
+[  236.852145] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 00000000e35a3d03
+[  236.852160] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000ac2e1f2e
+[  236.852179] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  236.852185] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  236.852193] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  236.852202] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000ac2e1f2e nonblocking
+[  236.852217] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  236.852291] nouveau 0000:01:00.0: drm: commit 0 0
+[  236.852315] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  236.852324] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  236.852331] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  236.852338] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  236.852343] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  236.853885] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 0000000027f8c5df
+[  236.853898] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000ac2e1f2e
+[  236.853919] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000ac2e1f2e
+[  237.448174] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  237.448761] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  237.452321] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000a04e4397
+[  237.452349] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 000000009369b6f0 state to 00000000a04e4397
+[  237.452366] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 00000000fa487a2e state to 00000000a04e4397
+[  237.452378] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 00000000fa487a2e
+[  237.452393] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000a04e4397
+[  237.452412] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  237.452418] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  237.452427] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  237.452436] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000a04e4397 nonblocking
+[  237.452450] nouveau 0000:01:00.0: drm: wndw-0 prepare: 0000000027f8c5df
+[  237.452525] nouveau 0000:01:00.0: drm: commit 0 0
+[  237.452550] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  237.452559] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  237.452567] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  237.452573] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  237.452579] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  237.453882] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  237.453897] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000a04e4397
+[  237.453918] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000a04e4397
+[  237.611670] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  237.612321] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  237.618866] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 0000000020ba60b4
+[  237.618894] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000ab32522f state to 0000000020ba60b4
+[  237.618912] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 000000000903fe4d state to 0000000020ba60b4
+[  237.618925] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 000000000903fe4d
+[  237.618940] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 0000000020ba60b4
+[  237.618958] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  237.618964] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  237.618972] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  237.618982] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 0000000020ba60b4 nonblocking
+[  237.618995] nouveau 0000:01:00.0: drm: wndw-0 prepare: 00000000875c96f7
+[  237.619068] nouveau 0000:01:00.0: drm: commit 0 0
+[  237.619091] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  237.619101] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  237.619109] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  237.619116] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  237.619121] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  237.620551] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 0000000027f8c5df
+[  237.620565] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 0000000020ba60b4
+[  237.620586] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 0000000020ba60b4
+[  237.622848] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  237.623428] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  237.635663] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000688bf186
+[  237.635695] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 0000000016242899 state to 00000000688bf186
+[  237.635712] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 0000000040d81ac1 state to 00000000688bf186
+[  237.635724] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 0000000040d81ac1
+[  237.635739] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000688bf186
+[  237.635759] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  237.635765] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  237.635774] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  237.635783] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000688bf186 nonblocking
+[  237.635797] nouveau 0000:01:00.0: drm: wndw-0 prepare: 0000000027f8c5df
+[  237.635882] nouveau 0000:01:00.0: drm: commit 0 0
+[  237.635909] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  237.635918] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  237.635926] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  237.635934] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  237.635939] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  237.637212] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 00000000875c96f7
+[  237.637227] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000688bf186
+[  237.637249] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000688bf186
+[  237.815500] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  237.816118] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  237.818745] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 000000002774aaba
+[  237.818772] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 0000000052347099 state to 000000002774aaba
+[  237.818789] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 0000000041ddc17b state to 000000002774aaba
+[  237.818802] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 0000000041ddc17b
+[  237.818816] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 000000002774aaba
+[  237.818858] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  237.818864] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  237.818873] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  237.818882] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 000000002774aaba nonblocking
+[  237.818897] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  237.818970] nouveau 0000:01:00.0: drm: commit 0 0
+[  237.818994] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  237.819003] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  237.819011] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  237.819018] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  237.819024] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  237.820554] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 0000000027f8c5df
+[  237.820573] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 000000002774aaba
+[  237.820599] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 000000002774aaba
+[  237.822738] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  237.823349] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  237.835407] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000752daa1e
+[  237.835432] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 0000000034768256 state to 00000000752daa1e
+[  237.835448] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 000000001b956293 state to 00000000752daa1e
+[  237.835460] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:115] for [PLANE:55:wndw-0] state 000000001b956293
+[  237.835474] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 00000000752daa1e
+[  237.835490] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  237.835496] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  237.835503] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  237.835512] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 00000000752daa1e nonblocking
+[  237.835525] nouveau 0000:01:00.0: drm: wndw-0 prepare: 0000000027f8c5df
+[  237.835596] nouveau 0000:01:00.0: drm: commit 0 0
+[  237.835617] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  237.835627] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  237.835634] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  237.835641] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  237.835646] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  237.837208] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 000000004ec03b63
+[  237.837220] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 00000000752daa1e
+[  237.837238] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 00000000752daa1e
+[  238.108847] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  238.109440] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:118]
+[  238.118895] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 000000000fa87a35
+[  238.118927] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 000000005c30a3f6 state to 000000000fa87a35
+[  238.118945] nouveau 0000:01:00.0: [drm:drm_atomic_get_plane_state] Added [PLANE:55:wndw-0] 0000000090be5758 state to 000000000fa87a35
+[  238.118958] nouveau 0000:01:00.0: [drm:drm_atomic_set_fb_for_plane] Set [FB:118] for [PLANE:55:wndw-0] state 0000000090be5758
+[  238.118973] nouveau 0000:01:00.0: [drm:drm_atomic_check_only] checking 000000000fa87a35
+[  238.118992] nouveau 0000:01:00.0: drm: wndw-0 atomic_check
+[  238.118999] nouveau 0000:01:00.0: drm: wndw-0 acquire
+[  238.119007] nouveau 0000:01:00.0: drm: head-0 atomic_check 1
+[  238.119016] nouveau 0000:01:00.0: [drm:drm_atomic_nonblocking_commit] committing 000000000fa87a35 nonblocking
+[  238.119031] nouveau 0000:01:00.0: drm: wndw-0 prepare: 000000004ec03b63
+[  238.119109] nouveau 0000:01:00.0: drm: commit 0 0
+[  238.119134] nouveau 0000:01:00.0: drm: head-0: clr 0000 (set 0000)
+[  238.119143] nouveau 0000:01:00.0: drm: wndw-0: clr 00 (set 11)
+[  238.119151] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  238.119158] nouveau 0000:01:00.0: drm: head-0: set 0000 (clr 0000)
+[  238.119163] nouveau 0000:01:00.0: drm: wndw-0: set 11 (clr 00)
+[  238.120535] nouveau 0000:01:00.0: drm: wndw-0 cleanup: 0000000027f8c5df
+[  238.120547] nouveau 0000:01:00.0: [drm:drm_atomic_state_default_clear] Clearing atomic state 000000000fa87a35
+[  238.120568] nouveau 0000:01:00.0: [drm:__drm_atomic_state_free] Freeing atomic state 000000000fa87a35
+[  238.315921] [drm:nouveau_framebuffer_new [nouveau]] offset=0 stride=15360 h=2160 gobs_in_block=32 bw=240 bh=9 gob_size=512 bl_size=35389440 size=35389440
+[  238.316516] nouveau 0000:01:00.0: [drm:drm_mode_addfb2] [FB:115]
+[  238.318858] nouveau 0000:01:00.0: [drm:drm_atomic_state_init] Allocated atomic state 00000000efe39915
+[  238.318887] nouveau 0000:01:00.0: [drm:drm_atomic_get_crtc_state] Added [CRTC:68:head-0] 00000000ac1c2751 state to 00000000efe39915

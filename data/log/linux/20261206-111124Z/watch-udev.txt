@@ -1,0 +1,51 @@
+monitor will print the received events for:
+KERNEL - the kernel uevent
+
+KERNEL[250.406952] change   /devices/pci0000:00/0000:00:01.0/0000:01:00.0/drm/card1 (drm)
+ACTION=change
+DEVPATH=/devices/pci0000:00/0000:00:01.0/0000:01:00.0/drm/card1
+SUBSYSTEM=drm
+HOTPLUG=1
+CONNECTOR=47
+DEVNAME=/dev/dri/card1
+DEVTYPE=drm_minor
+SEQNUM=5283
+MAJOR=226
+MINOR=1
+
+KERNEL[251.669380] change   /devices/pci0000:00/0000:00:01.0/0000:01:00.0/drm/card1 (drm)
+ACTION=change
+DEVPATH=/devices/pci0000:00/0000:00:01.0/0000:01:00.0/drm/card1
+SUBSYSTEM=drm
+HOTPLUG=1
+CONNECTOR=47
+DEVNAME=/dev/dri/card1
+DEVTYPE=drm_minor
+SEQNUM=5284
+MAJOR=226
+MINOR=1
+
+KERNEL[260.448312] change   /devices/pci0000:00/0000:00:01.0/0000:01:00.0/drm/card1 (drm)
+ACTION=change
+DEVPATH=/devices/pci0000:00/0000:00:01.0/0000:01:00.0/drm/card1
+SUBSYSTEM=drm
+HOTPLUG=1
+CONNECTOR=47
+DEVNAME=/dev/dri/card1
+DEVTYPE=drm_minor
+SEQNUM=5285
+MAJOR=226
+MINOR=1
+
+KERNEL[263.033869] change   /devices/pci0000:00/0000:00:01.0/0000:01:00.0/drm/card1 (drm)
+ACTION=change
+DEVPATH=/devices/pci0000:00/0000:00:01.0/0000:01:00.0/drm/card1
+SUBSYSTEM=drm
+HOTPLUG=1
+CONNECTOR=47
+DEVNAME=/dev/dri/card1
+DEVTYPE=drm_minor
+SEQNUM=5286
+MAJOR=226
+MINOR=1
+

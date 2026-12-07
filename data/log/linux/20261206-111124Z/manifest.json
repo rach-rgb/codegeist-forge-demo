@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "tool": "collect-hdmi-logs.sh",
+  "tool_version": "1.0.0",
+  "data_origin": "Real (captured on a Linux machine)",
+  "captured_at_utc": "2026-12-06T11:11:24Z",
+  "event_window_days": 1,
+  "host": {
+    "os": "Ubuntu 26.04.1 LTS",
+    "kernel_release": "7.0.0-30-generic",
+    "elevated": true,
+    "bash": "5.3.9(1)-release",
+    "drm_connectors_present": true
+  },
+  "scrubbing": {
+    "edid_serial_removed": true,
+    "host_and_user_names_removed": false,
+    "mac_like_strings_and_serial_values_removed": true
+  },
+  "items": [
+    {
+      "source": "connectors",
+      "how_captured": "sysfs /sys/class/drm/card*-*/{status,enabled,dpms,modes}",
+      "status": "ok",
+      "detail": "1 HDMI connector(s) among 4; status is the kernel's current view only",
+      "count": 4,
+      "files": [
+        {"name": "connectors.json", "sha256": "4b33dda0c02d607bbd1488fe8045b7a00637fafa0e872b04496dd59fd5df67ee"}]
+    },
+    {
+      "source": "monitor EDID",
+      "how_captured": "sysfs /sys/class/drm/card*-*/edid (kernel's cached copy)",
+      "status": "ok",
+      "detail": "Serial scrubbed: true",
+      "count": 1,
+      "files": [
+        {"name": "edid-card1-HDMI-A-1-GSM7706-ef6339.bin", "sha256": "61bdd37673b5a1cbf0a1ec158f76e43b63476691284c5c531d7f7d8055393792"},
+        {"name": "edid-card1-HDMI-A-1-GSM7706-ef6339.hex.txt", "sha256": "7a6c5118dc05c1595f8ef726e9dd923be27cf5cf87bbfd4b02d5d6a07495bf1f"},
+        {"name": "edid-index.json", "sha256": "f942daf3820a6abcf6a0f4f8a84bbcdb0ade057348ce5e87e580b87fbd0b1ffe"}]
+    },
+    {
+      "source": "drm.debug setting",
+      "how_captured": "/sys/module/drm/parameters/debug and /proc/cmdline",
+      "status": "ok",
+      "detail": "kms_messages_enabled=true; HPD/EDID lines in the kernel log are far more detailed when it is true (see README)",
+      "count": 1,
+      "files": [
+        {"name": "drm-debug.json", "sha256": "ed25e5070318517a3bebdfb4ea2b7d2a6385ca86583e86a9799f9b679575371e"}]
+    },
+    {
+      "source": "kernel log: dmesg",
+      "how_captured": "dmesg (seconds since boot)",
+      "status": "ok",
+      "detail": "Lines matching the display filter, max 2000",
+      "count": 2000,
+      "files": [
+        {"name": "dmesg-hdmi.txt", "sha256": "438416de76e90f1869d6e33997767f10eebcc60e21667c003b530ae11bf1fe36"}]
+    },
+    {
+      "source": "kernel log: journal",
+      "how_captured": "journalctl -k, last 1 days, UTC",
+      "status": "ok",
+      "detail": "Lines matching the display filter, max 2000",
+      "count": 2000,
+      "files": [
+        {"name": "journal-kernel-hdmi.txt", "sha256": "34a3fd1aa02d43610aded14d6eff84c7988eda83e986e01cf291fb7c03e3b86f"}]
+    },
+    {
+      "source": "HDCP property",
+      "how_captured": "modetest / drm_info",
+      "status": "unavailable",
+      "detail": "Neither tool is installed, no connector exposes the property, or the DRM device is not readable",
+      "count": 0,
+      "files": []
+    },
+    {
+      "source": "system info",
+      "how_captured": "DMI sysfs (no serial numbers), lspci, sysfs driver links, uname, /proc/uptime",
+      "status": "ok",
+      "detail": "Use boot_time_utc_approx to place dmesg seconds-since-boot on a clock",
+      "count": 1,
+      "files": [
+        {"name": "system.json", "sha256": "695c756fdb67d7bb41c284ddb4e9ffa17ac5b415ac428a1d0ec6cf0200c776d4"}]
+    },
+    {
+      "source": "guided watch",
+      "how_captured": "polling connector status every 0.2 s, plus dmesg and udev monitor, for 90 s",
+      "status": "ok",
+      "detail": "First line per connector is the starting state; 4 change(s) observed. Timestamps in watch-status.log are UTC; watch-dmesg.txt uses seconds since boot",
+      "count": 4,
+      "files": [
+        {"name": "watch-dmesg.txt", "sha256": "1a35a625b5648816b28c13b92c7875bd319033aa08f28a8fbf6cf84eae970d96"},
+        {"name": "watch-udev.txt", "sha256": "3e2dc1e01c37cc1712e770418bb68148b7cd0ff99e60c19933ffd1f013961353"},
+        {"name": "watch-status.log", "sha256": "10d030d6b74615f67ac9b13f3ad4ddb2cf81ff8368ca64b667b0dad716f9c288"}]
+    }
+  ],
+  "not_collectable": [
+    "FRL training result, SCDC lane lock, CED counters",
+    "5V power and clock detect",
+    "HDCP authentication steps (only the Content Protection property, if exposed)",
+    "Exact HPD timing unless drm.debug has KMS messages enabled or --watch was used",
+    "Sink firmware, cable certification, symptoms (user input)"
+  ]
+}
