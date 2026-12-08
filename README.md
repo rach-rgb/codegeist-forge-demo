@@ -98,9 +98,15 @@ Team development and testing use the shared demo site `one-atlas-kjct.atlassian.
 
 ```bash
 forge login
-forge lint
-forge deploy
-forge install --product jira --site one-atlas-kjct.atlassian.net
+forge lint -e development
+forge deploy -e development
+forge install --product jira --site one-atlas-kjct.atlassian.net -e development
 # After scope or module updates:
-forge install --upgrade --product jira --site one-atlas-kjct.atlassian.net
+forge install --upgrade --product jira --site one-atlas-kjct.atlassian.net -e development
 ```
+
+### Testing a PR Before Merge
+
+1. `gh pr checkout <N>`, `npm ci`, `npm run verify`: enough for changes to the analysis only.
+2. UI or resolver changes: run `forge tunnel -e development`, then refresh the Jira page (Chrome or Firefox). Only your own requests run your local code, but Jira writes are real: use a scratch project, not the team's demo project.
+3. Manifest, Rovo or MCP changes: use a personal environment: `forge environments create`, then `forge deploy -e <name>` and `forge install --product jira --site <your-site> -e <name>`.
