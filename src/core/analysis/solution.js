@@ -259,7 +259,7 @@ export function buildEdidSolution(edid, { sinkSpec, modes }) {
     guardrails: { instructions: EDID_ONLY_INSTRUCTIONS },
     nextRecommendedAction: {
       tool: null,
-      reason: `To diagnose a failure, ask for the connection log and call ${ACTION_KEYS.analyze} again with logText. Put the EDID in that log as an EDID_READ line with edid=<hex>.`,
+      reason: `To diagnose a failure, ask for the connection log and call ${ACTION_KEYS.analyze} again with logText. Add the EDID as a header line "# edid=<hex>" at the top of that log.`,
     },
   };
 }
