@@ -47,21 +47,21 @@ Codegeist 2026 제출용 데모 영상(YouTube 공개, 5분 미만, 영어 나�
 
 ### 장면 3. 로그 입력과 분석 (0:45–1:25)
 
-- 화면: **Log input**에서 `Black screen after FRL failure` 선택 → **Analyze**. 분석 결과를 위에서 아래로 천천히 스크롤: 단계 상태 기계(HPD → EDID → Link → HDCP → Video), 규칙 근거 줄, EDID 디코딩, 대역폭 호환 검사, 5줄 재현 레시피.
+- 화면: **Log input**에서 `Black screen after FRL failure` 선택 → **Analyze**. 분석 결과를 위에서 아래로 천천히 스크롤: 처음에 보이는 **Summary**, **Connection steps**(HPD → EDID → Link → HDCP → Video), **Possible causes**. 이어서 **Show details**를 눌러 EDID 디코딩, 대역폭 호환 검사, 5줄 재현 레시피를 펼쳐 보여 줌(기본은 접혀 있음).
 - 이어서 **Random log**를 고르고 문제 유형과 시드를 바꿔 다른 로그가 생성되는 모습을 3초 보여 줌(하드코딩 아님을 보이는 컷).
 - 나레이션:
   > "The analysis is a deterministic state machine plus rules. It reads link training, EDID bytes and bandwidth, and tells us this failure happens at the Link stage, not in the cable alone. Every claim cites log lines. Change the seed and the log changes, so nothing here is a canned path."
 
 ### 장면 4. 판정 게이트 (1:25–2:15)
 
-- 화면: **Decision Gate** 영역. 추천 문구(`Recommended: …`), 열린 중복 티켓, 해결 이력(같은 단계에서 누가 어떻게 고쳤는지), **Known causes**(수정안, 영향 모델, 펌웨어 편중), 추천 담당 팀. 결정 선택지 4개(`File a new ticket`, `Add evidence to an existing ticket`, `Hold (request more logs)`, `Normal (no ticket needed)`)를 커서로 짚음.
+- 화면: **Decision Gate** 영역. 추천 문구(`Recommended: …`), 열린 중복 티켓, 해결 이력(같은 단계에서 누가 어떻게 고쳤는지), **Known causes**(수정안, 영향 모델, 펌웨어 편중), 추천 담당 팀. **Decision** 선택지 3개(`File a new ticket`, `Add evidence to an existing ticket`, `Hold (request more logs)`)를 커서로 짚음. 정상 로그(`Normal`)이면 판정 게이트가 열리지 않으므로 이 장면에는 쓰지 않음. 추천 담당 팀 아래의 **Recommended assignee**도 함께 짚음.
 - 나레이션:
-  > "Before writing anything, the Decision Gate asks Teamwork Graph what already exists: open duplicates, past resolutions at the same stage, known causes with their verified fixes, and which team resolved similar issues. If Teamwork Graph is unavailable it falls back to search. The app recommends, but the human decides."
+  > "Before writing anything, the Decision Gate asks Teamwork Graph what already exists: open duplicates, past resolutions at the same stage, known causes with their verified fixes, and which team and which person resolved similar issues. If Teamwork Graph is unavailable it falls back to search. The app recommends, but the human decides."
 - 이 장면에서 반드시 **Teamwork Graph**라는 말을 두 번 이상 합니다(보너스 심사).
 
 ### 장면 5. 티켓 발행 (2:15–2:40)
 
-- 화면: **File a new ticket** 선택 → 발행. 생성된 이슈로 이동해 요약, 우선순위, **Case Confirmation**(재현 레시피, 연결된 하드웨어 구성)이 코멘트로 붙은 것을 보여 줌. 같은 로그로 **Add evidence to an existing ticket**을 하면 중복 티켓 대신 근거 코멘트가 붙는 것도 한 문장으로 언급.
+- 화면: **File a new ticket** 선택 → 발행. 발행 전 **Ticket preview**에서 자동 배정 선택창을 잠깐 보여 줌. 발행 직후 프로젝트 페이지 아래에 나타나는 **Case Confirmation** 카드(재현 레시피, 연결된 하드웨어 구성)를 보여 준 뒤, 생성된 이슈로 이동해 요약, 우선순위, 본문(Description)에 들어간 근거·대역폭·재현 레시피를 보여 줌. 같은 로그로 **Add evidence to an existing ticket**을 하면 중복 티켓 대신 근거 코멘트가 붙는 것도 한 문장으로 언급(코멘트는 이때만 추가됨).
 - 나레이션:
   > "The ticket arrives with its evidence, a priority, and a five-line reproduction recipe, so the lab can't say it couldn't reproduce it. The server re-analyzes the log itself, and a validator blocks unsupported claims before they reach Jira."
 
@@ -74,19 +74,19 @@ Codegeist 2026 제출용 데모 영상(YouTube 공개, 5분 미만, 영어 나�
 
 ### 장면 7. 원인 확정과 알려진 원인 (3:20–3:45)
 
-- 화면: 패널의 **Root cause**에서 알려진 원인 티켓을 고르거나 새로 만들고 수정안과 검증 여부를 입력 → 저장. 원인 티켓과 사례 티켓이 이슈 링크로 이어진 것을 보여 줌. 이어서 프로젝트 페이지로 돌아가 같은 계열 로그를 다시 분석하면 Known causes 순위와 "같은 싱크 모델·펌웨어" 경고가 나오는 것을 보여 줌.
+- 화면: 패널의 **Root cause**에서 알려진 원인 티켓을 고르거나 새로 만들고 수정안과 검증 여부를 입력하고, 필요하면 **Also move this ticket to Done**를 체크 → 저장. 원인 티켓과 사례 티켓이 이슈 링크로 이어진 것을 보여 주고, 원인 티켓을 열어 **Impact** 현황(연결 티켓·미해결 수·해결 수·검증된 수정 수)을 3초 보여 줌. 이어서 프로젝트 페이지로 돌아가 같은 계열 로그를 다시 분석하면 Known causes 순위와 "같은 싱크 모델·펌웨어" 경고가 나오는 것을 보여 줌.
 - 나레이션:
   > "Confirming a root cause links the case to a known cause with the fix. Next time a similar log comes in, the gate ranks that cause first and warns when the same display model and firmware show up again. Cases and causes are plain Jira links, so Teamwork Graph and Rovo see the same relationships."
 
 ### 장면 8. 인과 검증기 (3:45–4:00)
 
-- 화면: 분석 화면의 **Inject unverified causal claim** 클릭 → 존재하지 않는 줄 인용(`L99`)과 과장 표현("proves that", "100% confirmed")이 차단되는 결과.
+- 화면: 분석 화면에서 **Show details**를 펼친 뒤 **Evidence check** 섹션의 **Test an unsupported claim** 클릭 → 존재하지 않는 줄 인용(`L99`)과 과장 표현("proves that", "100% confirmed")이 차단되는 결과.
 - 나레이션:
   > "Trust matters more than fluency. A claim that cites a line that doesn't exist, or says 'proves that', is blocked by the validator."
 
 ### 장면 9. 내 장치로 해 보기 (4:00–4:15)
 
-- 화면: **Log input**에서 장치 도우미(1줄 읽기 전용 PowerShell / Linux 명령)를 펼침. 터미널에서 실행해 EDID hex를 얻어 붙여 넣고 EDID 능력 확인 결과(모델명, TMDS 클럭, HDR, VRR, 맞는 영상 모드)를 보여 줌. 개인정보가 보이지 않도록 모니터 일련번호는 가림.
+- 화면: **Log input**에서 **Read the EDID of a connected display**를 눌러 장치 도우미(1줄 읽기 전용 PowerShell / Linux 명령)를 펼침. 터미널에서 실행해 얻은 EDID hex를 로그 맨 위에 `# edid=<hex>` 한 줄로 붙여 넣고 EDID 능력 확인 결과(모델명, TMDS 클럭, HDR, VRR, 맞는 영상 모드)를 보여 줌. 개인정보가 보이지 않도록 모니터 일련번호는 가림.
 - 나레이션:
   > "It also works on your own hardware. One read-only command extracts the EDID of your connected display, and you can check what it truly supports in seconds."
 
