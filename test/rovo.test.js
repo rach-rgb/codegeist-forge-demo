@@ -9,6 +9,7 @@ import {
 import { SAMPLE_IDS } from '../src/data/samples';
 import { ACTION_KEYS } from '../src/core/analysis/solution';
 import { synthesizeEdidHex } from '../src/core/analysis/edid';
+import { MAX_EDID_HEX_CHARS, MAX_LOG_CHARS } from '../src/core/constant/limits';
 import { restoreLineBreaks } from '../src/core/analysis/parser';
 import { gateRecordOf } from '../src/core/gate/verdict';
 import { sampleById } from '../src/data/samples';
@@ -249,6 +250,30 @@ describe('analyze-hdmi-log with edidHex', () => {
     const result = await analyzeHdmiLog({ edidHex: '00ff12' });
     expect(result.error).toMatch('not an EDID');
     expect(result.howToFix).toBeDefined();
+  });
+
+  it('한도를 넘는 edidHex 는 해석하지 않고 고쳐 부르라고 한다', async () => {
+    const result = await analyzeHdmiLog({ edidHex: '0'.repeat(MAX_EDID_HEX_CHARS + 2) });
+    expect(result.error).toMatch('too long');
+    expect(result.howToFix.examples).toEqual([
+      expect.objectContaining({ edidHex: expect.any(String) }),
+    ]);
+  });
+});
+
+describe('logText 길이 한도', () => {
+  it('한도 안의 로그는 그대로 쓰고 잘렸다고 하지 않는다', async () => {
+    const log = await resolveLog({ logText: demoLog });
+    expect(log.text).toBe(demoLog.trim());
+    expect(log.source.truncated).toBeUndefined();
+  });
+
+  it('한도를 넘는 로그는 앞부분만 읽고 잘렸다고 알린다', async () => {
+    const line = '09:00:00.000 SNK HPD state=HIGH ';
+    const logText = line.repeat(Math.ceil(MAX_LOG_CHARS / line.length) + 10);
+    const log = await resolveLog({ logText });
+    expect(log.text.length).toBeLessThanOrEqual(MAX_LOG_CHARS);
+    expect(log.source).toMatchObject({ kind: 'logText', truncated: true, maxChars: MAX_LOG_CHARS });
   });
 });
 
