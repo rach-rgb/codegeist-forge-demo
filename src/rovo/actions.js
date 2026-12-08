@@ -9,6 +9,7 @@ import {
   nextAfterAnalyze,
   nextAfterContext,
 } from '../core/analysis/solution';
+import { MAX_EDID_HEX_CHARS, MAX_LOG_CHARS } from '../core/constant/limits';
 import { gateRecordOf } from '../core/gate/verdict';
 import { sampleById, SAMPLE_IDS } from '../data/samples';
 import { runGate } from '../flows/runGate';
@@ -78,11 +79,18 @@ const clean = (value) =>
  * @returns {Promise<{ text, source, logInput, sample } | { error, howToFix }>}
  */
 export async function resolveLog(payload) {
-  const logText = restoreLineBreaks(String(payload?.logText ?? '')).trim();
+  // 줄바꿈 복원과 줄 세기 전에 자릅니다. 넘는 부분은 파서도 읽지 않습니다.
+  const rawLog = String(payload?.logText ?? '');
+  const logText = restoreLineBreaks(rawLog.slice(0, MAX_LOG_CHARS)).trim();
   if (logText) {
+    const truncated = rawLog.length > MAX_LOG_CHARS;
     return {
       text: logText,
-      source: { kind: 'logText', lines: logText.split('\n').length },
+      source: {
+        kind: 'logText',
+        lines: logText.split('\n').length,
+        ...(truncated && { truncated: true, maxChars: MAX_LOG_CHARS }),
+      },
       logInput: { logText: '<the same log text>' },
       sample: null,
     };
@@ -179,8 +187,13 @@ function analyzeEdidOnly(payload) {
   if (!edidHex) return null;
   if (LOG_INPUTS.some((k) => String(payload?.[k] ?? '').trim()))
     return retryError(
-      'Give either edidHex or a log input (logText, sampleId or issueKey), not both. To analyze a log that includes the EDID, put it in the log as an EDID_READ line with edid=<hex>.',
+      'Give either edidHex or a log input (logText, sampleId or issueKey), not both. To analyze a log together with the EDID, add a header line "# edid=<hex>" at the top of logText.',
       ['edidHex', 'logText'],
+    );
+  if (edidHex.length > MAX_EDID_HEX_CHARS)
+    return retryError(
+      `edidHex is too long (${edidHex.length} characters, at most ${MAX_EDID_HEX_CHARS}). Pass only the EDID bytes of one display.`,
+      ['edidHex'],
     );
   const edid = parseEdidHex(edidHex);
   if (!edid)

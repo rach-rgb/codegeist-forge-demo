@@ -1,3 +1,5 @@
+import { MAX_LOG_CHARS } from '../constant/limits';
+
 /**
  * HDMI 로그 파서.
  *
@@ -20,7 +22,6 @@ const KNOWN_EVENTS = [
   'ERROR',
 ];
 
-const MAX_LOG_CHARS = 100000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const EVENT_LINE =
