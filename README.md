@@ -43,16 +43,91 @@ Only a standard Jira Software project with issue-creation permission is required
 
 ---
 
+## How It Works
+
+### 1. From log to verdict
+
+Every resolver and Rovo action runs the same pure function (`analyzeAndValidate`), so the screen, the ticket text and the agent always agree.
+
+**Log format** (`src/core/analysis/parser.js`): one event per line, plus optional `#` header lines for device context.
+
+```text
+# sink=Monitor-Kite27 fw=1.08 port=HDMI1
+# cable="HDMI 2.1 (unverified)" symptom="After resuming from sleep the screen flickers"
+09:14:02.120 SNK HPD state=HIGH pwr_5v=HIGH
+09:14:02.900 SNK FRL_TRAIN rate=12G lanes=4 result=FAIL reason=LTS3_TIMEOUT
+09:14:03.210 SRC TMDS_FALLBACK
+09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60
+```
+
+- `HH:MM:SS.mmm SRC|SNK EVENT key=value ...`: `SRC` is the source (PC, console), `SNK` the sink (monitor, TV).
+- Known events: `RESUME`, `HPD`, `EDID_READ`, `MODE_REQUEST`, `FRL_TRAIN`, `TMDS_FALLBACK`, `HDCP_AUTH`, `VIDEO`, `ERROR`. Lines that do not match are reported as unrecognized instead of being dropped silently.
+- `edid=<hex>` on an `EDID_READ` line (or `# edid=` in the header) carries real E-EDID bytes for the EDID decoder.
+- This line format is defined by this app. Real hardware does not write such lines, so real captures are converted into it (for example with `tools/collect-windows/`). The built-in samples are **synthetic (Simulated)** data with fictional devices.
+
+**Stages** (`src/core/analysis/stages.js`): the connection is judged in order `HPD → EDID → Link (FRL/TMDS) → HDCP → VIDEO`. Each stage ends as `Passed`, `Passed (degraded)` (for example FRL failed but TMDS fallback brought video up), `Failed`, `Not in log (skipped)` (for example no HDCP for unprotected content) or `Not reached`. The analysis also reports the last passed stage and the first failed one.
+
+**Rules R1–R6** (`src/core/analysis/rules.js`): each rule is a small function over the parsed events that returns its evidence lines or nothing. Hits are sorted by suggested priority, and the top hit is the primary finding.
+
+**Verdict** (`src/core/constant/verdict.js`):
+
+| Verdict   | Meaning                                                            |
+| --------- | ------------------------------------------------------------------ |
+| `issue`   | At least one rule matched.                                         |
+| `normal`  | No rule matched and the log reaches `VIDEO state=ON`.              |
+| `unknown` | No rule matched and there is no `VIDEO ON` either: not enough log. |
+| `empty`   | No events were found in the input.                                 |
+
+Before anything is shown or stored, the **Validator** checks that every cited evidence line exists in the log and drops the ones that do not.
+
+### 2. Decision Gate
+
+For an `issue` verdict, the gate (`src/flows/runGate.js`, `src/core/gate/recommend.js`) recommends one of four decisions. Nothing is written to Jira until a person confirms.
+
+| Decision                               | Recommended when                                                                                           |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| **Normal (no ticket needed)**          | The verdict is `normal`.                                                                                   |
+| **Hold (request more logs)**           | No rule matched, or the top rule has fewer than 3 evidence lines. The gate lists what to collect.          |
+| **Add evidence to an existing ticket** | An open ticket with the same rule prefix (`[HDMI R4] ...`) already exists; the closest match is suggested. |
+| **File a new ticket**                  | Otherwise. The priority comes from the top rule.                                                           |
+
+The recommendation is a suggestion: the person can pick any of the four decisions, and the choice is recorded on the ticket. Afterwards, the issue panel records the reproduction result (`Confirmed`, `Rejected` or `Needs more data`) and the **Root cause**, which feeds the known causes shown by later gates.
+
+### 3. Assignee recommendation with Teamwork Graph and Rovo
+
+The gate picks a team and one person from the context of the project. All Teamwork Graph calls run as the signed-in user (`asUser`) and never write.
+
+1. **Open duplicates.** Teamwork Graph lists the project's most recently updated work items (up to 100); items whose summary starts with the same `[HDMI Rn]` tag and are not done count as duplicates. If Teamwork Graph fails or finds none, a JQL search for open issues with the same stage and rule labels is used instead.
+2. **Resolution history.** A JQL search finds done tickets with the same stage label (same rule first) and counts who resolved them. The latest few also show their last comment as the fix that worked.
+3. **Teams.** Teamwork Graph returns the Atlassian Teams that contribute to the project, up to 3 teams with up to 5 members each. For each member it counts the HDMI case tickets (`[HDMI Rn]` summaries) currently assigned to them.
+4. **Team ranking.** Each member gets a `solved` count from step 2. Teams are ordered by the sum, so the team that has actually fixed this stage before comes first and becomes the recommended team.
+5. **Assignee.** In the recommended team (the first team that has people with an account), the gate picks the member with the most tickets solved in this stage; ties go to the member with the fewest HDMI tickets assigned. The person is preselected as **Assignee** when creating the ticket and can be changed or cleared. If Jira rejects the assignment, the ticket is created unassigned and a warning is shown.
+
+If Teamwork Graph is unavailable or the project has no linked team, the gate still works: duplicates and history come from JQL, and no team or assignee is suggested.
+
+**Rovo Agent and MCP.** `analyze-hdmi-log` and `find-related-context` call the same analysis and gate, so the agent reports the same duplicates, history, owner teams, known causes and `recommendedAssignee`. The Rovo `create-or-add-evidence` action only runs after the user agrees, and when the gate recommends anything other than a new ticket or adding evidence it writes nothing and returns a link to the screen. It does not set an assignee itself; assigning happens in the project page. The MCP server exposes only the read-only tools.
+
+### 4. How far the rules can be trusted
+
+R1–R6 are practical triage heuristics, not a transcription of the HDMI or HDCP specifications.
+
+- The thresholds of **R1** (6 state changes within 2 s) and **R6** (2 s wait for an EDID read) and the suggested priorities (including High vs. Highest) are policy values chosen for this app. The HDMI specification does not define them.
+- The R5 sample reason `RI_MISMATCH` is a Ri value check from HDCP 1.x. HDCP 2.x authenticates differently (for example the locality check), so treat that token in the 2.x samples as illustrative.
+- Pin numbers, the FRL rate table, SCDC register locations and the TMDS clock limits follow the public HDMI documentation. The log line format and `reason` tokens are defined by this app.
+- Every ticket presents causes as **candidates**, and the Validator blocks overclaims such as "proves that" or "rules out all PC".
+
+---
+
 ## Deterministic Rule Set (`src/core/analysis/rules.js`)
 
-| ID   | Rule Title                          | Stage             | Suggested Priority | Condition                                                                 |
-| ---- | ----------------------------------- | ----------------- | ------------------ | ------------------------------------------------------------------------- |
-| `R1` | HPD Storm                           | `HPD`             | High               | `≥ 6` HPD state transitions within `2.0s`                                 |
-| `R2` | EDID Read Failure                   | `EDID`            | High               | All `EDID_READ` attempts fail (`CHECKSUM_FAIL`, `TIMEOUT`, etc.)          |
-| `R3` | No Video After FRL Training Failure | `Link (FRL/TMDS)` | Highest            | `FRL_TRAIN` fails with no subsequent `VIDEO state=ON`                     |
-| `R4` | TMDS Fallback After FRL Failure     | `Link (FRL/TMDS)` | Medium             | `FRL_TRAIN` fails → `SRC TMDS_FALLBACK` → lower-mode `VIDEO state=ON`     |
-| `R5` | HDCP Authentication Failure         | `HDCP`            | High               | `HDCP_AUTH` fails (`RI_MISMATCH`, timeout, etc.)                          |
-| `R6` | No EDID Read After HPD              | `EDID`            | Medium             | No `EDID_READ` within `2.0s` after `HPD state=HIGH` (when `R1` is absent) |
+| ID   | Rule Title                          | Stage             | Suggested Priority | Condition                                                                       |
+| ---- | ----------------------------------- | ----------------- | ------------------ | ------------------------------------------------------------------------------- |
+| `R1` | HPD Storm                           | `HPD`             | High               | `≥ 6` HPD state transitions within `2.0s`                                       |
+| `R2` | EDID Read Failure                   | `EDID`            | High               | All `EDID_READ` attempts fail (`CHECKSUM_FAIL`, `TIMEOUT`, etc.)                |
+| `R3` | No Video After FRL Training Failure | `Link (FRL/TMDS)` | Highest            | `FRL_TRAIN` fails with no subsequent `VIDEO state=ON`                           |
+| `R4` | TMDS Fallback After FRL Failure     | `Link (FRL/TMDS)` | Medium             | `FRL_TRAIN` fails → `SRC TMDS_FALLBACK` → lower-mode `VIDEO state=ON`           |
+| `R5` | HDCP Authentication Failure         | `HDCP`            | High               | `HDCP_AUTH` result is not `OK` (for example a failed authentication or timeout) |
+| `R6` | No EDID Read After HPD              | `EDID`            | Medium             | No `EDID_READ` within `2.0s` after `HPD state=HIGH` (when `R1` is absent)       |
 
 ---
 
