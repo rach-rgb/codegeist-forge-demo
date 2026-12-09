@@ -154,7 +154,7 @@ Codegeist 2026 Devpost([개요](https://codegeist2026.devpost.com/), [규정](ht
 HDMI Log Analyzer
 ```
 
-### Elevator pitch (174자)
+### Elevator pitch (169자)
 
 ```
 Turns raw HDMI handshake logs and EDID bytes into evidence-backed Jira tickets, with a Teamwork Graph decision gate that finds duplicates, past fixes and the right team.
