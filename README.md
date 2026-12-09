@@ -43,16 +43,44 @@ Only a standard Jira Software project with issue-creation permission is required
 
 ---
 
-## Deterministic Rule Set (`src/core/analysis/rules.js`)
+## How It Works
 
-| ID   | Rule Title                          | Stage             | Suggested Priority | Condition                                                                 |
-| ---- | ----------------------------------- | ----------------- | ------------------ | ------------------------------------------------------------------------- |
-| `R1` | HPD Storm                           | `HPD`             | High               | `≥ 6` HPD state transitions within `2.0s`                                 |
-| `R2` | EDID Read Failure                   | `EDID`            | High               | All `EDID_READ` attempts fail (`CHECKSUM_FAIL`, `TIMEOUT`, etc.)          |
-| `R3` | No Video After FRL Training Failure | `Link (FRL/TMDS)` | Highest            | `FRL_TRAIN` fails with no subsequent `VIDEO state=ON`                     |
-| `R4` | TMDS Fallback After FRL Failure     | `Link (FRL/TMDS)` | Medium             | `FRL_TRAIN` fails → `SRC TMDS_FALLBACK` → lower-mode `VIDEO state=ON`     |
-| `R5` | HDCP Authentication Failure         | `HDCP`            | High               | `HDCP_AUTH` fails (`RI_MISMATCH`, timeout, etc.)                          |
-| `R6` | No EDID Read After HPD              | `EDID`            | Medium             | No `EDID_READ` within `2.0s` after `HPD state=HIGH` (when `R1` is absent) |
+![HDMI Log Analyzer overview: flow, stages and rules, decision gate, assignee recommendation](docs/overview/overview.png)
+
+The source of this picture is [docs/overview/overview.html](docs/overview/overview.html).
+
+**Log format.** One event per line, with optional `#` header lines for device context. The format is defined by this app (real hardware does not write such lines), and the built-in samples are synthetic.
+
+```text
+# sink=Monitor-Kite27 fw=1.08 port=HDMI1
+# cable="HDMI 2.1 (unverified)" symptom="After resuming from sleep the screen flickers"
+09:14:02.120 SNK HPD state=HIGH pwr_5v=HIGH
+09:14:02.900 SNK FRL_TRAIN rate=12G lanes=4 result=FAIL reason=LTS3_TIMEOUT
+09:14:03.210 SRC TMDS_FALLBACK
+09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60
+```
+
+**Rovo Agent and MCP.** Both call the same analysis and gate, so chat answers match the screen, including the recommended assignee. The Rovo action that writes to Jira runs only after the user agrees and does not assign anyone; assigning happens on the project page. The MCP server exposes read-only tools only.
+
+**How far the rules can be trusted.** R1–R6 are practical triage heuristics, not a transcription of the HDMI or HDCP specifications.
+
+- The thresholds of R1 (6 state changes within 2 s) and R6 (2 s wait for an EDID read) and the suggested priorities are policy values chosen for this app.
+- The `RI_MISMATCH` reason in the HDCP 2.x sample logs is HDCP 1.x terminology (HDCP 2.x uses a locality check), so treat it as illustrative.
+- Pin numbers, the FRL rate table, SCDC register locations and TMDS clock limits follow the public HDMI documentation.
+- Causes are always presented as candidates, and the Validator blocks overclaims such as "proves that".
+
+---
+
+## Deterministic Rule Set
+
+| ID   | Rule Title                          | Stage             | Suggested Priority | Condition                                                                       |
+| ---- | ----------------------------------- | ----------------- | ------------------ | ------------------------------------------------------------------------------- |
+| `R1` | HPD Storm                           | `HPD`             | High               | `≥ 6` HPD state transitions within `2.0s`                                       |
+| `R2` | EDID Read Failure                   | `EDID`            | High               | All `EDID_READ` attempts fail (`CHECKSUM_FAIL`, `TIMEOUT`, etc.)                |
+| `R3` | No Video After FRL Training Failure | `Link (FRL/TMDS)` | Highest            | `FRL_TRAIN` fails with no subsequent `VIDEO state=ON`                           |
+| `R4` | TMDS Fallback After FRL Failure     | `Link (FRL/TMDS)` | Medium             | `FRL_TRAIN` fails → `SRC TMDS_FALLBACK` → lower-mode `VIDEO state=ON`           |
+| `R5` | HDCP Authentication Failure         | `HDCP`            | High               | `HDCP_AUTH` result is not `OK` (for example a failed authentication or timeout) |
+| `R6` | No EDID Read After HPD              | `EDID`            | Medium             | No `EDID_READ` within `2.0s` after `HPD state=HIGH` (when `R1` is absent)       |
 
 ---
 
@@ -62,26 +90,6 @@ Only a standard Jira Software project with issue-creation permission is required
 - **Jira Issue Property Limit (32 KB)**: Stored raw logs in `hdmi-analysis` are capped at `12,000` characters (`STORED_LOG_CHARS`), and `hdmi-verdict` retains the latest `50` decision/outcome entries.
 - **Teamwork Graph Preview & Team Seeding**: Teamwork Graph curated queries degrade gracefully to JQL search when unavailable or when no Atlassian Team is linked. Demo tickets are replaced (not duplicated) each time you fill demo values.
 - **Rovo Availability**: Test sites without Rovo enabled still run the complete analysis, Decision Gate and Jira issue panel workflow standalone.
-
----
-
-## Repository Structure
-
-```text
-manifest.yml                     Forge app manifest (project page, issue panel, rovo:agent, rovo:mcp, actions)
-src/index.js                     Forge function entrypoint
-src/core/constant/               Shared constants (stage / rule / outcome ids, HDMI limits, adapter kinds, header labels)
-src/core/analysis/               Pure functions: parser, stages, rules, edid, bandwidthMatrix, signalTelemetry, hypotheses, causalValidator, logGenerator, diagramSvg, timeline, ticket, validator
-src/core/gate/                   Pure functions: recommend, history, verdict, knowledge
-src/flows/                       Orchestration flows: runGate, tickets, record, knowledge
-src/rovo/                        Rovo/MCP action entry points (response builder: src/core/analysis/solution.js)
-src/demo/                        Demo history seeder (12 synthetic past HDMI tickets, 9 known causes) and demo ticket cleanup
-src/data/samples.js              5 built-in synthetic HDMI + SCDC + EDID hex samples
-src/resolvers/                   Forge UI Kit backend resolvers
-src/services/                    Jira REST, Teamwork Graph (asUser)
-src/frontend/                    Forge UI Kit React components (ProjectPage, IssuePanel, AnalysisView, StageDiagram, CaseConfirmation, HardwareContextPicker, RealDeviceHelper, DecisionGate, KnownCauses, RootCause, DemoHistory, EmptyPanel, ErrorMessage)
-test/                            Jest unit test suites
-```
 
 ---
 
