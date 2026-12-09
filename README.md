@@ -45,6 +45,23 @@ Only a standard Jira Software project with issue-creation permission is required
 
 ## How It Works
 
+### At a glance
+
+```mermaid
+flowchart LR
+    LOG["HDMI log<br/>+ EDID bytes"] --> PARSE["Parse<br/>events and header"]
+    PARSE --> STAGES["5 stages<br/>HPD, EDID, Link, HDCP, VIDEO"]
+    PARSE --> RULES["Rules R1-R6"]
+    STAGES --> VERDICT{"Verdict"}
+    RULES --> VERDICT
+    VERDICT --> VALID["Validator<br/>checks cited lines"]
+    VALID --> GATE["Decision Gate"]
+    TWG[("Teamwork Graph<br/>teams, work items")] --> GATE
+    JQL[("Jira search<br/>duplicates, history")] --> GATE
+    GATE -->|"person confirms"| JIRA["Jira ticket<br/>+ evidence + assignee"]
+    ROVO(["Rovo Agent / MCP"]) -.->|"same analysis and gate"| GATE
+```
+
 ### 1. From log to verdict
 
 Every resolver and Rovo action runs the same pure function (`analyzeAndValidate`), so the screen, the ticket text and the agent always agree.
@@ -67,6 +84,17 @@ Every resolver and Rovo action runs the same pure function (`analyzeAndValidate`
 
 **Stages** (`src/core/analysis/stages.js`): the connection is judged in order `HPD → EDID → Link (FRL/TMDS) → HDCP → VIDEO`. Each stage ends as `Passed`, `Passed (degraded)` (for example FRL failed but TMDS fallback brought video up), `Failed`, `Not in log (skipped)` (for example no HDCP for unprotected content) or `Not reached`. The analysis also reports the last passed stage and the first failed one.
 
+```mermaid
+flowchart LR
+    HPD["HPD"] --> EDID["EDID"] --> LINK["Link<br/>FRL / TMDS"] --> HDCP["HDCP"] --> VIDEO["VIDEO"]
+    R1["R1 HPD Storm"] -.-> HPD
+    R6["R6 No EDID after HPD"] -.-> EDID
+    R2["R2 EDID Read Failure"] -.-> EDID
+    R3["R3 No video after FRL failure"] -.-> LINK
+    R4["R4 TMDS fallback"] -.-> LINK
+    R5["R5 HDCP failure"] -.-> HDCP
+```
+
 **Rules R1–R6** (`src/core/analysis/rules.js`): each rule is a small function over the parsed events that returns its evidence lines or nothing. Hits are sorted by suggested priority, and the top hit is the primary finding.
 
 **Verdict** (`src/core/constant/verdict.js`):
@@ -81,6 +109,15 @@ Every resolver and Rovo action runs the same pure function (`analyzeAndValidate`
 Before anything is shown or stored, the **Validator** checks that every cited evidence line exists in the log and drops the ones that do not.
 
 ### 2. Decision Gate
+
+```mermaid
+flowchart TD
+    V{"Verdict"} -->|normal| N["Normal<br/>no ticket needed"]
+    V -->|"unknown / few evidence lines"| H["Hold<br/>request more logs"]
+    V -->|issue| D{"Open ticket with<br/>the same rule?"}
+    D -->|yes| A["Add evidence<br/>to the existing ticket"]
+    D -->|no| NEW["File a new ticket<br/>priority from top rule"]
+```
 
 For an `issue` verdict, the gate (`src/flows/runGate.js`, `src/core/gate/recommend.js`) recommends one of four decisions. Nothing is written to Jira until a person confirms.
 
@@ -97,6 +134,20 @@ The recommendation is a suggestion: the person can pick any of the four decision
 
 The gate picks a team and one person from the context of the project. All Teamwork Graph calls run as the signed-in user (`asUser`) and never write.
 
+```mermaid
+flowchart TD
+    A["Analysis: stage + rule"] --> B["Teamwork Graph<br/>project work items"]
+    A --> C["Jira search<br/>done tickets of the same stage"]
+    A --> T["Teamwork Graph<br/>project teams and members"]
+    B --> DUP["Open duplicates"]
+    C --> SOLVED["Who solved this stage before"]
+    T --> LOAD["HDMI tickets each member holds now"]
+    SOLVED --> RANK["Rank teams by tickets solved"]
+    LOAD --> PICK
+    RANK --> PICK["Pick the person<br/>most solved, then lowest load"]
+    PICK --> PRE["Preselected as Assignee<br/>on the new ticket"]
+```
+
 1. **Open duplicates.** Teamwork Graph lists the project's most recently updated work items (up to 100); items whose summary starts with the same `[HDMI Rn]` tag and are not done count as duplicates. If Teamwork Graph fails or finds none, a JQL search for open issues with the same stage and rule labels is used instead.
 2. **Resolution history.** A JQL search finds done tickets with the same stage label (same rule first) and counts who resolved them. The latest few also show their last comment as the fix that worked.
 3. **Teams.** Teamwork Graph returns the Atlassian Teams that contribute to the project, up to 3 teams with up to 5 members each. For each member it counts the HDMI case tickets (`[HDMI Rn]` summaries) currently assigned to them.
@@ -106,6 +157,20 @@ The gate picks a team and one person from the context of the project. All Teamwo
 If Teamwork Graph is unavailable or the project has no linked team, the gate still works: duplicates and history come from JQL, and no team or assignee is suggested.
 
 **Rovo Agent and MCP.** `analyze-hdmi-log` and `find-related-context` call the same analysis and gate, so the agent reports the same duplicates, history, owner teams, known causes and `recommendedAssignee`. The Rovo `create-or-add-evidence` action only runs after the user agrees, and when the gate recommends anything other than a new ticket or adding evidence it writes nothing and returns a link to the screen. It does not set an assignee itself; assigning happens in the project page. The MCP server exposes only the read-only tools.
+
+### Code layers
+
+```mermaid
+flowchart TD
+    UI["frontend<br/>Project page, Issue panel"] --> RES["resolvers"]
+    ROVOA["rovo<br/>agent and MCP actions"] --> FLOWS
+    RES --> FLOWS["flows<br/>gate, tickets, record, knowledge"]
+    FLOWS --> SVC["services<br/>Jira REST, Teamwork Graph"]
+    CORE["core<br/>pure analysis and gate logic"]
+    UI -.-> CORE
+    RES -.-> CORE
+    FLOWS -.-> CORE
+```
 
 ### 4. How far the rules can be trusted
 
