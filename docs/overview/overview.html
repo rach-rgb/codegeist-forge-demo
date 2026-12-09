@@ -257,34 +257,26 @@
   <body>
     <h1>HDMI Log Analyzer</h1>
     <p class="sub">
-      From a raw HDMI connection log to a Jira ticket with the right evidence and the right owner.
+      From a raw HDMI log to a Jira ticket with the right evidence and the right owner.
     </p>
 
-    <h2>1 · The flow</h2>
+    <h2>Flow</h2>
     <div class="row">
-      <div class="box blue"><b>HDMI log + EDID</b><span>Pasted, sampled or generated</span></div>
+      <div class="box blue"><b>HDMI log + EDID</b></div>
       <div class="arrow">→</div>
-      <div class="box blue">
-        <b>Deterministic analysis</b><span>5 stages and rules R1–R6, no LLM guessing</span>
-      </div>
+      <div class="box blue"><b>Rule-based analysis</b><span>5 stages · rules R1–R6</span></div>
       <div class="arrow">→</div>
-      <div class="box blue">
-        <b>Validator</b><span>Every cited line must exist in the log</span>
-      </div>
-      <div class="arrow">→</div>
-      <div class="box purple">
-        <b>Decision Gate</b><span>Uses Teamwork Graph and Jira history</span>
-      </div>
+      <div class="box purple"><b>Decision Gate</b><span>Teamwork Graph + Jira history</span></div>
       <div class="arrow">→</div>
       <div class="box green"><b>Jira ticket</b><span>After a person confirms</span></div>
     </div>
 
-    <h2>2 · Where it fails: 5 stages, 6 rules</h2>
+    <h2>Where it fails</h2>
     <div class="row">
       <div class="stage">
         <div class="name">HPD</div>
         <div class="rules">
-          <div class="chip">R1 HPD storm</div>
+          <div class="chip">R1</div>
           <div class="chip none">.</div>
         </div>
       </div>
@@ -292,23 +284,23 @@
       <div class="stage">
         <div class="name">EDID</div>
         <div class="rules">
-          <div class="chip">R2 EDID read failed</div>
-          <div class="chip med">R6 No EDID after HPD</div>
+          <div class="chip">R2</div>
+          <div class="chip med">R6</div>
         </div>
       </div>
       <div class="arrow">→</div>
       <div class="stage">
-        <div class="name">Link (FRL / TMDS)</div>
+        <div class="name">Link</div>
         <div class="rules">
-          <div class="chip">R3 No video after FRL failure</div>
-          <div class="chip med">R4 TMDS fallback</div>
+          <div class="chip">R3</div>
+          <div class="chip med">R4</div>
         </div>
       </div>
       <div class="arrow">→</div>
       <div class="stage">
         <div class="name">HDCP</div>
         <div class="rules">
-          <div class="chip">R5 Authentication failed</div>
+          <div class="chip">R5</div>
           <div class="chip none">.</div>
         </div>
       </div>
@@ -321,102 +313,40 @@
         </div>
       </div>
     </div>
-    <div class="note">
-      Verdict: <b>issue</b> if a rule matched · <b>normal</b> if video came up · <b>unknown</b> if
-      neither · <b>empty</b> if no events.
-    </div>
 
-    <h2>3 · Decision Gate: what to do with the finding</h2>
+    <h2>Decision Gate</h2>
     <div class="grid">
-      <div class="box green">
-        <span class="tag" style="color: var(--green)">NEW</span><b>File a new ticket</b
-        ><span>Issue found, no open ticket with the same rule</span>
-      </div>
-      <div class="box blue">
-        <span class="tag" style="color: var(--blue)">ADD</span><b>Add evidence</b
-        ><span>An open ticket with the same rule already exists</span>
-      </div>
-      <div class="box amber">
-        <span class="tag" style="color: var(--amber)">HOLD</span><b>Request more logs</b
-        ><span>Too little evidence (under 3 lines) or no match</span>
-      </div>
-      <div class="box">
-        <span class="tag" style="color: var(--muted)">NORMAL</span><b>No ticket needed</b
-        ><span>The connection reached video</span>
-      </div>
-    </div>
-    <div class="note">The gate only recommends. A person makes the final choice.</div>
-
-    <h2>4 · Who should get the ticket</h2>
-    <div class="steps">
-      <div class="step">
-        <div class="n">1</div>
-        <b>Find the teams</b
-        ><span>Teamwork Graph: teams contributing to the project and their members</span>
-      </div>
-      <div class="step">
-        <div class="n">2</div>
-        <b>Count past fixes</b><span>Who resolved tickets of the same stage before</span>
-      </div>
-      <div class="step">
-        <div class="n">3</div>
-        <b>Count current load</b><span>HDMI tickets each member holds right now</span>
-      </div>
-      <div class="step">
-        <div class="n">4</div>
-        <b>Pick one person</b><span>Most fixes in this stage; ties go to the lowest load</span>
-      </div>
-    </div>
-    <div class="result">
-      <b>Result:</b> that person is preselected as <b>Assignee</b>. You can change or clear it. Rovo
-      shows the same recommendation in chat. If Teamwork Graph is unavailable, the app falls back to
-      Jira search and suggests no assignee.
+      <div class="box green"><b>New ticket</b></div>
+      <div class="box blue"><b>Add evidence</b></div>
+      <div class="box amber"><b>Request more logs</b></div>
+      <div class="box"><b>No ticket needed</b></div>
     </div>
 
-    <h2>5 · Use it from Rovo chat or any AI client</h2>
+    <h2>Assignee recommendation</h2>
+    <div class="row">
+      <div class="box purple"><b>Teams</b><span>from Teamwork Graph</span></div>
+      <div class="arrow">→</div>
+      <div class="box purple"><b>Past fixes</b><span>same stage</span></div>
+      <div class="arrow">→</div>
+      <div class="box purple"><b>Current load</b><span>HDMI tickets held</span></div>
+      <div class="arrow">→</div>
+      <div class="box green"><b>Preselected assignee</b><span>You can change it</span></div>
+    </div>
+
+    <h2>Rovo and MCP</h2>
     <div class="two">
       <div class="box purple">
-        <h3>Rovo Agent: HDMI Evidence Agent</h3>
-        <p class="sm">
-          Ask in Jira chat. The verdict always comes from the rules, never from the LLM.
-        </p>
-        <div class="bubble">"Is there already a ticket for this HDMI failure in my project?"</div>
-        <div class="tool">
-          <span class="rw">READ</span><code>analyze-hdmi-log</code>Log, EDID dump, sample or issue
-        </div>
-        <div class="tool">
-          <span class="rw">READ</span><code>find-related-context</code>Duplicates, fixes, owner
-          team, assignee
-        </div>
-        <div class="tool">
-          <span class="rw w">WRITE</span><code>create-or-add-evidence</code>Only after you agree
-        </div>
-        <div class="note">Quotes only verified log lines and presents causes as candidates.</div>
+        <b>Rovo Agent</b>
+        <span>Analyze · find context · create ticket (only after you agree)</span>
       </div>
       <div class="box blue">
-        <h3>MCP server: HDMI Evidence MCP</h3>
-        <p class="sm">
-          Lets external AI clients and IDE assistants use the same analysis. Read-only.
-        </p>
-        <div class="bubble">"Check this EDID: which modes will the display accept?"</div>
-        <div class="tool">
-          <span class="rw">READ</span><code>analyze-hdmi-log</code>Diagnosis, EDID summary,
-          guardrails, playbook
-        </div>
-        <div class="tool">
-          <span class="rw">READ</span><code>find-related-context</code>Open duplicates, history,
-          known causes
-        </div>
-        <div class="note">
-          No write tools are exposed. Errors come with a how-to-fix hint so the client can retry.
-        </div>
+        <b>MCP server</b>
+        <span>Same analysis for external AI clients · read-only</span>
       </div>
     </div>
 
     <div class="foot">
-      <b>About the rules:</b> R1–R6 are triage heuristics, not specification text. The R1 and R6
-      thresholds and the priorities are policy values chosen for this app, and the sample logs are
-      synthetic.
+      R1–R6 are triage heuristics, not specification text. Sample logs are synthetic.
     </div>
   </body>
 </html>
