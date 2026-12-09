@@ -193,6 +193,56 @@
         border: 2px solid var(--green);
         font-size: 15px;
       }
+      .two {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .two h3 {
+        margin: 0 0 4px;
+        font-size: 17px;
+      }
+      .two .sm {
+        margin: 0 0 10px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .tool {
+        margin-top: 8px;
+        padding: 8px 10px;
+        border-radius: 8px;
+        background: #fff;
+        border: 1px solid var(--line);
+        font-size: 13px;
+      }
+      .tool code {
+        display: inline-block;
+        margin-right: 6px;
+        padding: 1px 6px;
+        border-radius: 4px;
+        background: var(--blue-bg);
+        color: var(--blue);
+        font-weight: 700;
+        font-size: 12px;
+      }
+      .tool .rw {
+        float: right;
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--green);
+      }
+      .tool .rw.w {
+        color: var(--amber);
+      }
+      .bubble {
+        margin: 0 0 10px;
+        padding: 8px 12px;
+        border-radius: 12px 12px 12px 2px;
+        background: #fff;
+        border: 1px solid var(--line);
+        font-size: 13px;
+        font-style: italic;
+      }
       .foot {
         margin-top: 30px;
         padding: 14px 18px;
@@ -321,6 +371,46 @@
       <b>Result:</b> that person is preselected as <b>Assignee</b>. You can change or clear it. Rovo
       shows the same recommendation in chat. If Teamwork Graph is unavailable, the app falls back to
       Jira search and suggests no assignee.
+    </div>
+
+    <h2>5 · Use it from Rovo chat or any AI client</h2>
+    <div class="two">
+      <div class="box purple">
+        <h3>Rovo Agent: HDMI Evidence Agent</h3>
+        <p class="sm">
+          Ask in Jira chat. The verdict always comes from the rules, never from the LLM.
+        </p>
+        <div class="bubble">"Is there already a ticket for this HDMI failure in my project?"</div>
+        <div class="tool">
+          <span class="rw">READ</span><code>analyze-hdmi-log</code>Log, EDID dump, sample or issue
+        </div>
+        <div class="tool">
+          <span class="rw">READ</span><code>find-related-context</code>Duplicates, fixes, owner
+          team, assignee
+        </div>
+        <div class="tool">
+          <span class="rw w">WRITE</span><code>create-or-add-evidence</code>Only after you agree
+        </div>
+        <div class="note">Quotes only verified log lines and presents causes as candidates.</div>
+      </div>
+      <div class="box blue">
+        <h3>MCP server: HDMI Evidence MCP</h3>
+        <p class="sm">
+          Lets external AI clients and IDE assistants use the same analysis. Read-only.
+        </p>
+        <div class="bubble">"Check this EDID: which modes will the display accept?"</div>
+        <div class="tool">
+          <span class="rw">READ</span><code>analyze-hdmi-log</code>Diagnosis, EDID summary,
+          guardrails, playbook
+        </div>
+        <div class="tool">
+          <span class="rw">READ</span><code>find-related-context</code>Open duplicates, history,
+          known causes
+        </div>
+        <div class="note">
+          No write tools are exposed. Errors come with a how-to-fix hint so the client can retry.
+        </div>
+      </div>
     </div>
 
     <div class="foot">
