@@ -21,6 +21,9 @@ import {
   STATUS_APPEARANCE,
   VERDICT_APPEARANCE,
 } from './constant/appearance';
+import { VERDICT } from '../core/constant/verdict';
+import { STAGE_STATUS } from '../core/constant/stages';
+import { INVOKE } from '../core/constant/invoke';
 
 /**
  * Shared analysis presenter used by both the Project Page and the Issue Panel.
@@ -51,7 +54,7 @@ function hypothesisBadge(h, verdict) {
       ? { appearance: 'success', text: 'Source device OK' }
       : { appearance: 'moved', text: 'Source device unchecked' };
   }
-  if (verdict === 'normal') return { appearance: 'success', text: 'No fault' };
+  if (verdict === VERDICT.NORMAL) return { appearance: 'success', text: 'No fault' };
   return h.canRuleOut
     ? { appearance: 'removed', text: 'Fault indicated' }
     : { appearance: 'moved', text: 'Not conclusive' };
@@ -141,7 +144,7 @@ const PinSignalSection = ({ pinChecks = [] }) => {
             <Inline space="space.100" alignBlock="center" shouldWrap>
               <Lozenge
                 appearance={STATUS_APPEARANCE[item.status] ?? 'default'}
-                isBold={item.status === 'fail'}
+                isBold={item.status === STAGE_STATUS.FAIL}
               >
                 {item.level}
               </Lozenge>
@@ -294,7 +297,7 @@ const ValidatorSection = ({ logText, baseValidation }) => {
     setBusy(true);
     setError(null);
     try {
-      const response = await invoke('validateClaim', { text: logText });
+      const response = await invoke(INVOKE.VALIDATE_CLAIM, { text: logText });
       if (response?.error) setError(response.error);
       else if (response?.validation) setInjected(response);
       else setError('The check returned an unexpected response.');

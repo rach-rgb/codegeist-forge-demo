@@ -4,6 +4,7 @@ import { invoke } from '@forge/bridge';
 import { SCENARIO_CATALOG } from '../core/analysis/logGenerator';
 import { DEFAULT_SEED, RANDOM_LOG, RANDOM_LOG_LABEL } from './constant/logSource';
 import { ErrorMessage } from './ErrorMessage';
+import { INVOKE } from '../core/constant/invoke';
 
 /** 로그 선택 목록 하나: 내장 샘플과 "랜덤 로그". 시드와 시나리오 입력은 랜덤 로그를 골랐을 때만 보입니다. */
 
@@ -19,7 +20,7 @@ const RandomLogControls = ({ onGenerated }) => {
     setGenerating(true);
     setError(null);
     try {
-      const res = await invoke('generateScenarioLog', { scenarioId, seed });
+      const res = await invoke(INVOKE.GENERATE_SCENARIO_LOG, { scenarioId, seed });
       if (res?.error) setError(res.error);
       else if (res?.text) onGenerated(res.text);
       else setError('No log was generated.');

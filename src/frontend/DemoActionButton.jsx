@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Button, Inline, LoadingButton, SectionMessage, Stack, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { ErrorMessage } from './ErrorMessage';
+import { INVOKE } from '../core/constant/invoke';
 
 /**
  * 데모 값을 채우는 버튼. 누르면 먼저 지워질 데모 티켓 수를 확인하고, 있으면 사용자가 승인한 뒤에만 실행합니다.
@@ -25,7 +26,7 @@ export const DemoActionButton = ({ label, appearance, action, onResult, onDataCh
       let removed = 0;
       if (toDelete > 0) {
         changed = true;
-        const cleared = await invoke('deleteDemoTickets');
+        const cleared = await invoke(INVOKE.DELETE_DEMO_TICKETS);
         if (cleared.error) {
           setError(cleared.error);
           return;
@@ -48,7 +49,7 @@ export const DemoActionButton = ({ label, appearance, action, onResult, onDataCh
     setBusy(true);
     setError(null);
     try {
-      const data = await invoke('countDemoTickets');
+      const data = await invoke(INVOKE.COUNT_DEMO_TICKETS);
       if (data.error) setError(data.error);
       else if (data.count > 0) setPendingCount(data.count);
       else return run();

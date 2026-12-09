@@ -8,3 +8,6 @@ export const STATUS_PALETTE = {
   [STAGE_STATUS.SKIPPED]: { bg: '#F1F2F4', border: '#758195', text: '#44546F', dash: '4 3' },
   [STAGE_STATUS.MISSING]: { bg: '#F7F8F9', border: '#8590A2', text: '#626F86', dash: '4 3' },
 };
+
+/** 단계 사이 화살표 색 */
+export const ARROW_COLOR = '#758195';

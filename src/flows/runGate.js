@@ -24,6 +24,8 @@ import {
 } from '../services/jira';
 import { getTeamContext, MAX_WORK_ITEMS } from '../services/teamworkGraph';
 import { findKnownCauses } from './knowledge';
+import { VERDICT } from '../core/constant/verdict';
+import { ruleTicketLabel, stageTicketLabel } from '../core/constant/labels';
 
 /**
  * 판정 게이트 서비스. Forge 리졸버 context 를 모르고 값만 받으므로
@@ -34,7 +36,7 @@ const CLOSED_STATUS = /done|closed|resolved|완료|닫힘|해결/i;
 
 const duplicateLabels = (analysis) => {
   const primary = analysis.hits[0];
-  return primary ? [`stage-${primary.stage}`, `rule-${primary.id.toLowerCase()}`] : [];
+  return primary ? [stageTicketLabel(primary.stage), ruleTicketLabel(primary.id)] : [];
 };
 
 /**
@@ -118,7 +120,7 @@ export async function runGate({
   cloudId,
   analysis = analyzeAndValidate(text),
 }) {
-  if (analysis.verdict === 'normal') {
+  if (analysis.verdict === VERDICT.NORMAL) {
     const rule = ruleRecommendation(analysis);
     return {
       analysis,
