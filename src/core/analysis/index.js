@@ -8,6 +8,7 @@ import { evaluateStages, STAGES } from './stages';
 import { evaluateRules } from './rules';
 import { buildTimeline } from './timeline';
 import { validateEvidence } from './validator';
+import { VERDICT } from '../constant/verdict';
 
 /**
  * 로그 텍스트 하나를 분석합니다. 순수 함수이고 저장하지 않습니다.
@@ -25,7 +26,7 @@ export function analyzeLog(text) {
   const { edid: edidHex, ...header } = parsed.header;
   if (events.length === 0) {
     return {
-      verdict: 'empty',
+      verdict: VERDICT.EMPTY,
       header,
       eventCount: 0,
       unknownLines,
@@ -43,9 +44,9 @@ export function analyzeLog(text) {
   const hpdStorm = hits.some((h) => h.id === RULE_ID.HPD_STORM);
   const { stages, lastOk, firstFail, videoOn } = evaluateStages(events, { hpdStorm });
 
-  let verdict = 'unknown';
-  if (hits.length > 0) verdict = 'issue';
-  else if (videoOn) verdict = 'normal';
+  let verdict = VERDICT.UNKNOWN;
+  if (hits.length > 0) verdict = VERDICT.ISSUE;
+  else if (videoOn) verdict = VERDICT.NORMAL;
 
   return {
     verdict,
@@ -92,7 +93,8 @@ export function analyzeAndValidate(text) {
   const checked = {
     ...analysis,
     hits,
-    verdict: analysis.verdict === 'issue' && !hits.length ? 'unknown' : analysis.verdict,
+    verdict:
+      analysis.verdict === VERDICT.ISSUE && !hits.length ? VERDICT.UNKNOWN : analysis.verdict,
     validation,
   };
   const { events } = parseLog(text);

@@ -57,8 +57,8 @@
 ```
 src/index.js            Forge function 진입점 (resolvers 의 handler 재노출)
 src/resolvers/          invoke 이름 등록(index.js)과 핸들러(handlers.js). Forge context 를 읽는 유일한 레이어
-src/core/constant/      순수: 둘 이상의 파일이 쓰는 상수(단계, 규칙 id, 재현 결과, HDMI 한도·FRL 표, 어댑터, 하드웨어 선택값, 머리줄 이름, 케이스 상태, 단계 그림 색)
-src/core/analysis/      순수: solution(Rovo/MCP 응답 모양: 진단·가드레일·다음 도구), parser, stages, rules, timeline, ticket(초안·ADF), validator, index(analyzeLog, analyzeAndValidate), edid(EDID 해석), bandwidthMatrix(대역폭·재현 레시피), signalTelemetry(연결 구성·핀 점검), hypotheses·causalValidator(가설·인과 주장 검사), enriched(deriveEnrichedAnalysis: 위 부가 정보를 모음. 화면·티켓 본문·Rovo/MCP 가 함께 씀)
+src/core/constant/      순수: 둘 이상의 파일이 쓰는 상수(단계, 규칙 id, 재현 결과, HDMI 한도·FRL 표, 어댑터, 하드웨어 선택값, 머리줄 이름, 케이스 상태, 단계 그림 색, 판정 값, 티켓 라벨, Jira 키 형식, 화면 호출 이름)
+src/core/analysis/      순수: solution(Rovo/MCP 응답 모양: 진단·가드레일·다음 도구), parser, stages, rules, timeline, ticket(초안·코멘트), adf(ADF 조립 도우미), validator, index(analyzeLog, analyzeAndValidate), edid(EDID 해석), bandwidthMatrix(대역폭·재현 레시피), signalTelemetry(연결 구성·핀 점검), hypotheses·causalValidator(가설·인과 주장 검사), enriched(deriveEnrichedAnalysis: 위 부가 정보를 모음. 화면·티켓 본문·Rovo/MCP 가 함께 씀)
 src/core/gate/          순수: recommend(추천·중복 매칭), history(해결 이력·팀 순위), verdict(판정 기록 모양), knowledge(원인 확정 모양·알려진 원인 묶기)
 src/flows/              서비스를 불러 한 업무를 끝내는 흐름: runGate(판정 게이트), tickets(새 티켓·근거 추가), record(판정 기록 읽기·쓰기), knowledge(원인 티켓 목록·원인 확정·알려진 원인 찾기)
 src/rovo/               Rovo action 진입점(actions.js: 입력 고르기·검사). 리졸버처럼 flows·core 를 불러 씀
@@ -67,6 +67,7 @@ src/demo/               데모 이력: history.json(데이터), seed.js(순수: 
 src/data/samples.js     내장 샘플 로그 5종 (Simulated)과 id 목록·기본 샘플·조회 함수
 src/frontend/           UI Kit 화면 (파일별 역할은 아래 "프런트엔드 화면" 절)
 src/frontend/constant/  화면 전용 상수: Lozenge 색 (appearance.js), 로그 선택 항목 (logSource.js)
+src/frontend/format.js  화면 공용 시각 표시 함수
 test/                   Jest 단위 테스트. @forge/api 는 test/forgeApiMock.js 로 목
 ```
 
@@ -93,7 +94,11 @@ test/                   Jest 단위 테스트. @forge/api 는 test/forgeApiMock.
 | 파일                              | 담는 값                                                                                                                                  |
 | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `core/constant/stages.js`         | 단계 id(`STAGE`), 이름, 상태 값(`STAGE_STATUS`), 상태 문구(`STATUS_TEXT`)                                                                |
-| `core/constant/rules.js`          | 규칙 id(`RULE_ID`), 우선순위 순서, HPD 폭주·EDID 대기 기준값                                                                             |
+| `core/constant/rules.js`          | 규칙 id(`RULE_ID`), 우선순위(`PRIORITY`)와 순서, HPD 폭주·EDID 대기 기준값                                                               |
+| `core/constant/verdict.js`        | 분석 판정 값(`VERDICT`)                                                                                                                  |
+| `core/constant/labels.js`         | 사례 티켓 공통 라벨(`BASE_LABELS`)과 단계·규칙 라벨 만드는 함수                                                                          |
+| `core/constant/jira.js`           | 이슈 키·프로젝트 키 형식                                                                                                                 |
+| `core/constant/invoke.js`         | 화면이 서버 함수를 부르는 이름(`INVOKE`). 화면과 `resolvers/index.js` 가 같이 씀                                                         |
 | `core/constant/outcomes.js`       | 재현 결과 키(`OUTCOME`)와 이름                                                                                                           |
 | `core/constant/hdmi.js`           | HDMI 1.4/2.0 한도, FRL 표(코드·이름·Gbps 한 목록), 기본 모드, 기본 CEC 주소                                                              |
 | `core/constant/adapters.js`       | 어댑터 종류(`ADAPTER_KINDS`)와 id. 로그 헤더 `adapter=` 에는 id 를 적음                                                                  |

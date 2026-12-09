@@ -1,6 +1,7 @@
 import { HOST_EXONERATION_PATTERN, OVERCLAIM_PATTERNS } from './causalValidator';
 import { deriveEnrichedAnalysis } from './enriched';
 import { stageLabel } from './stages';
+import { VERDICT } from '../constant/verdict';
 
 /**
  * Rovo action / MCP 도구 응답 만들기 (순수 함수).
@@ -46,7 +47,7 @@ function headline(analysis) {
     const stage = analysis.stages.find((s) => s.id === primary.stage);
     return `${primary.id} ${primary.title} at the ${stageLabel(primary.stage)} stage (${stage?.status ?? 'unknown'}), suggested priority ${primary.priority}.`;
   }
-  if (analysis.verdict === 'normal')
+  if (analysis.verdict === VERDICT.NORMAL)
     return 'Normal connection: reached VIDEO ON with no rule matched.';
   return VERDICT_MEANING[analysis.verdict] ?? 'No diagnosis.';
 }
@@ -266,14 +267,14 @@ export function buildEdidSolution(edid, { sinkSpec, modes }) {
 
 /** analyze-hdmi-log 다음 단계 */
 export function nextAfterAnalyze(analysis, logInput) {
-  if (analysis.verdict === 'issue')
+  if (analysis.verdict === VERDICT.ISSUE)
     return {
       tool: ACTION_KEYS.context,
       reason:
         'Before writing to Jira, check open duplicates, resolution history and the owner team for this stage.',
       inputs: { ...logInput, projectKey: '<Jira project key, e.g. PROJ>' },
     };
-  if (analysis.verdict === 'normal')
+  if (analysis.verdict === VERDICT.NORMAL)
     return { tool: null, reason: 'The connection is normal. Do not create a ticket.' };
   return {
     tool: null,

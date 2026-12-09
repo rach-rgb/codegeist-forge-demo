@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Heading, Link, SectionMessage, Stack, Text } from '@forge/react';
 import { DemoActionButton } from './DemoActionButton';
+import { INVOKE } from '../core/constant/invoke';
 
 /**
  * 프로젝트 페이지 맨 위: 데모 이력(가상 과거 티켓) 불러오기.
@@ -24,7 +25,7 @@ export const DemoHistory = ({ onChanged }) => {
       <Text>Create simulated past tickets so the decision gate has history to show.</Text>
       <DemoActionButton
         label="Load demo history"
-        action="loadDemoHistory"
+        action={INVOKE.LOAD_DEMO_HISTORY}
         onResult={setResult}
         onDataChanged={onChanged}
       />

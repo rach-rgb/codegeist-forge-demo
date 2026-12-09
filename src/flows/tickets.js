@@ -15,6 +15,9 @@ import {
   setIssueProperty,
 } from '../services/jira';
 import { readVerdict, recordDecision } from './record';
+import { VERDICT } from '../core/constant/verdict';
+import { SUMMARY_MAX_CHARS } from '../core/constant/limits';
+import { ISSUE_KEY } from '../core/constant/jira';
 
 /**
  * Jira 에 쓰는 업무 흐름: 새 티켓 만들기, 기존 티켓에 근거 추가.
@@ -26,8 +29,6 @@ import { readVerdict, recordDecision } from './record';
 const STORED_TIMELINE_EVENTS = 120;
 const STORED_BUDGET_BYTES = 30 * 1024;
 export const STORED_VERSION = 3;
-const SUMMARY_MAX = 255;
-export const ISSUE_KEY = /^[A-Z][A-Z0-9_]*-\d+$/;
 
 const fail = (error) => ({ error });
 
@@ -146,7 +147,7 @@ export async function createTicketFromLog({
   const summary =
     String(wantedSummary ?? '')
       .trim()
-      .slice(0, SUMMARY_MAX) || draft.summary;
+      .slice(0, SUMMARY_MAX_CHARS) || draft.summary;
   const priority = PRIORITY_ORDER.includes(wantedPriority) ? wantedPriority : draft.priority;
   const description = sample
     ? { ...draft.description, content: [demoNote(sample), ...draft.description.content] }
@@ -206,7 +207,7 @@ export async function addEvidenceToIssue({ projectKey, issueKey, text, gate, acc
 
   const logText = text ?? '';
   const { analysis, dropped } = analyzeChecked(logText);
-  if (analysis.verdict !== 'issue')
+  if (analysis.verdict !== VERDICT.ISSUE)
     return fail('No problem was found in this log, so no evidence was added.');
 
   const [existing, stored] = await Promise.all([readVerdict(key), getIssueProperty(key)]);

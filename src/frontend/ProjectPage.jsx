@@ -29,6 +29,8 @@ import { ErrorMessage } from './ErrorMessage';
 import { HardwareContextPicker } from './HardwareContextPicker';
 import { LogSource } from './LogSource';
 import { RealDeviceHelper } from './RealDeviceHelper';
+import { VERDICT } from '../core/constant/verdict';
+import { INVOKE } from '../core/constant/invoke';
 
 /** Project page: demo history, log/EDID input, analysis, decision gate, and case confirmation */
 
@@ -63,7 +65,7 @@ const TicketPreview = ({ text, draft, priorities, gate, onCreated }) => {
     setCreating(true);
     setError(null);
     try {
-      const result = await invoke('createTicket', {
+      const result = await invoke(INVOKE.CREATE_TICKET, {
         text,
         summary,
         priority,
@@ -164,7 +166,7 @@ function buildConfirmationPayload({
     cableLine: `${topology.cable.badge} · ${topology.cable.summary}`,
     diagnosisLine: primary
       ? `${primary.id} ${primary.title} (${validation.verifiedLines} verified evidence lines)`
-      : `Verdict: ${analysis?.verdict ?? 'unknown'}`,
+      : `Verdict: ${analysis?.verdict ?? VERDICT.UNKNOWN}`,
     reproRecipeLines: reproRecipe?.lines ?? [],
   };
 }
@@ -186,7 +188,7 @@ const App = () => {
   const lastGateText = useRef('');
 
   useEffect(() => {
-    invoke('getSamples')
+    invoke(INVOKE.GET_SAMPLES)
       .then((data) => setSamples(data.samples ?? []))
       .catch(() => setSamples([]));
   }, []);
@@ -216,7 +218,7 @@ const App = () => {
     setGateError(null);
     setGateLoading(true);
     try {
-      const data = await invoke('getDecision', { text: logToCheck });
+      const data = await invoke(INVOKE.GET_DECISION, { text: logToCheck });
       if (seq !== gateSeq.current) return;
       if (data.error) {
         setGateError(data.error);
@@ -238,7 +240,12 @@ const App = () => {
   const effectiveText = applyHardwareContextOverrides(text, hardware);
 
   useEffect(() => {
-    if (!result || confirmation || ['normal', 'empty'].includes(result.analysis.verdict)) return;
+    if (
+      !result ||
+      confirmation ||
+      [VERDICT.NORMAL, VERDICT.EMPTY].includes(result.analysis.verdict)
+    )
+      return;
     if (effectiveText === lastGateText.current) return;
     const timer = setTimeout(() => {
       loadGate(effectiveText, { preserveDecision: true });
@@ -251,7 +258,7 @@ const App = () => {
    * or miss the new ones, so run it again for the analyzed log (including current hardware picks).
    */
   const onDemoChanged = () => {
-    if (!result || ['normal', 'empty'].includes(result.analysis.verdict)) return;
+    if (!result || [VERDICT.NORMAL, VERDICT.EMPTY].includes(result.analysis.verdict)) return;
     setConfirmation(null);
     loadGate(effectiveText);
   };
@@ -273,11 +280,11 @@ const App = () => {
     setAnalyzing(true);
     reset();
     try {
-      const data = await invoke('analyzeLog', { text });
+      const data = await invoke(INVOKE.ANALYZE_LOG, { text });
       if (data.error) setError(data.error);
       else {
         setResult(data);
-        if (!['normal', 'empty'].includes(data.analysis.verdict)) loadGate(text);
+        if (![VERDICT.NORMAL, VERDICT.EMPTY].includes(data.analysis.verdict)) loadGate(text);
       }
     } catch (err) {
       setError(err.message);

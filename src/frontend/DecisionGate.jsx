@@ -13,6 +13,8 @@ import { invoke } from '@forge/bridge';
 import { gateRecordOf } from '../core/gate/verdict';
 import { ErrorMessage } from './ErrorMessage';
 import { KnownCauses } from './KnownCauses';
+import { INVOKE } from '../core/constant/invoke';
+import { formatDate } from './format';
 
 /**
  * 판정 게이트 카드: 추천 결정(규칙 기준)을 보여주고
@@ -61,7 +63,7 @@ const HistoryList = ({ history }) => {
             {issueLink(item)} {item.summary}
             {item.sameRule ? ' · same rule' : ''}
             {item.assignee ? ` · resolved by ${item.assignee.name}` : ''}
-            {item.resolvedAt ? ` · ${item.resolvedAt.slice(0, 10)}` : ''}
+            {item.resolvedAt ? ` · ${formatDate(item.resolvedAt)}` : ''}
           </Text>
           {item.note && <Text>Last comment: {item.note}</Text>}
         </Stack>
@@ -127,7 +129,7 @@ const AddEvidence = ({ text, gate, onDone }) => {
     setBusy(true);
     setError(null);
     try {
-      const result = await invoke('addEvidence', {
+      const result = await invoke(INVOKE.ADD_EVIDENCE, {
         text,
         issueKey: target?.value,
         gate: gateRecordOf(gate),

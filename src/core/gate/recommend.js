@@ -1,5 +1,7 @@
 import { buildSummary, summarySuffix, summaryTag } from '../analysis/ticket';
 import { recommendAssignee } from './history';
+import { VERDICT } from '../constant/verdict';
+import { STAGE_STATUS } from '../constant/stages';
 
 /**
  * 판정 게이트 (순수 함수).
@@ -52,7 +54,9 @@ export function matchDuplicates(analysis, items = []) {
 /** 보류일 때 화면에 보여줄 "더 필요한 로그" 안내 */
 export function holdHints(analysis) {
   const hints = [];
-  const missing = analysis.stages.filter((s) => s.status === 'missing').map((s) => s.label);
+  const missing = analysis.stages
+    .filter((s) => s.status === STAGE_STATUS.MISSING)
+    .map((s) => s.label);
   if (missing.length)
     hints.push(
       `Stages not in the log: ${missing.join(', ')}. Please collect logs covering those stages.`,
@@ -72,7 +76,7 @@ export function holdHints(analysis) {
  * @returns {{ decision, reasons: string[], duplicateKey: string|null, priority: string|null }}
  */
 export function ruleRecommendation(analysis, duplicates = []) {
-  if (analysis.verdict === 'normal') {
+  if (analysis.verdict === VERDICT.NORMAL) {
     return {
       decision: 'normal',
       reasons: ['No rule matched and the connection reached VIDEO ON.'],
