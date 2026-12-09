@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>HDMI Log Analyzer: how it works</title>
+    <style>
+      :root {
+        --ink: #172b4d;
+        --muted: #5e6c84;
+        --line: #dfe1e6;
+        --blue: #0c66e4;
+        --blue-bg: #e9f2ff;
+        --green: #1f845a;
+        --green-bg: #dcfff1;
+        --amber: #b65c02;
+        --amber-bg: #fff7d6;
+        --red: #c9372c;
+        --red-bg: #ffeceb;
+        --purple: #6e5dc6;
+        --purple-bg: #f3f0ff;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 36px 40px 40px;
+        width: 1200px;
+        background: #fff;
+        color: var(--ink);
+        font-family: -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 30px;
+      }
+      .sub {
+        margin: 0 0 28px;
+        color: var(--muted);
+        font-size: 16px;
+      }
+      h2 {
+        margin: 34px 0 12px;
+        font-size: 14px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .row {
+        display: flex;
+        align-items: stretch;
+        gap: 12px;
+      }
+      .arrow {
+        align-self: center;
+        font-size: 26px;
+        color: var(--muted);
+      }
+      .box {
+        flex: 1;
+        padding: 14px 16px;
+        border: 2px solid var(--line);
+        border-radius: 10px;
+        background: #fff;
+      }
+      .box b {
+        display: block;
+        margin-bottom: 4px;
+        font-size: 16px;
+      }
+      .box span {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .blue {
+        border-color: var(--blue);
+        background: var(--blue-bg);
+      }
+      .green {
+        border-color: var(--green);
+        background: var(--green-bg);
+      }
+      .amber {
+        border-color: var(--amber);
+        background: var(--amber-bg);
+      }
+      .red {
+        border-color: var(--red);
+        background: var(--red-bg);
+      }
+      .purple {
+        border-color: var(--purple);
+        background: var(--purple-bg);
+      }
+      .stage {
+        flex: 1;
+        text-align: center;
+      }
+      .stage .name {
+        padding: 12px 6px;
+        border-radius: 10px;
+        background: var(--ink);
+        color: #fff;
+        font-weight: 700;
+        font-size: 17px;
+      }
+      .stage .rules {
+        margin-top: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        align-items: center;
+      }
+      .chip {
+        width: 100%;
+        padding: 5px 6px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+        border: 1px solid var(--red);
+        background: var(--red-bg);
+        color: var(--red);
+      }
+      .chip.med {
+        border-color: var(--amber);
+        background: var(--amber-bg);
+        color: var(--amber);
+      }
+      .chip.none {
+        visibility: hidden;
+      }
+      .note {
+        margin-top: 10px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+      }
+      .grid .box b {
+        font-size: 15px;
+      }
+      .tag {
+        display: inline-block;
+        margin-bottom: 6px;
+        padding: 2px 8px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        background: #fff;
+        border: 1px solid currentColor;
+      }
+      .steps {
+        display: flex;
+        gap: 10px;
+      }
+      .step {
+        flex: 1;
+        padding: 14px;
+        border-radius: 10px;
+        background: var(--purple-bg);
+        border: 2px solid var(--purple);
+        position: relative;
+      }
+      .step .n {
+        width: 26px;
+        height: 26px;
+        margin-bottom: 8px;
+        border-radius: 50%;
+        background: var(--purple);
+        color: #fff;
+        font-weight: 700;
+        text-align: center;
+        line-height: 26px;
+      }
+      .step b {
+        display: block;
+        font-size: 15px;
+        margin-bottom: 4px;
+      }
+      .step span {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .result {
+        margin-top: 12px;
+        padding: 14px 18px;
+        border-radius: 10px;
+        background: var(--green-bg);
+        border: 2px solid var(--green);
+        font-size: 15px;
+      }
+      .foot {
+        margin-top: 30px;
+        padding: 14px 18px;
+        border-radius: 10px;
+        background: var(--amber-bg);
+        border: 1px dashed var(--amber);
+        font-size: 13px;
+        color: #5b3a00;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>HDMI Log Analyzer</h1>
+    <p class="sub">
+      From a raw HDMI connection log to a Jira ticket with the right evidence and the right owner.
+    </p>
+
+    <h2>1 · The flow</h2>
+    <div class="row">
+      <div class="box blue"><b>HDMI log + EDID</b><span>Pasted, sampled or generated</span></div>
+      <div class="arrow">→</div>
+      <div class="box blue">
+        <b>Deterministic analysis</b><span>5 stages and rules R1–R6, no LLM guessing</span>
+      </div>
+      <div class="arrow">→</div>
+      <div class="box blue">
+        <b>Validator</b><span>Every cited line must exist in the log</span>
+      </div>
+      <div class="arrow">→</div>
+      <div class="box purple">
+        <b>Decision Gate</b><span>Uses Teamwork Graph and Jira history</span>
+      </div>
+      <div class="arrow">→</div>
+      <div class="box green"><b>Jira ticket</b><span>After a person confirms</span></div>
+    </div>
+
+    <h2>2 · Where it fails: 5 stages, 6 rules</h2>
+    <div class="row">
+      <div class="stage">
+        <div class="name">HPD</div>
+        <div class="rules">
+          <div class="chip">R1 HPD storm</div>
+          <div class="chip none">.</div>
+        </div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="stage">
+        <div class="name">EDID</div>
+        <div class="rules">
+          <div class="chip">R2 EDID read failed</div>
+          <div class="chip med">R6 No EDID after HPD</div>
+        </div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="stage">
+        <div class="name">Link (FRL / TMDS)</div>
+        <div class="rules">
+          <div class="chip">R3 No video after FRL failure</div>
+          <div class="chip med">R4 TMDS fallback</div>
+        </div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="stage">
+        <div class="name">HDCP</div>
+        <div class="rules">
+          <div class="chip">R5 Authentication failed</div>
+          <div class="chip none">.</div>
+        </div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="stage">
+        <div class="name">VIDEO</div>
+        <div class="rules">
+          <div class="chip none">.</div>
+          <div class="chip none">.</div>
+        </div>
+      </div>
+    </div>
+    <div class="note">
+      Verdict: <b>issue</b> if a rule matched · <b>normal</b> if video came up · <b>unknown</b> if
+      neither · <b>empty</b> if no events.
+    </div>
+
+    <h2>3 · Decision Gate: what to do with the finding</h2>
+    <div class="grid">
+      <div class="box green">
+        <span class="tag" style="color: var(--green)">NEW</span><b>File a new ticket</b
+        ><span>Issue found, no open ticket with the same rule</span>
+      </div>
+      <div class="box blue">
+        <span class="tag" style="color: var(--blue)">ADD</span><b>Add evidence</b
+        ><span>An open ticket with the same rule already exists</span>
+      </div>
+      <div class="box amber">
+        <span class="tag" style="color: var(--amber)">HOLD</span><b>Request more logs</b
+        ><span>Too little evidence (under 3 lines) or no match</span>
+      </div>
+      <div class="box">
+        <span class="tag" style="color: var(--muted)">NORMAL</span><b>No ticket needed</b
+        ><span>The connection reached video</span>
+      </div>
+    </div>
+    <div class="note">The gate only recommends. A person makes the final choice.</div>
+
+    <h2>4 · Who should get the ticket</h2>
+    <div class="steps">
+      <div class="step">
+        <div class="n">1</div>
+        <b>Find the teams</b
+        ><span>Teamwork Graph: teams contributing to the project and their members</span>
+      </div>
+      <div class="step">
+        <div class="n">2</div>
+        <b>Count past fixes</b><span>Who resolved tickets of the same stage before</span>
+      </div>
+      <div class="step">
+        <div class="n">3</div>
+        <b>Count current load</b><span>HDMI tickets each member holds right now</span>
+      </div>
+      <div class="step">
+        <div class="n">4</div>
+        <b>Pick one person</b><span>Most fixes in this stage; ties go to the lowest load</span>
+      </div>
+    </div>
+    <div class="result">
+      <b>Result:</b> that person is preselected as <b>Assignee</b>. You can change or clear it. Rovo
+      shows the same recommendation in chat. If Teamwork Graph is unavailable, the app falls back to
+      Jira search and suggests no assignee.
+    </div>
+
+    <div class="foot">
+      <b>About the rules:</b> R1–R6 are triage heuristics, not specification text. The R1 and R6
+      thresholds and the priorities are policy values chosen for this app, and the sample logs are
+      synthetic.
+    </div>
+  </body>
+</html>

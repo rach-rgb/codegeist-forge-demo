@@ -45,28 +45,11 @@ Only a standard Jira Software project with issue-creation permission is required
 
 ## How It Works
 
-### At a glance
+![HDMI Log Analyzer overview: flow, stages and rules, decision gate, assignee recommendation](docs/overview/overview.png)
 
-```mermaid
-flowchart LR
-    LOG["HDMI log<br/>+ EDID bytes"] --> PARSE["Parse<br/>events and header"]
-    PARSE --> STAGES["5 stages<br/>HPD, EDID, Link, HDCP, VIDEO"]
-    PARSE --> RULES["Rules R1-R6"]
-    STAGES --> VERDICT{"Verdict"}
-    RULES --> VERDICT
-    VERDICT --> VALID["Validator<br/>checks cited lines"]
-    VALID --> GATE["Decision Gate"]
-    TWG[("Teamwork Graph<br/>teams, work items")] --> GATE
-    JQL[("Jira search<br/>duplicates, history")] --> GATE
-    GATE -->|"person confirms"| JIRA["Jira ticket<br/>+ evidence + assignee"]
-    ROVO(["Rovo Agent / MCP"]) -.->|"same analysis and gate"| GATE
-```
+The source of this picture is [docs/overview/overview.html](docs/overview/overview.html).
 
-### 1. From log to verdict
-
-Every resolver and Rovo action runs the same pure function (`analyzeAndValidate`), so the screen, the ticket text and the agent always agree.
-
-**Log format** (`src/core/analysis/parser.js`): one event per line, plus optional `#` header lines for device context.
+**Log format.** One event per line, with optional `#` header lines for device context. The format is defined by this app (real hardware does not write such lines), and the built-in samples are synthetic.
 
 ```text
 # sink=Monitor-Kite27 fw=1.08 port=HDMI1
@@ -77,113 +60,18 @@ Every resolver and Rovo action runs the same pure function (`analyzeAndValidate`
 09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60
 ```
 
-- `HH:MM:SS.mmm SRC|SNK EVENT key=value ...`: `SRC` is the source (PC, console), `SNK` the sink (monitor, TV).
-- Known events: `RESUME`, `HPD`, `EDID_READ`, `MODE_REQUEST`, `FRL_TRAIN`, `TMDS_FALLBACK`, `HDCP_AUTH`, `VIDEO`, `ERROR`. Lines that do not match are reported as unrecognized instead of being dropped silently.
-- `edid=<hex>` on an `EDID_READ` line (or `# edid=` in the header) carries real E-EDID bytes for the EDID decoder.
-- This line format is defined by this app. Real hardware does not write such lines, so real captures are converted into it (for example with `tools/collect-windows/`). The built-in samples are **synthetic (Simulated)** data with fictional devices.
+**Rovo Agent and MCP.** Both call the same analysis and gate, so chat answers match the screen, including the recommended assignee. The Rovo action that writes to Jira runs only after the user agrees and does not assign anyone; assigning happens on the project page. The MCP server exposes read-only tools only.
 
-**Stages** (`src/core/analysis/stages.js`): the connection is judged in order `HPD → EDID → Link (FRL/TMDS) → HDCP → VIDEO`. Each stage ends as `Passed`, `Passed (degraded)` (for example FRL failed but TMDS fallback brought video up), `Failed`, `Not in log (skipped)` (for example no HDCP for unprotected content) or `Not reached`. The analysis also reports the last passed stage and the first failed one.
+**How far the rules can be trusted.** R1–R6 are practical triage heuristics, not a transcription of the HDMI or HDCP specifications.
 
-```mermaid
-flowchart LR
-    HPD["HPD"] --> EDID["EDID"] --> LINK["Link<br/>FRL / TMDS"] --> HDCP["HDCP"] --> VIDEO["VIDEO"]
-    R1["R1 HPD Storm"] -.-> HPD
-    R6["R6 No EDID after HPD"] -.-> EDID
-    R2["R2 EDID Read Failure"] -.-> EDID
-    R3["R3 No video after FRL failure"] -.-> LINK
-    R4["R4 TMDS fallback"] -.-> LINK
-    R5["R5 HDCP failure"] -.-> HDCP
-```
-
-**Rules R1–R6** (`src/core/analysis/rules.js`): each rule is a small function over the parsed events that returns its evidence lines or nothing. Hits are sorted by suggested priority, and the top hit is the primary finding.
-
-**Verdict** (`src/core/constant/verdict.js`):
-
-| Verdict   | Meaning                                                            |
-| --------- | ------------------------------------------------------------------ |
-| `issue`   | At least one rule matched.                                         |
-| `normal`  | No rule matched and the log reaches `VIDEO state=ON`.              |
-| `unknown` | No rule matched and there is no `VIDEO ON` either: not enough log. |
-| `empty`   | No events were found in the input.                                 |
-
-Before anything is shown or stored, the **Validator** checks that every cited evidence line exists in the log and drops the ones that do not.
-
-### 2. Decision Gate
-
-```mermaid
-flowchart TD
-    V{"Verdict"} -->|normal| N["Normal<br/>no ticket needed"]
-    V -->|"unknown / few evidence lines"| H["Hold<br/>request more logs"]
-    V -->|issue| D{"Open ticket with<br/>the same rule?"}
-    D -->|yes| A["Add evidence<br/>to the existing ticket"]
-    D -->|no| NEW["File a new ticket<br/>priority from top rule"]
-```
-
-For an `issue` verdict, the gate (`src/flows/runGate.js`, `src/core/gate/recommend.js`) recommends one of four decisions. Nothing is written to Jira until a person confirms.
-
-| Decision                               | Recommended when                                                                                           |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| **Normal (no ticket needed)**          | The verdict is `normal`.                                                                                   |
-| **Hold (request more logs)**           | No rule matched, or the top rule has fewer than 3 evidence lines. The gate lists what to collect.          |
-| **Add evidence to an existing ticket** | An open ticket with the same rule prefix (`[HDMI R4] ...`) already exists; the closest match is suggested. |
-| **File a new ticket**                  | Otherwise. The priority comes from the top rule.                                                           |
-
-The recommendation is a suggestion: the person can pick any of the four decisions, and the choice is recorded on the ticket. Afterwards, the issue panel records the reproduction result (`Confirmed`, `Rejected` or `Needs more data`) and the **Root cause**, which feeds the known causes shown by later gates.
-
-### 3. Assignee recommendation with Teamwork Graph and Rovo
-
-The gate picks a team and one person from the context of the project. All Teamwork Graph calls run as the signed-in user (`asUser`) and never write.
-
-```mermaid
-flowchart TD
-    A["Analysis: stage + rule"] --> B["Teamwork Graph<br/>project work items"]
-    A --> C["Jira search<br/>done tickets of the same stage"]
-    A --> T["Teamwork Graph<br/>project teams and members"]
-    B --> DUP["Open duplicates"]
-    C --> SOLVED["Who solved this stage before"]
-    T --> LOAD["HDMI tickets each member holds now"]
-    SOLVED --> RANK["Rank teams by tickets solved"]
-    LOAD --> PICK
-    RANK --> PICK["Pick the person<br/>most solved, then lowest load"]
-    PICK --> PRE["Preselected as Assignee<br/>on the new ticket"]
-```
-
-1. **Open duplicates.** Teamwork Graph lists the project's most recently updated work items (up to 100); items whose summary starts with the same `[HDMI Rn]` tag and are not done count as duplicates. If Teamwork Graph fails or finds none, a JQL search for open issues with the same stage and rule labels is used instead.
-2. **Resolution history.** A JQL search finds done tickets with the same stage label (same rule first) and counts who resolved them. The latest few also show their last comment as the fix that worked.
-3. **Teams.** Teamwork Graph returns the Atlassian Teams that contribute to the project, up to 3 teams with up to 5 members each. For each member it counts the HDMI case tickets (`[HDMI Rn]` summaries) currently assigned to them.
-4. **Team ranking.** Each member gets a `solved` count from step 2. Teams are ordered by the sum, so the team that has actually fixed this stage before comes first and becomes the recommended team.
-5. **Assignee.** In the recommended team (the first team that has people with an account), the gate picks the member with the most tickets solved in this stage; ties go to the member with the fewest HDMI tickets assigned. The person is preselected as **Assignee** when creating the ticket and can be changed or cleared. If Jira rejects the assignment, the ticket is created unassigned and a warning is shown.
-
-If Teamwork Graph is unavailable or the project has no linked team, the gate still works: duplicates and history come from JQL, and no team or assignee is suggested.
-
-**Rovo Agent and MCP.** `analyze-hdmi-log` and `find-related-context` call the same analysis and gate, so the agent reports the same duplicates, history, owner teams, known causes and `recommendedAssignee`. The Rovo `create-or-add-evidence` action only runs after the user agrees, and when the gate recommends anything other than a new ticket or adding evidence it writes nothing and returns a link to the screen. It does not set an assignee itself; assigning happens in the project page. The MCP server exposes only the read-only tools.
-
-### Code layers
-
-```mermaid
-flowchart TD
-    UI["frontend<br/>Project page, Issue panel"] --> RES["resolvers"]
-    ROVOA["rovo<br/>agent and MCP actions"] --> FLOWS
-    RES --> FLOWS["flows<br/>gate, tickets, record, knowledge"]
-    FLOWS --> SVC["services<br/>Jira REST, Teamwork Graph"]
-    CORE["core<br/>pure analysis and gate logic"]
-    UI -.-> CORE
-    RES -.-> CORE
-    FLOWS -.-> CORE
-```
-
-### 4. How far the rules can be trusted
-
-R1–R6 are practical triage heuristics, not a transcription of the HDMI or HDCP specifications.
-
-- The thresholds of **R1** (6 state changes within 2 s) and **R6** (2 s wait for an EDID read) and the suggested priorities (including High vs. Highest) are policy values chosen for this app. The HDMI specification does not define them.
-- The R5 sample reason `RI_MISMATCH` is a Ri value check from HDCP 1.x. HDCP 2.x authenticates differently (for example the locality check), so treat that token in the 2.x samples as illustrative.
-- Pin numbers, the FRL rate table, SCDC register locations and the TMDS clock limits follow the public HDMI documentation. The log line format and `reason` tokens are defined by this app.
-- Every ticket presents causes as **candidates**, and the Validator blocks overclaims such as "proves that" or "rules out all PC".
+- The thresholds of R1 (6 state changes within 2 s) and R6 (2 s wait for an EDID read) and the suggested priorities are policy values chosen for this app.
+- The `RI_MISMATCH` reason in the HDCP 2.x sample logs is HDCP 1.x terminology (HDCP 2.x uses a locality check), so treat it as illustrative.
+- Pin numbers, the FRL rate table, SCDC register locations and TMDS clock limits follow the public HDMI documentation.
+- Causes are always presented as candidates, and the Validator blocks overclaims such as "proves that".
 
 ---
 
-## Deterministic Rule Set (`src/core/analysis/rules.js`)
+## Deterministic Rule Set
 
 | ID   | Rule Title                          | Stage             | Suggested Priority | Condition                                                                       |
 | ---- | ----------------------------------- | ----------------- | ------------------ | ------------------------------------------------------------------------------- |
@@ -202,26 +90,6 @@ R1–R6 are practical triage heuristics, not a transcription of the HDMI or HDCP
 - **Jira Issue Property Limit (32 KB)**: Stored raw logs in `hdmi-analysis` are capped at `12,000` characters (`STORED_LOG_CHARS`), and `hdmi-verdict` retains the latest `50` decision/outcome entries.
 - **Teamwork Graph Preview & Team Seeding**: Teamwork Graph curated queries degrade gracefully to JQL search when unavailable or when no Atlassian Team is linked. Demo tickets are replaced (not duplicated) each time you fill demo values.
 - **Rovo Availability**: Test sites without Rovo enabled still run the complete analysis, Decision Gate and Jira issue panel workflow standalone.
-
----
-
-## Repository Structure
-
-```text
-manifest.yml                     Forge app manifest (project page, issue panel, rovo:agent, rovo:mcp, actions)
-src/index.js                     Forge function entrypoint
-src/core/constant/               Shared constants (stage / rule / outcome ids, HDMI limits, adapter kinds, header labels)
-src/core/analysis/               Pure functions: parser, stages, rules, edid, bandwidthMatrix, signalTelemetry, hypotheses, causalValidator, logGenerator, diagramSvg, timeline, ticket, validator
-src/core/gate/                   Pure functions: recommend, history, verdict, knowledge
-src/flows/                       Orchestration flows: runGate, tickets, record, knowledge
-src/rovo/                        Rovo/MCP action entry points (response builder: src/core/analysis/solution.js)
-src/demo/                        Demo history seeder (12 synthetic past HDMI tickets, 9 known causes) and demo ticket cleanup
-src/data/samples.js              5 built-in synthetic HDMI + SCDC + EDID hex samples
-src/resolvers/                   Forge UI Kit backend resolvers
-src/services/                    Jira REST, Teamwork Graph (asUser)
-src/frontend/                    Forge UI Kit React components (ProjectPage, IssuePanel, AnalysisView, StageDiagram, CaseConfirmation, HardwareContextPicker, RealDeviceHelper, DecisionGate, KnownCauses, RootCause, DemoHistory, EmptyPanel, ErrorMessage)
-test/                            Jest unit test suites
-```
 
 ---
 
