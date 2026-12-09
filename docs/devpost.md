@@ -91,3 +91,55 @@ Codegeist 2026 Devpost([개요](https://codegeist2026.devpost.com/), [규정](ht
 | 심사 대비       | 하드코딩된 데모 경로가 아니라 입력 로그를 실제로 분석한다는 점을 영상에서 보여 줌.                                                                            |
 | 주의            | `rovo:mcp` 앱은 2027-01-05 부터 `app.rovo` 메타데이터가 필수인데 현재 CLI 스키마가 받지 않음 (`manifest.yml` 주석 참고). 제출 전 CLI 지원 여부 확인.          |
 | 제출            | 12-22 12:00 PST (12-23 05:00 KST) 보다 하루 이상 일찍 제출하고, 제출 후 설치 링크와 영상 공개 상태를 다시 확인.                                               |
+
+## 제출 양식 입력값
+
+2026-12-09 에 Devpost 의 내 제출 초안(Draft)에서 직접 읽은 입력란입니다. 팀 추가 단계는 건너뜁니다(혼자 제출). 화면에 입력하는 값은 영어입니다. 아래 "제안값"은 초안이며, "직접 채움"은 사람이 정해야 하는 값입니다. 양식에는 아무것도 입력하거나 저장하지 않았습니다.
+
+### 1. Project overview
+
+| 입력란                | 제한                       | 제안값                                                                                                                                                                      |
+| --------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Project name (필수)   | 60자                       | `HDMI Log Analyzer`                                                                                                                                                         |
+| Elevator pitch (필수) | 200자                      | `Turns raw HDMI handshake logs and EDID bytes into evidence-backed Jira tickets, with a Teamwork Graph decision gate that finds duplicates, past fixes and the right team.` |
+| Thumbnail             | JPG/PNG/GIF, 5MB, 3:2 권장 | 직접 준비 (프로젝트 페이지 화면 캡처 등)                                                                                                                                    |
+
+### 2. Project details
+
+| 입력란                             | 제안값                                                                                                                                                                                    |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| About the project (필수, Markdown) | 영감, 배운 점, 만든 방법, 어려웠던 점 순으로 작성. 루트 `README.md` 의 소개와 규칙 기반 판정(LLM 없음), 판정 게이트, Rovo 에이전트, 읽기 전용 MCP 를 근거로 쓴다. 합성 로그임을 명시한다. |
+| Built with (필수, 태그 25개까지)   | `forge`, `atlassian-forge`, `jira`, `teamwork-graph`, `rovo`, `mcp`, `ui-kit`, `react`, `javascript`, `nodejs`                                                                            |
+| "Try it out" links                 | 설치 링크, GitHub 저장소 `https://github.com/rach-rgb/codegeist-forge-demo`                                                                                                               |
+| Image gallery                      | 최대 15장, 3:2 권장. 프로젝트 페이지, 판정 게이트, 이슈 패널, Rovo 채팅 화면 캡처. 직접 준비                                                                                              |
+| Demo video URL (필수)              | YouTube 공개 영상만 허용 (비공개·일부 공개·비밀번호 영상 불가), 첫 5분만 심사. 직접 채움                                                                                                  |
+
+### 3. Additional info
+
+심사위원과 주최 측에만 보이는 값입니다.
+
+| 입력란                                       | 제안값                                                                                                                                                                                                                                                        |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Submitter Type (필수)                        | `Individual` (팀 단계를 건너뛰는 경우)                                                                                                                                                                                                                        |
+| Submitter Country of Residence (필수)        | 직접 선택 (목록에 `Korea Republic of` 있음)                                                                                                                                                                                                                   |
+| Canada 거주 시 주 (필수)                     | `N/A`                                                                                                                                                                                                                                                         |
+| Organization Name (필수)                     | `N/A` (조직 대표가 아니라면)                                                                                                                                                                                                                                  |
+| 프로젝트 시작일 (필수)                       | `2026-12-02` (저장소 첫 커밋 기준, 직접 확인)                                                                                                                                                                                                                 |
+| 새 프로젝트인지 (필수)                       | `New` (제출 기간 시작 2026-10-27 이후에 만듦). `Existing` 일 때만 설명란을 쓴다.                                                                                                                                                                              |
+| 설치 링크 URL (필수)                         | 직접 채움. Developer Console 의 Distribution 에서 설치 링크 공유를 켜고 발급된 URL 을 복사한다.                                                                                                                                                               |
+| Testing instructions                         | 루트 README 의 "Judge Quick-Test Path" 3단계를 옮긴다: 프로젝트 사이드바의 HDMI Log Analyzer 열기, Load demo history, 샘플 선택 후 Analyze 하고 판정 게이트를 따라 티켓 만들기, 생성된 이슈에서 HDMI Analysis 열기. Rovo 에이전트와 MCP 확인 방법도 덧붙인다. |
+| App ID (필수)                                | `a7da947d-0c96-4173-b7c0-4933aa01db30` (`manifest.yml` 의 `app.id` 끝부분. Developer Console 값과 대조)                                                                                                                                                       |
+| 주요 기술 요건 충족 설명 (필수)              | 사용한 제품과 역할을 이름으로 적는다: Forge(UI Kit, 리졸버, Runs on Atlassian), Jira(프로젝트 페이지, 이슈 패널, 이슈 속성, 이슈 링크), Teamwork Graph(판정 게이트의 중복·담당 팀 조회), Rovo(에이전트, 액션), `rovo:mcp`(읽기 전용 도구).                    |
+| Category (필수)                              | 후보 `Apps for Specialized Industries`. 직접 확정.                                                                                                                                                                                                            |
+| 카테고리를 고른 이유 (필수)                  | 제조·디스플레이 하드웨어 엔지니어가 쓰는 도메인 지식(HDMI 프로토콜과 EDID)을 Jira 작업 흐름에 넣은 앱이라는 점을 적는다.                                                                                                                                      |
+| Bonus Prize                                  | 선택 목록은 Best Agents, Best apps with Teamwork Graph integration, Best Marketplace published app, Best app with Atlassian MCP 네 가지이며 하나만 고를 수 있어 보인다. 어느 상을 낼지 직접 확정. 규정의 "보너스별 설명"은 설명란에 함께 쓴다.                |
+| Marketplace 상 URL                           | Marketplace 상을 고를 때만. 리스팅 또는 심사 티켓 링크.                                                                                                                                                                                                       |
+| Forge 사용 경험 (필수)                       | 잘 된 점, 어려웠던 점, 개선할 점. 직접 작성 (예: `rovo:mcp` 의 `app.rovo` 메타데이터를 현재 CLI 스키마가 받지 않는 점).                                                                                                                                       |
+| 사용한 AI 도구 (필수)                        | 직접 채움 (예: Claude Code).                                                                                                                                                                                                                                  |
+| 대회로 새 기술을 얼마나 익혔는지 (필수)      | `Not at all` ~ `Significantly` 중 선택, 직접.                                                                                                                                                                                                                 |
+| Forge/Atlassian 제품을 다시 쓸 가능성 (필수) | `Very unlikely` ~ `Very likely` 중 선택, 직접.                                                                                                                                                                                                                |
+| 확인 체크 3개 (필수)                         | 성년, 참가 가능 지역 거주, 주최 측 소속 아님. 본인이 직접 확인하고 체크한다.                                                                                                                                                                                  |
+
+### 4. Submit
+
+마지막 단계(Submit)는 위 단계가 모두 채워진 뒤 열립니다. 제출 후 마감까지는 초안처럼 고칠 수 있습니다.
