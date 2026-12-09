@@ -1,5 +1,6 @@
 import { buildSummary, summarySuffix, summaryTag } from '../analysis/ticket';
 import { recommendAssignee } from './history';
+import { MIN_EVIDENCE_LINES } from '../constant/gate';
 import { VERDICT } from '../constant/verdict';
 import { STAGE_STATUS } from '../constant/stages';
 
@@ -16,9 +17,6 @@ export const DECISION_LABELS = {
   normal: 'Normal (no ticket needed)',
 };
 export const DECISION_KEYS = Object.keys(DECISION_LABELS);
-
-/** 1순위 규칙의 근거 줄이 이보다 적으면 "로그만으로 판단하기 어렵다"고 보고 보류를 추천합니다. */
-const MIN_EVIDENCE_LINES = 3;
 
 const primaryOf = (analysis) => analysis?.hits?.[0] ?? null;
 /**
@@ -126,6 +124,7 @@ export function ruleRecommendation(analysis, duplicates = []) {
 /** 규칙 추천에 담당 팀 후보(첫째가 추천)와 최적 담당자(Teamwork Graph 기준)를 붙여 화면이 쓰는 추천 모양으로 만듭니다. */
 export const recommendFromRule = (rule, teams = []) => ({
   decision: rule.decision,
+  reasons: rule.reasons,
   duplicateKey: rule.duplicateKey,
   priority: rule.priority,
   teamId: teams[0]?.id ?? null,

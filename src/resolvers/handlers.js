@@ -84,10 +84,12 @@ export async function getDecision({ payload, context }) {
  * 화면에서는 요약·우선순위와 판정 정보(기록용)만 받습니다.
  */
 export async function createTicket({ payload, context }) {
-  const projectKey = projectOf(context)?.key;
-  if (!projectKey) return fail(NO_PROJECT);
+  const project = projectOf(context);
+  if (!project) return fail(NO_PROJECT);
   return createTicketFromLog({
-    projectKey,
+    projectKey: project.key,
+    projectId: project.id,
+    cloudId: context?.cloudId,
     text: payload?.text ?? '',
     summary: payload?.summary,
     priority: payload?.priority,

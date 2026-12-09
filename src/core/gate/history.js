@@ -4,9 +4,6 @@ import { ruleTicketLabel, stageTicketLabel } from '../constant/labels';
  * 같은 단계의 완료된 티켓을 같은 규칙 먼저 정렬하고, 누가 해결했는지 세어 담당 팀 추천에 씁니다.
  */
 
-export const HISTORY_SHOWN = 5;
-/** 조치 문구(마지막 코멘트)를 읽어 올 이력 수 */
-export const HISTORY_WITH_NOTES = 3;
 const NOTE_MAX = 240;
 
 const primaryOf = (analysis) => analysis?.hits?.[0] ?? null;

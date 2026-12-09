@@ -18,10 +18,38 @@ import { sampleById } from '../src/data/samples';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
 
-const { requestJira } = jest.requireMock('@forge/api').mocks;
+const { requestJira, requestTeamworkGraph } = jest.requireMock('@forge/api').mocks;
 const ok = (body, status = 200) => ({ ok: true, status, json: async () => body });
 
-const projectContext = { context: { extension: { project: { key: 'NQ' } } } };
+const projectContext = {
+  context: { cloudId: 'c1', extension: { project: { key: 'NQ', id: '10001' } } },
+};
+/** 프로젝트에 연결된 팀 하나와 그 팀원들을 돌려주는 Teamwork Graph 응답 */
+const teamWith = (accountIds) =>
+  requestTeamworkGraph.mockImplementation(async (query) => {
+    const name = query.match(/hdmiDemo_(\w+)/)[1];
+    const edges = (nodes) => ({ edges: nodes.map((node) => ({ node })) });
+    const data =
+      name === 'spaceTeams'
+        ? {
+            atlassianTeamsBySpace: edges([
+              { __typename: 'AtlassianTeam', id: 't1', displayName: 'T' },
+            ]),
+          }
+        : name === 'teamMembers'
+          ? {
+              atlassianTeamMembers: edges(
+                accountIds.map((accountId) => ({
+                  __typename: 'AtlassianUser',
+                  id: accountId,
+                  accountId,
+                  name: accountId,
+                })),
+              ),
+            }
+          : {};
+    return ok({ data });
+  });
 const issueContext = { context: { extension: { issue: { key: 'NQ-1' } } } };
 const demoLog = sampleById('frl-fallback').text;
 const normalLog = sampleById('normal').text;
@@ -153,6 +181,7 @@ describe('createTicket', () => {
   });
 
   it('assigneeId 가 있으면 담당자를 지정하고, Jira 가 거절하면 미배정으로 재시도 후 경고한다', async () => {
+    teamWith(['acc-ann']);
     requestJira
       .mockResolvedValueOnce(ok({ issueTypes: [{ id: '1', name: 'Bug' }] }))
       .mockResolvedValueOnce(ok({ fields: [{ fieldId: 'labels' }] }))
@@ -179,6 +208,44 @@ describe('createTicket', () => {
     expect(result.warnings).toContain(
       'Could not assign the ticket to the selected person, so it was created unassigned.',
     );
+  });
+});
+
+describe('createTicket 담당자 검증', () => {
+  const assigneeOfCreate = () => {
+    const post = requestJira.mock.calls.find(
+      ([path, o]) => path === '/rest/api/3/issue' && o?.method === 'POST',
+    );
+    return JSON.parse(post[1].body).fields.assignee;
+  };
+
+  it('팀원이 아닌 accountId 는 서버가 버리고 미배정으로 만든다', async () => {
+    teamWith(['acc-ann']);
+    mockCreateFlow();
+    const result = await createTicket({
+      payload: { text: demoLog, assigneeId: 'acc-stranger' },
+      ...projectContext,
+    });
+    expect(result.key).toBeDefined();
+    expect(assigneeOfCreate()).toBeUndefined();
+    expect(result.warnings.join(' ')).toMatch('left unassigned');
+  });
+
+  it('팀 정보를 읽지 못하면 미배정으로 만든다', async () => {
+    requestTeamworkGraph.mockResolvedValue({ ok: false, status: 403, json: async () => ({}) });
+    mockCreateFlow();
+    const result = await createTicket({
+      payload: { text: demoLog, assigneeId: 'acc-ann' },
+      ...projectContext,
+    });
+    expect(assigneeOfCreate()).toBeUndefined();
+    expect(result.warnings.join(' ')).toMatch('left unassigned');
+  });
+
+  it('assigneeId 가 없으면 Teamwork Graph 를 부르지 않는다', async () => {
+    mockCreateFlow();
+    await createTicket({ payload: { text: demoLog }, ...projectContext });
+    expect(requestTeamworkGraph).not.toHaveBeenCalled();
   });
 });
 

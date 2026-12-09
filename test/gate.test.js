@@ -123,6 +123,12 @@ describe('recommendFromRule', () => {
     });
   });
 
+  it('추천 이유(reasons)를 규칙에서 그대로 넘긴다', () => {
+    const rule = ruleRecommendation(demo, dup);
+    expect(rule.reasons.length).toBeGreaterThan(0);
+    expect(recommendFromRule(rule, teams).reasons).toEqual(rule.reasons);
+  });
+
   it('팀 후보가 없으면 담당 팀은 비운다', () => {
     expect(recommendFromRule(ruleRecommendation(demo, []))).toMatchObject({
       decision: 'new',
