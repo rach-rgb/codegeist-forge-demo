@@ -3,6 +3,7 @@ import {
   DECISION_LABELS,
   holdHints,
   matchDuplicates,
+  overrideError,
   recommendFromRule,
   ruleRecommendation,
 } from '../core/gate/recommend';
@@ -161,4 +162,16 @@ export async function runGate({
       decisions: DECISION_LABELS,
     },
   };
+}
+
+/**
+ * Jira 에 쓰기 직전에 서버에서 판정 게이트를 다시 돌립니다. 화면이 보낸 판정 결과는 믿지 않습니다.
+ * 사람이 고른 결정(chosen)이 서버 권고와 다르면 override 가 true 일 때만 진행합니다 (사람이 권고를 보고 바꾼 경우).
+ * @param {{ text, projectKey, projectId?, cloudId?, chosen: string, override?: boolean }} input
+ * @returns {Promise<{ analysis, gate } | { error, gate }>} 막히면 화면이 새 권고를 보여줄 수 있게 gate 를 같이 돌려줍니다.
+ */
+export async function confirmGate({ chosen, override, ...input }) {
+  const { analysis, gate } = await runGate(input);
+  const error = overrideError(gate.recommendation, chosen, override);
+  return error ? { error, gate } : { analysis, gate };
 }

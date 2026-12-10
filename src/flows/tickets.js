@@ -186,6 +186,9 @@ export async function createTicketFromLog({
   return { ...created, warnings };
 }
 
+/** 다른 프로젝트나 형식이 틀린 이슈 키를 받았을 때의 오류 문구 */
+export const wrongIssueKey = (projectKey) => `Pick an issue key from this project (${projectKey}).`;
+
 /** 같은 프로젝트의 이슈 키인지 (대문자로 맞춘 키, 아니면 null) */
 export function projectIssueKey(issueKey, projectKey) {
   const key = String(issueKey ?? '')
@@ -202,7 +205,7 @@ export function projectIssueKey(issueKey, projectKey) {
  */
 export async function addEvidenceToIssue({ projectKey, issueKey, text, gate, accountId }) {
   const key = projectIssueKey(issueKey, projectKey);
-  if (!key) return fail(`Pick an issue key from this project (${projectKey}).`);
+  if (!key) return fail(wrongIssueKey(projectKey));
 
   const logText = text ?? '';
   const { analysis, dropped } = analyzeChecked(logText);

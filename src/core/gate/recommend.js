@@ -119,6 +119,17 @@ export function ruleRecommendation(analysis, duplicates = []) {
   };
 }
 
+/**
+ * 사람이 고른 결정이 서버의 판정 게이트 권고와 다르면, 사람이 권고를 보고 바꿨다는 표시(override)가 있어야 합니다.
+ * 화면이 받은 권고가 그 사이 바뀐 경우(다른 사람이 중복 티켓을 만든 경우 등)도 여기서 걸러 화면이 새 권고를 보게 합니다.
+ * @returns {string|null} 막아야 하면 사용자에게 보여줄 문구, 아니면 null
+ */
+export function overrideError(recommendation, chosen, override) {
+  const recommended = recommendation?.decision;
+  if (!recommended || recommended === chosen || override === true) return null;
+  return `The decision gate now recommends "${DECISION_LABELS[recommended] ?? recommended}". Review it, then confirm your choice again.`;
+}
+
 /** 규칙 추천에 담당 팀 후보(첫째가 추천)와 최적 담당자(Teamwork Graph 기준)를 붙여 화면이 쓰는 추천 모양으로 만듭니다. */
 export const recommendFromRule = (rule, teams = []) => ({
   decision: rule.decision,

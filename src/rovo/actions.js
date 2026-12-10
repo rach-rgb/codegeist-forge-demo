@@ -362,9 +362,11 @@ export async function createOrAddEvidence(payload, context, env = process.env) {
       { collectBeforeRetry: gate.holdHints ?? [], verdict: analysis.verdict },
     );
 
+  // 판정 게이트가 추천한 담당자에게 배정해 티켓이 미배정으로 남지 않게 합니다 (Jira 가 거절하면 미배정 + 경고).
   const created = await createTicketFromLog({
     projectKey,
     text: log.text,
+    assigneeId: gate.recommendation.assignee?.accountId ?? null,
     gate: record,
     accountId,
     sample: log.sample,
