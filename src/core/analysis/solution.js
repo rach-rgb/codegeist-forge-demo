@@ -176,6 +176,7 @@ export function linkDiagnosis({ bandwidth, topology, pinChecks }) {
       pin: p.pin,
       level: p.level,
       status: p.status,
+      basis: p.basis,
       detail: p.detail,
     })),
   };
@@ -216,6 +217,7 @@ export function buildSolution(
       stages: analysis.stages.map((s) => ({ id: s.id, label: s.label, status: s.status })),
       lastOk: analysis.lastOk,
       firstFail: analysis.firstFail,
+      errorLocation: enriched.errorLocation,
       requestedMode: analysis.requestedMode,
       devices: analysis.header,
       hypotheses: (analysis.hypotheses ?? []).map((h) => ({

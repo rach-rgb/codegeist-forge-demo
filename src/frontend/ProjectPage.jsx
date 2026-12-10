@@ -25,6 +25,7 @@ import { AnalysisView } from './AnalysisView';
 import { CaseConfirmation } from './CaseConfirmation';
 import { DecisionGate } from './DecisionGate';
 import { DemoHistory } from './DemoHistory';
+import { EdidOnlyResult } from './EdidCheck';
 import { ErrorMessage } from './ErrorMessage';
 import { HardwareContextPicker } from './HardwareContextPicker';
 import { LogSource } from './LogSource';
@@ -277,7 +278,7 @@ const App = () => {
       if (data.error) setError(data.error);
       else {
         setResult(data);
-        if (!['normal', 'empty'].includes(data.analysis.verdict)) loadGate(text);
+        if (data.analysis && !['normal', 'empty'].includes(data.analysis.verdict)) loadGate(text);
       }
     } catch (err) {
       setError(err.message);
@@ -350,7 +351,8 @@ const App = () => {
         {error && <ErrorMessage>{error}</ErrorMessage>}
       </Stack>
 
-      {result && (
+      {result?.edidOnly && <EdidOnlyResult edidOnly={result.edidOnly} />}
+      {result?.analysis && (
         <Stack space="space.100">
           <Heading as="h3">2. Analysis</Heading>
           <AnalysisView analysis={result.analysis} rawText={effectiveText} />
@@ -366,7 +368,7 @@ const App = () => {
         </SectionMessage>
       )}
 
-      {result && !confirmation && (decision === 'new' || decision === 'add') && (
+      {result?.analysis && !confirmation && (decision === 'new' || decision === 'add') && (
         <HardwareContextPicker picks={hardware} onChange={setHardware} />
       )}
 
@@ -390,7 +392,7 @@ const App = () => {
           onCreated={(created) => recordSubmission('new', created)}
         />
       )}
-      {result && !result.draft && decision === 'new' && (
+      {result?.analysis && !result.draft && decision === 'new' && (
         <Text>
           No rule matched in this log, so a new ticket cannot be created. Pick hold instead.
         </Text>

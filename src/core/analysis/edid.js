@@ -1,4 +1,5 @@
 import { CODE_BY_FRL_RATE, DEFAULT_CEC_ADDRESS, FRL_RATE_BY_CODE } from '../constant/hdmi';
+import { parseLog } from './parser';
 /**
  * VESA E-EDID 1.4 parser & synthesizer: 128B base block plus every announced extension block
  * (CTA-861 with HDMI VSDB / HF-VSDB, DisplayID 1.x / 2.0, block map).
@@ -468,4 +469,28 @@ export function extractEdidFromEvents(events = []) {
   const withHex = (events ?? []).find((e) => e.type === 'EDID_READ' && e.attrs?.edid);
   if (!withHex) return null;
   return parseEdidHex(withHex.attrs.edid);
+}
+
+/** EDID 기본 블록 하나(128바이트)의 hex 글자 수. 이보다 짧은 hex 덩어리는 EDID 로 보지 않습니다. */
+const EDID_BLOCK_HEX_CHARS = 256;
+/** hex 바이트만 있는 줄 (공백·쉼표·콜론·0x 접두어 허용) */
+const HEX_LINE = /^(?:(?:0x)?[0-9a-f]{2}[\s,:]*)+$/i;
+
+/**
+ * 로그 대신 EDID 만 넣은 입력인지 봅니다: hex 바이트만 있는 블록, 또는 이벤트 줄 없이 "# edid=<hex>" 머리줄만 있는 입력.
+ * 화면과 Rovo 가 같은 기준으로 EDID 단독 점검으로 넘깁니다.
+ * @returns {string|null} EDID hex (해석 전), 아니면 null
+ */
+export function edidOnlyHex(text = '') {
+  const lines = String(text ?? '')
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (!lines.length) return null;
+  if (lines.every((line) => HEX_LINE.test(line))) {
+    const hex = lines.join(' ');
+    return hex.replace(/0x|[^0-9a-f]/gi, '').length >= EDID_BLOCK_HEX_CHARS ? hex : null;
+  }
+  const { header, events, unknownLines } = parseLog(text);
+  return events.length === 0 && unknownLines.length === 0 && header.edid ? header.edid : null;
 }

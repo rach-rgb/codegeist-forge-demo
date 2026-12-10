@@ -230,11 +230,11 @@ export function generateSeededLog({
     events.push(`${step(210)} SNK EDID_READ result=OK blocks=2 max_frl=12G${edidAttr}`);
     events.push(`${step(240)} SRC MODE_REQUEST mode=${mode} link=FRL`);
     events.push(
-      `${step(280)} SNK FRL_TRAIN rate=12G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:HIGH,L3:LOW ced_err=${randInt(rng, 180, 620)}`,
+      `${step(280)} SNK FRL_TRAIN rate=12G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:LOCK,L3:UNLOCK ced_err=${randInt(rng, 180, 620)}`,
     );
     if (rng() < 0.7) {
       events.push(
-        `${step(180)} SNK FRL_TRAIN rate=6G lanes=3 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW ced_err=${randInt(rng, 90, 260)}`,
+        `${step(180)} SNK FRL_TRAIN rate=6G lanes=3 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK ced_err=${randInt(rng, 90, 260)}`,
       );
     }
     events.push(`${step(170)} SRC TMDS_FALLBACK`);
@@ -245,13 +245,13 @@ export function generateSeededLog({
     events.push(`${step(190)} SNK EDID_READ result=OK blocks=2 max_frl=12G${edidAttr}`);
     events.push(`${step(220)} SRC MODE_REQUEST mode=${mode} link=FRL`);
     events.push(
-      `${step(350)} SNK FRL_TRAIN rate=10G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:LOW,L2:LOW,L3:LOW ced_err=${randInt(rng, 400, 950)}`,
+      `${step(350)} SNK FRL_TRAIN rate=10G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:UNLOCK,L2:UNLOCK,L3:UNLOCK ced_err=${randInt(rng, 400, 950)}`,
     );
     events.push(
-      `${step(340)} SNK FRL_TRAIN rate=8G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=${randInt(rng, 250, 600)}`,
+      `${step(340)} SNK FRL_TRAIN rate=8G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK,L3:UNLOCK ced_err=${randInt(rng, 250, 600)}`,
     );
     events.push(
-      `${step(330)} SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=${randInt(rng, 150, 420)}`,
+      `${step(330)} SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK,L3:UNLOCK ced_err=${randInt(rng, 150, 420)}`,
     );
     events.push(`${step(280)} SNK ERROR code=NO_SIGNAL clk_det=LOW`);
     if (!dropOptional) events.push(`${step(900)} SNK VIDEO state=OFF`);
@@ -280,7 +280,7 @@ export function generateSeededLog({
     );
     events.push(`${step(220)} SRC MODE_REQUEST mode=${mode} link=FRL`);
     events.push(
-      `${step(260)} SNK FRL_TRAIN rate=12G lanes=4 result=OK lane_lock=L0:HIGH,L1:HIGH,L2:HIGH,L3:HIGH`,
+      `${step(260)} SNK FRL_TRAIN rate=12G lanes=4 result=OK lane_lock=L0:LOCK,L1:LOCK,L2:LOCK,L3:LOCK`,
     );
     events.push(
       `${step(290)} SNK HDCP_AUTH version=2.3 repeater=YES result=FAIL reason=RI_MISMATCH`,
@@ -306,7 +306,7 @@ export function generateSeededLog({
     events.push(`${step(200)} SNK EDID_READ result=OK blocks=2 max_frl=12G${edidAttr}`);
     events.push(`${step(230)} SRC MODE_REQUEST mode=${mode} link=FRL`);
     events.push(
-      `${step(260)} SNK FRL_TRAIN rate=12G lanes=4 result=OK lane_lock=L0:HIGH,L1:HIGH,L2:HIGH,L3:HIGH ced_err=0`,
+      `${step(260)} SNK FRL_TRAIN rate=12G lanes=4 result=OK lane_lock=L0:LOCK,L1:LOCK,L2:LOCK,L3:LOCK ced_err=0`,
     );
     if (!dropOptional) events.push(`${step(210)} SNK HDCP_AUTH version=2.3 result=OK`);
     events.push(`${step(200)} SNK VIDEO state=ON mode=${mode} clk_det=HIGH`);

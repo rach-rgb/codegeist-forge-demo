@@ -42,3 +42,15 @@ export const STATUS_TEXT = {
   [STAGE_STATUS.SKIPPED]: 'Not in log (skipped)',
   [STAGE_STATUS.MISSING]: 'Not reached',
 };
+
+/** 신호 점검 항목의 근거 수준: 로그에 보고된 값 / 다른 이벤트로 추론한 값 / 로그에 없음 */
+export const SIGNAL_BASIS = {
+  OBSERVED: 'observed',
+  INFERRED: 'inferred',
+  NOT_OBSERVED: 'not-observed',
+};
+export const SIGNAL_BASIS_LABELS = {
+  [SIGNAL_BASIS.OBSERVED]: 'Observed',
+  [SIGNAL_BASIS.INFERRED]: 'Inferred',
+  [SIGNAL_BASIS.NOT_OBSERVED]: 'Not observed',
+};

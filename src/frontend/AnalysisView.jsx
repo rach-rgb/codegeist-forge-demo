@@ -11,11 +11,14 @@ import {
   Text,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
-import { deriveEnrichedAnalysis } from '../core/analysis/enriched';
+import { deriveEnrichedAnalysis, errorLocationText } from '../core/analysis/enriched';
 import { ruleById } from '../core/analysis/rules';
+import { SIGNAL_BASIS_LABELS } from '../core/constant/stages';
+import { EdidSection } from './EdidCheck';
 import { ErrorMessage } from './ErrorMessage';
 import { StageDiagram } from './StageDiagram';
 import {
+  BASIS_APPEARANCE,
   CABLE_APPEARANCE,
   PRIORITY_APPEARANCE,
   STATUS_APPEARANCE,
@@ -57,7 +60,7 @@ function hypothesisBadge(h, verdict) {
     : { appearance: 'moved', text: 'Not conclusive' };
 }
 
-const SummarySection = ({ analysis, verifiedLines }) => {
+const SummarySection = ({ analysis, verifiedLines, errorLocation }) => {
   const summary = VERDICT_SUMMARY[analysis.verdict] ?? VERDICT_SUMMARY.unknown;
   const hits = analysis.hits ?? [];
   const primary = hits[0];
@@ -76,6 +79,7 @@ const SummarySection = ({ analysis, verifiedLines }) => {
       </Inline>
       {primary && (
         <>
+          {errorLocation && <Text>{errorLocationText(errorLocation)}</Text>}
           {nextStep && <Text>Suggested next step: {nextStep}</Text>}
           <Text size="small">
             Based on {verifiedLines} log line(s) · {hits.length} possible cause(s) below
@@ -134,7 +138,11 @@ const PinSignalSection = ({ pinChecks = [] }) => {
   if (!pinChecks.length) return null;
   return (
     <Stack space="space.075">
-      <Heading as="h5">Signal lines</Heading>
+      <Heading as="h5">Reported signal states</Heading>
+      <Text>
+        From values in the log, not electrical measurements. Each line shows whether its state was
+        reported, inferred from other events, or not in the log.
+      </Text>
       <Stack space="space.050">
         {pinChecks.map((item) => (
           <Stack key={item.id} space="space.025">
@@ -146,50 +154,16 @@ const PinSignalSection = ({ pinChecks = [] }) => {
                 {item.level}
               </Lozenge>
               <Text weight="bold">{item.pin}</Text>
+              {item.basis && (
+                <Lozenge appearance={BASIS_APPEARANCE[item.basis] ?? 'default'}>
+                  {SIGNAL_BASIS_LABELS[item.basis] ?? item.basis}
+                </Lozenge>
+              )}
             </Inline>
             <Text>{item.detail}</Text>
           </Stack>
         ))}
       </Stack>
-    </Stack>
-  );
-};
-
-const EdidSection = ({ edid }) => {
-  if (!edid) return null;
-  const timing = edid.preferredTiming
-    ? `${edid.preferredTiming.width}×${edid.preferredTiming.height} @ ${edid.preferredTiming.pixelClockMhz} MHz`
-    : 'Not listed';
-  const hdrLabels = [edid.hdr?.hdr10 ? 'HDR10' : null, edid.hdr?.hlg ? 'HLG' : null].filter(
-    Boolean,
-  );
-  const badBlocks = (edid.extensions ?? []).filter((e) => !e.checksumOk).length;
-  const blockNotes = [
-    badBlocks ? `${badBlocks} failed the data check` : null,
-    edid.missingExtensionBlocks ? `${edid.missingExtensionBlocks} missing from the dump` : null,
-  ].filter(Boolean);
-
-  return (
-    <Stack space="space.050">
-      <Heading as="h5">Display information</Heading>
-      <Inline space="space.100" alignBlock="center" shouldWrap>
-        <Lozenge appearance={edid.checksumOk ? 'success' : 'removed'} isBold={!edid.checksumOk}>
-          {edid.checksumOk ? 'Data check passed' : 'Data check failed'}
-        </Lozenge>
-        {!edid.validHeader && <Lozenge appearance="removed">Invalid header</Lozenge>}
-        {edid.modelName && <Lozenge appearance="default">{edid.modelName}</Lozenge>}
-        {hdrLabels.length > 0 && <Lozenge appearance="default">{hdrLabels.join(' / ')}</Lozenge>}
-        {edid.vrr && (
-          <Lozenge appearance="default">{`VRR ${edid.vrr.minHz}–${edid.vrr.maxHz} Hz`}</Lozenge>
-        )}
-        {edid.dsc1p2 && <Lozenge appearance="default">DSC</Lozenge>}
-      </Inline>
-      <Text>
-        Manufacturer: {edid.manufacturer} · Product: {edid.productCode} · Preferred mode: {timing}
-        {edid.maxTmdsClockMhz ? ` · Max pixel rate: ${edid.maxTmdsClockMhz} MHz` : ''}
-        {` · Max link speed: ${edid.maxFrl ?? 'not listed'}`}
-      </Text>
-      {blockNotes.length > 0 && <Text>Extra data blocks: {blockNotes.join(', ')}</Text>}
     </Stack>
   );
 };
@@ -326,6 +300,7 @@ export const AnalysisView = ({ analysis, rawText = '' }) => {
   const [showDetails, setShowDetails] = useState(false);
   const {
     effectiveLog,
+    errorLocation,
     edid,
     topology,
     pinChecks,
@@ -337,7 +312,11 @@ export const AnalysisView = ({ analysis, rawText = '' }) => {
 
   return (
     <Stack space="space.200">
-      <SummarySection analysis={analysis} verifiedLines={validation.verifiedLines} />
+      <SummarySection
+        analysis={analysis}
+        verifiedLines={validation.verifiedLines}
+        errorLocation={errorLocation}
+      />
 
       {analysis.stages?.length > 0 && (
         <Stack space="space.075">
