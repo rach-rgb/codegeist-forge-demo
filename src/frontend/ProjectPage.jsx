@@ -19,7 +19,6 @@ import { deriveEnrichedAnalysis } from '../core/analysis/enriched';
 import { applyHardwareContextOverrides } from '../core/analysis/signalTelemetry';
 import { NO_HARDWARE_PICKS } from '../core/constant/hardware';
 import { STORED_LOG_CHARS } from '../core/constant/storage';
-import { gateRecordOf } from '../core/gate/verdict';
 import { RANDOM_LOG } from './constant/logSource';
 import { AnalysisView } from './AnalysisView';
 import { CaseConfirmation } from './CaseConfirmation';
@@ -36,7 +35,7 @@ import { INVOKE } from '../core/constant/invoke';
 
 const HARDWARE_GATE_DEBOUNCE_MS = 350;
 
-const TicketPreview = ({ text, draft, priorities, gate, onCreated }) => {
+const TicketPreview = ({ text, draft, priorities, gate, onCreated, onGateChanged }) => {
   const [summary, setSummary] = useState(draft.summary);
   const [pickedPriority, setPickedPriority] = useState(null);
   const [pickedAssignee, setPickedAssignee] = useState(undefined);
@@ -70,8 +69,10 @@ const TicketPreview = ({ text, draft, priorities, gate, onCreated }) => {
         summary,
         priority,
         assigneeId: assignee || undefined,
-        gate: gateRecordOf(gate),
+        // The server re-runs the gate; choosing a new ticket against its recommendation is an override.
+        override: Boolean(gate) && gate.recommendation.decision !== 'new',
       });
+      if (result.gate) onGateChanged(result.gate);
       if (result.error) setError(result.error);
       else onCreated({ ...result, summary });
     } catch (err) {
@@ -384,6 +385,7 @@ const App = () => {
           decision={decision}
           onDecisionChange={setDecision}
           onEvidenceAdded={(added) => recordSubmission('add', added)}
+          onGateChanged={setGate}
         />
       )}
 
@@ -395,6 +397,7 @@ const App = () => {
           priorities={result.priorities}
           gate={gate}
           onCreated={(created) => recordSubmission('new', created)}
+          onGateChanged={setGate}
         />
       )}
       {result && !result.draft && decision === 'new' && (

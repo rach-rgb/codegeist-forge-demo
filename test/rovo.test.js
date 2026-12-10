@@ -11,7 +11,9 @@ import { ACTION_KEYS } from '../src/core/analysis/solution';
 import { synthesizeEdidHex } from '../src/core/analysis/edid';
 import { MAX_EDID_HEX_CHARS, MAX_LOG_CHARS } from '../src/core/constant/limits';
 import { restoreLineBreaks } from '../src/core/analysis/parser';
+import { analyzeAndValidate } from '../src/core/analysis';
 import { gateRecordOf } from '../src/core/gate/verdict';
+import * as gateFlow from '../src/flows/runGate';
 import { sampleById } from '../src/data/samples';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
@@ -420,6 +422,25 @@ describe('create-or-add-evidence', () => {
     expect(result).toMatchObject({ written: true, action: 'created', issue: { key: 'NQ-20' } });
     const created = jiraWrites().find(([path]) => path === '/rest/api/3/issue');
     expect(JSON.parse(created[1].body).fields.labels).toContain('hdmi-demo-sample');
+  });
+
+  it('새 티켓은 판정 게이트가 추천한 담당자에게 배정한다', async () => {
+    const spy = jest.spyOn(gateFlow, 'runGate').mockResolvedValueOnce({
+      analysis: analyzeAndValidate(demoLog),
+      gate: {
+        recommendation: { decision: 'new', teamId: 't1', assignee: { accountId: 'ann' } },
+        teams: [{ id: 't1', name: 'Display Team' }],
+      },
+    });
+    const result = await createOrAddEvidence(
+      { sampleId: 'frl-fallback', projectKey: 'NQ' },
+      {},
+      {},
+    );
+    expect(result).toMatchObject({ written: true, action: 'created' });
+    const created = jiraWrites().find(([path]) => path === '/rest/api/3/issue');
+    expect(JSON.parse(created[1].body).fields.assignee).toEqual({ accountId: 'ann' });
+    spy.mockRestore();
   });
 
   it('정상 로그는 쓰지 않는다', async () => {
