@@ -5,7 +5,7 @@
 **HDMI Log Analyzer** turns normalized HDMI 1.4 / 2.0 / 2.1 handshake event logs (one event per line: `HH:MM:SS.mmm SRC|SNK EVENT key=value`) and EDID bytes into verified, context-aware Jira triage decisions—without hardware protocol analyzers, external databases, or unverified LLM guesswork.
 
 1. **Build with Context**: Before writing anything to Jira, the **Decision Gate** queries **Atlassian Teamwork Graph** (with automatic JQL fallback) to surface open duplicate tickets, past resolved root causes/fixes in the same protocol stage, **known causes** grouped from confirmed root causes (with the verified fix, affected models and customers, firmware concentration, and who fixed it), and the best-matched engineering team. **Rovo Agent** (`hdmi-evidence-agent`) and read-only **MCP Tools** (`hdmi-evidence-mcp`) expose the same deterministic analysis and guardrails to conversational and external IDE workflows.
-2. **Ship with Confidence**: Analysis runs as a pure, deterministic state-machine and rule engine (`HPD → EDID → Link [FRL/TMDS] → HDCP → VIDEO`), inspects real 128B–512B E-EDID bytes (CTA-861 HF-VSDB, also inside DisplayID extensions) (retail model name, `Max_TMDS_Clock`, `HDR10/HLG`, `VRR`, `DSC 1.2a`, `Max_FRL_Rate`), runs an automated **5-path bandwidth compatibility check**, generates a **5-line Lab Reproduction Recipe**, explicitly flags **PC/Source telemetry blind spots**, and enforces a **Citation & Causal Guardrail Validator** before anything reaches Jira.
+2. **Ship with Confidence**: Analysis runs as a pure, deterministic state-machine and rule engine (`HPD → EDID → Link [FRL/TMDS] → HDCP → VIDEO`), inspects real 128B–512B E-EDID bytes (CTA-861 HF-VSDB, also inside DisplayID extensions) (retail model name, `Max_TMDS_Clock`, `HDR10/HLG`, `VRR`, `DSC 1.2a`, `Max_FRL_Rate`), runs an automated **video mode check** (whether the requested mode fits the display and link), generates a **5-line Lab Reproduction Recipe**, explicitly flags **PC/Source telemetry blind spots**, and enforces a **Citation & Causal Guardrail Validator** before anything reaches Jira.
 
 Zero external egress is declared by default (**Runs on Atlassian** eligible), and all state is stored in standard Jira fields and issue properties (`hdmi-analysis`, `hdmi-verdict`, `hdmi-resolution`, `hdmi-cause`).
 
@@ -26,9 +26,11 @@ Only a standard Jira Software project with issue-creation permission is required
 - **Multi-Device Topology, EDID Feature Decoding & Reported Signal-State Check**: Works across monitors, TVs, projectors, soundbars/AVRs, splitters, and capture cards. Decodes EDID retail model name (`0xFC`), `Max_TMDS_Clock`, `HDR10/HLG`, `VRR` range, `DSC 1.2a`, and `HF-VSDB Max_FRL_Rate`, and summarizes the five HDMI line groups (`Pin 18 +5V`, `Pin 19 HPD`, `Pin 15/16 DDC`, `Pin 1–12 clock and data lanes with SCDC lock and character errors`, `Pin 13 CEC`) from the states the log reports. These are not electrical measurements: each line is marked as observed in the log, inferred from other events, or not observed.
 - **Test Your Own Connected HDMI Device in 10 Seconds**: Expand the built-in 1-line read-only Windows PowerShell or Linux `drm` helper under **Log input** to extract the live EDID hex (128B–512B) from your own connected monitor/TV/projector and inspect it directly in Jira.
 - **Known Causes (Knowledge Graph)**: In the issue panel, **Root cause** links a solved ticket to a known cause ticket (pick one or create one), with the fix and whether it was verified. The Decision Gate then groups confirmed tickets of the same stage by cause, ranks the causes closest to the new log (same sink model, firmware, cable, customer), flags when most tickets of a cause sit on one sink firmware, and warns when the new display runs that same model and firmware. Cases and causes are linked with Jira issue links, so Teamwork Graph and Rovo see the same relationships.
+- **Recommended Assignee from Teamwork Graph**: The Decision Gate picks one engineer from the best-matched team: whoever resolved the most tickets of the same stage, then whoever is assigned the fewest HDMI tickets. That person is preselected as the **Assignee** when you create the ticket, and you can change or clear it.
+- **Root Cause Impact Hub**: Open **HDMI Analysis** on a known cause ticket to see its impact: how many tickets are linked to it, how many are open, resolved and verified, and which models, firmware and customers they affect. When you confirm a root cause on a case ticket, tick **Also move this ticket to Done** to close it in the same step.
 - **Empty Issue Panel Fallback**: Opening **HDMI Analysis** on any existing Jira issue with no stored analysis offers a single **Load sample analysis into this issue** button so judges never hit a dead end.
 - **Deterministic Random Logs**: Pick **Random log** in the log list, then choose a problem and a seed to generate a fresh log (same seed → identical log; different seed → varied timestamps, ports, modes, and synthesized EDID payloads).
-- **Causal Guardrail Demo**: Click **Inject unverified causal claim** inside any analysis view to watch the validator catch and block phantom line citations (e.g. `L99`) and premature causal overclaims (`"proves that"`, `"100% confirmed"`, `"rules out all PC"`).
+- **Causal Guardrail Demo**: Open **Show details** in any analysis view and click **Test an unsupported claim** to watch the validator catch and block phantom line citations (e.g. `L99`) and premature causal overclaims (`"proves that"`, `"100% confirmed"`, `"rules out all PC"`).
 
 ---
 
@@ -43,16 +45,44 @@ Only a standard Jira Software project with issue-creation permission is required
 
 ---
 
-## Deterministic Rule Set (`src/core/analysis/rules.js`)
+## How It Works
 
-| ID   | Rule Title                          | Stage             | Suggested Priority | Condition                                                                 |
-| ---- | ----------------------------------- | ----------------- | ------------------ | ------------------------------------------------------------------------- |
-| `R1` | HPD Storm                           | `HPD`             | High               | `≥ 6` HPD state transitions within `2.0s`                                 |
-| `R2` | EDID Read Failure                   | `EDID`            | High               | All `EDID_READ` attempts fail (`CHECKSUM_FAIL`, `TIMEOUT`, etc.)          |
-| `R3` | No Video After FRL Training Failure | `Link (FRL/TMDS)` | Highest            | `FRL_TRAIN` fails with no subsequent `VIDEO state=ON`                     |
-| `R4` | TMDS Fallback After FRL Failure     | `Link (FRL/TMDS)` | Medium             | `FRL_TRAIN` fails → `SRC TMDS_FALLBACK` → lower-mode `VIDEO state=ON`     |
-| `R5` | HDCP Authentication Failure         | `HDCP`            | High               | `HDCP_AUTH` fails (`RI_MISMATCH`, timeout, etc.)                          |
-| `R6` | No EDID Read After HPD              | `EDID`            | Medium             | No `EDID_READ` within `2.0s` after `HPD state=HIGH` (when `R1` is absent) |
+![HDMI Log Analyzer overview: flow, stages and rules, decision gate, assignee recommendation](docs/overview/overview.png)
+
+The source of this picture is [docs/overview/overview.html](docs/overview/overview.html).
+
+**Log format.** One event per line, with optional `#` header lines for device context. The format is defined by this app (real hardware does not write such lines), and the built-in samples are synthetic.
+
+```text
+# sink=Monitor-Kite27 fw=1.08 port=HDMI1
+# cable="HDMI 2.1 (unverified)" symptom="After resuming from sleep the screen flickers"
+09:14:02.120 SNK HPD state=HIGH pwr_5v=HIGH
+09:14:02.900 SNK FRL_TRAIN rate=12G lanes=4 result=FAIL reason=LTS3_TIMEOUT
+09:14:03.210 SRC TMDS_FALLBACK
+09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60
+```
+
+**Rovo Agent and MCP.** Both call the same analysis and gate, so chat answers match the screen, including the recommended assignee. The Rovo action that writes to Jira runs only after the user agrees and does not assign anyone; assigning happens on the project page. The MCP server exposes read-only tools only.
+
+**How far the rules can be trusted.** R1–R6 are practical triage heuristics, not a transcription of the HDMI or HDCP specifications.
+
+- The thresholds of R1 (6 state changes within 2 s) and R6 (2 s wait for an EDID read) and the suggested priorities are policy values chosen for this app.
+- The `RI_MISMATCH` reason in the HDCP 2.x sample logs is HDCP 1.x terminology (HDCP 2.x uses a locality check), so treat it as illustrative.
+- Pin numbers, the FRL rate table, SCDC register locations and TMDS clock limits follow the public HDMI documentation.
+- Causes are always presented as candidates, and the Validator blocks overclaims such as "proves that".
+
+---
+
+## Deterministic Rule Set
+
+| ID   | Rule Title                          | Stage             | Suggested Priority | Condition                                                                       |
+| ---- | ----------------------------------- | ----------------- | ------------------ | ------------------------------------------------------------------------------- |
+| `R1` | HPD Storm                           | `HPD`             | High               | `≥ 6` HPD state transitions within `2.0s`                                       |
+| `R2` | EDID Read Failure                   | `EDID`            | High               | All `EDID_READ` attempts fail (`CHECKSUM_FAIL`, `TIMEOUT`, etc.)                |
+| `R3` | No Video After FRL Training Failure | `Link (FRL/TMDS)` | Highest            | `FRL_TRAIN` fails with no subsequent `VIDEO state=ON`                           |
+| `R4` | TMDS Fallback After FRL Failure     | `Link (FRL/TMDS)` | Medium             | `FRL_TRAIN` fails → `SRC TMDS_FALLBACK` → lower-mode `VIDEO state=ON`           |
+| `R5` | HDCP Authentication Failure         | `HDCP`            | High               | `HDCP_AUTH` result is not `OK` (for example a failed authentication or timeout) |
+| `R6` | No EDID Read After HPD              | `EDID`            | Medium             | No `EDID_READ` within `2.0s` after `HPD state=HIGH` (when `R1` is absent)       |
 
 ---
 
@@ -62,26 +92,6 @@ Only a standard Jira Software project with issue-creation permission is required
 - **Jira Issue Property Limit (32 KB)**: Stored raw logs in `hdmi-analysis` are capped at `12,000` characters (`STORED_LOG_CHARS`), and `hdmi-verdict` retains the latest `50` decision/outcome entries.
 - **Teamwork Graph Preview & Team Seeding**: Teamwork Graph curated queries degrade gracefully to JQL search when unavailable or when no Atlassian Team is linked. Demo tickets are replaced (not duplicated) each time you fill demo values.
 - **Rovo Availability**: Test sites without Rovo enabled still run the complete analysis, Decision Gate and Jira issue panel workflow standalone.
-
----
-
-## Repository Structure
-
-```text
-manifest.yml                     Forge app manifest (project page, issue panel, rovo:agent, rovo:mcp, actions)
-src/index.js                     Forge function entrypoint
-src/core/constant/               Shared constants (stage / rule / outcome ids, HDMI limits, adapter kinds, header labels)
-src/core/analysis/               Pure functions: parser, stages, rules, edid, bandwidthMatrix, signalTelemetry, hypotheses, causalValidator, logGenerator, diagramSvg, timeline, ticket, validator
-src/core/gate/                   Pure functions: recommend, history, verdict, knowledge
-src/flows/                       Orchestration flows: runGate, tickets, record, knowledge
-src/rovo/                        Rovo/MCP action entry points (response builder: src/core/analysis/solution.js)
-src/demo/                        Demo history seeder (12 synthetic past HDMI tickets, 9 known causes) and demo ticket cleanup
-src/data/samples.js              5 built-in synthetic HDMI + SCDC + EDID hex samples
-src/resolvers/                   Forge UI Kit backend resolvers
-src/services/                    Jira REST, Teamwork Graph (asUser)
-src/frontend/                    Forge UI Kit React components (ProjectPage, IssuePanel, AnalysisView, StageDiagram, CaseConfirmation, HardwareContextPicker, RealDeviceHelper, DecisionGate, KnownCauses, RootCause, DemoHistory, EmptyPanel, ErrorMessage)
-test/                            Jest unit test suites
-```
 
 ---
 

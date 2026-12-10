@@ -20,6 +20,8 @@ import { AnalysisView } from './AnalysisView';
 import { EmptyPanel } from './EmptyPanel';
 import { ErrorMessage } from './ErrorMessage';
 import { RootCause } from './RootCause';
+import { INVOKE } from '../core/constant/invoke';
+import { formatDateTime } from './format';
 
 /**
  * 이슈 패널: createTicket 이 이슈 속성(hdmi-analysis)에 저장한 분석 결과와
@@ -41,7 +43,7 @@ const VerdictSection = ({ verdict, outcomes, onRecorded }) => {
     setBusy(outcome);
     setError(null);
     try {
-      const result = await invoke('recordOutcome', { outcome });
+      const result = await invoke(INVOKE.RECORD_OUTCOME, { outcome });
       if (result.error) setError(result.error);
       else onRecorded(result.verdict);
     } catch (err) {
@@ -57,7 +59,7 @@ const VerdictSection = ({ verdict, outcomes, onRecorded }) => {
       {records.length === 0 && <Text>No decisions recorded.</Text>}
       {records.map((r) => (
         <Text key={r.at}>
-          {r.at.slice(0, 16).replace('T', ' ')} · {decisionText(r.decision)}
+          {formatDateTime(r.at)} · {decisionText(r.decision)}
           {r.followedRecommendation
             ? ' (as recommended)'
             : ` (recommended: ${decisionText(r.recommended)})`}
@@ -68,7 +70,7 @@ const VerdictSection = ({ verdict, outcomes, onRecorded }) => {
       <Heading as="h4">Reproduction outcome (verdict)</Heading>
       {results.map((o) => (
         <Text key={o.at}>
-          {o.at.slice(0, 16).replace('T', ' ')} · {outcomes[o.outcome] ?? o.outcome}
+          {formatDateTime(o.at)} · {outcomes[o.outcome] ?? o.outcome}
         </Text>
       ))}
       <ButtonGroup>
@@ -147,7 +149,7 @@ const App = () => {
   const [data, setData] = useState(null);
 
   useEffect(() => {
-    invoke('getIssueAnalysis')
+    invoke(INVOKE.GET_ISSUE_ANALYSIS)
       .then(setData)
       .catch((err) => setData({ error: err.message }));
   }, []);

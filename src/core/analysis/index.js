@@ -8,6 +8,7 @@ import { evaluateStages, STAGES } from './stages';
 import { evaluateRules } from './rules';
 import { buildTimeline } from './timeline';
 import { validateEvidence } from './validator';
+import { VERDICT } from '../constant/verdict';
 
 /**
  * 로그 텍스트 하나를 분석합니다. 순수 함수이고 저장하지 않습니다.
@@ -23,9 +24,11 @@ export function analyzeLog(text) {
   const { events, unknownLines } = parsed;
   // 머리줄 "# edid=<hex>" 는 EDID 해석(edid)으로만 쓰고, 기기 정보(header)에는 넣지 않습니다.
   const { edid: edidHex, ...header } = parsed.header;
+  // 사용자가 직접 붙인 "# edid=<hex>" 가 로그 안의 EDID 덤프보다 먼저입니다. 이벤트가 없어도 해석합니다.
+  const headerEdid = edidHex ? parseEdidHex(edidHex) : null;
   if (events.length === 0) {
     return {
-      verdict: 'empty',
+      verdict: VERDICT.EMPTY,
       header,
       eventCount: 0,
       unknownLines,
@@ -35,7 +38,7 @@ export function analyzeLog(text) {
       hits: [],
       requestedMode: null,
       timeline: buildTimeline([]),
-      edid: null,
+      edid: headerEdid,
     };
   }
 
@@ -43,9 +46,9 @@ export function analyzeLog(text) {
   const hpdStorm = hits.some((h) => h.id === RULE_ID.HPD_STORM);
   const { stages, lastOk, firstFail, videoOn } = evaluateStages(events, { hpdStorm });
 
-  let verdict = 'unknown';
-  if (hits.length > 0) verdict = 'issue';
-  else if (videoOn) verdict = 'normal';
+  let verdict = VERDICT.UNKNOWN;
+  if (hits.length > 0) verdict = VERDICT.ISSUE;
+  else if (videoOn) verdict = VERDICT.NORMAL;
 
   return {
     verdict,
@@ -58,8 +61,7 @@ export function analyzeLog(text) {
     hits,
     requestedMode: events.find((e) => e.type === 'MODE_REQUEST')?.attrs.mode ?? null,
     timeline: buildTimeline(events, hits),
-    // 로그에 EDID 덤프가 없으면 머리줄 "# edid=<hex>" 를 씁니다 (따로 읽은 EDID 를 붙일 때).
-    edid: extractEdidFromEvents(events) ?? (edidHex ? parseEdidHex(edidHex) : null),
+    edid: headerEdid ?? extractEdidFromEvents(events),
   };
 }
 
@@ -92,7 +94,8 @@ export function analyzeAndValidate(text) {
   const checked = {
     ...analysis,
     hits,
-    verdict: analysis.verdict === 'issue' && !hits.length ? 'unknown' : analysis.verdict,
+    verdict:
+      analysis.verdict === VERDICT.ISSUE && !hits.length ? VERDICT.UNKNOWN : analysis.verdict,
     validation,
   };
   const { events } = parseLog(text);

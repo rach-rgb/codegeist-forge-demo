@@ -18,8 +18,9 @@ import { invoke } from '@forge/bridge';
 import { deriveEnrichedAnalysis } from '../core/analysis/enriched';
 import { applyHardwareContextOverrides } from '../core/analysis/signalTelemetry';
 import { NO_HARDWARE_PICKS } from '../core/constant/hardware';
+import { INVOKE } from '../core/constant/invoke';
 import { STORED_LOG_CHARS } from '../core/constant/storage';
-import { gateRecordOf } from '../core/gate/verdict';
+import { VERDICT } from '../core/constant/verdict';
 import { RANDOM_LOG } from './constant/logSource';
 import { AnalysisView } from './AnalysisView';
 import { CaseConfirmation } from './CaseConfirmation';
@@ -35,7 +36,7 @@ import { RealDeviceHelper } from './RealDeviceHelper';
 
 const HARDWARE_GATE_DEBOUNCE_MS = 350;
 
-const TicketPreview = ({ text, draft, priorities, gate, onCreated }) => {
+const TicketPreview = ({ text, draft, priorities, gate, onCreated, onGateChanged }) => {
   const [summary, setSummary] = useState(draft.summary);
   const [pickedPriority, setPickedPriority] = useState(null);
   const [pickedAssignee, setPickedAssignee] = useState(undefined);
@@ -64,13 +65,15 @@ const TicketPreview = ({ text, draft, priorities, gate, onCreated }) => {
     setCreating(true);
     setError(null);
     try {
-      const result = await invoke('createTicket', {
+      const result = await invoke(INVOKE.CREATE_TICKET, {
         text,
         summary,
         priority,
         assigneeId: assignee || undefined,
-        gate: gateRecordOf(gate),
+        // The server re-runs the gate; choosing a new ticket against its recommendation is an override.
+        override: Boolean(gate) && gate.recommendation.decision !== 'new',
       });
+      if (result.gate) onGateChanged(result.gate);
       if (result.error) setError(result.error);
       else onCreated({ ...result, summary });
     } catch (err) {
@@ -165,7 +168,7 @@ function buildConfirmationPayload({
     cableLine: `${topology.cable.badge} · ${topology.cable.summary}`,
     diagnosisLine: primary
       ? `${primary.id} ${primary.title} (${validation.verifiedLines} verified evidence lines)`
-      : `Verdict: ${analysis?.verdict ?? 'unknown'}`,
+      : `Verdict: ${analysis?.verdict ?? VERDICT.UNKNOWN}`,
     reproRecipeLines: reproRecipe?.lines ?? [],
   };
 }
@@ -187,7 +190,7 @@ const App = () => {
   const lastGateText = useRef('');
 
   useEffect(() => {
-    invoke('getSamples')
+    invoke(INVOKE.GET_SAMPLES)
       .then((data) => setSamples(data.samples ?? []))
       .catch(() => setSamples([]));
   }, []);
@@ -217,7 +220,7 @@ const App = () => {
     setGateError(null);
     setGateLoading(true);
     try {
-      const data = await invoke('getDecision', { text: logToCheck });
+      const data = await invoke(INVOKE.GET_DECISION, { text: logToCheck });
       if (seq !== gateSeq.current) return;
       if (data.error) {
         setGateError(data.error);
@@ -239,7 +242,11 @@ const App = () => {
   const effectiveText = applyHardwareContextOverrides(text, hardware);
 
   useEffect(() => {
-    if (!result?.analysis || confirmation || ['normal', 'empty'].includes(result.analysis.verdict))
+    if (
+      !result?.analysis ||
+      confirmation ||
+      [VERDICT.NORMAL, VERDICT.EMPTY].includes(result.analysis.verdict)
+    )
       return;
     if (effectiveText === lastGateText.current) return;
     const timer = setTimeout(() => {
@@ -253,7 +260,8 @@ const App = () => {
    * or miss the new ones, so run it again for the analyzed log (including current hardware picks).
    */
   const onDemoChanged = () => {
-    if (!result?.analysis || ['normal', 'empty'].includes(result.analysis.verdict)) return;
+    if (!result?.analysis || [VERDICT.NORMAL, VERDICT.EMPTY].includes(result.analysis.verdict))
+      return;
     setConfirmation(null);
     loadGate(effectiveText);
   };
@@ -275,11 +283,12 @@ const App = () => {
     setAnalyzing(true);
     reset();
     try {
-      const data = await invoke('analyzeLog', { text });
+      const data = await invoke(INVOKE.ANALYZE_LOG, { text });
       if (data.error) setError(data.error);
       else {
         setResult(data);
-        if (data.analysis && !['normal', 'empty'].includes(data.analysis.verdict)) loadGate(text);
+        if (data.analysis && ![VERDICT.NORMAL, VERDICT.EMPTY].includes(data.analysis.verdict))
+          loadGate(text);
       }
     } catch (err) {
       setError(err.message);
@@ -380,6 +389,7 @@ const App = () => {
           decision={decision}
           onDecisionChange={setDecision}
           onEvidenceAdded={(added) => recordSubmission('add', added)}
+          onGateChanged={setGate}
         />
       )}
 
@@ -391,6 +401,7 @@ const App = () => {
           priorities={result.priorities}
           gate={gate}
           onCreated={(created) => recordSubmission('new', created)}
+          onGateChanged={setGate}
         />
       )}
       {result?.analysis && !result.draft && decision === 'new' && (

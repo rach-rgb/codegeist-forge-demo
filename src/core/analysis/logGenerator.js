@@ -1,6 +1,7 @@
 import { DEFAULT_CEC_ADDRESS } from '../constant/hdmi';
 import { EDID_WAIT_MS, RULE_ID } from '../constant/rules';
 import { synthesizeEdidHex } from './edid';
+import { VERDICT } from '../constant/verdict';
 
 /**
  * Deterministic PRNG-based HDMI scenario generator & noise-tolerance benchmark.
@@ -56,43 +57,43 @@ export const SCENARIO_CATALOG = [
   {
     id: 'frl-fallback',
     expectedRule: RULE_ID.TMDS_FALLBACK,
-    expectedVerdict: 'issue',
+    expectedVerdict: VERDICT.ISSUE,
     label: 'FRL Failure to TMDS Fallback',
   },
   {
     id: 'frl-black',
     expectedRule: RULE_ID.NO_VIDEO_AFTER_FRL,
-    expectedVerdict: 'issue',
+    expectedVerdict: VERDICT.ISSUE,
     label: 'FRL Failure to Black Screen',
   },
   {
     id: 'edid-fail',
     expectedRule: RULE_ID.EDID_FAIL,
-    expectedVerdict: 'issue',
+    expectedVerdict: VERDICT.ISSUE,
     label: 'EDID Checksum / Read Failure',
   },
   {
     id: 'hpd-storm',
     expectedRule: RULE_ID.HPD_STORM,
-    expectedVerdict: 'issue',
+    expectedVerdict: VERDICT.ISSUE,
     label: 'HPD Hot-Plug Storm',
   },
   {
     id: 'hdcp-fail',
     expectedRule: RULE_ID.HDCP_FAIL,
-    expectedVerdict: 'issue',
+    expectedVerdict: VERDICT.ISSUE,
     label: 'HDCP Authentication Failure',
   },
   {
     id: 'no-edid',
     expectedRule: RULE_ID.NO_EDID_AFTER_HPD,
-    expectedVerdict: 'issue',
+    expectedVerdict: VERDICT.ISSUE,
     label: 'No EDID Read After HPD',
   },
   {
     id: 'normal',
     expectedRule: null,
-    expectedVerdict: 'normal',
+    expectedVerdict: VERDICT.NORMAL,
     label: 'Normal Link Bring-Up (Control)',
   },
 ];

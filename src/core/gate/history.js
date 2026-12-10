@@ -1,3 +1,4 @@
+import { ruleTicketLabel, stageTicketLabel } from '../constant/labels';
 /**
  * 해결 이력 (순수 함수).
  * 같은 단계의 완료된 티켓을 같은 규칙 먼저 정렬하고, 누가 해결했는지 세어 담당 팀 추천에 씁니다.
@@ -13,13 +14,13 @@ const primaryOf = (analysis) => analysis?.hits?.[0] ?? null;
 /** 해결 이력 검색 라벨: 1순위 규칙의 단계 (같은 단계의 다른 규칙도 참고가 되므로 규칙은 정렬에만 씁니다). */
 export function historyLabels(analysis) {
   const primary = primaryOf(analysis);
-  return primary ? [`stage-${primary.stage}`] : [];
+  return primary ? [stageTicketLabel(primary.stage)] : [];
 }
 
 /** 같은 규칙 라벨이 있는 이력을 앞으로 (그 안에서는 원래 순서 = 최근 해결 순). */
 export function rankHistory(analysis, items = []) {
   const primary = primaryOf(analysis);
-  const ruleLabel = primary ? `rule-${primary.id.toLowerCase()}` : null;
+  const ruleLabel = primary ? ruleTicketLabel(primary.id) : null;
   // Array.prototype.sort 는 안정 정렬이라 같은 그룹 안에서는 원래 순서가 유지됩니다.
   return items
     .map((item) => ({ ...item, sameRule: Boolean(ruleLabel && item.labels?.includes(ruleLabel)) }))

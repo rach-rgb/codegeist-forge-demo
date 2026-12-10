@@ -9,19 +9,21 @@ import { MAX_EDID_HEX_CHARS } from '../core/constant/limits';
 import { OUTCOME_KEYS, OUTCOME_LABELS } from '../core/constant/outcomes';
 import { PRIORITY_ORDER } from '../core/constant/rules';
 import { VERDICT_PROPERTY } from '../core/constant/storage';
-import { appendOutcome } from '../core/gate/verdict';
+import { appendOutcome, gateRecordOf } from '../core/gate/verdict';
 import {
   confirmRootCause as runConfirmRootCause,
   listKnownCauses,
   readKnowledge,
 } from '../flows/knowledge';
 import { readVerdict } from '../flows/record';
-import { runGate } from '../flows/runGate';
+import { confirmGate, runGate } from '../flows/runGate';
 import {
   addEvidenceToIssue,
   analyzeChecked,
   createTicketFromLog,
+  projectIssueKey,
   toStoredAnalysis,
+  wrongIssueKey,
 } from '../flows/tickets';
 import { DEFAULT_SAMPLE_ID, sampleById, SAMPLES } from '../data/samples';
 import { loadDemoHistory as runLoadDemoHistory } from '../demo/loader';
@@ -93,36 +95,60 @@ export async function getDecision({ payload, context }) {
 }
 
 /**
- * invoke('createTicket', { text, summary?, priority?, gate? }):
- * 서버에서 로그를 다시 분석해 이슈를 만들고, 분석 결과와 판정 기록을 이슈 속성에 저장합니다.
- * 화면에서는 요약·우선순위와 판정 정보(기록용)만 받습니다.
+ * 쓰기 직전 서버 판정 게이트. 화면이 고른 결정이 서버 권고와 다르면 override 가 있어야 합니다.
+ * @returns {Promise<{ gate } | { error, gate? }>}
+ */
+async function serverGate({ payload, context, project, chosen }) {
+  const text = payload?.text ?? '';
+  if (!text.trim()) return fail(NO_LOG);
+  return confirmGate({
+    text,
+    projectKey: project.key,
+    projectId: project.id,
+    cloudId: context?.cloudId,
+    chosen,
+    override: payload?.override === true,
+  });
+}
+
+/**
+ * invoke('createTicket', { text, summary?, priority?, assigneeId?, override? }):
+ * 서버에서 판정 게이트를 다시 돌리고(권고가 new 가 아니면 override 필요) 이슈를 만듭니다.
+ * 분석 결과와 판정 기록(서버 권고 기준)을 이슈 속성에 저장합니다.
  */
 export async function createTicket({ payload, context }) {
-  const projectKey = projectOf(context)?.key;
-  if (!projectKey) return fail(NO_PROJECT);
+  const project = projectOf(context);
+  if (!project) return fail(NO_PROJECT);
+  const checked = await serverGate({ payload, context, project, chosen: 'new' });
+  if (checked.error) return checked;
   return createTicketFromLog({
-    projectKey,
-    text: payload?.text ?? '',
+    projectKey: project.key,
+    text: payload.text,
     summary: payload?.summary,
     priority: payload?.priority,
     assigneeId: payload?.assigneeId,
-    gate: payload?.gate,
+    gate: gateRecordOf(checked.gate),
     accountId: context?.accountId,
   });
 }
 
 /**
- * invoke('addEvidence', { text, issueKey, gate? }): "기존 티켓에 근거 추가".
+ * invoke('addEvidence', { text, issueKey, override? }): "기존 티켓에 근거 추가".
+ * 서버에서 판정 게이트를 다시 돌리고(권고가 add 가 아니면 override 필요),
  * 같은 프로젝트의 이슈에만 코멘트를 달고 판정 기록을 덧붙입니다.
  */
 export async function addEvidence({ payload, context }) {
-  const projectKey = projectOf(context)?.key;
-  if (!projectKey) return fail(NO_PROJECT);
+  const project = projectOf(context);
+  if (!project) return fail(NO_PROJECT);
+  // 판정 게이트(외부 호출)를 돌리기 전에 대상 키부터 확인합니다.
+  if (!projectIssueKey(payload?.issueKey, project.key)) return fail(wrongIssueKey(project.key));
+  const checked = await serverGate({ payload, context, project, chosen: 'add' });
+  if (checked.error) return checked;
   return addEvidenceToIssue({
-    projectKey,
+    projectKey: project.key,
     issueKey: payload?.issueKey,
-    text: payload?.text ?? '',
-    gate: payload?.gate,
+    text: payload.text,
+    gate: gateRecordOf(checked.gate),
     accountId: context?.accountId,
   });
 }

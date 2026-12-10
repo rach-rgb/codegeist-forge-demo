@@ -13,7 +13,9 @@ import {
 import { invoke } from '@forge/bridge';
 import { deriveEnrichedAnalysis, errorLocationText } from '../core/analysis/enriched';
 import { ruleById } from '../core/analysis/rules';
-import { SIGNAL_BASIS_LABELS } from '../core/constant/stages';
+import { INVOKE } from '../core/constant/invoke';
+import { SIGNAL_BASIS_LABELS, STAGE_STATUS } from '../core/constant/stages';
+import { VERDICT } from '../core/constant/verdict';
 import { EdidSection } from './EdidCheck';
 import { ErrorMessage } from './ErrorMessage';
 import { StageDiagram } from './StageDiagram';
@@ -44,6 +46,12 @@ const VERDICT_SUMMARY = {
   empty: { badge: 'No events', text: 'No events were recognized. Check the log format.' },
 };
 
+/** Summary when the input holds only a display's EDID and no connection events */
+const EDID_ONLY_SUMMARY = {
+  badge: 'Display only',
+  text: 'Display information was read. Add the connection log to check the connection steps.',
+};
+
 /**
  * Badge for a hypothesis. Same color direction everywhere:
  * green = no problem, amber = not conclusive, red = problem indicated.
@@ -54,14 +62,16 @@ function hypothesisBadge(h, verdict) {
       ? { appearance: 'success', text: 'Source device OK' }
       : { appearance: 'moved', text: 'Source device unchecked' };
   }
-  if (verdict === 'normal') return { appearance: 'success', text: 'No fault' };
+  if (verdict === VERDICT.NORMAL) return { appearance: 'success', text: 'No fault' };
   return h.canRuleOut
     ? { appearance: 'removed', text: 'Fault indicated' }
     : { appearance: 'moved', text: 'Not conclusive' };
 }
 
-const SummarySection = ({ analysis, verifiedLines, errorLocation }) => {
-  const summary = VERDICT_SUMMARY[analysis.verdict] ?? VERDICT_SUMMARY.unknown;
+const SummarySection = ({ analysis, verifiedLines, errorLocation, edidOnly }) => {
+  const summary = edidOnly
+    ? EDID_ONLY_SUMMARY
+    : (VERDICT_SUMMARY[analysis.verdict] ?? VERDICT_SUMMARY.unknown);
   const hits = analysis.hits ?? [];
   const primary = hits[0];
   const nextStep = primary
@@ -149,7 +159,7 @@ const PinSignalSection = ({ pinChecks = [] }) => {
             <Inline space="space.100" alignBlock="center" shouldWrap>
               <Lozenge
                 appearance={STATUS_APPEARANCE[item.status] ?? 'default'}
-                isBold={item.status === 'fail'}
+                isBold={item.status === STAGE_STATUS.FAIL}
               >
                 {item.level}
               </Lozenge>
@@ -268,7 +278,7 @@ const ValidatorSection = ({ logText, baseValidation }) => {
     setBusy(true);
     setError(null);
     try {
-      const response = await invoke('validateClaim', { text: logText });
+      const response = await invoke(INVOKE.VALIDATE_CLAIM, { text: logText });
       if (response?.error) setError(response.error);
       else if (response?.validation) setInjected(response);
       else setError('The check returned an unexpected response.');
@@ -309,6 +319,8 @@ export const AnalysisView = ({ analysis, rawText = '' }) => {
     hypotheses,
     validation,
   } = deriveEnrichedAnalysis(analysis, rawText);
+  // EDID only (no events): show the display sections right away instead of inside the details.
+  const edidOnly = !analysis.eventCount && Boolean(edid);
 
   return (
     <Stack space="space.200">
@@ -316,7 +328,15 @@ export const AnalysisView = ({ analysis, rawText = '' }) => {
         analysis={analysis}
         verifiedLines={validation.verifiedLines}
         errorLocation={errorLocation}
+        edidOnly={edidOnly}
       />
+
+      {edidOnly && (
+        <Stack space="space.200">
+          <EdidSection edid={edid} />
+          <BandwidthSection bandwidth={bandwidth} />
+        </Stack>
+      )}
 
       {analysis.stages?.length > 0 && (
         <Stack space="space.075">
@@ -355,8 +375,8 @@ export const AnalysisView = ({ analysis, rawText = '' }) => {
         <Stack space="space.200">
           <TopologySection topology={topology} />
           <PinSignalSection pinChecks={pinChecks} />
-          <EdidSection edid={edid} />
-          <BandwidthSection bandwidth={bandwidth} />
+          {!edidOnly && <EdidSection edid={edid} />}
+          {!edidOnly && <BandwidthSection bandwidth={bandwidth} />}
           <ReproRecipeSection recipe={reproRecipe} />
           <HypothesesSection hypotheses={hypotheses} verdict={analysis.verdict} />
           {effectiveLog && <ValidatorSection logText={effectiveLog} baseValidation={validation} />}

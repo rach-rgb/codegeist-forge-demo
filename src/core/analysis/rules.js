@@ -3,6 +3,7 @@ import {
   HPD_STORM_TOGGLES,
   HPD_STORM_WINDOW_MS,
   MAX_EVIDENCE_LINES,
+  PRIORITY,
   PRIORITY_ORDER,
   RULE_ID,
 } from '../constant/rules';
@@ -97,7 +98,7 @@ export const RULES = [
   {
     id: RULE_ID.HPD_STORM,
     stage: STAGE.HPD,
-    priority: 'High',
+    priority: PRIORITY.HIGH,
     title: 'HPD Storm',
     condition: `HPD state changes ${HPD_STORM_TOGGLES} or more times within ${HPD_STORM_WINDOW_MS / 1000}s`,
     summary: `Rapid HPD toggles within a ${HPD_STORM_WINDOW_MS / 1000}-second window indicate unstable hot-plug signaling across connector, cable, or sink power.`,
@@ -112,7 +113,7 @@ export const RULES = [
   {
     id: RULE_ID.EDID_FAIL,
     stage: STAGE.EDID,
-    priority: 'High',
+    priority: PRIORITY.HIGH,
     title: 'EDID Read Failure',
     condition: 'No EDID_READ result is OK (CHECKSUM_FAIL, TIMEOUT, ...)',
     summary:
@@ -127,7 +128,7 @@ export const RULES = [
   {
     id: RULE_ID.NO_VIDEO_AFTER_FRL,
     stage: STAGE.LINK,
-    priority: 'Highest',
+    priority: PRIORITY.HIGHEST,
     title: 'No Video After FRL Training Failure',
     condition: 'FRL_TRAIN failed and no VIDEO ON followed',
     summary:
@@ -146,7 +147,7 @@ export const RULES = [
   {
     id: RULE_ID.TMDS_FALLBACK,
     stage: STAGE.LINK,
-    priority: 'Medium',
+    priority: PRIORITY.MEDIUM,
     title: 'TMDS Fallback After FRL Failure',
     condition: 'FRL_TRAIN failed → TMDS_FALLBACK → VIDEO ON in a lower mode',
     summary: 'FRL link training failed and fell back to lower-bandwidth TMDS mode before VIDEO ON.',
@@ -164,7 +165,7 @@ export const RULES = [
   {
     id: RULE_ID.HDCP_FAIL,
     stage: STAGE.HDCP,
-    priority: 'High',
+    priority: PRIORITY.HIGH,
     title: 'HDCP Authentication Failure',
     condition: 'HDCP_AUTH result is not OK',
     summary:
@@ -179,7 +180,7 @@ export const RULES = [
   {
     id: RULE_ID.NO_EDID_AFTER_HPD,
     stage: STAGE.EDID,
-    priority: 'Medium',
+    priority: PRIORITY.MEDIUM,
     title: 'No EDID Read After HPD',
     condition: `No EDID_READ within ${EDID_WAIT_MS / 1000}s after HPD HIGH`,
     summary: `Sink asserted HPD HIGH, but no EDID_READ was observed within ${EDID_WAIT_MS / 1000} seconds.`,
