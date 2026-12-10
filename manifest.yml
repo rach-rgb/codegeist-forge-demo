@@ -67,7 +67,7 @@ modules:
           title: Log text
           type: string
           required: false
-          description: 'Raw HDMI log text. Format: one event per line, "HH:MM:SS.mmm SRC|SNK EVENT key=value" (events: RESUME, HPD, EDID_READ, MODE_REQUEST, FRL_TRAIN, TMDS_FALLBACK, HDCP_AUTH, VIDEO, ERROR), plus optional device header lines "# key=value" (a separately read EDID can go in "# edid=<hex>"). Keep the line breaks. Give exactly one of logText, sampleId, issueKey or edidHex.'
+          description: 'Raw HDMI log text. Format: one event per line, "HH:MM:SS.mmm SRC|SNK EVENT key=value" (events: RESUME, HPD, EDID_READ, MODE_REQUEST, FRL_TRAIN, TMDS_FALLBACK, HDCP_AUTH, VIDEO, ERROR), plus optional device header lines "# key=value" (a separately read EDID can go in "# edid=<hex>"; "# capture=pc-windows" or "# capture=pc-linux" marks a log exported from a PC). Keep the line breaks. Give exactly one of logText, sampleId, issueKey or edidHex.'
         edidHex:
           title: EDID hex
           type: string
@@ -77,7 +77,7 @@ modules:
           title: Built-in sample id
           type: string
           required: false
-          description: 'Built-in simulated sample instead of a real log. Allowed values: frl-fallback, frl-black, edid-fail, hpd-storm, normal. Use when the user has no log or asks for a demo; say the result is simulated.'
+          description: 'Built-in simulated sample instead of a real log. Allowed values: frl-fallback, frl-black, edid-fail, hpd-storm, normal, pc-driver-reset. Use when the user has no log or asks for a demo; say the result is simulated.'
         issueKey:
           title: Jira issue key
           type: string
@@ -98,12 +98,12 @@ modules:
           title: Log text
           type: string
           required: false
-          description: 'Raw HDMI log text. Format: one event per line, "HH:MM:SS.mmm SRC|SNK EVENT key=value" (events: RESUME, HPD, EDID_READ, MODE_REQUEST, FRL_TRAIN, TMDS_FALLBACK, HDCP_AUTH, VIDEO, ERROR), plus optional device header lines "# key=value" (a separately read EDID can go in "# edid=<hex>"). Keep the line breaks. Give exactly one of logText, sampleId or issueKey.'
+          description: 'Raw HDMI log text. Format: one event per line, "HH:MM:SS.mmm SRC|SNK EVENT key=value" (events: RESUME, HPD, EDID_READ, MODE_REQUEST, FRL_TRAIN, TMDS_FALLBACK, HDCP_AUTH, VIDEO, ERROR), plus optional device header lines "# key=value" (a separately read EDID can go in "# edid=<hex>"; "# capture=pc-windows" or "# capture=pc-linux" marks a log exported from a PC). Keep the line breaks. Give exactly one of logText, sampleId or issueKey.'
         sampleId:
           title: Built-in sample id
           type: string
           required: false
-          description: 'Built-in simulated sample instead of a real log. Allowed values: frl-fallback, frl-black, edid-fail, hpd-storm, normal. Use when the user has no log or asks for a demo; say the result is simulated.'
+          description: 'Built-in simulated sample instead of a real log. Allowed values: frl-fallback, frl-black, edid-fail, hpd-storm, normal, pc-driver-reset. Use when the user has no log or asks for a demo; say the result is simulated.'
         issueKey:
           title: Jira issue key
           type: string
@@ -129,12 +129,12 @@ modules:
           title: Log text
           type: string
           required: false
-          description: 'Raw HDMI log text. Format: one event per line, "HH:MM:SS.mmm SRC|SNK EVENT key=value" (events: RESUME, HPD, EDID_READ, MODE_REQUEST, FRL_TRAIN, TMDS_FALLBACK, HDCP_AUTH, VIDEO, ERROR), plus optional device header lines "# key=value" (a separately read EDID can go in "# edid=<hex>"). Keep the line breaks. Give exactly one of logText, sampleId or issueKey.'
+          description: 'Raw HDMI log text. Format: one event per line, "HH:MM:SS.mmm SRC|SNK EVENT key=value" (events: RESUME, HPD, EDID_READ, MODE_REQUEST, FRL_TRAIN, TMDS_FALLBACK, HDCP_AUTH, VIDEO, ERROR), plus optional device header lines "# key=value" (a separately read EDID can go in "# edid=<hex>"; "# capture=pc-windows" or "# capture=pc-linux" marks a log exported from a PC). Keep the line breaks. Give exactly one of logText, sampleId or issueKey.'
         sampleId:
           title: Built-in sample id
           type: string
           required: false
-          description: 'Built-in simulated sample instead of a real log. Allowed values: frl-fallback, frl-black, edid-fail, hpd-storm, normal. Use when the user has no log or asks for a demo; say the result is simulated.'
+          description: 'Built-in simulated sample instead of a real log. Allowed values: frl-fallback, frl-black, edid-fail, hpd-storm, normal, pc-driver-reset. Use when the user has no log or asks for a demo; say the result is simulated.'
         issueKey:
           title: Source issue key
           type: string

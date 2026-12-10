@@ -4,10 +4,14 @@ import { assessSourceCoverage, buildHypotheses } from './hypotheses';
 import { parseLog } from './parser';
 import { RULE_ID } from '../constant/rules';
 import { STAGE_STATUS } from '../constant/stages';
-import { evaluateStages, STAGES } from './stages';
+import { evaluateStages, observableStagesOf, STAGES } from './stages';
 import { evaluateRules } from './rules';
 import { buildTimeline } from './timeline';
 import { validateEvidence } from './validator';
+
+/** 로그에 EDID 덤프가 없으면 머리줄 "# edid=<hex>" 를 씁니다 (따로 읽은 EDID 를 붙일 때). */
+const edidOf = (events, edidHex) =>
+  extractEdidFromEvents(events) ?? (edidHex ? parseEdidHex(edidHex) : null);
 
 /**
  * 로그 텍스트 하나를 분석합니다. 순수 함수이고 저장하지 않습니다.
@@ -39,9 +43,12 @@ export function analyzeLog(text) {
     };
   }
 
-  const hits = evaluateRules({ events, header });
+  // 로그 출처(# capture=)로 볼 수 없는 단계는 규칙과 단계 판정에서 실패로 세지 않습니다.
+  const observable = observableStagesOf(header.capture);
+  const edid = edidOf(events, edidHex);
+  const hits = evaluateRules({ events, header, edid, observable });
   const hpdStorm = hits.some((h) => h.id === RULE_ID.HPD_STORM);
-  const { stages, lastOk, firstFail, videoOn } = evaluateStages(events, { hpdStorm });
+  const { stages, lastOk, firstFail, videoOn } = evaluateStages(events, { hpdStorm, observable });
 
   let verdict = 'unknown';
   if (hits.length > 0) verdict = 'issue';
@@ -58,8 +65,7 @@ export function analyzeLog(text) {
     hits,
     requestedMode: events.find((e) => e.type === 'MODE_REQUEST')?.attrs.mode ?? null,
     timeline: buildTimeline(events, hits),
-    // 로그에 EDID 덤프가 없으면 머리줄 "# edid=<hex>" 를 씁니다 (따로 읽은 EDID 를 붙일 때).
-    edid: extractEdidFromEvents(events) ?? (edidHex ? parseEdidHex(edidHex) : null),
+    edid,
   };
 }
 

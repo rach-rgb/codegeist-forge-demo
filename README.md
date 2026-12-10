@@ -45,14 +45,19 @@ Only a standard Jira Software project with issue-creation permission is required
 
 ## Deterministic Rule Set (`src/core/analysis/rules.js`)
 
-| ID   | Rule Title                          | Stage             | Suggested Priority | Condition                                                                 |
-| ---- | ----------------------------------- | ----------------- | ------------------ | ------------------------------------------------------------------------- |
-| `R1` | HPD Storm                           | `HPD`             | High               | `≥ 6` HPD state transitions within `2.0s`                                 |
-| `R2` | EDID Read Failure                   | `EDID`            | High               | All `EDID_READ` attempts fail (`CHECKSUM_FAIL`, `TIMEOUT`, etc.)          |
-| `R3` | No Video After FRL Training Failure | `Link (FRL/TMDS)` | Highest            | `FRL_TRAIN` fails with no subsequent `VIDEO state=ON`                     |
-| `R4` | TMDS Fallback After FRL Failure     | `Link (FRL/TMDS)` | Medium             | `FRL_TRAIN` fails → `SRC TMDS_FALLBACK` → lower-mode `VIDEO state=ON`     |
-| `R5` | HDCP Authentication Failure         | `HDCP`            | High               | `HDCP_AUTH` fails (`RI_MISMATCH`, timeout, etc.)                          |
-| `R6` | No EDID Read After HPD              | `EDID`            | Medium             | No `EDID_READ` within `2.0s` after `HPD state=HIGH` (when `R1` is absent) |
+| ID   | Rule Title                          | Stage             | Suggested Priority | Condition                                                                                                                                     |
+| ---- | ----------------------------------- | ----------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `R1` | HPD Storm                           | `HPD`             | High               | `≥ 6` HPD state transitions within `2.0s`                                                                                                     |
+| `R2` | EDID Read Failure                   | `EDID`            | High               | All `EDID_READ` attempts fail (`CHECKSUM_FAIL`, `TIMEOUT`, etc.)                                                                              |
+| `R3` | No Video After FRL Training Failure | `Link (FRL/TMDS)` | Highest            | `FRL_TRAIN` fails with no subsequent `VIDEO state=ON`                                                                                         |
+| `R4` | TMDS Fallback After FRL Failure     | `Link (FRL/TMDS)` | Medium             | `FRL_TRAIN` fails → `SRC TMDS_FALLBACK` → lower-mode `VIDEO state=ON`                                                                         |
+| `R5` | HDCP Authentication Failure         | `HDCP`            | High               | `HDCP_AUTH` fails (`RI_MISMATCH`, timeout, etc.)                                                                                              |
+| `R6` | No EDID Read After HPD              | `EDID`            | Medium             | No `EDID_READ` within `2.0s` after `HPD state=HIGH` (when `R1` is absent)                                                                     |
+| `R7` | No Video After Resume               | `VIDEO`           | High               | After `SRC RESUME`, video off or HPD low within `10s` and no video afterwards (when no more specific rule matches)                            |
+| `R8` | Video Mode Lower Than Requested     | `VIDEO`           | Medium             | No `FRL_TRAIN`, and video came on in a lower mode than `MODE_REQUEST`, or the requested mode is over the EDID port limit and video stayed off |
+| `R9` | Source Graphics Driver Reset        | `VIDEO`           | High               | `SRC ERROR` followed within `5s` by video off or HPD low, or the same source error twice                                                      |
+
+`R1`–`R6` need display-side or analyzer-level logs. `R7`–`R9` also work on logs a PC can export, and need 2 evidence lines instead of 3. A header line `# capture=pc-windows` or `# capture=pc-linux` marks a PC log: stages that log type cannot show are marked as not visible instead of failed, rules that need them are skipped, and the hold hints say what that log type cannot show.
 
 ---
 
@@ -76,7 +81,7 @@ src/core/gate/                   Pure functions: recommend, history, verdict, kn
 src/flows/                       Orchestration flows: runGate, tickets, record, knowledge
 src/rovo/                        Rovo/MCP action entry points (response builder: src/core/analysis/solution.js)
 src/demo/                        Demo history seeder (12 synthetic past HDMI tickets, 9 known causes) and demo ticket cleanup
-src/data/samples.js              5 built-in synthetic HDMI + SCDC + EDID hex samples
+src/data/samples.js              6 built-in synthetic samples (5 display-side HDMI + SCDC + EDID hex, 1 Windows PC log)
 src/resolvers/                   Forge UI Kit backend resolvers
 src/services/                    Jira REST, Teamwork Graph (asUser)
 src/frontend/                    Forge UI Kit React components (ProjectPage, IssuePanel, AnalysisView, StageDiagram, CaseConfirmation, HardwareContextPicker, RealDeviceHelper, DecisionGate, KnownCauses, RootCause, DemoHistory, EmptyPanel, ErrorMessage)

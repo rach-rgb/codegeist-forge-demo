@@ -16,7 +16,7 @@
 
 | 모듈               | key                      | 화면                           | 하는 일                                                                                                                         |
 | ------------------ | ------------------------ | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| `jira:projectPage` | `hdmi-log-analyzer-page` | `src/frontend/ProjectPage.jsx` | 데모 이력 불러오기, 로그 입력(샘플 5종) → 분석 → 판정 게이트 → 새 티켓 / 근거 추가 / 보류                                       |
+| `jira:projectPage` | `hdmi-log-analyzer-page` | `src/frontend/ProjectPage.jsx` | 데모 이력 불러오기, 로그 입력(샘플 6종) → 분석 → 판정 게이트 → 새 티켓 / 근거 추가 / 보류                                       |
 | `jira:issuePanel`  | `hdmi-analysis-panel`    | `src/frontend/IssuePanel.jsx`  | 빈 이슈에 샘플 분석 불러오기, 저장된 분석 결과, 원본 로그, 판정 기록, 재현 결과(Verdict) 버튼, 원인 확정. 원인 티켓이면 그 원인 |
 | `rovo:agent`       | `hdmi-evidence-agent`    | Rovo 채팅                      | 아래 action 세 개로 분석 → 관련 티켓 확인 → (사용자 동의 후) 티켓 생성·근거 추가                                                |
 | `rovo:mcp`         | `hdmi-evidence-mcp`      | 외부 MCP 클라이언트            | 읽기 전용 action 두 개(`analyze-hdmi-log`, `find-related-context`)만 노출                                                       |
@@ -64,7 +64,7 @@ src/flows/              서비스를 불러 한 업무를 끝내는 흐름: runG
 src/rovo/               Rovo action 진입점(actions.js: 입력 고르기·검사). 리졸버처럼 flows·core 를 불러 씀
 src/services/           외부 호출: jira.js(REST), teamworkGraph.js(GraphQL)
 src/demo/               데모 이력: history.json(데이터), seed.js(순수: 이슈 필드·담당자 계획), loader.js(Jira 쓰기), reset.js(데모 티켓 세기·삭제)
-src/data/samples.js     내장 샘플 로그 5종 (Simulated)과 id 목록·기본 샘플·조회 함수
+src/data/samples.js     내장 샘플 로그 6종 (Simulated, 그중 1종은 Windows PC 로그 형식)과 id 목록·기본 샘플·조회 함수
 src/frontend/           UI Kit 화면 (파일별 역할은 아래 "프런트엔드 화면" 절)
 src/frontend/constant/  화면 전용 상수: Lozenge 색 (appearance.js), 로그 선택 항목 (logSource.js)
 test/                   Jest 단위 테스트. @forge/api 는 test/forgeApiMock.js 로 목
@@ -90,22 +90,22 @@ test/                   Jest 단위 테스트. @forge/api 는 test/forgeApiMock.
 
 둘 이상의 파일이 쓰는 값은 로직 파일 안에 두지 않고 상수 파일 한 곳에서만 정의합니다. 한 파일에서만 쓰는 값은 그 파일 맨 위에 둡니다.
 
-| 파일                              | 담는 값                                                                                                                                  |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `core/constant/stages.js`         | 단계 id(`STAGE`), 이름, 상태 값(`STAGE_STATUS`), 상태 문구(`STATUS_TEXT`)                                                                |
-| `core/constant/rules.js`          | 규칙 id(`RULE_ID`), 우선순위 순서, HPD 폭주·EDID 대기 기준값                                                                             |
-| `core/constant/outcomes.js`       | 재현 결과 키(`OUTCOME`)와 이름                                                                                                           |
-| `core/constant/hdmi.js`           | HDMI 1.4/2.0 한도, FRL 표(코드·이름·Gbps 한 목록), 기본 모드, 기본 CEC 주소                                                              |
-| `core/constant/adapters.js`       | 어댑터 종류(`ADAPTER_KINDS`)와 id. 로그 헤더 `adapter=` 에는 id 를 적음                                                                  |
-| `core/constant/hardware.js`       | 케이블·발생 빈도 선택값, 선택 안 함(`AUTO`), 고객사 입력 한도, 케이블 판정 상태                                                          |
-| `core/constant/knowledge.js`      | 원인 티켓·원인 확정 라벨, 원인 티켓 요약 표식, 원인 분류 키와 이름, 기기 정보 일치 이름                                                  |
-| `core/constant/headers.js`        | 머리줄 키 이름. 키 순서가 곧 화면 표시 순서                                                                                              |
-| `core/constant/cases.js`          | Jira 상태 카테고리 키, 상태 이름을 모를 때의 문구                                                                                        |
-| `core/constant/diagramPalette.js` | 단계 그림(SVG) 색                                                                                                                        |
-| `core/constant/storage.js`        | 이슈 속성 키(`ANALYSIS_PROPERTY`, `VERDICT_PROPERTY`, `CAUSE_PROPERTY`, `RESOLUTION_PROPERTY`)와 원본 로그 저장 한도(`STORED_LOG_CHARS`) |
-| `core/constant/demo.js`           | 데모 티켓 라벨(`SEED_LABEL`, `DEMO_ISSUE_LABEL`)과 삭제 대상 목록(`DEMO_LABELS`)                                                         |
-| `frontend/constant/logSource.js`  | 로그 선택 목록의 랜덤 로그 항목 값·이름, 기본 시드                                                                                       |
-| `frontend/constant/appearance.js` | 상태·우선순위·케이스 단계 → Lozenge 색                                                                                                   |
+| 파일                              | 담는 값                                                                                                                                                                                   |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `core/constant/stages.js`         | 단계 id(`STAGE`), 이름, 상태 값(`STAGE_STATUS`), 상태 문구(`STATUS_TEXT`), 로그 출처(`CAPTURE`: 머리줄 `# capture=`)별로 볼 수 있는 단계와 보류 안내, 신호 점검 근거 수준(`SIGNAL_BASIS`) |
+| `core/constant/rules.js`          | 규칙 id(`RULE_ID`), 우선순위 순서, HPD 폭주·EDID 대기 기준값                                                                                                                              |
+| `core/constant/outcomes.js`       | 재현 결과 키(`OUTCOME`)와 이름                                                                                                                                                            |
+| `core/constant/hdmi.js`           | HDMI 1.4/2.0 한도, FRL 표(코드·이름·Gbps 한 목록), 기본 모드, 기본 CEC 주소                                                                                                               |
+| `core/constant/adapters.js`       | 어댑터 종류(`ADAPTER_KINDS`)와 id. 로그 헤더 `adapter=` 에는 id 를 적음                                                                                                                   |
+| `core/constant/hardware.js`       | 케이블·발생 빈도 선택값, 선택 안 함(`AUTO`), 고객사 입력 한도, 케이블 판정 상태                                                                                                           |
+| `core/constant/knowledge.js`      | 원인 티켓·원인 확정 라벨, 원인 티켓 요약 표식, 원인 분류 키와 이름, 기기 정보 일치 이름                                                                                                   |
+| `core/constant/headers.js`        | 머리줄 키 이름. 키 순서가 곧 화면 표시 순서                                                                                                                                               |
+| `core/constant/cases.js`          | Jira 상태 카테고리 키, 상태 이름을 모를 때의 문구                                                                                                                                         |
+| `core/constant/diagramPalette.js` | 단계 그림(SVG) 색                                                                                                                                                                         |
+| `core/constant/storage.js`        | 이슈 속성 키(`ANALYSIS_PROPERTY`, `VERDICT_PROPERTY`, `CAUSE_PROPERTY`, `RESOLUTION_PROPERTY`)와 원본 로그 저장 한도(`STORED_LOG_CHARS`)                                                  |
+| `core/constant/demo.js`           | 데모 티켓 라벨(`SEED_LABEL`, `DEMO_ISSUE_LABEL`)과 삭제 대상 목록(`DEMO_LABELS`)                                                                                                          |
+| `frontend/constant/logSource.js`  | 로그 선택 목록의 랜덤 로그 항목 값·이름, 기본 시드                                                                                                                                        |
+| `frontend/constant/appearance.js` | 상태·우선순위·케이스 단계 → Lozenge 색                                                                                                                                                    |
 
 어댑터 판정은 `core/analysis/signalTelemetry.js` 의 `adapterKindOf`(이전 형식으로 저장된 라벨 문자열도 같은 종류로 읽음)와 `adapterStepFromHint`(로그의 `pcon=` 힌트) 두 곳에서만 합니다.
 

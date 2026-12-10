@@ -90,7 +90,7 @@ export function calculateModeBandwidth({ mode = DEFAULT_MODE, bpc = 8, colorForm
   };
 }
 
-function inferSinkSpec(edid, events = []) {
+export function inferSinkSpec(edid, events = []) {
   if (edid?.maxFrl) {
     const maxGbps = FRL_GBPS[edid.maxFrl] ?? FRL_MAX_GBPS;
     return {
@@ -142,7 +142,7 @@ function inferSinkSpec(edid, events = []) {
 }
 
 /** 이 모드가 싱크 포트 한도 안에 드는지. 한도를 모르면 null */
-function fitsSink(mode, sinkSpec) {
+export function fitsSink(mode, sinkSpec) {
   if (!mode || sinkSpec.maxGbps === null) return null;
   if (mode.tmdsGbps > sinkSpec.maxGbps) return false;
   // FRL 은 픽셀 클럭이 TMDS 클럭 한도에 묶이지 않습니다.

@@ -52,7 +52,7 @@ beforeEach(() => {
 });
 
 describe('getSamples', () => {
-  it('샘플 5종을 돌려준다', async () => {
+  it('샘플 6종을 돌려준다', async () => {
     const { samples } = await getSamples();
     expect(samples.map((s) => s.id)).toEqual([
       'frl-fallback',
@@ -60,6 +60,7 @@ describe('getSamples', () => {
       'edid-fail',
       'hpd-storm',
       'normal',
+      'pc-driver-reset',
     ]);
   });
 });

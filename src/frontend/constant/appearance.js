@@ -10,6 +10,7 @@ export const STATUS_APPEARANCE = {
   [STAGE_STATUS.FAIL]: 'removed',
   [STAGE_STATUS.SKIPPED]: 'default',
   [STAGE_STATUS.MISSING]: 'default',
+  [STAGE_STATUS.UNOBSERVED]: 'default',
 };
 
 /** 신호 점검 근거 수준 → 색 */
