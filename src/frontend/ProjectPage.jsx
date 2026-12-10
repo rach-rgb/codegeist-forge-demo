@@ -239,7 +239,8 @@ const App = () => {
   const effectiveText = applyHardwareContextOverrides(text, hardware);
 
   useEffect(() => {
-    if (!result || confirmation || ['normal', 'empty'].includes(result.analysis.verdict)) return;
+    if (!result?.analysis || confirmation || ['normal', 'empty'].includes(result.analysis.verdict))
+      return;
     if (effectiveText === lastGateText.current) return;
     const timer = setTimeout(() => {
       loadGate(effectiveText, { preserveDecision: true });
@@ -252,7 +253,7 @@ const App = () => {
    * or miss the new ones, so run it again for the analyzed log (including current hardware picks).
    */
   const onDemoChanged = () => {
-    if (!result || ['normal', 'empty'].includes(result.analysis.verdict)) return;
+    if (!result?.analysis || ['normal', 'empty'].includes(result.analysis.verdict)) return;
     setConfirmation(null);
     loadGate(effectiveText);
   };
