@@ -31,6 +31,8 @@ const ROLE_SCOPED_KEYS = ['fw', 'model'];
 const ROLES = ['source', 'sink'];
 
 const ATTR = /([A-Za-z_][\w-]*)=("([^"]*)"|\S+)/g;
+/** 머리줄: "#" 다음에 key=value 가 하나 이상 */
+const HEADER_LINE = /^#\s*[A-Za-z_][\w-]*=/;
 
 /** 한 줄로 뭉개진 로그에서 이벤트가 시작하는 자리 (시각 + SRC|SNK) */
 const FLATTENED_EVENT_START = /\s+(?=\d{1,2}:\d{2}:\d{2}(?:\.\d{1,3})?\s+(?:SRC|SNK)\s)/g;
@@ -47,6 +49,21 @@ export function restoreLineBreaks(text = '') {
   const starts = value.match(/\d{1,2}:\d{2}:\d{2}(?:\.\d{1,3})?\s+(?:SRC|SNK)\s/g) ?? [];
   if (starts.length < 2) return value;
   return value.replace(FLATTENED_HEADER_START, '\n').replace(FLATTENED_EVENT_START, '\n').trim();
+}
+
+/**
+ * 글 속에서 로그로 읽을 수 있는 줄(머리줄, 알려진 이벤트 줄)만 골라 앞뒤 공백을 지워 돌려줍니다.
+ * 이슈 설명·코멘트처럼 설명 문장과 로그가 섞인 글에서 로그만 꺼낼 때 씁니다.
+ */
+export function logLinesOf(text = '') {
+  return String(text)
+    .split(/\r?\n/)
+    .map((raw) => raw.trim())
+    .filter((line) => {
+      if (HEADER_LINE.test(line)) return true;
+      const match = line.match(EVENT_LINE);
+      return Boolean(match && KNOWN_EVENTS.includes(match[6]));
+    });
 }
 
 /** `a=1 b="x y"` 를 { a: '1', b: 'x y' } 로 바꿉니다. */

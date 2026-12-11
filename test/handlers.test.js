@@ -4,6 +4,7 @@ import {
   deleteDemoTickets,
   createTicket,
   generateScenarioLog,
+  analyzeIssueLog,
   getIssueAnalysis,
   getSamples,
   loadDemoHistory,
@@ -352,6 +353,68 @@ describe('loadSampleAnalysis', () => {
     expect(writes).toHaveLength(1);
     expect(writes[0][0]).toBe('/rest/api/3/issue/NQ-1/properties/hdmi-analysis');
     expect(JSON.parse(writes[0][1].body).hits[0].id).toBe('R4');
+  });
+});
+
+describe('이슈 설명·코멘트에 붙인 로그', () => {
+  const notFound = { ok: false, status: 404, json: async () => ({}) };
+  const adf = (value) => ({
+    type: 'doc',
+    version: 1,
+    content: [{ type: 'codeBlock', content: [{ type: 'text', text: value }] }],
+  });
+  /** 저장된 분석·판정 기록은 없고, 이슈 설명이 description 인 이슈 */
+  const issueWith = (description, { stored = null } = {}) =>
+    requestJira.mockImplementation(async (path, options) => {
+      if (options?.method) return ok({});
+      if (path.includes('/properties/hdmi-analysis'))
+        return stored ? ok({ value: stored }) : notFound;
+      if (path.includes('/properties/')) return notFound;
+      if (path.includes('/comment?')) return ok({ comments: [] });
+      if (path.includes('?fields=description'))
+        return ok({ fields: { description: adf(description) } });
+      return ok({});
+    });
+  const writes = () => requestJira.mock.calls.filter(([, o]) => o?.method);
+
+  it('분석이 없는 이슈면 설명에서 찾은 로그의 요약만 돌려준다', async () => {
+    issueWith(`Black screen after resume.\n${demoLog}`);
+    const result = await getIssueAnalysis(issueContext);
+    expect(result.analysis).toBeNull();
+    expect(result.found).toEqual({ where: 'description', events: expect.any(Number) });
+  });
+
+  it('EDID 만 있으면 그렇다고 알려 준다', async () => {
+    issueWith(synthesizeEdidHex());
+    expect((await getIssueAnalysis(issueContext)).found).toEqual({
+      where: 'description',
+      edid: true,
+    });
+  });
+
+  it('설명의 로그를 서버에서 다시 읽어 분석하고 이 이슈에만 저장한다', async () => {
+    issueWith(`Black screen after resume.\n${demoLog}`);
+    const result = await analyzeIssueLog(issueContext);
+    expect(result).toMatchObject({ issueKey: 'NQ-1', analysis: { verdict: 'issue' } });
+    expect(result.analysis.sample).toBeUndefined();
+    expect(writes()).toHaveLength(1);
+    expect(writes()[0][0]).toBe('/rest/api/3/issue/NQ-1/properties/hdmi-analysis');
+    expect(JSON.parse(writes()[0][1].body).hits[0].id).toBe('R4');
+  });
+
+  it('EDID 만 있으면 저장하지 않고 디스플레이 점검 결과를 돌려준다', async () => {
+    issueWith(synthesizeEdidHex());
+    const result = await analyzeIssueLog(issueContext);
+    expect(result.edidOnly.modes.length).toBeGreaterThan(0);
+    expect(writes()).toHaveLength(0);
+  });
+
+  it('이미 분석이 있거나 찾은 것이 없으면 쓰지 않는다', async () => {
+    issueWith(demoLog, { stored: { verdict: 'issue' } });
+    expect((await analyzeIssueLog(issueContext)).error).toMatch('already has an analysis');
+    issueWith('Nothing useful here.');
+    expect((await analyzeIssueLog(issueContext)).error).toMatch('No HDMI log or EDID');
+    expect(writes()).toHaveLength(0);
   });
 });
 

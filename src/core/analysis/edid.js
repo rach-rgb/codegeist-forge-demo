@@ -496,3 +496,24 @@ export function edidOnlyHex(text = '') {
   const { header, events, unknownLines } = parseLog(text);
   return events.length === 0 && unknownLines.length === 0 && header.edid ? header.edid : null;
 }
+
+/**
+ * 설명 문장과 섞인 글에서 hex 바이트만 있는 줄이 이어진 첫 덩어리 중 EDID 한 블록(128바이트) 이상인 것을 찾습니다.
+ * @returns {string|null} EDID hex (해석 전), 아니면 null
+ */
+export function findEdidHexBlock(text = '') {
+  let run = [];
+  const hexOf = (lines) => lines.join(' ');
+  const longEnough = (lines) =>
+    hexOf(lines).replace(/0x|[^0-9a-f]/gi, '').length >= EDID_BLOCK_HEX_CHARS;
+  for (const raw of String(text ?? '').split(/\r?\n/)) {
+    const line = raw.trim();
+    if (line && HEX_LINE.test(line)) {
+      run.push(line);
+      continue;
+    }
+    if (longEnough(run)) return hexOf(run);
+    run = [];
+  }
+  return longEnough(run) ? hexOf(run) : null;
+}

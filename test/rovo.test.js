@@ -51,6 +51,23 @@ const jiraRoutes = ({ open = [], known = [], stored = null, project = { id: '100
     return ok({});
   });
 
+/** 저장된 분석이 없는 이슈 NQ-5 의 설명·최근 코멘트 */
+const issueText = ({ description = '', comment = null }) => {
+  const fallback = requestJira.getMockImplementation();
+  const adf = (value) => ({
+    type: 'doc',
+    version: 1,
+    content: [{ type: 'codeBlock', content: [{ type: 'text', text: value }] }],
+  });
+  requestJira.mockImplementation(async (path, options) => {
+    if (path === '/rest/api/3/issue/NQ-5?fields=description')
+      return ok({ fields: { description: adf(description) } });
+    if (path.startsWith('/rest/api/3/issue/NQ-5/comment?'))
+      return ok({ comments: comment ? [{ body: adf(comment) }] : [] });
+    return fallback(path, options);
+  });
+};
+
 const writes = () =>
   requestJira.mock.calls.filter(([, o]) => o?.method === 'POST' || o?.method === 'PUT');
 const jiraWrites = () => writes().filter(([path]) => !path.includes('/search/jql'));
@@ -100,9 +117,30 @@ describe('resolveLog (입력 고르기와 스스로 고칠 수 있는 오류)', 
     expect(result).toMatchObject({ text: demoLog, source: { kind: 'issue', issueKey: 'NQ-5' } });
   });
 
-  it('분석이 없는 이슈면 logText 나 sampleId 를 쓰라고 안내한다', async () => {
+  it('분석도 붙인 로그도 없는 이슈면 logText 나 sampleId 를 쓰라고 안내한다', async () => {
     const result = await resolveLog({ issueKey: 'NQ-5' });
-    expect(result.error).toMatch('has no stored HDMI analysis');
+    expect(result.error).toMatch('no HDMI log in its description or recent comments');
+  });
+
+  it('분석이 없는 이슈면 코멘트에 붙인 로그를 쓴다', async () => {
+    issueText({ comment: `Here is the log:\n${demoLog}` });
+    const result = await resolveLog({ issueKey: 'NQ-5' });
+    expect(result).toMatchObject({
+      source: { kind: 'issue', issueKey: 'NQ-5', foundIn: 'comment' },
+      logInput: { issueKey: 'NQ-5' },
+    });
+    expect(result.text).toContain('FRL_TRAIN');
+  });
+
+  it('이슈에 EDID 만 있으면 분석은 디스플레이 점검으로, 판정 게이트는 로그를 달라고 한다', async () => {
+    issueText({ description: synthesizeEdidHex() });
+    const checked = await analyzeHdmiLog({ issueKey: 'NQ-5' });
+    expect(checked).toMatchObject({
+      source: { kind: 'issue', foundIn: 'description', bytes: 256 },
+      edidSummary: expect.any(Object),
+    });
+    const related = await findRelatedContext({ issueKey: 'NQ-5' });
+    expect(related.error).toMatch('only display EDID data');
   });
 });
 

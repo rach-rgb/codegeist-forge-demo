@@ -53,13 +53,13 @@ export const EdidSection = ({ edid }) => {
   );
 };
 
-/** Project page result when only an EDID was pasted: display information and video mode fit. */
-export const EdidOnlyResult = ({ edidOnly }) => (
+/** Result when only an EDID was given (project page or issue panel): display information and video mode fit. */
+export const EdidOnlyResult = ({ edidOnly, title = '2. Display check' }) => (
   <Stack space="space.150">
-    <Heading as="h3">2. Display check</Heading>
+    <Heading as="h3">{title}</Heading>
     <Text>
       Only an EDID was given, so this checks what the display advertises. It is not a failure
-      diagnosis; paste a connection log to diagnose a problem.
+      diagnosis; a connection log is needed to diagnose a problem.
     </Text>
     <EdidSection edid={edidOnly.edid} />
     <Stack space="space.050">

@@ -12,6 +12,7 @@ import {
 import { MAX_EDID_HEX_CHARS, MAX_LOG_CHARS } from '../core/constant/limits';
 import { gateRecordOf } from '../core/gate/verdict';
 import { sampleById, SAMPLE_IDS } from '../data/samples';
+import { findIssueLog } from '../flows/issueLog';
 import { runGate } from '../flows/runGate';
 import { addEvidenceToIssue, createTicketFromLog, projectIssueKey } from '../flows/tickets';
 import { getIssueProperty, getProjectId, getSiteUrl, issueUrl } from '../services/jira';
@@ -70,8 +71,37 @@ const clean = (value) =>
     .toUpperCase();
 
 /**
- * 분석할 로그를 고릅니다: logText → sampleId → issueKey(저장된 분석의 원본 로그) → 지금 보고 있는 이슈.
- * @returns {Promise<{ text, source, logInput, sample } | { error, howToFix }>}
+ * 저장된 분석이 없는 이슈: 설명·최근 코멘트에 붙여 넣은 로그를 씁니다. EDID 만 있으면 { edidHex } 를 돌려줍니다.
+ * @returns {Promise<{ text, source, logInput, sample } | { edidHex, source, logInput } | { error, howToFix }>}
+ */
+async function logFromIssueText(issueKey) {
+  const result = await findIssueLog(issueKey);
+  const found = result.error ? null : result.found;
+  if (!found)
+    return retryError(
+      `Issue ${issueKey} has no stored HDMI analysis and no HDMI log in its description or recent comments. Pass the log as logText, or a built-in sampleId.`,
+      ['logText', 'sampleId'],
+    );
+  const source = { kind: 'issue', issueKey, foundIn: found.where, simulated: false };
+  if (!found.text) return { edidHex: found.edidHex, source, logInput: { issueKey } };
+  return {
+    text: found.text,
+    source: { ...source, lines: found.text.split('\n').length },
+    logInput: { issueKey },
+    sample: null,
+  };
+}
+
+/** EDID 만 있는 이슈로 판정 게이트를 부르면: 연결 로그가 필요하다고 돌려줍니다. */
+const edidOnlyIssueError = (issueKey) =>
+  retryError(
+    `Issue ${issueKey} holds only display EDID data, not a connection log. Ask for the HDMI log and pass it as logText.`,
+    ['logText', 'sampleId'],
+  );
+
+/**
+ * 분석할 로그를 고릅니다: logText → sampleId → issueKey(저장된 분석의 원본 로그, 없으면 이슈 설명·코멘트의 로그) → 지금 보고 있는 이슈.
+ * @returns {Promise<{ text, source, logInput, sample } | { edidHex, source, logInput } | { error, howToFix }>}
  */
 export async function resolveLog(payload) {
   // 줄바꿈 복원과 줄 세기 전에 자릅니다. 넘는 부분은 파서도 읽지 않습니다.
@@ -118,11 +148,7 @@ export async function resolveLog(payload) {
         `Could not read issue ${issueKey} (${stored.error}). Check the key and that you can see the issue.`,
         ['issueKey', 'logText'],
       );
-    if (!stored.value?.log)
-      return retryError(
-        `Issue ${issueKey} has no stored HDMI analysis. Pass the log as logText, or a built-in sampleId.`,
-        ['logText', 'sampleId'],
-      );
+    if (!stored.value?.log) return logFromIssueText(issueKey);
     return {
       text: stored.value.log,
       source: {
@@ -207,6 +233,11 @@ export async function analyzeHdmiLog(payload) {
   if (edidOnly) return edidOnly;
   const log = await resolveLog(payload);
   if (log.error) return log;
+  if (log.edidHex) {
+    const edid = parseEdidHex(log.edidHex);
+    const solution = buildEdidSolution(edid, evaluateEdidModes(edid));
+    return { ...solution, source: { ...log.source, bytes: solution.source.bytes } };
+  }
   const analysis = analyzeAndValidate(log.text);
   return buildSolution(analysis, {
     source: log.source,
@@ -240,6 +271,7 @@ const knownCausesForChat = (known) =>
 export async function findRelatedContext(payload) {
   const log = await resolveLog(payload);
   if (log.error) return log;
+  if (log.edidHex) return edidOnlyIssueError(log.source.issueKey);
   const project = await resolveProject(payload);
   if (project.error) return project;
 
@@ -306,6 +338,7 @@ const notWritten = (reason, gateUrl, extra = {}) => ({
 export async function createOrAddEvidence(payload, context, env = process.env) {
   const log = await resolveLog(payload);
   if (log.error) return log;
+  if (log.edidHex) return edidOnlyIssueError(log.source.issueKey);
   const project = await resolveProject(payload);
   if (project.error) return project;
   const { projectKey } = project;
