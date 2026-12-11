@@ -1,7 +1,10 @@
 import { HOST_EXONERATION_PATTERN, OVERCLAIM_PATTERNS } from './causalValidator';
 import { deriveEnrichedAnalysis } from './enriched';
+import { parseLog } from './parser';
 import { stageLabel } from './stages';
+import { CAPTURE_HINTS } from '../constant/stages';
 import { VERDICT } from '../constant/verdict';
+import { holdHints } from '../gate/recommend';
 
 /**
  * Rovo action / MCP 도구 응답 만들기 (순수 함수).
@@ -50,6 +53,60 @@ function headline(analysis) {
   if (analysis.verdict === VERDICT.NORMAL)
     return 'Normal connection: reached VIDEO ON with no rule matched.';
   return VERDICT_MEANING[analysis.verdict] ?? 'No diagnosis.';
+}
+
+/** 마지막 VIDEO 줄로 화면이 어떻게 끝났는지 한 문장 */
+function outcomeSentence(events, requestedMode) {
+  const video = events.filter((e) => e.type === 'VIDEO').at(-1);
+  if (!video) return 'The log does not show whether video came on.';
+  if (String(video.attrs.state ?? '').toUpperCase() !== 'ON')
+    return `Video was off at the end of the log (line ${video.line}).`;
+  const shown = video.attrs.mode;
+  if (!shown) return `Video came on (line ${video.line}).`;
+  const lower =
+    requestedMode && requestedMode !== shown ? ` instead of the requested ${requestedMode}` : '';
+  return `Video came on at ${shown}${lower} (line ${video.line}).`;
+}
+
+/**
+ * 채팅에서 먼저 들려줄 상황 설명: 증상 → 계기 → 첫 실패 → 화면 결과 순서의 짧은 문장, 근거 줄, 이 로그로 볼 수 없는 것,
+ * 사람에게 더 물어볼 것. 규칙 결과와 로그 줄만으로 만듭니다 (추측 없음).
+ */
+export function buildSituation(analysis, events, errorLocation) {
+  const symptom = analysis.header?.symptom;
+  const sentences = symptom ? [`Reported symptom: "${symptom}".`] : [];
+  const primary = analysis.hits[0];
+  if (primary && errorLocation) {
+    const failure = `first failure is on line ${errorLocation.line} at the ${errorLocation.stageLabel} stage, matching ${primary.id} ${primary.title}.`;
+    const { trigger } = errorLocation;
+    sentences.push(
+      trigger
+        ? `${trigger.seconds} s after the ${trigger.label} (line ${trigger.line}), the ${failure}`
+        : `The ${failure}`,
+    );
+  } else if (analysis.verdict === VERDICT.NORMAL) {
+    sentences.push('No rule matched.');
+  } else {
+    sentences.push(VERDICT_MEANING[analysis.verdict] ?? 'No diagnosis.');
+  }
+  if (events.length) sentences.push(outcomeSentence(events, analysis.requestedMode));
+
+  const cited = new Set([
+    ...(errorLocation?.trigger ? [errorLocation.trigger.line] : []),
+    ...(errorLocation ? [errorLocation.line] : []),
+    ...events
+      .filter((e) => e.type === 'VIDEO')
+      .slice(-1)
+      .map((e) => e.line),
+  ]);
+  return {
+    summary: sentences.join(' '),
+    keyLines: events
+      .filter((e) => cited.has(e.line))
+      .map((e) => ({ line: e.line, time: e.time, raw: e.raw })),
+    cannotSee: CAPTURE_HINTS[String(analysis.header?.capture ?? '').toLowerCase()] ?? null,
+    askFor: analysis.verdict === VERDICT.NORMAL ? [] : holdHints(analysis),
+  };
 }
 
 /** EDID 바이트 해석 요약. 로그에 edid=<hex> 가 없으면 null */
@@ -207,9 +264,11 @@ export function buildSolution(
   { source, logText = '', history = null, nextRecommendedAction },
 ) {
   const enriched = deriveEnrichedAnalysis(analysis, logText);
+  const { events } = parseLog(logText);
   return {
     source,
     diagnosis: {
+      situation: buildSituation(analysis, events, enriched.errorLocation),
       verdict: analysis.verdict,
       verdictMeaning: VERDICT_MEANING[analysis.verdict],
       headline: headline(analysis),

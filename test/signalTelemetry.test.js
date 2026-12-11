@@ -161,6 +161,15 @@ describe('derivePinAndSignalCheck', () => {
     });
   });
 
+  it('does not infer +5V from a hot-plug drop or an EDID read alone', () => {
+    const notObserved = { level: 'No data', basis: 'not-observed' };
+    expect(pinsOf('09:00:00.000 SNK HPD state=LOW')['pin18-5v']).toMatchObject(notObserved);
+    expect(pinsOf('09:00:00.000 SNK EDID_READ result=TIMEOUT')['pin18-5v']).toMatchObject(
+      notObserved,
+    );
+    expect(pinsOf('09:00:00.000 SNK EDID_READ result=OK')['pin18-5v']).toMatchObject(notObserved);
+  });
+
   it('reads the older lane_lock spelling (HIGH/LOW) in stored logs as locked/unlocked', () => {
     expect(parseLaneLock('L0:HIGH,L1:LOW')).toEqual({ locked: ['L0'], unlocked: ['L1'] });
     expect(parseLaneLock('L0:LOCK,L1:UNLOCK,L2:LOCK')).toEqual({

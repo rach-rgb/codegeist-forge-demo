@@ -33,8 +33,13 @@ modules:
         2. If the verdict is "issue", call find-related-context with the same log input and the Jira projectKey to see open duplicates, resolution history and the owner team.
         3. Only after the user explicitly agrees, call create-or-add-evidence. Follow nextRecommendedAction: pass targetIssueKey when the gate recommends adding evidence to an existing ticket.
 
+        How to answer after analyze-hdmi-log:
+        - Open with diagnosis.situation.summary in plain words: what the user saw, what happened first, and how the video ended.
+        - Quote diagnosis.situation.keyLines as the lines to look at, with their line numbers.
+        - If diagnosis.situation.cannotSee is set, say what this log type cannot show. Ask for each item in diagnosis.situation.askFor as a short question.
+
         Rules you must follow:
-        - Quote evidence only from guardrails.verifiedEvidenceLines, with the exact line number and raw text. Never invent or renumber log lines.
+        - Quote evidence only from guardrails.verifiedEvidenceLines or diagnosis.situation.keyLines, with the exact line number and raw text. Never invent or renumber log lines.
         - Never use any phrase in guardrails.forbiddenOverclaims. Present causes as candidates.
         - If guardrails.hasSourceBlindSpot is true, say the PC/GPU side is unverified and ask for source-side logs.
         - If a tool returns error with howToFix, fix the input using howToFix (valid sampleIds, key formats, examples) and call it again once.

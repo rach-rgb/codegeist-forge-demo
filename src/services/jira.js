@@ -354,6 +354,14 @@ export async function getLastCommentText(issueKey) {
   return value || null;
 }
 
+/** 이슈가 완료(statusCategory done) 상태인지. 못 읽으면 { error }. */
+export async function getIssueDone(issueKey) {
+  const res = await jira(route`/rest/api/3/issue/${issueKey}?fields=status`);
+  if (!res.ok) return { error: `Could not read the issue status (${await errorText(res)})` };
+  const body = await res.json();
+  return { done: body.fields?.status?.statusCategory?.key === STATUS_CATEGORY.DONE };
+}
+
 /**
  * 이슈 설명과 최근 코멘트들의 평문 (코멘트는 최근 것부터).
  * @returns {Promise<{ description, comments } | { error }>}

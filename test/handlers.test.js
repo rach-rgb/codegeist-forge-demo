@@ -305,6 +305,24 @@ describe('getIssueAnalysis', () => {
     });
   });
 
+  it('완료된 이슈인지 함께 돌려준다 (못 읽으면 false)', async () => {
+    requestJira.mockImplementation(async (path) => {
+      if (path.endsWith('?fields=status'))
+        return ok({ fields: { status: { statusCategory: { key: 'done' } } } });
+      if (path.includes('/properties/hdmi-analysis')) return ok({ value: { verdict: 'issue' } });
+      return { ok: false, status: 404, json: async () => ({}) };
+    });
+    expect((await getIssueAnalysis(issueContext)).done).toBe(true);
+
+    requestJira.mockImplementation(async (path) => {
+      if (path.endsWith('?fields=status'))
+        return { ok: false, status: 500, json: async () => ({}) };
+      if (path.includes('/properties/hdmi-analysis')) return ok({ value: { verdict: 'issue' } });
+      return { ok: false, status: 404, json: async () => ({}) };
+    });
+    expect((await getIssueAnalysis(issueContext)).done).toBe(false);
+  });
+
   it('저장된 분석 결과가 없으면 null', async () => {
     requestJira.mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({}) });
     requestJira.mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({}) });
