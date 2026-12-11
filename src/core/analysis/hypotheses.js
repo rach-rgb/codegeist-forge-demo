@@ -1,7 +1,8 @@
 import { RULE_ID } from '../constant/rules';
-import { STAGE } from '../constant/stages';
+import { STAGE, STAGE_STATUS } from '../constant/stages';
 import { parseLog } from './parser';
 import { minEvidenceOf, ruleById } from './rules';
+import { VERDICT } from '../constant/verdict';
 
 /**
  * Structured hypothesis builder.
@@ -45,7 +46,7 @@ export function assessSourceCoverage(events = [], analysis = {}) {
   );
 
   const canRuleOut =
-    !hasR6 && !hasSourceBlindSpot && (analysis.verdict === 'normal' || srcActedAfterFail);
+    !hasR6 && !hasSourceBlindSpot && (analysis.verdict === VERDICT.NORMAL || srcActedAfterFail);
 
   return {
     srcCount: srcEvents.length,
@@ -144,7 +145,7 @@ function buildPcHypothesis(analysis, coverage) {
 }
 
 function buildNullHypothesis(analysis) {
-  if (analysis.verdict === 'normal') {
+  if (analysis.verdict === VERDICT.NORMAL) {
     return {
       id: 'H-NULL-CHECK',
       kind: 'null-check',
@@ -174,7 +175,7 @@ function buildNullHypothesis(analysis) {
     };
   }
 
-  if (linkStage?.status === 'degraded' || primary.id === RULE_ID.TMDS_FALLBACK) {
+  if (linkStage?.status === STAGE_STATUS.DEGRADED || primary.id === RULE_ID.TMDS_FALLBACK) {
     return {
       id: 'H-NULL-CHECK',
       kind: 'null-check',

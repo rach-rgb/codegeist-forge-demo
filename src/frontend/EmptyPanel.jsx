@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Inline, LoadingButton, Stack, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { ErrorMessage } from './ErrorMessage';
+import { INVOKE } from '../core/constant/invoke';
 
 /** 분석이 없는 이슈 패널: 분석이 어디서 오는지 안내하고, 내장 샘플 분석을 이 이슈에 불러올 수 있게 합니다. */
 export const EmptyPanel = ({ onLoaded }) => {
@@ -12,7 +13,7 @@ export const EmptyPanel = ({ onLoaded }) => {
     setBusy(true);
     setError(null);
     try {
-      const result = await invoke('loadSampleAnalysis');
+      const result = await invoke(INVOKE.LOAD_SAMPLE_ANALYSIS);
       if (result.error) setError(result.error);
       else onLoaded(result);
     } catch (err) {

@@ -12,7 +12,16 @@ export const RULE_ID = {
   SOURCE_DRIVER_RESET: 'R9',
 };
 
-export const PRIORITY_ORDER = ['Highest', 'High', 'Medium', 'Low', 'Lowest'];
+/** Jira 우선순위 이름 */
+export const PRIORITY = {
+  HIGHEST: 'Highest',
+  HIGH: 'High',
+  MEDIUM: 'Medium',
+  LOW: 'Low',
+  LOWEST: 'Lowest',
+};
+/** 높은 순서 */
+export const PRIORITY_ORDER = Object.values(PRIORITY);
 
 export const HPD_STORM_WINDOW_MS = 2000;
 export const HPD_STORM_TOGGLES = 6;

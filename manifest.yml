@@ -113,7 +113,7 @@ modules:
       name: File HDMI evidence in Jira
       function: rovo-write
       actionVerb: CREATE
-      description: Create a Jira ticket from an HDMI log, or add it as evidence to targetIssueKey, only after the user confirms. Refuses duplicates and thin evidence and returns a decision-gate link instead. Use after find-related-context. Not for diagnosis.
+      description: Create a Jira ticket from an HDMI log, or add it as evidence to targetIssueKey, only after the user confirms. Creates a new ticket only when the decision gate recommends one; on a duplicate or thin evidence it writes nothing and returns a decision-gate link instead. Use after find-related-context. Not for diagnosis.
       inputs:
         projectKey:
           title: Jira project key

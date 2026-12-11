@@ -14,15 +14,15 @@
 
 ## Forge 모듈 (`manifest.yml`)
 
-| 모듈               | key                      | 화면                           | 하는 일                                                                                                                         |
-| ------------------ | ------------------------ | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| `jira:projectPage` | `hdmi-log-analyzer-page` | `src/frontend/ProjectPage.jsx` | 데모 이력 불러오기, 로그 입력(샘플 6종) → 분석 → 판정 게이트 → 새 티켓 / 근거 추가 / 보류                                       |
-| `jira:issuePanel`  | `hdmi-analysis-panel`    | `src/frontend/IssuePanel.jsx`  | 빈 이슈에 샘플 분석 불러오기, 저장된 분석 결과, 원본 로그, 판정 기록, 재현 결과(Verdict) 버튼, 원인 확정. 원인 티켓이면 그 원인 |
-| `rovo:agent`       | `hdmi-evidence-agent`    | Rovo 채팅                      | 아래 action 세 개로 분석 → 관련 티켓 확인 → (사용자 동의 후) 티켓 생성·근거 추가                                                |
-| `rovo:mcp`         | `hdmi-evidence-mcp`      | 외부 MCP 클라이언트            | 읽기 전용 action 두 개(`analyze-hdmi-log`, `find-related-context`)만 노출                                                       |
-| `action`           | `analyze-hdmi-log`       | 없음 (`rovo-analyze`)          | 로그·샘플·이슈 분석, 또는 `edidHex` 만으로 EDID 지원 모드 확인. 쓰지 않음                                                       |
-| `action`           | `find-related-context`   | 없음 (`rovo-context`)          | 판정 게이트 실행: 열린 중복, 해결 이력, 알려진 원인, 담당 팀, 추천. 쓰지 않음                                                   |
-| `action`           | `create-or-add-evidence` | 없음 (`rovo-write`)            | 새 티켓 또는 근거 추가. `ROVO_WRITE_ENABLED=false` 면 쓰지 않고 판정 게이트 링크만 안내                                         |
+| 모듈               | key                      | 화면                           | 하는 일                                                                                                                                                     |
+| ------------------ | ------------------------ | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `jira:projectPage` | `hdmi-log-analyzer-page` | `src/frontend/ProjectPage.jsx` | 데모 이력 불러오기, 로그 입력(샘플 6종) → 분석 → 판정 게이트 → 새 티켓 / 근거 추가 / 보류                                                                   |
+| `jira:issuePanel`  | `hdmi-analysis-panel`    | `src/frontend/IssuePanel.jsx`  | 빈 이슈에 샘플 분석 불러오기, 저장된 분석 결과, 원본 로그, 판정 기록, 재현 결과(Verdict) 버튼, 원인 확정. 원인 티켓이면 그 원인                             |
+| `rovo:agent`       | `hdmi-evidence-agent`    | Rovo 채팅                      | 아래 action 세 개로 분석 → 관련 티켓 확인 → (사용자 동의 후) 티켓 생성·근거 추가                                                                            |
+| `rovo:mcp`         | `hdmi-evidence-mcp`      | 외부 MCP 클라이언트            | 읽기 전용 action 두 개(`analyze-hdmi-log`, `find-related-context`)만 노출                                                                                   |
+| `action`           | `analyze-hdmi-log`       | 없음 (`rovo-analyze`)          | 로그·샘플·이슈 분석, 또는 `edidHex` 만으로 EDID 지원 모드 확인. 쓰지 않음                                                                                   |
+| `action`           | `find-related-context`   | 없음 (`rovo-context`)          | 판정 게이트 실행: 열린 중복, 해결 이력, 알려진 원인, 담당 팀, 추천. 쓰지 않음                                                                               |
+| `action`           | `create-or-add-evidence` | 없음 (`rovo-write`)            | 새 티켓 또는 근거 추가. 서버 판정 게이트가 새 티켓을 권할 때만 만들고 추천 담당자에게 배정. `ROVO_WRITE_ENABLED=false` 면 쓰지 않고 판정 게이트 링크만 안내 |
 
 `jira:entityProperty`(`hdmi-resolution-index`)는 원인 확정 속성 `hdmi-resolution` 의 원인 티켓 키·분류·단계·싱크 모델·싱크 펌웨어·고객사를 색인해 JQL 로 찾을 수 있게 합니다(예: `issue.property[hdmi-resolution].category = "cable"`). 앱의 검색은 이 색인이 아니라 라벨로 합니다.
 
@@ -32,23 +32,23 @@
 
 ## 리졸버 (`src/resolvers/handlers.js`)
 
-| 이름                  | 호출 화면   | 쓰기                                                           | 설명                                                                                                                                             |
-| --------------------- | ----------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `getSamples`          | 페이지      | 없음                                                           | 내장 샘플 로그 (`src/data/samples.js`)                                                                                                           |
-| `analyzeLog`          | 페이지      | 없음                                                           | 분석 결과 + 티켓 초안 + 우선순위 목록. 로그 없이 EDID 만 넣으면(hex 블록 또는 `# edid=` 머리줄만) 디스플레이 정보와 모드별 가능 여부(`edidOnly`) |
-| `getDecision`         | 페이지      | 없음                                                           | 판정 게이트: 규칙 추천 + TWG/JQL 맥락 + 해결 이력 + 알려진 원인(같은 단계의 원인 확정 티켓을 원인별로 묶음)                                      |
-| `createTicket`        | 페이지      | 이슈 생성, 속성 2개                                            | 서버에서 재분석·Validator 후 이슈 생성, `hdmi-analysis`·`hdmi-verdict` 저장                                                                      |
-| `addEvidence`         | 페이지      | 코멘트, `hdmi-verdict`, (없을 때) `hdmi-analysis`              | 같은 프로젝트 이슈에만. 근거 코멘트 + 재현 횟수 +1. 분석이 없는 티켓(데모 이력 등)이면 이번 분석을 저장해 패널이 보이게 함                       |
-| `getIssueAnalysis`    | 패널        | 없음                                                           | 분석·판정 기록·원인 확정(`hdmi-resolution`)·원인 티켓(`hdmi-cause`) 속성을 읽음                                                                  |
-| `getKnownCauses`      | 패널        | 없음                                                           | 이 프로젝트의 원인 티켓 목록 (라벨 `hdmi-known-cause`)                                                                                           |
-| `confirmRootCause`    | 패널        | 원인 티켓(새 원인일 때), `hdmi-resolution`, 라벨, 링크, 코멘트 | 원인 확정. 단계·규칙·기기 정보는 이슈에 저장된 분석에서 서버가 읽음. 저장 뒤 라벨·링크·코멘트 실패는 경고로 알림                                 |
-| `loadSampleAnalysis`  | 패널        | `hdmi-analysis`                                                | 원클릭 데모: 분석이 없는 이슈에만 샘플 분석을 Simulated 표시와 함께 저장. 그 밖에는 쓰지 않음                                                    |
-| `recordOutcome`       | 패널        | `hdmi-verdict`, 코멘트                                         | Confirmed / Rejected / Needs more data                                                                                                           |
-| `countDemoTickets`    | 페이지      | 없음                                                           | 데모 값을 채우기 전 지워질 데모 티켓 수 (확인 문구용)                                                                                            |
-| `deleteDemoTickets`   | 페이지      | 데모 티켓 삭제                                                 | 이전 데모 티켓 삭제. 하나라도 실패하면 오류 (권한 없음은 "Delete issues" 권한 안내)                                                              |
-| `loadDemoHistory`     | 페이지      | 이슈·코멘트·전환·링크·속성                                     | 데모용 원인 티켓과 가상 과거 티켓 생성, 해결된 티켓에 원인 확정 기록 (`src/demo/`). 삭제는 하지 않음 (화면이 먼저 위 삭제를 부름)                |
-| `generateScenarioLog` | 페이지      | 없음                                                           | 문제 유형·시드로 랜덤 샘플 로그 생성 (Simulated)                                                                                                 |
-| `validateClaim`       | 패널·페이지 | 없음                                                           | 로그에 대한 주장을 인용·인과 검증기로 검사                                                                                                       |
+| 이름                  | 호출 화면   | 쓰기                                                           | 설명                                                                                                                                                                                                                                |
+| --------------------- | ----------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getSamples`          | 페이지      | 없음                                                           | 내장 샘플 로그 (`src/data/samples.js`)                                                                                                                                                                                              |
+| `analyzeLog`          | 페이지      | 없음                                                           | 분석 결과 + 티켓 초안 + 우선순위 목록. 로그 없이 EDID 만 넣으면(hex 블록 또는 `# edid=` 머리줄만) 디스플레이 정보와 모드별 가능 여부(`edidOnly`)                                                                                    |
+| `getDecision`         | 페이지      | 없음                                                           | 판정 게이트: 규칙 추천 + TWG/JQL 맥락 + 해결 이력 + 알려진 원인(같은 단계의 원인 확정 티켓을 원인별로 묶음)                                                                                                                         |
+| `createTicket`        | 페이지      | 이슈 생성, 속성 2개                                            | 서버에서 판정 게이트를 다시 돌려 권고가 새 티켓이 아니면 사람이 권고를 바꿨다는 표시(`override`)가 있어야 진행(아니면 새 판정 결과와 함께 거절). 재분석·Validator 후 이슈 생성, `hdmi-analysis`·`hdmi-verdict`(서버 권고 기준) 저장 |
+| `addEvidence`         | 페이지      | 코멘트, `hdmi-verdict`, (없을 때) `hdmi-analysis`              | 같은 프로젝트 이슈에만. `createTicket` 과 같은 서버 판정 게이트 확인(권고가 근거 추가가 아니면 `override` 필요). 근거 코멘트 + 재현 횟수 +1. 분석이 없는 티켓(데모 이력 등)이면 이번 분석을 저장해 패널이 보이게 함                 |
+| `getIssueAnalysis`    | 패널        | 없음                                                           | 분석·판정 기록·원인 확정(`hdmi-resolution`)·원인 티켓(`hdmi-cause`) 속성을 읽음                                                                                                                                                     |
+| `getKnownCauses`      | 패널        | 없음                                                           | 이 프로젝트의 원인 티켓 목록 (라벨 `hdmi-known-cause`)                                                                                                                                                                              |
+| `confirmRootCause`    | 패널        | 원인 티켓(새 원인일 때), `hdmi-resolution`, 라벨, 링크, 코멘트 | 원인 확정. 단계·규칙·기기 정보는 이슈에 저장된 분석에서 서버가 읽음. 저장 뒤 라벨·링크·코멘트 실패는 경고로 알림                                                                                                                    |
+| `loadSampleAnalysis`  | 패널        | `hdmi-analysis`                                                | 원클릭 데모: 분석이 없는 이슈에만 샘플 분석을 Simulated 표시와 함께 저장. 그 밖에는 쓰지 않음                                                                                                                                       |
+| `recordOutcome`       | 패널        | `hdmi-verdict`, 코멘트                                         | Confirmed / Rejected / Needs more data                                                                                                                                                                                              |
+| `countDemoTickets`    | 페이지      | 없음                                                           | 데모 값을 채우기 전 지워질 데모 티켓 수 (확인 문구용)                                                                                                                                                                               |
+| `deleteDemoTickets`   | 페이지      | 데모 티켓 삭제                                                 | 이전 데모 티켓 삭제. 하나라도 실패하면 오류 (권한 없음은 "Delete issues" 권한 안내)                                                                                                                                                 |
+| `loadDemoHistory`     | 페이지      | 이슈·코멘트·전환·링크·속성                                     | 데모용 원인 티켓과 가상 과거 티켓 생성, 해결된 티켓에 원인 확정 기록 (`src/demo/`). 삭제는 하지 않음 (화면이 먼저 위 삭제를 부름)                                                                                                   |
+| `generateScenarioLog` | 페이지      | 없음                                                           | 문제 유형·시드로 랜덤 샘플 로그 생성 (Simulated)                                                                                                                                                                                    |
+| `validateClaim`       | 패널·페이지 | 없음                                                           | 로그에 대한 주장을 인용·인과 검증기로 검사                                                                                                                                                                                          |
 
 리졸버는 성공 시 결과 객체, 실패 시 `{ error: '<사람이 읽을 문장>' }` 을 돌려줍니다(예외를 던지지 않음). 부분 실패는 `warnings: string[]` 로 함께 돌려줍니다. 서비스 함수(`src/services/*`)도 같은 `{ error }` 모양을 씁니다.
 
@@ -57,8 +57,8 @@
 ```
 src/index.js            Forge function 진입점 (resolvers 의 handler 재노출)
 src/resolvers/          invoke 이름 등록(index.js)과 핸들러(handlers.js). Forge context 를 읽는 유일한 레이어
-src/core/constant/      순수: 둘 이상의 파일이 쓰는 상수(단계, 규칙 id, 재현 결과, HDMI 한도·FRL 표, 어댑터, 하드웨어 선택값, 머리줄 이름, 케이스 상태, 단계 그림 색)
-src/core/analysis/      순수: solution(Rovo/MCP 응답 모양: 진단·가드레일·다음 도구), parser, stages, rules, timeline, ticket(초안·ADF), validator, index(analyzeLog, analyzeAndValidate), edid(EDID 해석), bandwidthMatrix(대역폭·재현 레시피), signalTelemetry(연결 구성·보고된 신호 상태 점검: 항목마다 로그에 보고됨·추론·없음 표시), hypotheses·causalValidator(가설·인과 주장 검사), enriched(deriveEnrichedAnalysis: 위 부가 정보와 오류 위치(첫 실패 줄·직전 계기)를 모음. 화면·티켓 본문·Rovo/MCP 가 함께 씀)
+src/core/constant/      순수: 둘 이상의 파일이 쓰는 상수(단계, 규칙 id, 재현 결과, HDMI 한도·FRL 표, 어댑터, 하드웨어 선택값, 머리줄 이름, 케이스 상태, 단계 그림 색, 판정 값, 티켓 라벨, Jira 키 형식, 화면 호출 이름)
+src/core/analysis/      순수: solution(Rovo/MCP 응답 모양: 진단·가드레일·다음 도구), parser, stages, rules, timeline, ticket(초안·코멘트), adf(ADF 조립 도우미), validator, index(analyzeLog, analyzeAndValidate), edid(EDID 해석), bandwidthMatrix(대역폭·재현 레시피), signalTelemetry(연결 구성·보고된 신호 상태 점검: 항목마다 로그에 보고됨·추론·없음 표시), hypotheses·causalValidator(가설·인과 주장 검사), enriched(deriveEnrichedAnalysis: 위 부가 정보와 오류 위치(첫 실패 줄·직전 계기)를 모음. 화면·티켓 본문·Rovo/MCP 가 함께 씀)
 src/core/gate/          순수: recommend(추천·중복 매칭), history(해결 이력·팀 순위), verdict(판정 기록 모양), knowledge(원인 확정 모양·알려진 원인 묶기)
 src/flows/              서비스를 불러 한 업무를 끝내는 흐름: runGate(판정 게이트), tickets(새 티켓·근거 추가), record(판정 기록 읽기·쓰기), knowledge(원인 티켓 목록·원인 확정·알려진 원인 찾기)
 src/rovo/               Rovo action 진입점(actions.js: 입력 고르기·검사). 리졸버처럼 flows·core 를 불러 씀
@@ -67,6 +67,7 @@ src/demo/               데모 이력: history.json(데이터), seed.js(순수: 
 src/data/samples.js     내장 샘플 로그 6종 (Simulated, 그중 1종은 Windows PC 로그 형식)과 id 목록·기본 샘플·조회 함수
 src/frontend/           UI Kit 화면 (파일별 역할은 아래 "프런트엔드 화면" 절)
 src/frontend/constant/  화면 전용 상수: Lozenge 색 (appearance.js), 로그 선택 항목 (logSource.js)
+src/frontend/format.js  화면 공용 시각 표시 함수
 test/                   Jest 단위 테스트. @forge/api 는 test/forgeApiMock.js 로 목
 ```
 
@@ -93,7 +94,11 @@ test/                   Jest 단위 테스트. @forge/api 는 test/forgeApiMock.
 | 파일                              | 담는 값                                                                                                                                                                                   |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `core/constant/stages.js`         | 단계 id(`STAGE`), 이름, 상태 값(`STAGE_STATUS`), 상태 문구(`STATUS_TEXT`), 로그 출처(`CAPTURE`: 머리줄 `# capture=`)별로 볼 수 있는 단계와 보류 안내, 신호 점검 근거 수준(`SIGNAL_BASIS`) |
-| `core/constant/rules.js`          | 규칙 id(`RULE_ID`), 우선순위 순서, HPD 폭주·EDID 대기 기준값                                                                                                                              |
+| `core/constant/rules.js`          | 규칙 id(`RULE_ID`), 우선순위(`PRIORITY`)와 순서, HPD 폭주·EDID 대기 기준값                                                                                                                |
+| `core/constant/verdict.js`        | 분석 판정 값(`VERDICT`)                                                                                                                                                                   |
+| `core/constant/labels.js`         | 사례 티켓 공통 라벨(`BASE_LABELS`)과 단계·규칙 라벨 만드는 함수                                                                                                                           |
+| `core/constant/jira.js`           | 이슈 키·프로젝트 키 형식                                                                                                                                                                  |
+| `core/constant/invoke.js`         | 화면이 서버 함수를 부르는 이름(`INVOKE`). 화면과 `resolvers/index.js` 가 같이 씀                                                                                                          |
 | `core/constant/outcomes.js`       | 재현 결과 키(`OUTCOME`)와 이름                                                                                                                                                            |
 | `core/constant/hdmi.js`           | HDMI 1.4/2.0 한도, FRL 표(코드·이름·Gbps 한 목록), 기본 모드, 기본 CEC 주소                                                                                                               |
 | `core/constant/adapters.js`       | 어댑터 종류(`ADAPTER_KINDS`)와 id. 로그 헤더 `adapter=` 에는 id 를 적음                                                                                                                   |
@@ -125,7 +130,7 @@ test/                   Jest 단위 테스트. @forge/api 는 test/forgeApiMock.
 | `KnownCauses.jsx`           | 판정 게이트의 알려진 원인: 원인별 티켓 수·검증 수·대책·모델·고객사·펌웨어 몰림·같은 모델·펌웨어 경고·고친 사람. props `knownCauses`                                                                                                                                                                    | 없음                                                       | `DecisionGate`                |
 | `AnalysisView.jsx`          | 공용 분석 결과 화면: 요약(오류 위치 포함), 단계 그림, 가능한 원인(`HitCard`), 접힘 상세(연결 구성, 보고된 신호 상태, 디스플레이 정보(`EdidCheck.jsx`), 영상 모드 확인, 재현 방법, 다른 가능성, 근거 확인). props `analysis`, `rawText`. 계산은 `core/analysis/enriched.js` 의 `deriveEnrichedAnalysis` | `validateClaim`                                            | `ProjectPage`, `IssuePanel`   |
 | `StageDiagram.jsx`          | 프로토콜 단계 SVG 한 장과 마지막 통과·첫 실패 단계 문구. props `stages`, `firstFail`, `lastOk`                                                                                                                                                                                                         | 없음                                                       | `AnalysisView`                |
-| `DecisionGate.jsx`          | 판정 게이트 카드: 추천 결정, 중복 티켓, 알려진 원인(`KnownCauses`), 해결 이력, 담당 팀, 결정 선택, 근거 추가(`AddEvidence`). props `text`, `gate`, `decision`, `onDecisionChange`, `onEvidenceAdded`                                                                                                   | `addEvidence`                                              | `ProjectPage`                 |
+| `DecisionGate.jsx`          | 판정 게이트 카드: 추천 결정, 중복 티켓, 알려진 원인(`KnownCauses`), 해결 이력, 담당 팀, 결정 선택, 근거 추가(`AddEvidence`). props `text`, `gate`, `decision`, `onDecisionChange`, `onEvidenceAdded`, `onGateChanged`                                                                                  | `addEvidence`                                              | `ProjectPage`                 |
 | `HardwareContextPicker.jsx` | 케이블·어댑터·발생 빈도 선택과 고객사 입력. 선택값은 `applyHardwareContextOverrides` 가 로그 머리줄에 덧붙임(어댑터는 id). 선택지는 `core/constant/hardware.js`·`adapters.js`. props `picks`, `onChange`                                                                                               | 없음                                                       | `ProjectPage`                 |
 | `LogSource.jsx`             | 로그 선택 목록 하나(내장 샘플 5종 + 랜덤 로그). 랜덤 로그를 골랐을 때만 문제 유형·시드 입력과 생성 버튼. props `samples`, `choice`, `onPickSample`, `onPickRandom`, `onGenerated`. 항목 값은 `frontend/constant/logSource.js`                                                                          | `generateScenarioLog`                                      | `ProjectPage`                 |
 | `EdidCheck.jsx`             | 디스플레이 정보(`EdidSection`, 분석 화면과 공용)와 EDID 만 넣었을 때의 결과(`EdidOnlyResult`: 모드별 가능 여부). props `edid` / `edidOnly`                                                                                                                                                             | 없음                                                       | `AnalysisView`, `ProjectPage` |

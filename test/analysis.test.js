@@ -1,7 +1,9 @@
 import { analyzeAndValidate, analyzeLog } from '../src/core/analysis';
 import { buildHypotheses } from '../src/core/analysis/hypotheses';
 import { holdHints, ruleRecommendation } from '../src/core/gate/recommend';
-import { synthesizeEdidHex } from '../src/core/analysis/edid';
+import { parseEdidHex, synthesizeEdidHex } from '../src/core/analysis/edid';
+import { deriveEnrichedAnalysis } from '../src/core/analysis/enriched';
+import { MAX_EDID_HEX_CHARS } from '../src/core/constant/limits';
 import { parseLog, parseAttrs } from '../src/core/analysis/parser';
 import { sampleById, SAMPLES } from '../src/data/samples';
 import HISTORY from '../src/demo/history.json';
@@ -64,10 +66,39 @@ describe('analyzeLog: 머리줄 EDID', () => {
     expect(analyzeLog(log).header).toEqual({ sink: 'M' });
   });
 
-  it('로그 안의 EDID 덤프가 머리줄보다 먼저다', () => {
+  it('사용자가 붙인 머리줄이 로그 안의 EDID 덤프보다 먼저다', () => {
     const own = synthesizeEdidHex({ manufacturer: 'ZZO' });
     const analysis = analyzeLog(`${log}\n09:00:00.200 SNK EDID_READ result=OK edid=${own}`);
+    expect(analysis.edid).toMatchObject({ manufacturer: 'ZZF' });
+  });
+
+  it('내장 샘플 위에 붙인 머리줄도 샘플의 EDID 대신 쓴다', () => {
+    const analysis = analyzeLog(`# edid=${edidHex}\n${sample('frl-fallback')}`);
+    expect(analysis.edid).toMatchObject({ manufacturer: 'ZZF', modelName: 'Forge-27' });
+  });
+
+  it('해석할 수 없는 머리줄이면 로그 안의 EDID 덤프를 쓴다', () => {
+    const own = synthesizeEdidHex({ manufacturer: 'ZZO' });
+    const analysis = analyzeLog(`# edid=zz\n09:00:00.200 SNK EDID_READ result=OK edid=${own}`);
     expect(analysis.edid).toMatchObject({ manufacturer: 'ZZO' });
+  });
+
+  it('이벤트 없이 머리줄만 있어도 EDID 를 해석한다', () => {
+    const analysis = analyzeLog(`# edid=${edidHex}`);
+    expect(analysis.verdict).toBe('empty');
+    expect(analysis.eventCount).toBe(0);
+    expect(analysis.edid).toMatchObject({ manufacturer: 'ZZF' });
+  });
+
+  it('EDID 만 넣어도 화면용 진단(모드 점검)이 만들어진다', () => {
+    const text = `# edid=${edidHex}`;
+    const enriched = deriveEnrichedAnalysis(analyzeAndValidate(text), text);
+    expect(enriched.edid).toMatchObject({ manufacturer: 'ZZF' });
+    expect(enriched.bandwidth).toBeTruthy();
+  });
+
+  it('한도를 넘는 EDID hex 는 해석하지 않는다', () => {
+    expect(parseEdidHex('0'.repeat(MAX_EDID_HEX_CHARS + 2))).toBeNull();
   });
 });
 

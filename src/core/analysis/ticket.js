@@ -1,15 +1,15 @@
 import { HEADER_LABELS } from '../constant/headers';
 import { CAPTURE_LABELS } from '../constant/stages';
 import { STATUS_TEXT } from '../constant/stages';
+import { bulletList, codeBlock, doc, heading, paragraph, strong, text } from './adf';
 import { deriveEnrichedAnalysis } from './enriched';
 import { adapterKindOf } from './signalTelemetry';
+import { VERDICT } from '../constant/verdict';
+import { BASE_LABELS, ruleTicketLabel, stageTicketLabel } from '../constant/labels';
+import { SUMMARY_MAX_CHARS } from '../constant/limits';
 
 /** 분석 결과로 Jira 티켓 초안(요약, 우선순위, 라벨, ADF 설명)을 만듭니다. 순수 함수입니다. */
 
-/** 이 앱이 만든 티켓 표시. 중복 후보·해결 이력 검색이 이 라벨로 찾습니다. */
-const TRACKING_LABEL = 'display-evidence';
-export const BASE_LABELS = ['hdmi', TRACKING_LABEL];
-const SUMMARY_MAX = 255;
 /** 머리줄 키 이름 (모르는 키는 그대로) */
 export const headerLabel = (key) => HEADER_LABELS[key] ?? key;
 /** 머리줄 값 표시 (어댑터는 id 대신 이름) */
@@ -18,19 +18,6 @@ export const headerValue = (key, value) => {
   if (key === 'capture') return CAPTURE_LABELS[String(value).toLowerCase()] ?? value;
   return value;
 };
-
-const text = (value, marks) => ({ type: 'text', text: String(value), ...(marks ? { marks } : {}) });
-const paragraph = (...content) => ({ type: 'paragraph', content });
-const heading = (value) => ({ type: 'heading', attrs: { level: 3 }, content: [text(value)] });
-const bulletList = (items) => ({
-  type: 'bulletList',
-  content: items.map((item) => ({ type: 'listItem', content: [paragraph(text(item))] })),
-});
-const codeBlock = (value) => ({
-  type: 'codeBlock',
-  attrs: { language: 'text' },
-  content: [text(value)],
-});
 
 /** 머리줄 정보를 "키: 값" 줄로 바꿉니다 (symptom 은 증상 절에서 따로 씁니다). */
 export function environmentLines(header = {}) {
@@ -68,15 +55,15 @@ export function buildSummary(analysis) {
   const stage = analysis.stages.find((s) => s.id === primary.stage);
   return `${summaryTag(primary.id)} ${stage?.label ?? primary.stage}: ${primary.title}${summarySuffix(analysis)}`.slice(
     0,
-    SUMMARY_MAX,
+    SUMMARY_MAX_CHARS,
   );
 }
 
 function buildLabels(analysis) {
   const labels = [...BASE_LABELS];
   const primary = analysis.hits[0];
-  if (primary) labels.push(`stage-${primary.stage}`);
-  analysis.hits.forEach((hit) => labels.push(`rule-${hit.id.toLowerCase()}`));
+  if (primary) labels.push(stageTicketLabel(primary.stage));
+  analysis.hits.forEach((hit) => labels.push(ruleTicketLabel(hit.id)));
   return [...new Set(labels)];
 }
 
@@ -151,7 +138,7 @@ function buildDescription(analysis, logText = '') {
     ),
   );
 
-  return { type: 'doc', version: 1, content };
+  return doc(content);
 }
 
 /**
@@ -159,7 +146,7 @@ function buildDescription(analysis, logText = '') {
  * @param {string} logText 분석한 원본 로그 (설명의 대역폭 판정·재현 레시피용)
  */
 export function buildTicketDraft(analysis, logText = '') {
-  if (analysis.verdict !== 'issue') return null;
+  if (analysis.verdict !== VERDICT.ISSUE) return null;
   return {
     summary: buildSummary(analysis),
     priority: analysis.hits[0].priority,
@@ -200,14 +187,10 @@ export function buildEvidenceComment(analysis, { reproCount = null, logText = ''
     content.push(paragraph(text('Bandwidth and cable assessment', [{ type: 'strong' }])));
     content.push(bulletList(link));
   }
-  return { type: 'doc', version: 1, content };
+  return doc(content);
 }
 
 /** 이슈 패널에서 고른 재현 결과를 남기는 짧은 코멘트 */
 export function buildOutcomeComment(label) {
-  return {
-    type: 'doc',
-    version: 1,
-    content: [paragraph(text('Reproduction outcome: ', [{ type: 'strong' }]), text(label))],
-  };
+  return doc([paragraph(strong('Reproduction outcome: '), text(label))]);
 }

@@ -5,6 +5,7 @@ import {
   duplicatePrefix,
   holdHints,
   matchDuplicates,
+  overrideError,
   recommendFromRule,
   ruleRecommendation,
 } from '../src/core/gate/recommend';
@@ -252,5 +253,22 @@ describe('verdict 기록', () => {
     expect(nextEvidenceCount(addedToSeed)).toBe(3);
     const outcomesOnly = appendOutcome(null, { at: 't2', outcome: 'confirmed' });
     expect(reproCount(outcomesOnly)).toBe(0);
+  });
+});
+
+describe('overrideError', () => {
+  it('권고와 같거나 사람이 권고를 보고 바꿨으면(override) 막지 않는다', () => {
+    expect(overrideError({ decision: 'new' }, 'new', false)).toBeNull();
+    expect(overrideError({ decision: 'hold' }, 'new', true)).toBeNull();
+  });
+
+  it('권고와 다른데 override 가 없으면 권고 이름을 담아 막는다 (키 이름은 보이지 않음)', () => {
+    const message = overrideError({ decision: 'add' }, 'new', undefined);
+    expect(message).toMatch('Add evidence to an existing ticket');
+    expect(message).not.toMatch('"add"');
+  });
+
+  it('권고가 없으면(판정 게이트 결과 없음) 막지 않는다', () => {
+    expect(overrideError(undefined, 'new')).toBeNull();
   });
 });

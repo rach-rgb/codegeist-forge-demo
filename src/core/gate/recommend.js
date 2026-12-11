@@ -2,6 +2,8 @@ import { minEvidenceOf } from '../analysis/rules';
 import { buildSummary, summarySuffix, summaryTag } from '../analysis/ticket';
 import { CAPTURE_HINTS } from '../constant/stages';
 import { recommendAssignee } from './history';
+import { VERDICT } from '../constant/verdict';
+import { STAGE_STATUS } from '../constant/stages';
 
 /**
  * 판정 게이트 (순수 함수).
@@ -51,7 +53,9 @@ export function matchDuplicates(analysis, items = []) {
 /** 보류일 때 화면에 보여줄 "더 필요한 로그" 안내 */
 export function holdHints(analysis) {
   const hints = [];
-  const missing = analysis.stages.filter((s) => s.status === 'missing').map((s) => s.label);
+  const missing = analysis.stages
+    .filter((s) => s.status === STAGE_STATUS.MISSING)
+    .map((s) => s.label);
   if (missing.length)
     hints.push(
       `Stages not in the log: ${missing.join(', ')}. Please collect logs covering those stages.`,
@@ -73,7 +77,7 @@ export function holdHints(analysis) {
  * @returns {{ decision, reasons: string[], duplicateKey: string|null, priority: string|null }}
  */
 export function ruleRecommendation(analysis, duplicates = []) {
-  if (analysis.verdict === 'normal') {
+  if (analysis.verdict === VERDICT.NORMAL) {
     return {
       decision: 'normal',
       reasons: ['No rule matched and the connection reached VIDEO ON.'],
@@ -120,6 +124,17 @@ export function ruleRecommendation(analysis, duplicates = []) {
     duplicateKey: null,
     priority: primary.priority,
   };
+}
+
+/**
+ * 사람이 고른 결정이 서버의 판정 게이트 권고와 다르면, 사람이 권고를 보고 바꿨다는 표시(override)가 있어야 합니다.
+ * 화면이 받은 권고가 그 사이 바뀐 경우(다른 사람이 중복 티켓을 만든 경우 등)도 여기서 걸러 화면이 새 권고를 보게 합니다.
+ * @returns {string|null} 막아야 하면 사용자에게 보여줄 문구, 아니면 null
+ */
+export function overrideError(recommendation, chosen, override) {
+  const recommended = recommendation?.decision;
+  if (!recommended || recommended === chosen || override === true) return null;
+  return `The decision gate now recommends "${DECISION_LABELS[recommended] ?? recommended}". Review it, then confirm your choice again.`;
 }
 
 /** 규칙 추천에 담당 팀 후보(첫째가 추천)와 최적 담당자(Teamwork Graph 기준)를 붙여 화면이 쓰는 추천 모양으로 만듭니다. */

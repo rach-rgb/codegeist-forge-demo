@@ -19,6 +19,18 @@ import { sampleById } from '../src/data/samples';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
 
+jest.mock('../src/flows/runGate', () => ({
+  ...jest.requireActual('../src/flows/runGate'),
+  confirmGate: jest.fn(),
+}));
+
+const { confirmGate } = jest.requireMock('../src/flows/runGate');
+/** 서버 판정 게이트 목: 기본은 사람이 고른 결정을 그대로 권고합니다. */
+const serverGate = (decision) => ({
+  recommendation: { decision, teamId: 't1' },
+  teams: [{ id: 't1', name: 'Display Team' }],
+});
+
 const { requestJira } = jest.requireMock('@forge/api').mocks;
 const ok = (body, status = 200) => ({ ok: true, status, json: async () => body });
 
@@ -49,6 +61,7 @@ beforeEach(() => {
   jest.resetAllMocks();
   // 순서대로 준비한 응답 뒤의 호출(판정 기록 저장 등)은 성공으로 봅니다.
   requestJira.mockResolvedValue(ok({}));
+  confirmGate.mockImplementation(async ({ chosen }) => ({ gate: serverGate(chosen) }));
 });
 
 describe('getSamples', () => {
@@ -199,6 +212,46 @@ describe('createTicket', () => {
     expect(result.warnings).toContain(
       'Could not assign the ticket to the selected person, so it was created unassigned.',
     );
+  });
+});
+
+describe('createTicket: 서버 판정 게이트', () => {
+  it('서버가 막으면(권고가 바뀜) 쓰지 않고 새 판정 결과를 돌려준다', async () => {
+    const gate = serverGate('add');
+    confirmGate.mockResolvedValueOnce({ error: 'The decision gate now recommends …', gate });
+
+    const result = await createTicket({ payload: { text: demoLog }, ...projectContext });
+    expect(result).toEqual({ error: 'The decision gate now recommends …', gate });
+    expect(requestJira).not.toHaveBeenCalled();
+    expect(confirmGate).toHaveBeenCalledWith(
+      expect.objectContaining({ chosen: 'new', override: false, projectKey: 'NQ' }),
+    );
+  });
+
+  it('빈 로그면 판정 게이트를 돌리지 않는다', async () => {
+    const result = await createTicket({ payload: { text: ' ' }, ...projectContext });
+    expect(result.error).toMatch('Paste a log');
+    expect(confirmGate).not.toHaveBeenCalled();
+  });
+
+  it('판정 기록은 화면이 보낸 값이 아니라 서버 권고로 남긴다 (권고를 바꾼 경우)', async () => {
+    confirmGate.mockResolvedValueOnce({ gate: serverGate('hold') });
+    mockCreateFlow();
+
+    await createTicket({
+      payload: { text: demoLog, override: true, gate: { recommended: 'new', teamName: 'Fake' } },
+      ...projectContext,
+    });
+    expect(confirmGate).toHaveBeenCalledWith(expect.objectContaining({ override: true }));
+    const [, verdictOptions] = requestJira.mock.calls.find(([path]) =>
+      path.endsWith('/properties/hdmi-verdict'),
+    );
+    expect(JSON.parse(verdictOptions.body).records[0]).toMatchObject({
+      decision: 'new',
+      recommended: 'hold',
+      followedRecommendation: false,
+      team: 'Display Team',
+    });
   });
 });
 

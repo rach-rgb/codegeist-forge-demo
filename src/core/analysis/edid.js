@@ -1,4 +1,5 @@
 import { CODE_BY_FRL_RATE, DEFAULT_CEC_ADDRESS, FRL_RATE_BY_CODE } from '../constant/hdmi';
+import { MAX_EDID_HEX_CHARS } from '../constant/limits';
 import { parseLog } from './parser';
 /**
  * VESA E-EDID 1.4 parser & synthesizer: 128B base block plus every announced extension block
@@ -34,9 +35,10 @@ export const EXTENSION_KIND = {
 
 /** 공백·줄바꿈·쉼표·콜론과 바이트마다 붙은 0x 는 무시합니다 (도구마다 덤프 모양이 다릅니다). */
 function hexToBytes(hex = '') {
-  const cleaned = String(hex ?? '')
-    .replace(/0x/gi, '')
-    .replace(/[\s,:]+/g, '');
+  const raw = String(hex ?? '');
+  // 한도를 넘는 입력은 정리하기 전에 버립니다 (화면·Rovo·머리줄 경로 모두 여기를 지납니다).
+  if (raw.length > MAX_EDID_HEX_CHARS) return null;
+  const cleaned = raw.replace(/0x/gi, '').replace(/[\s,:]+/g, '');
   if (!cleaned || cleaned.length % 2 !== 0 || !/^[0-9a-fA-F]+$/.test(cleaned)) {
     return null;
   }

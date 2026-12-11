@@ -1,4 +1,4 @@
-import { STATUS_PALETTE } from '../constant/diagramPalette';
+import { ARROW_COLOR, STATUS_PALETTE } from '../constant/diagramPalette';
 import { STAGE_LABELS, STAGE_STATUS, STATUS_TEXT } from '../constant/stages';
 
 /**
@@ -48,7 +48,7 @@ export function buildStageDiagramSvg(stages = [], { firstFail = null } = {}) {
       const ax1 = x + boxW + 4;
       const ax2 = x + boxW + gap - 6;
       const ay = y + boxH / 2;
-      arrow = `<line x1="${ax1}" y1="${ay}" x2="${ax2}" y2="${ay}" stroke="#758195" stroke-width="1.5" /><polygon points="${ax2},${ay - 4} ${ax2 + 5},${ay} ${ax2},${ay + 4}" fill="#758195" />`;
+      arrow = `<line x1="${ax1}" y1="${ay}" x2="${ax2}" y2="${ay}" stroke="${ARROW_COLOR}" stroke-width="1.5" /><polygon points="${ax2},${ay - 4} ${ax2 + 5},${ay} ${ax2},${ay + 4}" fill="${ARROW_COLOR}" />`;
     }
 
     return `${rect}${titleText}${badgeText}${arrow}`;

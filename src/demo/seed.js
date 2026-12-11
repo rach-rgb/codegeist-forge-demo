@@ -1,7 +1,8 @@
 import HISTORY from './history.json';
+import { doc, heading, paragraph, strong, text } from '../core/analysis/adf';
 import { ruleById } from '../core/analysis/rules';
 import { stageLabel } from '../core/analysis/stages';
-import { BASE_LABELS, summaryTag } from '../core/analysis/ticket';
+import { summaryTag } from '../core/analysis/ticket';
 import { SEED_LABEL } from '../core/constant/demo';
 import {
   CAUSE_CATEGORY_KEYS,
@@ -14,6 +15,7 @@ import {
   buildResolution,
   causeSummary,
 } from '../core/gate/knowledge';
+import { BASE_LABELS, ruleTicketLabel, stageTicketLabel } from '../core/constant/labels';
 
 /**
  * 데모 이력(가상 과거 티켓)을 Jira 이슈 필드로 바꾸는 순수 함수들.
@@ -31,10 +33,6 @@ const teamKeyForStage = (stageId) =>
 /** 항목이 고른 팀 (예: EDID 단계 규칙으로 찾은 소스 측 원인), 없으면 규칙 단계를 맡는 팀 */
 const teamKeyForItem = (item, rule) =>
   item.team && SEED_TEAMS[item.team] ? item.team : teamKeyForStage(rule.stage);
-
-const text = (value, marks) => ({ type: 'text', text: String(value), ...(marks ? { marks } : {}) });
-const paragraph = (...content) => ({ type: 'paragraph', content });
-const heading = (value) => ({ type: 'heading', attrs: { level: 3 }, content: [text(value)] });
 
 /** history.json 항목 하나를 이슈 정의로 바꿉니다. */
 function toSeedIssue(item) {
@@ -60,37 +58,29 @@ function toSeedIssue(item) {
     priority: rule.priority,
     labels: [
       ...BASE_LABELS,
-      `stage-${rule.stage}`,
-      `rule-${rule.id.toLowerCase()}`,
+      stageTicketLabel(rule.stage),
+      ruleTicketLabel(rule.id),
       ...(confirmed ? [CAUSE_CONFIRMED_LABEL] : []),
       SEED_LABEL,
       item.id,
     ],
-    description: {
-      type: 'doc',
-      version: 1,
-      content: [
-        paragraph(
-          text(
-            'Demo history (Simulated): a fictional past ticket created by "Load demo history" in HDMI Log Analyzer.',
-            [{ type: 'em' }],
-          ),
+    description: doc([
+      paragraph(
+        text(
+          'Demo history (Simulated): a fictional past ticket created by "Load demo history" in HDMI Log Analyzer.',
+          [{ type: 'em' }],
         ),
-        heading('Symptom'),
-        paragraph(text(symptom)),
-        heading('Cause'),
-        paragraph(text(causeText)),
-      ],
-    },
+      ),
+      heading('Symptom'),
+      paragraph(text(symptom)),
+      heading('Cause'),
+      paragraph(text(causeText)),
+    ]),
     /** 해결 코멘트. 판정 게이트의 해결 이력에 "조치" 로 보입니다. */
-    resolutionComment: {
-      type: 'doc',
-      version: 1,
-      content: [
-        paragraph(text('Cause: ', [{ type: 'strong' }]), text(causeText)),
-        paragraph(text('Action: ', [{ type: 'strong' }]), text(fix)),
-      ],
-    },
+    resolutionComment: doc([
+      paragraph(strong('Cause: '), text(causeText)),
+      paragraph(strong('Action: '), text(fix)),
+    ]),
   };
 }
 

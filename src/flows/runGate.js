@@ -3,6 +3,7 @@ import {
   DECISION_LABELS,
   holdHints,
   matchDuplicates,
+  overrideError,
   recommendFromRule,
   ruleRecommendation,
 } from '../core/gate/recommend';
@@ -24,6 +25,8 @@ import {
 } from '../services/jira';
 import { getTeamContext, MAX_WORK_ITEMS } from '../services/teamworkGraph';
 import { findKnownCauses } from './knowledge';
+import { VERDICT } from '../core/constant/verdict';
+import { ruleTicketLabel, stageTicketLabel } from '../core/constant/labels';
 
 /**
  * 판정 게이트 서비스. Forge 리졸버 context 를 모르고 값만 받으므로
@@ -34,7 +37,7 @@ const CLOSED_STATUS = /done|closed|resolved|완료|닫힘|해결/i;
 
 const duplicateLabels = (analysis) => {
   const primary = analysis.hits[0];
-  return primary ? [`stage-${primary.stage}`, `rule-${primary.id.toLowerCase()}`] : [];
+  return primary ? [stageTicketLabel(primary.stage), ruleTicketLabel(primary.id)] : [];
 };
 
 /**
@@ -118,7 +121,7 @@ export async function runGate({
   cloudId,
   analysis = analyzeAndValidate(text),
 }) {
-  if (analysis.verdict === 'normal') {
+  if (analysis.verdict === VERDICT.NORMAL) {
     const rule = ruleRecommendation(analysis);
     return {
       analysis,
@@ -161,4 +164,16 @@ export async function runGate({
       decisions: DECISION_LABELS,
     },
   };
+}
+
+/**
+ * Jira 에 쓰기 직전에 서버에서 판정 게이트를 다시 돌립니다. 화면이 보낸 판정 결과는 믿지 않습니다.
+ * 사람이 고른 결정(chosen)이 서버 권고와 다르면 override 가 true 일 때만 진행합니다 (사람이 권고를 보고 바꾼 경우).
+ * @param {{ text, projectKey, projectId?, cloudId?, chosen: string, override?: boolean }} input
+ * @returns {Promise<{ analysis, gate } | { error, gate }>} 막히면 화면이 새 권고를 보여줄 수 있게 gate 를 같이 돌려줍니다.
+ */
+export async function confirmGate({ chosen, override, ...input }) {
+  const { analysis, gate } = await runGate(input);
+  const error = overrideError(gate.recommendation, chosen, override);
+  return error ? { error, gate } : { analysis, gate };
 }

@@ -13,13 +13,9 @@ import { MAX_EDID_HEX_CHARS, MAX_LOG_CHARS } from '../core/constant/limits';
 import { gateRecordOf } from '../core/gate/verdict';
 import { sampleById, SAMPLE_IDS } from '../data/samples';
 import { runGate } from '../flows/runGate';
-import {
-  addEvidenceToIssue,
-  createTicketFromLog,
-  ISSUE_KEY,
-  projectIssueKey,
-} from '../flows/tickets';
+import { addEvidenceToIssue, createTicketFromLog, projectIssueKey } from '../flows/tickets';
 import { getIssueProperty, getProjectId, getSiteUrl, issueUrl } from '../services/jira';
+import { ISSUE_KEY, PROJECT_KEY } from '../core/constant/jira';
 
 /**
  * Rovo action 진입점 (manifest.yml 의 action 모듈). Forge 리졸버가 아니라 action 함수로 불립니다.
@@ -31,7 +27,6 @@ import { getIssueProperty, getProjectId, getSiteUrl, issueUrl } from '../service
 
 /** 쓰기 action 을 끄는 Forge 변수. 'false' 면 쓰지 않고 판정 게이트 링크만 안내합니다. */
 export const WRITE_SWITCH = 'ROVO_WRITE_ENABLED';
-const PROJECT_KEY = /^[A-Z][A-Z0-9_]+$/;
 /** 로그를 고르는 입력 (edidHex 와 함께 받지 않습니다) */
 const LOG_INPUTS = ['logText', 'sampleId', 'issueKey'];
 
@@ -364,9 +359,11 @@ export async function createOrAddEvidence(payload, context, env = process.env) {
       { collectBeforeRetry: gate.holdHints ?? [], verdict: analysis.verdict },
     );
 
+  // 판정 게이트가 추천한 담당자에게 배정해 티켓이 미배정으로 남지 않게 합니다 (Jira 가 거절하면 미배정 + 경고).
   const created = await createTicketFromLog({
     projectKey,
     text: log.text,
+    assigneeId: gate.recommendation.assignee?.accountId ?? null,
     gate: record,
     accountId,
     sample: log.sample,
