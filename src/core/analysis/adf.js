@@ -23,3 +23,15 @@ export const codeBlock = (value) => ({
   content: [text(value)],
 });
 export const doc = (content) => ({ type: 'doc', version: 1, content });
+
+/** 줄을 바꾸는 ADF 블록. 평문으로 바꿀 때 뒤에 줄바꿈을 붙입니다. */
+const LINE_BLOCKS = ['paragraph', 'heading', 'listItem', 'codeBlock', 'tableRow', 'blockquote'];
+
+/** ADF 를 평문으로 바꿉니다. 단락·코드 블록은 줄바꿈으로, 단락 안 줄바꿈(Shift+Enter)도 줄바꿈으로 둡니다. */
+export function adfToText(node) {
+  if (!node) return '';
+  if (node.type === 'text') return node.text ?? '';
+  if (node.type === 'hardBreak') return '\n';
+  const inner = (node.content ?? []).map(adfToText).join('');
+  return LINE_BLOCKS.includes(node.type) ? `${inner}\n` : inner;
+}

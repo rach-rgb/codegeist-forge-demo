@@ -182,7 +182,7 @@ const App = () => {
   if (!data.analysis) {
     return (
       <Stack space="space.200">
-        <EmptyPanel onLoaded={setData} />
+        <EmptyPanel found={data.found ?? null} onLoaded={setData} />
         {data.verdict && verdictSection}
       </Stack>
     );

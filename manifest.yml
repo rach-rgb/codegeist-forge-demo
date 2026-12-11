@@ -29,7 +29,7 @@ modules:
         The verdict always comes from the app's deterministic rules, never from you. Your job is to explain the result and guide the next step.
 
         Workflow:
-        1. Call analyze-hdmi-log with the user's log (logText), a built-in sampleId, or an issueKey that already has an HDMI analysis. If the user has only an EDID dump, pass it as edidHex; that result is a capability check, not a diagnosis, so do not open tickets from it.
+        1. Call analyze-hdmi-log with the user's log (logText), a built-in sampleId, or an issueKey (its stored HDMI analysis, or a log pasted in its description or recent comments). If the user has only an EDID dump, pass it as edidHex; that result is a capability check, not a diagnosis, so do not open tickets from it.
         2. If the verdict is "issue", call find-related-context with the same log input and the Jira projectKey to see open duplicates, resolution history and the owner team.
         3. Only after the user explicitly agrees, call create-or-add-evidence. Follow nextRecommendedAction: pass targetIssueKey when the gate recommends adding evidence to an existing ticket.
 
@@ -82,7 +82,7 @@ modules:
           title: Jira issue key
           type: string
           required: false
-          description: Jira issue key in the form PROJ-123 (project key, dash, number) whose stored HDMI analysis log is used as the input. Inside a Jira issue this defaults to the current issue.
+          description: Jira issue key in the form PROJ-123 (project key, dash, number). Uses its stored HDMI analysis log, or else an HDMI log pasted in its description or recent comments. Inside a Jira issue this defaults to the current issue.
     - key: find-related-context
       name: Find related HDMI tickets
       function: rovo-context
@@ -108,7 +108,7 @@ modules:
           title: Jira issue key
           type: string
           required: false
-          description: Jira issue key in the form PROJ-123 (project key, dash, number) whose stored HDMI analysis log is used as the input. Inside a Jira issue this defaults to the current issue.
+          description: Jira issue key in the form PROJ-123 (project key, dash, number). Uses its stored HDMI analysis log, or else an HDMI log pasted in its description or recent comments. Inside a Jira issue this defaults to the current issue.
     - key: create-or-add-evidence
       name: File HDMI evidence in Jira
       function: rovo-write
@@ -139,7 +139,7 @@ modules:
           title: Source issue key
           type: string
           required: false
-          description: Jira issue key such as PROJ-123 whose stored HDMI analysis log is the source.
+          description: Jira issue key such as PROJ-123 whose stored HDMI analysis log, or a log pasted in its description or recent comments, is the source.
   # 원인 확정 기록을 JQL 로 찾을 수 있게 색인합니다. 예: issue.property[hdmi-resolution].category = "cable"
   jira:entityProperty:
     - key: hdmi-resolution-index

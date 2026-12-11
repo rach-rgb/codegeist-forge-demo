@@ -13,6 +13,7 @@ import {
   getSamples,
   loadDemoHistory,
   loadSampleAnalysis,
+  analyzeIssueLog,
   recordOutcome,
   validateClaim,
 } from './handlers';
@@ -27,6 +28,7 @@ resolver.define(INVOKE.CREATE_TICKET, createTicket);
 resolver.define(INVOKE.ADD_EVIDENCE, addEvidence);
 resolver.define(INVOKE.GET_ISSUE_ANALYSIS, getIssueAnalysis);
 resolver.define(INVOKE.LOAD_SAMPLE_ANALYSIS, loadSampleAnalysis);
+resolver.define(INVOKE.ANALYZE_ISSUE_LOG, analyzeIssueLog);
 resolver.define(INVOKE.RECORD_OUTCOME, recordOutcome);
 resolver.define(INVOKE.GET_KNOWN_CAUSES, getKnownCauses);
 resolver.define(INVOKE.CONFIRM_ROOT_CAUSE, confirmRootCause);

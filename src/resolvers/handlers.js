@@ -15,6 +15,7 @@ import {
   listKnownCauses,
   readKnowledge,
 } from '../flows/knowledge';
+import { findIssueLog } from '../flows/issueLog';
 import { readVerdict } from '../flows/record';
 import { confirmGate, runGate } from '../flows/runGate';
 import {
@@ -153,7 +154,24 @@ export async function addEvidence({ payload, context }) {
   });
 }
 
-/** invoke('getIssueAnalysis'): 이슈 패널용. 저장된 분석 결과와 판정 기록 (없으면 null) */
+/** 분석 없는 이슈 패널에 보여 줄, 이슈 글에서 찾은 것의 요약 (본문은 보내지 않습니다). 못 찾거나 못 읽으면 null */
+async function issueLogSummary(issueKey) {
+  const result = await findIssueLog(issueKey);
+  if (result.error) {
+    console.warn(`[getIssueAnalysis] could not read the issue text: ${result.error}`);
+    return null;
+  }
+  const { found } = result;
+  if (!found) return null;
+  return found.text
+    ? { where: found.where, events: found.events }
+    : { where: found.where, edid: true };
+}
+
+/**
+ * invoke('getIssueAnalysis'): 이슈 패널용. 저장된 분석 결과와 판정 기록 (없으면 null).
+ * 분석이 없으면 이슈 설명·코멘트에서 찾은 로그나 EDID 의 요약(found)도 돌려줍니다.
+ */
 export async function getIssueAnalysis({ context }) {
   const issueKey = issueKeyOf(context);
   if (!issueKey) return fail(NO_ISSUE);
@@ -170,6 +188,7 @@ export async function getIssueAnalysis({ context }) {
     outcomes: OUTCOME_LABELS,
     knowledge,
     causeCategories: CAUSE_CATEGORY_LABELS,
+    ...(!analysis.value && { found: await issueLogSummary(issueKey) }),
   };
 }
 
@@ -197,27 +216,19 @@ export async function confirmRootCause({ payload, context }) {
 }
 
 /**
- * invoke('loadSampleAnalysis', { sampleId? }): 빈 이슈 패널의 원클릭 데모.
- * 내장 샘플의 분석 결과를 지금 이슈에 Simulated 표시와 함께 저장합니다. 이미 분석이 있으면 덮어쓰지 않고,
- * 그 밖에는 아무것도 쓰지 않습니다 (코멘트·판정 기록 없음). getIssueAnalysis 와 같은 모양을 돌려줍니다.
+ * 분석이 없는 이슈에 로그를 분석해 저장합니다. 이미 분석이 있으면 덮어쓰지 않고, 그 밖에는 아무것도 쓰지 않습니다
+ * (코멘트·판정 기록 없음). getIssueAnalysis 와 같은 모양을 돌려줍니다.
  */
-export async function loadSampleAnalysis({ payload, context }) {
-  const issueKey = issueKeyOf(context);
-  if (!issueKey) return fail(NO_ISSUE);
-  const sample = findSample(payload?.sampleId);
-  if (!sample) return fail('Unknown sample.');
-
+async function storeIntoEmptyIssue(issueKey, text, { sample = null, refused }) {
   const [existing, verdict] = await Promise.all([
     getIssueProperty(issueKey),
     readVerdict(issueKey),
   ]);
   if (existing.error) return existing;
-  if (existing.value) {
-    return fail('This issue already has an analysis, so the sample was not loaded.');
-  }
+  if (existing.value) return fail(refused);
 
-  const { analysis } = analyzeChecked(sample.text);
-  const stored = toStoredAnalysis(analysis, sample.text, { sample });
+  const { analysis } = analyzeChecked(text);
+  const stored = toStoredAnalysis(analysis, text, { sample });
   const saved = await setIssueProperty(issueKey, stored);
   if (saved.error) return saved;
   return {
@@ -228,6 +239,42 @@ export async function loadSampleAnalysis({ payload, context }) {
     knowledge: { resolution: null, cause: null },
     causeCategories: CAUSE_CATEGORY_LABELS,
   };
+}
+
+/**
+ * invoke('loadSampleAnalysis', { sampleId? }): 빈 이슈 패널의 원클릭 데모.
+ * 내장 샘플의 분석 결과를 지금 이슈에 Simulated 표시와 함께 저장합니다.
+ */
+export async function loadSampleAnalysis({ payload, context }) {
+  const issueKey = issueKeyOf(context);
+  if (!issueKey) return fail(NO_ISSUE);
+  const sample = findSample(payload?.sampleId);
+  if (!sample) return fail('Unknown sample.');
+  return storeIntoEmptyIssue(issueKey, sample.text, {
+    sample,
+    refused: 'This issue already has an analysis, so the sample was not loaded.',
+  });
+}
+
+/**
+ * invoke('analyzeIssueLog'): 빈 이슈 패널에서 이슈 설명·코멘트에 붙여 넣은 로그를 분석합니다.
+ * 화면이 보낸 글을 믿지 않고 서버가 이슈를 다시 읽습니다. 로그는 분석해 이 이슈에 저장하고,
+ * EDID 만 있으면 저장하지 않고 { edidOnly } (디스플레이 정보와 모드별 가능 여부)를 돌려줍니다.
+ */
+export async function analyzeIssueLog({ context }) {
+  const issueKey = issueKeyOf(context);
+  if (!issueKey) return fail(NO_ISSUE);
+  const result = await findIssueLog(issueKey);
+  if (result.error) return result;
+  const { found } = result;
+  if (!found) return fail('No HDMI log or EDID was found in this issue.');
+  if (found.text) {
+    return storeIntoEmptyIssue(issueKey, found.text, {
+      refused: 'This issue already has an analysis, so it was not replaced.',
+    });
+  }
+  const edid = parseEdidHex(found.edidHex);
+  return { edidOnly: { edid, ...evaluateEdidModes(edid) } };
 }
 
 /** invoke('recordOutcome', { outcome }): 이슈 패널에서 재현 결과(Verdict)를 남깁니다. */
