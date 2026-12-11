@@ -30,6 +30,23 @@ describe('adfToText', () => {
   });
 });
 
+describe('Jira 에 그냥 붙여 넣은 로그 (머리줄이 제목으로 바뀜)', () => {
+  it('제목이 된 "# key=value" 줄을 머리줄로 되살린다', () => {
+    const body = doc([
+      paragraph(text('Black screen after sleep')),
+      { type: 'heading', attrs: { level: 1 }, content: [text('capture=pc-windows port=HDMI1')] },
+      paragraph(
+        text('09:14:01.800 SRC RESUME'),
+        { type: 'hardBreak' },
+        text('09:14:03.000 SRC ERROR code=DISPLAY_DRIVER_RESET'),
+      ),
+    ]);
+    const found = findLogInText(adfToText(body));
+    expect(found.text.split('\n')[0]).toBe('# capture=pc-windows port=HDMI1');
+    expect(found.events).toBe(2);
+  });
+});
+
 describe('logLinesOf', () => {
   it('설명 문장은 버리고 머리줄과 알려진 이벤트 줄만 남긴다', () => {
     const lines = logLinesOf(
