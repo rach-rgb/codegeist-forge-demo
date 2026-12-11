@@ -131,6 +131,16 @@ const normal = `# source=Laptop-Wren14 gpu=iGPU fw=31.0.101
 09:20:03.300 SNK VIDEO state=ON mode=3840x2160@120 clk_det=HIGH`;
 
 /** 샘플 목록 [{ id, title, kind, text }] */
+/**
+ * A Windows PC log, as a user could export it after the failure (simulated): resume, a graphics driver
+ * reset and the output turning off. A PC log cannot show hot-plug, EDID reads, link training or HDCP,
+ * so those stages show as not visible instead of failed.
+ */
+const resumeDriverReset = `# capture=pc-windows source=Laptop-Wren14 sink=Monitor-Kite27 port=HDMI1 symptom="No picture after waking from sleep"
+23:58:10.420 SRC RESUME
+23:58:12.910 SRC ERROR code=DISPLAY_DRIVER_RESET
+23:58:13.050 SRC VIDEO state=OFF`;
+
 export const SAMPLES = [
   {
     id: 'frl-fallback',
@@ -141,6 +151,11 @@ export const SAMPLES = [
   { id: 'edid-fail', title: 'EDID read error', text: edidFail },
   { id: 'hpd-storm', title: 'HPD storm (screen flicker)', text: hpdStorm },
   { id: 'normal', title: 'Normal resume (control)', text: normal },
+  {
+    id: 'pc-driver-reset',
+    title: 'No picture after sleep: driver reset (Windows PC log)',
+    text: resumeDriverReset,
+  },
 ].map((sample) => ({ ...sample, kind: 'Simulated' }));
 
 export const SAMPLE_IDS = SAMPLES.map((s) => s.id);

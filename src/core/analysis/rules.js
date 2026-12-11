@@ -1,18 +1,26 @@
 import {
+  DEFAULT_MIN_EVIDENCE,
   EDID_WAIT_MS,
   HPD_STORM_TOGGLES,
   HPD_STORM_WINDOW_MS,
   MAX_EVIDENCE_LINES,
   PRIORITY,
   PRIORITY_ORDER,
+  RESUME_FAIL_WINDOW_MS,
   RULE_ID,
+  SOURCE_ERROR_EFFECT_MS,
 } from '../constant/rules';
-import { STAGE } from '../constant/stages';
+import { STAGE, STAGE_IDS } from '../constant/stages';
+import { calculateModeBandwidth, fitsSink, inferSinkSpec } from './bandwidthMatrix';
 import { isFail, isHpdHigh, isVideoOn } from './stages';
 
 /**
- * 분석 규칙 6개. 각 규칙의 match(ctx) 는 걸리면 근거 이벤트 배열을, 아니면 null 을 돌려줍니다.
- * ctx = { events, header }
+ * 분석 규칙. 각 규칙의 match(ctx) 는 걸리면 근거 이벤트 배열을, 아니면 null 을 돌려줍니다.
+ * ctx = { events, header, edid, observable }
+ * requires: 규칙이 판정하려면 로그에 보여야 하는 단계. 로그 출처(# capture=)로 볼 수 없으면 검사하지 않습니다
+ *   (예: EDID 읽기를 남기지 않는 PC 로그에서 "HPD 뒤 EDID 없음" 오탐 방지).
+ * minEvidence: 판정 게이트가 새 티켓을 권하는 데 필요한 근거 줄 수 (없으면 DEFAULT_MIN_EVIDENCE).
+ *   근거가 본래 2줄인 규칙(R7–R9)은 2로 둡니다.
  */
 
 const ofType = (events, type) => events.filter((e) => e.type === type);
@@ -93,10 +101,92 @@ function matchNoEdid({ events }) {
   return edid ? null : [hpd];
 }
 
+const upper = (value) => String(value ?? '').toUpperCase();
+const isVideoOff = (event) => event.type === 'VIDEO' && upper(event.attrs.state) === 'OFF';
+const isHpdLow = (event) => event.type === 'HPD' && upper(event.attrs.state) === 'LOW';
+const sourceErrors = (events) => events.filter((e) => e.type === 'ERROR' && e.source === 'SRC');
+
+/**
+ * R9: 소스(PC) 쪽 드라이버 오류. 오류 뒤 SOURCE_ERROR_EFFECT_MS 안에 화면이 꺼지거나 연결이 끊겼거나,
+ * 같은 소스 오류가 두 번 이상이면 걸립니다. 근거는 오류 줄과 그 결과 줄(또는 반복된 오류 줄)입니다.
+ */
+function matchSourceDriverReset({ events }) {
+  const errors = sourceErrors(events);
+  for (const error of errors) {
+    const effect = events.find(
+      (e) =>
+        e.line > error.line &&
+        e.timeMs - error.timeMs <= SOURCE_ERROR_EFFECT_MS &&
+        (isVideoOff(e) || isHpdLow(e)),
+    );
+    if (effect) return [error, effect];
+    const repeat = errors.find(
+      (e) => e.line > error.line && upper(e.attrs.code) === upper(error.attrs.code),
+    );
+    if (repeat) return [error, repeat];
+  }
+  return null;
+}
+
+/**
+ * R7: 절전 복귀 뒤 RESUME_FAIL_WINDOW_MS 안에 화면이 꺼지거나 연결이 끊기고 그 뒤로 화면이 다시 켜지지 않음.
+ * 더 구체적인 원인 규칙(R1–R3, R5, R9)이 걸리면 그 규칙에 맡깁니다. RESUME 한 줄만으로는 걸리지 않습니다.
+ */
+function matchNoVideoAfterResume(ctx) {
+  const { events } = ctx;
+  const specific = [
+    matchHpdStorm,
+    matchEdidFail,
+    matchFrlBlack,
+    matchHdcpFail,
+    matchSourceDriverReset,
+  ];
+  if (specific.some((match) => match(ctx))) return null;
+  for (const resume of ofType(events, 'RESUME')) {
+    const failure = events.find(
+      (e) =>
+        e.line > resume.line &&
+        e.timeMs - resume.timeMs <= RESUME_FAIL_WINDOW_MS &&
+        (isVideoOff(e) || isHpdLow(e)),
+    );
+    if (failure && !events.some((e) => e.line > failure.line && isVideoOn(e)))
+      return [resume, failure];
+  }
+  return null;
+}
+
+/** 모드 문자열(예: 3840x2160@120)의 픽셀 클럭(MHz). 읽을 수 없으면 null */
+const pixelClockOf = (mode) =>
+  mode ? (calculateModeBandwidth({ mode, bpc: 8 })?.pixelClockMhz ?? null) : null;
+
+/**
+ * R8: FRL 링크 훈련 기록 없이(그러면 R3/R4 가 맡음) 요청한 모드보다 낮은 모드로 화면이 켜졌거나,
+ * 요청한 모드가 디스플레이 EDID 의 포트 한도를 넘어 화면이 켜지지 않음. 근거는 이벤트 줄(요청과 결과)만 씁니다.
+ */
+function matchModeDowngrade({ events, edid }) {
+  if (ofType(events, 'FRL_TRAIN').length) return null;
+  const request = ofType(events, 'MODE_REQUEST').find((e) => e.attrs.mode);
+  const requested = pixelClockOf(request?.attrs.mode);
+  if (!requested) return null;
+  const after = events.filter((e) => e.line > request.line);
+  const video = after.find((e) => isVideoOn(e) && e.attrs.mode);
+  if (video) {
+    const shown = pixelClockOf(video.attrs.mode);
+    return shown && shown < requested ? [request, video] : null;
+  }
+  if (after.some(isVideoOn) || !edid) return null;
+  const overLimit =
+    fitsSink(calculateModeBandwidth({ mode: request.attrs.mode, bpc: 8 }), inferSinkSpec(edid)) ===
+    false;
+  const off = after.find(isVideoOff);
+  return overLimit && off ? [request, off] : null;
+}
+
 /** 규칙 정의: 단계, 우선순위, 제목·조건·설명(가설 요약)·원인 후보·재현 제안 문구, 검사 함수. */
 export const RULES = [
   {
     id: RULE_ID.HPD_STORM,
+    requires: [STAGE.HPD],
     stage: STAGE.HPD,
     priority: PRIORITY.HIGH,
     title: 'HPD Storm',
@@ -112,6 +202,7 @@ export const RULES = [
   },
   {
     id: RULE_ID.EDID_FAIL,
+    requires: [STAGE.EDID],
     stage: STAGE.EDID,
     priority: PRIORITY.HIGH,
     title: 'EDID Read Failure',
@@ -127,6 +218,7 @@ export const RULES = [
   },
   {
     id: RULE_ID.NO_VIDEO_AFTER_FRL,
+    requires: [STAGE.LINK],
     stage: STAGE.LINK,
     priority: PRIORITY.HIGHEST,
     title: 'No Video After FRL Training Failure',
@@ -146,6 +238,7 @@ export const RULES = [
   },
   {
     id: RULE_ID.TMDS_FALLBACK,
+    requires: [STAGE.LINK],
     stage: STAGE.LINK,
     priority: PRIORITY.MEDIUM,
     title: 'TMDS Fallback After FRL Failure',
@@ -164,6 +257,7 @@ export const RULES = [
   },
   {
     id: RULE_ID.HDCP_FAIL,
+    requires: [STAGE.HDCP],
     stage: STAGE.HDCP,
     priority: PRIORITY.HIGH,
     title: 'HDCP Authentication Failure',
@@ -179,6 +273,7 @@ export const RULES = [
   },
   {
     id: RULE_ID.NO_EDID_AFTER_HPD,
+    requires: [STAGE.HPD, STAGE.EDID],
     stage: STAGE.EDID,
     priority: PRIORITY.MEDIUM,
     title: 'No EDID Read After HPD',
@@ -188,9 +283,80 @@ export const RULES = [
     repro: ['Check the source driver and firmware versions', 'Reboot the source and reconnect'],
     match: matchNoEdid,
   },
+  {
+    id: RULE_ID.SOURCE_DRIVER_RESET,
+    requires: [],
+    minEvidence: 2,
+    stage: STAGE.VIDEO,
+    priority: 'High',
+    title: 'Source Graphics Driver Reset',
+    condition: `A source (SRC) ERROR followed within ${SOURCE_ERROR_EFFECT_MS / 1000}s by video off or hot-plug low, or the same source error twice`,
+    summary:
+      'The source reported a graphics driver error and the picture or connection dropped right after; the display side is not implicated by this log.',
+    causes: [
+      'Graphics driver reset or timeout on the source',
+      'Source driver or firmware regression',
+    ],
+    repro: [
+      'Check the graphics driver version and whether it changed recently',
+      'Roll back or update the graphics driver and repeat the same steps',
+      'Repeat sleep/resume 5 times and record the reproduction rate',
+    ],
+    match: matchSourceDriverReset,
+  },
+  {
+    id: RULE_ID.NO_VIDEO_AFTER_RESUME,
+    requires: [STAGE.VIDEO],
+    minEvidence: 2,
+    stage: STAGE.VIDEO,
+    priority: 'High',
+    title: 'No Video After Resume',
+    condition: `After RESUME, video turned off or hot-plug went low within ${RESUME_FAIL_WINDOW_MS / 1000}s and video did not come back`,
+    summary:
+      'The source woke from sleep but the picture did not come back; the log does not show a more specific cause.',
+    causes: [
+      'Source did not restore the display output after resume',
+      'Display stayed in standby and did not answer after resume',
+    ],
+    repro: [
+      'Repeat sleep/resume 5 times and record the reproduction rate',
+      'Retry with the display set to stay awake (no deep standby) and compare',
+      'Check the graphics driver version and whether it changed recently',
+    ],
+    match: matchNoVideoAfterResume,
+  },
+  {
+    id: RULE_ID.MODE_DOWNGRADE,
+    requires: [STAGE.VIDEO],
+    minEvidence: 2,
+    stage: STAGE.VIDEO,
+    priority: 'Medium',
+    title: 'Video Mode Lower Than Requested',
+    condition:
+      'Without FRL training: video came on in a lower mode than requested, or the requested mode is over the display port limit and video stayed off',
+    summary:
+      "The source asked for a mode the link or the display port did not carry; the display's input setting or port version usually limits it.",
+    causes: [
+      'Display input set to a compatibility mode (enhanced HDMI or deep color setting off)',
+      'Display port or cable limited to an older HDMI version',
+    ],
+    repro: [
+      "Turn on the display's enhanced HDMI or deep color setting for this input and retry",
+      'Move the cable to an HDMI 2.0/2.1 input of the display and retry',
+      'Retry with a certified Premium or Ultra High Speed HDMI cable',
+    ],
+    match: matchModeDowngrade,
+  },
 ];
 
 export const ruleById = (id) => RULES.find((rule) => rule.id === id) ?? null;
+
+/**
+ * 이 규칙 판정에 필요한 최소 근거 줄 수. 판정 게이트·인과 주장 검사·가설 카드가 같은 값을 씁니다.
+ * 저장된 이전 분석의 hit 에는 값이 없으므로 규칙 정의에서 찾습니다.
+ */
+export const minEvidenceOf = (hit) =>
+  hit?.minEvidence ?? ruleById(hit?.id)?.minEvidence ?? DEFAULT_MIN_EVIDENCE;
 
 const priorityRank = (priority) => {
   const rank = PRIORITY_ORDER.indexOf(priority);
@@ -202,7 +368,9 @@ const priorityRank = (priority) => {
  * 반환값의 evidence 는 근거 이벤트(줄 번호·원문) 배열입니다.
  */
 export function evaluateRules(ctx) {
+  const observable = ctx.observable ?? STAGE_IDS;
   return RULES.map((rule, order) => {
+    if (!rule.requires.every((stage) => observable.includes(stage))) return null;
     const evidence = rule.match(ctx);
     if (!evidence) return null;
     return {
@@ -211,6 +379,7 @@ export function evaluateRules(ctx) {
         id: rule.id,
         stage: rule.stage,
         priority: rule.priority,
+        minEvidence: rule.minEvidence ?? DEFAULT_MIN_EVIDENCE,
         title: rule.title,
         condition: rule.condition,
         causes: rule.causes,

@@ -1,4 +1,6 @@
+import { minEvidenceOf } from '../analysis/rules';
 import { buildSummary, summarySuffix, summaryTag } from '../analysis/ticket';
+import { CAPTURE_HINTS } from '../constant/stages';
 import { recommendAssignee } from './history';
 import { VERDICT } from '../constant/verdict';
 import { STAGE_STATUS } from '../constant/stages';
@@ -16,9 +18,6 @@ export const DECISION_LABELS = {
   normal: 'Normal (no ticket needed)',
 };
 export const DECISION_KEYS = Object.keys(DECISION_LABELS);
-
-/** 1순위 규칙의 근거 줄이 이보다 적으면 "로그만으로 판단하기 어렵다"고 보고 보류를 추천합니다. */
-const MIN_EVIDENCE_LINES = 3;
 
 const primaryOf = (analysis) => analysis?.hits?.[0] ?? null;
 /**
@@ -65,6 +64,8 @@ export function holdHints(analysis) {
     hints.push('Add a symptom (what the user saw) to the header line.');
   if (!analysis.requestedMode)
     hints.push('There is no MODE_REQUEST line (the mode the source asked for).');
+  const captureHint = CAPTURE_HINTS[String(analysis.header?.capture ?? '').toLowerCase()];
+  if (captureHint) hints.push(captureHint);
   if (analysis.unknownLines?.length)
     hints.push(`Fix ${analysis.unknownLines.length} unrecognized lines to match the format.`);
   if (!hints.length) hints.push('Reproduce the same symptom 2-3 more times and collect the logs.');
@@ -93,11 +94,13 @@ export function ruleRecommendation(analysis, duplicates = []) {
       priority: null,
     };
   }
-  if (primary.evidence.length < MIN_EVIDENCE_LINES) {
+  // 1순위 규칙의 근거 줄이 그 규칙의 최소보다 적으면 "로그만으로 판단하기 어렵다"고 보고 보류를 추천합니다.
+  const minEvidence = minEvidenceOf(primary);
+  if (primary.evidence.length < minEvidence) {
     return {
       decision: 'hold',
       reasons: [
-        `Top rule ${primary.id} has only ${primary.evidence.length} evidence line(s) (minimum ${MIN_EVIDENCE_LINES}).`,
+        `Top rule ${primary.id} has only ${primary.evidence.length} evidence line(s) (minimum ${minEvidence}).`,
       ],
       duplicateKey: null,
       priority: primary.priority,

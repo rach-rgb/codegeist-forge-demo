@@ -64,9 +64,9 @@ The source of this picture is [docs/overview/overview.html](docs/overview/overvi
 
 **Rovo Agent and MCP.** Both call the same analysis and gate, so chat answers match the screen, including the recommended assignee. The Rovo action that writes to Jira runs only after the user agrees and does not assign anyone; assigning happens on the project page. The MCP server exposes read-only tools only.
 
-**How far the rules can be trusted.** R1–R6 are practical triage heuristics, not a transcription of the HDMI or HDCP specifications.
+**How far the rules can be trusted.** R1–R9 are practical triage heuristics, not a transcription of the HDMI or HDCP specifications.
 
-- The thresholds of R1 (6 state changes within 2 s) and R6 (2 s wait for an EDID read) and the suggested priorities are policy values chosen for this app.
+- The thresholds of R1 (6 state changes within 2 s), R6 (2 s wait for an EDID read), R7 (10 s after resume) and R9 (5 s after a source error) and the suggested priorities are policy values chosen for this app.
 - The `RI_MISMATCH` reason in the HDCP 2.x sample logs is HDCP 1.x terminology (HDCP 2.x uses a locality check), so treat it as illustrative.
 - Pin numbers, the FRL rate table, SCDC register locations and TMDS clock limits follow the public HDMI documentation.
 - Causes are always presented as candidates, and the Validator blocks overclaims such as "proves that".
@@ -75,14 +75,19 @@ The source of this picture is [docs/overview/overview.html](docs/overview/overvi
 
 ## Deterministic Rule Set
 
-| ID   | Rule Title                          | Stage             | Suggested Priority | Condition                                                                       |
-| ---- | ----------------------------------- | ----------------- | ------------------ | ------------------------------------------------------------------------------- |
-| `R1` | HPD Storm                           | `HPD`             | High               | `≥ 6` HPD state transitions within `2.0s`                                       |
-| `R2` | EDID Read Failure                   | `EDID`            | High               | All `EDID_READ` attempts fail (`CHECKSUM_FAIL`, `TIMEOUT`, etc.)                |
-| `R3` | No Video After FRL Training Failure | `Link (FRL/TMDS)` | Highest            | `FRL_TRAIN` fails with no subsequent `VIDEO state=ON`                           |
-| `R4` | TMDS Fallback After FRL Failure     | `Link (FRL/TMDS)` | Medium             | `FRL_TRAIN` fails → `SRC TMDS_FALLBACK` → lower-mode `VIDEO state=ON`           |
-| `R5` | HDCP Authentication Failure         | `HDCP`            | High               | `HDCP_AUTH` result is not `OK` (for example a failed authentication or timeout) |
-| `R6` | No EDID Read After HPD              | `EDID`            | Medium             | No `EDID_READ` within `2.0s` after `HPD state=HIGH` (when `R1` is absent)       |
+| ID   | Rule Title                          | Stage             | Suggested Priority | Condition                                                                                                                                     |
+| ---- | ----------------------------------- | ----------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `R1` | HPD Storm                           | `HPD`             | High               | `≥ 6` HPD state transitions within `2.0s`                                                                                                     |
+| `R2` | EDID Read Failure                   | `EDID`            | High               | All `EDID_READ` attempts fail (`CHECKSUM_FAIL`, `TIMEOUT`, etc.)                                                                              |
+| `R3` | No Video After FRL Training Failure | `Link (FRL/TMDS)` | Highest            | `FRL_TRAIN` fails with no subsequent `VIDEO state=ON`                                                                                         |
+| `R4` | TMDS Fallback After FRL Failure     | `Link (FRL/TMDS)` | Medium             | `FRL_TRAIN` fails → `SRC TMDS_FALLBACK` → lower-mode `VIDEO state=ON`                                                                         |
+| `R5` | HDCP Authentication Failure         | `HDCP`            | High               | `HDCP_AUTH` result is not `OK` (for example a failed authentication or timeout)                                                               |
+| `R6` | No EDID Read After HPD              | `EDID`            | Medium             | No `EDID_READ` within `2.0s` after `HPD state=HIGH` (when `R1` is absent)                                                                     |
+| `R7` | No Video After Resume               | `VIDEO`           | High               | After `SRC RESUME`, video off or HPD low within `10s` and no video afterwards (when no more specific rule matches)                            |
+| `R8` | Video Mode Lower Than Requested     | `VIDEO`           | Medium             | No `FRL_TRAIN`, and video came on in a lower mode than `MODE_REQUEST`, or the requested mode is over the EDID port limit and video stayed off |
+| `R9` | Source Graphics Driver Reset        | `VIDEO`           | High               | `SRC ERROR` followed within `5s` by video off or HPD low, or the same source error twice                                                      |
+
+`R1`–`R6` need display-side or analyzer-level logs. `R7`–`R9` also work on logs a PC can export, and need 2 evidence lines instead of 3. A header line `# capture=pc-windows` or `# capture=pc-linux` marks a PC log: stages that log type cannot show are marked as not visible instead of failed, rules that need them are skipped, and the hold hints say what that log type cannot show.
 
 ---
 
