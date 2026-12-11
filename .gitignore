@@ -3,5 +3,7 @@ coverage/
 .forge/
 .env
 *.log
+# 실제 수집 로그의 원본 파일은 커밋합니다 (manifest 해시와 맞춰 두기 위해)
+!data/log/**/*.log
 .DS_Store
 plan.md

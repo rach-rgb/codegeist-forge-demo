@@ -1,8 +1,11 @@
 import { analyzeAndValidate } from '../core/analysis';
+import { evaluateEdidModes } from '../core/analysis/bandwidthMatrix';
+import { edidOnlyHex, parseEdidHex } from '../core/analysis/edid';
 import { buildInjectedBadClaim, validateReport } from '../core/analysis/causalValidator';
 import { generateSeededLog, SCENARIO_CATALOG } from '../core/analysis/logGenerator';
 import { buildOutcomeComment, buildTicketDraft } from '../core/analysis/ticket';
 import { CAUSE_CATEGORY_LABELS } from '../core/constant/knowledge';
+import { MAX_EDID_HEX_CHARS } from '../core/constant/limits';
 import { OUTCOME_KEYS, OUTCOME_LABELS } from '../core/constant/outcomes';
 import { PRIORITY_ORDER } from '../core/constant/rules';
 import { VERDICT_PROPERTY } from '../core/constant/storage';
@@ -55,10 +58,21 @@ export async function getSamples() {
   return { samples: SAMPLES };
 }
 
-/** invoke('analyzeLog', { text }): 저장 없이 분석 결과와 티켓 초안만 돌려줍니다. */
+/**
+ * invoke('analyzeLog', { text }): 저장 없이 분석 결과와 티켓 초안만 돌려줍니다.
+ * 로그 없이 EDID 만 넣었으면 { edidOnly: { edid, sinkSpec, modes } } (디스플레이 정보와 모드별 가능 여부)를 돌려줍니다.
+ */
 export async function analyzeLog({ payload }) {
   const text = payload?.text ?? '';
   if (!text.trim()) return fail(NO_LOG);
+  const edidHex = edidOnlyHex(text);
+  if (edidHex) {
+    if (edidHex.length > MAX_EDID_HEX_CHARS)
+      return fail('This EDID is too long. Paste the EDID of one display only.');
+    const edid = parseEdidHex(edidHex);
+    if (!edid) return fail('This is not an EDID. Paste at least 128 bytes of the display EDID.');
+    return { edidOnly: { edid, ...evaluateEdidModes(edid) } };
+  }
   const analysis = analyzeAndValidate(text);
   return { analysis, draft: buildTicketDraft(analysis, text), priorities: PRIORITY_ORDER };
 }

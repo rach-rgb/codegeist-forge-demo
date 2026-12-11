@@ -18,18 +18,19 @@ import { invoke } from '@forge/bridge';
 import { deriveEnrichedAnalysis } from '../core/analysis/enriched';
 import { applyHardwareContextOverrides } from '../core/analysis/signalTelemetry';
 import { NO_HARDWARE_PICKS } from '../core/constant/hardware';
+import { INVOKE } from '../core/constant/invoke';
 import { STORED_LOG_CHARS } from '../core/constant/storage';
+import { VERDICT } from '../core/constant/verdict';
 import { RANDOM_LOG } from './constant/logSource';
 import { AnalysisView } from './AnalysisView';
 import { CaseConfirmation } from './CaseConfirmation';
 import { DecisionGate } from './DecisionGate';
 import { DemoHistory } from './DemoHistory';
+import { EdidOnlyResult } from './EdidCheck';
 import { ErrorMessage } from './ErrorMessage';
 import { HardwareContextPicker } from './HardwareContextPicker';
 import { LogSource } from './LogSource';
 import { RealDeviceHelper } from './RealDeviceHelper';
-import { VERDICT } from '../core/constant/verdict';
-import { INVOKE } from '../core/constant/invoke';
 
 /** Project page: demo history, log/EDID input, analysis, decision gate, and case confirmation */
 
@@ -242,7 +243,7 @@ const App = () => {
 
   useEffect(() => {
     if (
-      !result ||
+      !result?.analysis ||
       confirmation ||
       [VERDICT.NORMAL, VERDICT.EMPTY].includes(result.analysis.verdict)
     )
@@ -259,7 +260,8 @@ const App = () => {
    * or miss the new ones, so run it again for the analyzed log (including current hardware picks).
    */
   const onDemoChanged = () => {
-    if (!result || [VERDICT.NORMAL, VERDICT.EMPTY].includes(result.analysis.verdict)) return;
+    if (!result?.analysis || [VERDICT.NORMAL, VERDICT.EMPTY].includes(result.analysis.verdict))
+      return;
     setConfirmation(null);
     loadGate(effectiveText);
   };
@@ -285,7 +287,8 @@ const App = () => {
       if (data.error) setError(data.error);
       else {
         setResult(data);
-        if (![VERDICT.NORMAL, VERDICT.EMPTY].includes(data.analysis.verdict)) loadGate(text);
+        if (data.analysis && ![VERDICT.NORMAL, VERDICT.EMPTY].includes(data.analysis.verdict))
+          loadGate(text);
       }
     } catch (err) {
       setError(err.message);
@@ -358,7 +361,8 @@ const App = () => {
         {error && <ErrorMessage>{error}</ErrorMessage>}
       </Stack>
 
-      {result && (
+      {result?.edidOnly && <EdidOnlyResult edidOnly={result.edidOnly} />}
+      {result?.analysis && (
         <Stack space="space.100">
           <Heading as="h3">2. Analysis</Heading>
           <AnalysisView analysis={result.analysis} rawText={effectiveText} />
@@ -374,7 +378,7 @@ const App = () => {
         </SectionMessage>
       )}
 
-      {result && !confirmation && (decision === 'new' || decision === 'add') && (
+      {result?.analysis && !confirmation && (decision === 'new' || decision === 'add') && (
         <HardwareContextPicker picks={hardware} onChange={setHardware} />
       )}
 
@@ -400,7 +404,7 @@ const App = () => {
           onGateChanged={setGate}
         />
       )}
-      {result && !result.draft && decision === 'new' && (
+      {result?.analysis && !result.draft && decision === 'new' && (
         <Text>
           No rule matched in this log, so a new ticket cannot be created. Pick hold instead.
         </Text>

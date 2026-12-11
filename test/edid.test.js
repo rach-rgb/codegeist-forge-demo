@@ -1,5 +1,6 @@
 import { parseLog } from '../src/core/analysis/parser';
 import {
+  edidOnlyHex,
   EXTENSION_KIND,
   extractEdidFromEvents,
   parseEdidHex,
@@ -240,5 +241,25 @@ describe('parseEdidHex with more than one extension block', () => {
       .map((p) => `0x${p}`)
       .join(', ')}\n${pairs.slice(64).join(' ')}`;
     expect(parseEdidHex(messy)).toMatchObject({ checksumOk: true, maxFrl: '10G×4' });
+  });
+});
+
+describe('edidOnlyHex (로그 대신 EDID 만 넣은 입력)', () => {
+  const hex = synthesizeEdidHex();
+  it('hex 바이트만 있는 블록(여러 줄, 공백, 0x 접두어)을 알아본다', () => {
+    expect(edidOnlyHex(hex)).toBe(hex);
+    const spaced = hex.match(/.{2}/g).map((b) => `0x${b}`);
+    const lines = [spaced.slice(0, 64).join(' '), spaced.slice(64).join(' ')].join('\n');
+    expect(parseEdidHex(edidOnlyHex(lines))).toMatchObject({ checksumOk: true });
+  });
+
+  it('이벤트 줄 없이 "# edid=" 머리줄만 있으면 그 값을 돌려준다', () => {
+    expect(edidOnlyHex(`# sink=Monitor-X edid=${hex}`)).toBe(hex);
+  });
+
+  it('이벤트 줄이 있는 로그, 짧은 hex, 빈 입력은 EDID 단독이 아니다', () => {
+    expect(edidOnlyHex(`# edid=${hex}\n09:00:00.000 SNK HPD state=HIGH`)).toBeNull();
+    expect(edidOnlyHex('00ff12')).toBeNull();
+    expect(edidOnlyHex('  ')).toBeNull();
   });
 });

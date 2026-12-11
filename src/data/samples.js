@@ -4,7 +4,8 @@ import { synthesizeEdidHex } from '../core/analysis/edid';
  * Sample logs built into the app. All of them are synthetic (Simulated) data.
  * Device names and PNP manufacturer IDs are fictional; FRL rates are written per lane
  * with a lane count (rate=10G lanes=4), matching HDMI 2.1 HF-VSDB encoding.
- * Samples include digital pin states (HIGH/LOW), SCDC lane lock / CED error counts,
+ * They are written as a display-side or protocol-analyzer capture would report them: +5V and hot-plug
+ * states, SCDC lane lock (LOCK/UNLOCK) and character error counts,
  * CEC / adapter indicators, and synthesized 128B/256B EDID hex payloads.
  */
 
@@ -76,8 +77,8 @@ const frlFallback = `# source=Laptop-Wren14 gpu=iGPU fw=31.0.101 pcon=USB-C_DP_T
 09:14:02.120 SNK HPD state=HIGH pwr_5v=HIGH
 09:14:02.340 SNK EDID_READ result=OK blocks=2 max_frl=12G edid=${kite27Edid}
 09:14:02.610 SRC MODE_REQUEST mode=3840x2160@120 link=FRL
-09:14:02.900 SNK FRL_TRAIN rate=12G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:HIGH,L3:LOW ced_err=384
-09:14:03.050 SNK FRL_TRAIN rate=6G lanes=3 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW ced_err=192
+09:14:02.900 SNK FRL_TRAIN rate=12G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:LOCK,L3:UNLOCK ced_err=384
+09:14:03.050 SNK FRL_TRAIN rate=6G lanes=3 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK ced_err=192
 09:14:03.210 SRC TMDS_FALLBACK
 09:14:03.480 SNK HDCP_AUTH version=2.3 result=OK
 09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH`;
@@ -88,9 +89,9 @@ const frlBlack = `# source=Console-Tern fw=24.10
 21:02:10.010 SNK HPD state=HIGH pwr_5v=HIGH cec=IDLE
 21:02:10.200 SNK EDID_READ result=OK blocks=2 max_frl=12G repeater=YES edid=${heron65Edid}
 21:02:10.420 SRC MODE_REQUEST mode=3840x2160@120 link=FRL
-21:02:10.900 SNK FRL_TRAIN rate=10G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:LOW,L2:LOW,L3:LOW ced_err=920
-21:02:11.300 SNK FRL_TRAIN rate=8G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=610
-21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=445
+21:02:10.900 SNK FRL_TRAIN rate=10G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:UNLOCK,L2:UNLOCK,L3:UNLOCK ced_err=920
+21:02:11.300 SNK FRL_TRAIN rate=8G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK,L3:UNLOCK ced_err=610
+21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK,L3:UNLOCK ced_err=445
 21:02:12.000 SNK ERROR code=NO_SIGNAL clk_det=LOW
 21:02:15.000 SNK VIDEO state=OFF`;
 
@@ -125,7 +126,7 @@ const normal = `# source=Laptop-Wren14 gpu=iGPU fw=31.0.101
 09:20:02.110 SNK HPD state=HIGH pwr_5v=HIGH
 09:20:02.330 SNK EDID_READ result=OK blocks=2 max_frl=12G edid=${kite27Edid}
 09:20:02.600 SRC MODE_REQUEST mode=3840x2160@120 link=FRL
-09:20:02.880 SNK FRL_TRAIN rate=12G lanes=4 result=OK lane_lock=L0:HIGH,L1:HIGH,L2:HIGH,L3:HIGH ced_err=0
+09:20:02.880 SNK FRL_TRAIN rate=12G lanes=4 result=OK lane_lock=L0:LOCK,L1:LOCK,L2:LOCK,L3:LOCK ced_err=0
 09:20:03.100 SNK HDCP_AUTH version=2.3 result=OK
 09:20:03.300 SNK VIDEO state=ON mode=3840x2160@120 clk_det=HIGH`;
 

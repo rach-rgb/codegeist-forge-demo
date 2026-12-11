@@ -335,6 +335,18 @@ exports[`golden sample edid-fail enriched diagnostics 1`] = `
 10:30:00.700 SNK EDID_READ result=TIMEOUT block=0
 10:30:01.100 SRC MODE_REQUEST mode=1024x768@60 link=TMDS
 10:30:01.400 SNK VIDEO state=ON mode=1024x768@60 clk_det=HIGH",
+  "errorLocation": {
+    "line": 5,
+    "stage": "edid",
+    "stageLabel": "EDID",
+    "time": "10:30:00.180",
+    "totalLines": 9,
+    "trigger": {
+      "label": "hot-plug",
+      "line": 4,
+      "seconds": 0.18,
+    },
+  },
   "hypotheses": [
     {
       "canRuleOut": false,
@@ -380,38 +392,43 @@ exports[`golden sample edid-fail enriched diagnostics 1`] = `
   ],
   "pinChecks": [
     {
-      "detail": "5V power-good asserted in telemetry.",
+      "basis": "observed",
+      "detail": "The capture reports the +5V supply as present.",
       "id": "pin18-5v",
-      "level": "HIGH",
-      "pin": "Pin 18 (+5V_PWR)",
+      "level": "Present",
+      "pin": "Pin 18 (+5V)",
       "status": "ok",
     },
     {
-      "detail": "Hot-Plug Detect asserted HIGH cleanly.",
+      "basis": "observed",
+      "detail": "The display signaled it is connected.",
       "id": "pin19-hpd",
-      "level": "HIGH (Stable)",
-      "pin": "Pin 19 (HPD)",
+      "level": "Asserted",
+      "pin": "Pin 19 (Hot-plug detect)",
       "status": "ok",
     },
     {
-      "detail": "DDC 0x50 read failed (CHECKSUM_FAIL, TIMEOUT); inspect cable capacitance, adapter DDC buffer, or sink EEPROM.",
+      "basis": "observed",
+      "detail": "Reading the display EDID failed; check the cable, any adapter, or the display EDID.",
       "id": "pin15-16-ddc",
-      "level": "LOW GLITCH / ERR",
-      "pin": "Pin 15/16 (DDC SCL/SDA)",
+      "level": "EDID read failed (CHECKSUM_FAIL, TIMEOUT)",
+      "pin": "Pin 15/16 (DDC, EDID)",
       "status": "fail",
     },
     {
-      "detail": "TMDS clock detected and active video locked.",
+      "basis": "observed",
+      "detail": "The display reports a TMDS clock.",
       "id": "pin1-12-lanes",
-      "level": "CLK_DET HIGH",
-      "pin": "Pin 1–12 (TMDS Clock & Data)",
+      "level": "TMDS clock detected",
+      "pin": "Pin 1–12 (Clock and data lanes)",
       "status": "ok",
     },
     {
-      "detail": "CEC bus was not polled in this capture (normal for PC monitors without CEC).",
+      "basis": "not-observed",
+      "detail": "Not in this log (most PC graphics outputs do not connect CEC).",
       "id": "pin13-cec",
-      "level": "NOT POLLED",
-      "pin": "Pin 13 (CEC Bus)",
+      "level": "No data",
+      "pin": "Pin 13 (CEC)",
       "status": "skipped",
     },
   ],
@@ -1348,19 +1365,19 @@ exports[`golden sample frl-black analysis 1`] = `
       "evidence": [
         {
           "line": 7,
-          "raw": "21:02:10.900 SNK FRL_TRAIN rate=10G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:LOW,L2:LOW,L3:LOW ced_err=920",
+          "raw": "21:02:10.900 SNK FRL_TRAIN rate=10G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:UNLOCK,L2:UNLOCK,L3:UNLOCK ced_err=920",
           "time": "21:02:10.900",
           "verified": true,
         },
         {
           "line": 8,
-          "raw": "21:02:11.300 SNK FRL_TRAIN rate=8G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=610",
+          "raw": "21:02:11.300 SNK FRL_TRAIN rate=8G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK,L3:UNLOCK ced_err=610",
           "time": "21:02:11.300",
           "verified": true,
         },
         {
           "line": 9,
-          "raw": "21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=445",
+          "raw": "21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK,L3:UNLOCK ced_err=445",
           "time": "21:02:11.700",
           "verified": true,
         },
@@ -1484,7 +1501,7 @@ exports[`golden sample frl-black analysis 1`] = `
         "type": "MODE_REQUEST",
       },
       {
-        "detail": "rate=10G lanes=4 reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:LOW,L2:LOW,L3:LOW ced_err=920",
+        "detail": "rate=10G lanes=4 reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:UNLOCK,L2:UNLOCK,L3:UNLOCK ced_err=920",
         "line": 7,
         "offsetMs": 890,
         "rules": [
@@ -1497,7 +1514,7 @@ exports[`golden sample frl-black analysis 1`] = `
         "type": "FRL_TRAIN",
       },
       {
-        "detail": "rate=8G lanes=4 reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=610",
+        "detail": "rate=8G lanes=4 reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK,L3:UNLOCK ced_err=610",
         "line": 8,
         "offsetMs": 1290,
         "rules": [
@@ -1510,7 +1527,7 @@ exports[`golden sample frl-black analysis 1`] = `
         "type": "FRL_TRAIN",
       },
       {
-        "detail": "rate=6G lanes=4 reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=445",
+        "detail": "rate=6G lanes=4 reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK,L3:UNLOCK ced_err=445",
         "line": 9,
         "offsetMs": 1690,
         "rules": [
@@ -1655,11 +1672,23 @@ exports[`golden sample frl-black enriched diagnostics 1`] = `
 21:02:10.010 SNK HPD state=HIGH pwr_5v=HIGH cec=IDLE
 21:02:10.200 SNK EDID_READ result=OK blocks=2 max_frl=12G repeater=YES edid=00ffffffffffff006b481065421000000b240104a500000000000000000000000000000000000000000000000000000000000000000008e80030f0702d8000000000000000000000000000fc004865726f6e36352d4f4c45440a00000000000000000000000000000000000000000000000000000000000000000000000001c702031b4067030c00110000786ad85dc401788060002878e3060c01000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004f
 21:02:10.420 SRC MODE_REQUEST mode=3840x2160@120 link=FRL
-21:02:10.900 SNK FRL_TRAIN rate=10G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:LOW,L2:LOW,L3:LOW ced_err=920
-21:02:11.300 SNK FRL_TRAIN rate=8G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=610
-21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=445
+21:02:10.900 SNK FRL_TRAIN rate=10G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:UNLOCK,L2:UNLOCK,L3:UNLOCK ced_err=920
+21:02:11.300 SNK FRL_TRAIN rate=8G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK,L3:UNLOCK ced_err=610
+21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK,L3:UNLOCK ced_err=445
 21:02:12.000 SNK ERROR code=NO_SIGNAL clk_det=LOW
 21:02:15.000 SNK VIDEO state=OFF",
+  "errorLocation": {
+    "line": 7,
+    "stage": "link",
+    "stageLabel": "Link (FRL/TMDS)",
+    "time": "21:02:10.900",
+    "totalLines": 11,
+    "trigger": {
+      "label": "mode request",
+      "line": 6,
+      "seconds": 0.48,
+    },
+  },
   "hypotheses": [
     {
       "canRuleOut": false,
@@ -1705,38 +1734,43 @@ exports[`golden sample frl-black enriched diagnostics 1`] = `
   ],
   "pinChecks": [
     {
-      "detail": "5V power-good asserted in telemetry.",
+      "basis": "observed",
+      "detail": "The capture reports the +5V supply as present.",
       "id": "pin18-5v",
-      "level": "HIGH",
-      "pin": "Pin 18 (+5V_PWR)",
+      "level": "Present",
+      "pin": "Pin 18 (+5V)",
       "status": "ok",
     },
     {
-      "detail": "Hot-Plug Detect asserted HIGH cleanly.",
+      "basis": "observed",
+      "detail": "The display signaled it is connected.",
       "id": "pin19-hpd",
-      "level": "HIGH (Stable)",
-      "pin": "Pin 19 (HPD)",
+      "level": "Asserted",
+      "pin": "Pin 19 (Hot-plug detect)",
       "status": "ok",
     },
     {
-      "detail": "EDID read succeeded (256B verified).",
+      "basis": "observed",
+      "detail": "EDID read succeeded (256 bytes, checksum valid).",
       "id": "pin15-16-ddc",
-      "level": "HIGH (ACK OK)",
-      "pin": "Pin 15/16 (DDC SCL/SDA)",
+      "level": "EDID read OK",
+      "pin": "Pin 15/16 (DDC, EDID)",
       "status": "ok",
     },
     {
-      "detail": "High-speed lanes failed symbol lock (SCDC CED errors: 445).",
+      "basis": "observed",
+      "detail": "FRL link training failed and no video followed. Character errors reported: 445.",
       "id": "pin1-12-lanes",
-      "level": "L0:HIGH,L1:HIGH,L2:LOW,L3:LOW",
-      "pin": "Pin 1–12 (CLK / FRL Lanes)",
+      "level": "2 of 4 lanes locked (L2, L3 not locked)",
+      "pin": "Pin 1–12 (Clock and data lanes)",
       "status": "fail",
     },
     {
-      "detail": "CEC physical address 1.1.0.0 assigned; no spurious power commands.",
+      "basis": "observed",
+      "detail": "The CEC bus is reported idle with no stray power commands.",
       "id": "pin13-cec",
-      "level": "HIGH (IDLE)",
-      "pin": "Pin 13 (CEC Bus)",
+      "level": "Idle",
+      "pin": "Pin 13 (CEC)",
       "status": "ok",
     },
   ],
@@ -1829,14 +1863,14 @@ exports[`golden sample frl-black parse result 1`] = `
     {
       "attrs": {
         "ced_err": "920",
-        "lane_lock": "L0:HIGH,L1:LOW,L2:LOW,L3:LOW",
+        "lane_lock": "L0:LOCK,L1:UNLOCK,L2:UNLOCK,L3:UNLOCK",
         "lanes": "4",
         "rate": "10G",
         "reason": "LTS3_TIMEOUT",
         "result": "FAIL",
       },
       "line": 7,
-      "raw": "21:02:10.900 SNK FRL_TRAIN rate=10G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:LOW,L2:LOW,L3:LOW ced_err=920",
+      "raw": "21:02:10.900 SNK FRL_TRAIN rate=10G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:UNLOCK,L2:UNLOCK,L3:UNLOCK ced_err=920",
       "source": "SNK",
       "time": "21:02:10.900",
       "timeMs": 75730900,
@@ -1845,14 +1879,14 @@ exports[`golden sample frl-black parse result 1`] = `
     {
       "attrs": {
         "ced_err": "610",
-        "lane_lock": "L0:HIGH,L1:HIGH,L2:LOW,L3:LOW",
+        "lane_lock": "L0:LOCK,L1:LOCK,L2:UNLOCK,L3:UNLOCK",
         "lanes": "4",
         "rate": "8G",
         "reason": "LTS3_TIMEOUT",
         "result": "FAIL",
       },
       "line": 8,
-      "raw": "21:02:11.300 SNK FRL_TRAIN rate=8G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=610",
+      "raw": "21:02:11.300 SNK FRL_TRAIN rate=8G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK,L3:UNLOCK ced_err=610",
       "source": "SNK",
       "time": "21:02:11.300",
       "timeMs": 75731300,
@@ -1861,14 +1895,14 @@ exports[`golden sample frl-black parse result 1`] = `
     {
       "attrs": {
         "ced_err": "445",
-        "lane_lock": "L0:HIGH,L1:HIGH,L2:LOW,L3:LOW",
+        "lane_lock": "L0:LOCK,L1:LOCK,L2:UNLOCK,L3:UNLOCK",
         "lanes": "4",
         "rate": "6G",
         "reason": "LTS3_TIMEOUT",
         "result": "FAIL",
       },
       "line": 9,
-      "raw": "21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=445",
+      "raw": "21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK,L3:UNLOCK ced_err=445",
       "source": "SNK",
       "time": "21:02:11.700",
       "timeMs": 75731700,
@@ -2055,9 +2089,9 @@ exports[`golden sample frl-black ticket text 1`] = `
         },
         "content": [
           {
-            "text": "L7  21:02:10.900 SNK FRL_TRAIN rate=10G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:LOW,L2:LOW,L3:LOW ced_err=920
-L8  21:02:11.300 SNK FRL_TRAIN rate=8G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=610
-L9  21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=445",
+            "text": "L7  21:02:10.900 SNK FRL_TRAIN rate=10G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:UNLOCK,L2:UNLOCK,L3:UNLOCK ced_err=920
+L8  21:02:11.300 SNK FRL_TRAIN rate=8G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK,L3:UNLOCK ced_err=610
+L9  21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK,L3:UNLOCK ced_err=445",
             "type": "text",
           },
         ],
@@ -2322,9 +2356,9 @@ L9  21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT l
           },
           "content": [
             {
-              "text": "L7  21:02:10.900 SNK FRL_TRAIN rate=10G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:LOW,L2:LOW,L3:LOW ced_err=920
-L8  21:02:11.300 SNK FRL_TRAIN rate=8G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=610
-L9  21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=445",
+              "text": "L7  21:02:10.900 SNK FRL_TRAIN rate=10G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:UNLOCK,L2:UNLOCK,L3:UNLOCK ced_err=920
+L8  21:02:11.300 SNK FRL_TRAIN rate=8G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK,L3:UNLOCK ced_err=610
+L9  21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK,L3:UNLOCK ced_err=445",
               "type": "text",
             },
           ],
@@ -2702,13 +2736,13 @@ exports[`golden sample frl-fallback analysis 1`] = `
         },
         {
           "line": 8,
-          "raw": "09:14:02.900 SNK FRL_TRAIN rate=12G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:HIGH,L3:LOW ced_err=384",
+          "raw": "09:14:02.900 SNK FRL_TRAIN rate=12G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:LOCK,L3:UNLOCK ced_err=384",
           "time": "09:14:02.900",
           "verified": true,
         },
         {
           "line": 9,
-          "raw": "09:14:03.050 SNK FRL_TRAIN rate=6G lanes=3 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW ced_err=192",
+          "raw": "09:14:03.050 SNK FRL_TRAIN rate=6G lanes=3 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK ced_err=192",
           "time": "09:14:03.050",
           "verified": true,
         },
@@ -2863,7 +2897,7 @@ exports[`golden sample frl-fallback analysis 1`] = `
         "type": "MODE_REQUEST",
       },
       {
-        "detail": "rate=12G lanes=4 reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:HIGH,L3:LOW ced_err=384",
+        "detail": "rate=12G lanes=4 reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:LOCK,L3:UNLOCK ced_err=384",
         "line": 8,
         "offsetMs": 1100,
         "rules": [
@@ -2876,7 +2910,7 @@ exports[`golden sample frl-fallback analysis 1`] = `
         "type": "FRL_TRAIN",
       },
       {
-        "detail": "rate=6G lanes=3 reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW ced_err=192",
+        "detail": "rate=6G lanes=3 reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK ced_err=192",
         "line": 9,
         "offsetMs": 1250,
         "rules": [
@@ -3037,11 +3071,23 @@ exports[`golden sample frl-fallback enriched diagnostics 1`] = `
 09:14:02.120 SNK HPD state=HIGH pwr_5v=HIGH
 09:14:02.340 SNK EDID_READ result=OK blocks=2 max_frl=12G edid=00ffffffffffff006b4b10274210000008240104a500000000000000000000000000000000000000000000000000000000000000000008e80030f0702d8000000000000000000000000000fc004b69746532372d554844313230000000000000000000000000000000000000000000000000000000000000000000000000013002031c0067030c00100000786bd85dc40178806000307880e30604010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e
 09:14:02.610 SRC MODE_REQUEST mode=3840x2160@120 link=FRL
-09:14:02.900 SNK FRL_TRAIN rate=12G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:HIGH,L3:LOW ced_err=384
-09:14:03.050 SNK FRL_TRAIN rate=6G lanes=3 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW ced_err=192
+09:14:02.900 SNK FRL_TRAIN rate=12G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:LOCK,L3:UNLOCK ced_err=384
+09:14:03.050 SNK FRL_TRAIN rate=6G lanes=3 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK ced_err=192
 09:14:03.210 SRC TMDS_FALLBACK
 09:14:03.480 SNK HDCP_AUTH version=2.3 result=OK
 09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH",
+  "errorLocation": {
+    "line": 8,
+    "stage": "link",
+    "stageLabel": "Link (FRL/TMDS)",
+    "time": "09:14:02.900",
+    "totalLines": 12,
+    "trigger": {
+      "label": "mode request",
+      "line": 7,
+      "seconds": 0.29,
+    },
+  },
   "hypotheses": [
     {
       "canRuleOut": false,
@@ -3093,38 +3139,43 @@ exports[`golden sample frl-fallback enriched diagnostics 1`] = `
   ],
   "pinChecks": [
     {
-      "detail": "5V power-good asserted in telemetry.",
+      "basis": "observed",
+      "detail": "The capture reports the +5V supply as present.",
       "id": "pin18-5v",
-      "level": "HIGH",
-      "pin": "Pin 18 (+5V_PWR)",
+      "level": "Present",
+      "pin": "Pin 18 (+5V)",
       "status": "ok",
     },
     {
-      "detail": "Hot-Plug Detect asserted HIGH cleanly.",
+      "basis": "observed",
+      "detail": "The display signaled it is connected.",
       "id": "pin19-hpd",
-      "level": "HIGH (Stable)",
-      "pin": "Pin 19 (HPD)",
+      "level": "Asserted",
+      "pin": "Pin 19 (Hot-plug detect)",
       "status": "ok",
     },
     {
-      "detail": "EDID read succeeded (256B verified).",
+      "basis": "observed",
+      "detail": "EDID read succeeded (256 bytes, checksum valid).",
       "id": "pin15-16-ddc",
-      "level": "HIGH (ACK OK)",
-      "pin": "Pin 15/16 (DDC SCL/SDA)",
+      "level": "EDID read OK",
+      "pin": "Pin 15/16 (DDC, EDID)",
       "status": "ok",
     },
     {
-      "detail": "FRL training unlocked and stepped down to TMDS (SCDC CED errors: 192).",
+      "basis": "observed",
+      "detail": "FRL link training failed and the link stepped down to TMDS. Character errors reported: 192.",
       "id": "pin1-12-lanes",
-      "level": "L0:HIGH,L1:HIGH,L2:LOW → TMDS OK",
-      "pin": "Pin 1–12 (CLK / FRL Lanes)",
+      "level": "2 of 3 lanes locked (L2 not locked) → TMDS",
+      "pin": "Pin 1–12 (Clock and data lanes)",
       "status": "degraded",
     },
     {
-      "detail": "CEC physical address 1.0.0.0 assigned; no spurious power commands.",
+      "basis": "inferred",
+      "detail": "The EDID assigns a CEC address; bus activity is not in this log.",
       "id": "pin13-cec",
-      "level": "HIGH (IDLE)",
-      "pin": "Pin 13 (CEC Bus)",
+      "level": "Address 1.0.0.0",
+      "pin": "Pin 13 (CEC)",
       "status": "ok",
     },
   ],
@@ -3224,14 +3275,14 @@ exports[`golden sample frl-fallback parse result 1`] = `
     {
       "attrs": {
         "ced_err": "384",
-        "lane_lock": "L0:HIGH,L1:HIGH,L2:HIGH,L3:LOW",
+        "lane_lock": "L0:LOCK,L1:LOCK,L2:LOCK,L3:UNLOCK",
         "lanes": "4",
         "rate": "12G",
         "reason": "LTS3_TIMEOUT",
         "result": "FAIL",
       },
       "line": 8,
-      "raw": "09:14:02.900 SNK FRL_TRAIN rate=12G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:HIGH,L3:LOW ced_err=384",
+      "raw": "09:14:02.900 SNK FRL_TRAIN rate=12G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:LOCK,L3:UNLOCK ced_err=384",
       "source": "SNK",
       "time": "09:14:02.900",
       "timeMs": 33242900,
@@ -3240,14 +3291,14 @@ exports[`golden sample frl-fallback parse result 1`] = `
     {
       "attrs": {
         "ced_err": "192",
-        "lane_lock": "L0:HIGH,L1:HIGH,L2:LOW",
+        "lane_lock": "L0:LOCK,L1:LOCK,L2:UNLOCK",
         "lanes": "3",
         "rate": "6G",
         "reason": "LTS3_TIMEOUT",
         "result": "FAIL",
       },
       "line": 9,
-      "raw": "09:14:03.050 SNK FRL_TRAIN rate=6G lanes=3 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW ced_err=192",
+      "raw": "09:14:03.050 SNK FRL_TRAIN rate=6G lanes=3 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK ced_err=192",
       "source": "SNK",
       "time": "09:14:03.050",
       "timeMs": 33243050,
@@ -3476,8 +3527,8 @@ exports[`golden sample frl-fallback ticket text 1`] = `
         "content": [
           {
             "text": "L7  09:14:02.610 SRC MODE_REQUEST mode=3840x2160@120 link=FRL
-L8  09:14:02.900 SNK FRL_TRAIN rate=12G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:HIGH,L3:LOW ced_err=384
-L9  09:14:03.050 SNK FRL_TRAIN rate=6G lanes=3 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW ced_err=192
+L8  09:14:02.900 SNK FRL_TRAIN rate=12G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:LOCK,L3:UNLOCK ced_err=384
+L9  09:14:03.050 SNK FRL_TRAIN rate=6G lanes=3 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK ced_err=192
 L10  09:14:03.210 SRC TMDS_FALLBACK
 L12  09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH",
             "type": "text",
@@ -3745,8 +3796,8 @@ L12  09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH",
           "content": [
             {
               "text": "L7  09:14:02.610 SRC MODE_REQUEST mode=3840x2160@120 link=FRL
-L8  09:14:02.900 SNK FRL_TRAIN rate=12G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:HIGH,L3:LOW ced_err=384
-L9  09:14:03.050 SNK FRL_TRAIN rate=6G lanes=3 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW ced_err=192
+L8  09:14:02.900 SNK FRL_TRAIN rate=12G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:LOCK,L3:UNLOCK ced_err=384
+L9  09:14:03.050 SNK FRL_TRAIN rate=6G lanes=3 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK ced_err=192
 L10  09:14:03.210 SRC TMDS_FALLBACK
 L12  09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH",
               "type": "text",
@@ -4506,6 +4557,14 @@ exports[`golden sample hpd-storm enriched diagnostics 1`] = `
 14:05:01.450 SNK EDID_READ result=OK blocks=1 edid=00ffffffffffff006b5010324210000032230104a5000000000000000000000000000000000000000000000000000000000000000000565e0030a0a02d5000000000000000000000000000fc00506c6f76657233322d5148440a000000000000000000000000000000000000000000000000000000000000000000000000002a
 14:05:01.600 SNK HPD state=LOW pwr_5v=LOW
 14:05:02.100 SNK HPD state=HIGH pwr_5v=HIGH",
+  "errorLocation": {
+    "line": 4,
+    "stage": "hpd",
+    "stageLabel": "HPD",
+    "time": "14:05:00.000",
+    "totalLines": 13,
+    "trigger": null,
+  },
   "hypotheses": [
     {
       "canRuleOut": false,
@@ -4560,38 +4619,43 @@ exports[`golden sample hpd-storm enriched diagnostics 1`] = `
   ],
   "pinChecks": [
     {
-      "detail": "Source +5V power rail dropped below sink minimum threshold (common on unpowered USB-C dongles or splitters).",
+      "basis": "observed",
+      "detail": "The capture reports the +5V supply dropping (common with unpowered USB-C dongles or splitters).",
       "id": "pin18-5v",
-      "level": "LOW / DROOP",
-      "pin": "Pin 18 (+5V_PWR)",
+      "level": "Dropped",
+      "pin": "Pin 18 (+5V)",
       "status": "fail",
     },
     {
-      "detail": "Unstable HPD transitions (shortest interval 120 ms); check connector seating, adapter power, or sink HPD pull-up.",
+      "basis": "observed",
+      "detail": "Unstable hot-plug transitions (shortest interval 120 ms); check connector seating, adapter power, or the display's power state.",
       "id": "pin19-hpd",
-      "level": "TOGGLING (8x)",
-      "pin": "Pin 19 (HPD)",
+      "level": "Toggling (8x)",
+      "pin": "Pin 19 (Hot-plug detect)",
       "status": "fail",
     },
     {
-      "detail": "EDID read succeeded (128B verified).",
+      "basis": "observed",
+      "detail": "EDID read succeeded (128 bytes, checksum valid).",
       "id": "pin15-16-ddc",
-      "level": "HIGH (ACK OK)",
-      "pin": "Pin 15/16 (DDC SCL/SDA)",
+      "level": "EDID read OK",
+      "pin": "Pin 15/16 (DDC, EDID)",
       "status": "ok",
     },
     {
-      "detail": "High-speed link did not reach active clock/lane lock.",
+      "basis": "not-observed",
+      "detail": "No link training or clock status in this log.",
       "id": "pin1-12-lanes",
-      "level": "NOT LOCKED",
-      "pin": "Pin 1–12 (CLK / FRL Lanes)",
+      "level": "No data",
+      "pin": "Pin 1–12 (Clock and data lanes)",
       "status": "missing",
     },
     {
-      "detail": "No CEC response (CEC disabled in sink menu or CEC-blocking gender fitted on Pin 13).",
+      "basis": "observed",
+      "detail": "No CEC response (CEC turned off on the display, or blocked by an adapter).",
       "id": "pin13-cec",
-      "level": "OPEN / NO ACK",
-      "pin": "Pin 13 (CEC Bus)",
+      "level": "No response",
+      "pin": "Pin 13 (CEC)",
       "status": "ok",
     },
   ],
@@ -5673,7 +5737,7 @@ exports[`golden sample normal analysis 1`] = `
         "type": "MODE_REQUEST",
       },
       {
-        "detail": "rate=12G lanes=4 lane_lock=L0:HIGH,L1:HIGH,L2:HIGH,L3:HIGH ced_err=0",
+        "detail": "rate=12G lanes=4 lane_lock=L0:LOCK,L1:LOCK,L2:LOCK,L3:LOCK ced_err=0",
         "line": 8,
         "offsetMs": 1080,
         "rules": [],
@@ -5817,9 +5881,10 @@ exports[`golden sample normal enriched diagnostics 1`] = `
 09:20:02.110 SNK HPD state=HIGH pwr_5v=HIGH
 09:20:02.330 SNK EDID_READ result=OK blocks=2 max_frl=12G edid=00ffffffffffff006b4b10274210000008240104a500000000000000000000000000000000000000000000000000000000000000000008e80030f0702d8000000000000000000000000000fc004b69746532372d554844313230000000000000000000000000000000000000000000000000000000000000000000000000013002031c0067030c00100000786bd85dc40178806000307880e30604010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e
 09:20:02.600 SRC MODE_REQUEST mode=3840x2160@120 link=FRL
-09:20:02.880 SNK FRL_TRAIN rate=12G lanes=4 result=OK lane_lock=L0:HIGH,L1:HIGH,L2:HIGH,L3:HIGH ced_err=0
+09:20:02.880 SNK FRL_TRAIN rate=12G lanes=4 result=OK lane_lock=L0:LOCK,L1:LOCK,L2:LOCK,L3:LOCK ced_err=0
 09:20:03.100 SNK HDCP_AUTH version=2.3 result=OK
 09:20:03.300 SNK VIDEO state=ON mode=3840x2160@120 clk_det=HIGH",
+  "errorLocation": null,
   "hypotheses": [
     {
       "canRuleOut": true,
@@ -5843,38 +5908,43 @@ exports[`golden sample normal enriched diagnostics 1`] = `
   ],
   "pinChecks": [
     {
-      "detail": "5V power-good asserted in telemetry.",
+      "basis": "observed",
+      "detail": "The capture reports the +5V supply as present.",
       "id": "pin18-5v",
-      "level": "HIGH",
-      "pin": "Pin 18 (+5V_PWR)",
+      "level": "Present",
+      "pin": "Pin 18 (+5V)",
       "status": "ok",
     },
     {
-      "detail": "Hot-Plug Detect asserted HIGH cleanly.",
+      "basis": "observed",
+      "detail": "The display signaled it is connected.",
       "id": "pin19-hpd",
-      "level": "HIGH (Stable)",
-      "pin": "Pin 19 (HPD)",
+      "level": "Asserted",
+      "pin": "Pin 19 (Hot-plug detect)",
       "status": "ok",
     },
     {
-      "detail": "EDID read succeeded (256B verified).",
+      "basis": "observed",
+      "detail": "EDID read succeeded (256 bytes, checksum valid).",
       "id": "pin15-16-ddc",
-      "level": "HIGH (ACK OK)",
-      "pin": "Pin 15/16 (DDC SCL/SDA)",
+      "level": "EDID read OK",
+      "pin": "Pin 15/16 (DDC, EDID)",
       "status": "ok",
     },
     {
-      "detail": "FRL link training locked · CED errors: 0.",
+      "basis": "observed",
+      "detail": "FRL link training succeeded. Character errors reported: 0.",
       "id": "pin1-12-lanes",
-      "level": "L0:HIGH,L1:HIGH,L2:HIGH,L3:HIGH",
-      "pin": "Pin 1–12 (CLK / FRL Lanes)",
+      "level": "All 4 lanes locked",
+      "pin": "Pin 1–12 (Clock and data lanes)",
       "status": "ok",
     },
     {
-      "detail": "CEC physical address 1.0.0.0 assigned; no spurious power commands.",
+      "basis": "inferred",
+      "detail": "The EDID assigns a CEC address; bus activity is not in this log.",
       "id": "pin13-cec",
-      "level": "HIGH (IDLE)",
-      "pin": "Pin 13 (CEC Bus)",
+      "level": "Address 1.0.0.0",
+      "pin": "Pin 13 (CEC)",
       "status": "ok",
     },
   ],
@@ -5974,13 +6044,13 @@ exports[`golden sample normal parse result 1`] = `
     {
       "attrs": {
         "ced_err": "0",
-        "lane_lock": "L0:HIGH,L1:HIGH,L2:HIGH,L3:HIGH",
+        "lane_lock": "L0:LOCK,L1:LOCK,L2:LOCK,L3:LOCK",
         "lanes": "4",
         "rate": "12G",
         "result": "OK",
       },
       "line": 8,
-      "raw": "09:20:02.880 SNK FRL_TRAIN rate=12G lanes=4 result=OK lane_lock=L0:HIGH,L1:HIGH,L2:HIGH,L3:HIGH ced_err=0",
+      "raw": "09:20:02.880 SNK FRL_TRAIN rate=12G lanes=4 result=OK lane_lock=L0:LOCK,L1:LOCK,L2:LOCK,L3:LOCK ced_err=0",
       "source": "SNK",
       "time": "09:20:02.880",
       "timeMs": 33602880,

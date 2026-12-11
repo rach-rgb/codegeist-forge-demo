@@ -248,6 +248,22 @@ describe('analyze-hdmi-log with edidHex', () => {
     );
   });
 
+  it('EDID 만 logText 로 넘겨도 EDID 점검으로 답한다', async () => {
+    const result = await analyzeHdmiLog({ logText: synthesizeEdidHex() });
+    expect(result.source).toMatchObject({ kind: 'edidHex', bytes: 256 });
+    expect(result.edidSummary).toMatchObject({ checksumOk: true });
+    expect(result.diagnosis).toBeUndefined();
+  });
+
+  it('로그 진단 응답에 오류 위치(첫 실패 줄과 직전 계기)를 담는다', async () => {
+    const result = await analyzeHdmiLog({ sampleId: 'frl-fallback' });
+    expect(result.diagnosis.errorLocation).toMatchObject({
+      line: 8,
+      stage: 'link',
+      trigger: { label: 'mode request', line: 7, seconds: 0.29 },
+    });
+  });
+
   it('EDID 가 아닌 값은 howToFix 와 함께 돌려준다', async () => {
     const result = await analyzeHdmiLog({ edidHex: '00ff12' });
     expect(result.error).toMatch('not an EDID');

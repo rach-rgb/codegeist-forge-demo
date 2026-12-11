@@ -26,8 +26,8 @@ export const RealDeviceHelper = () => {
       {open && (
         <Stack space="space.050">
           <Text>
-            Run the command for your system on the PC connected to the display. Add the result to
-            the top of the log as {'"# edid=<hex>"'}.
+            Run the command for your system on the PC connected to the display. Paste the result on
+            its own to check the display, or add it to the top of a log as {'"# edid=<hex>"'}.
           </Text>
           <Text weight="bold">Windows PowerShell:</Text>
           <CodeBlock

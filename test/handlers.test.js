@@ -14,6 +14,7 @@ import { STORED_VERSION, toStoredAnalysis } from '../src/flows/tickets';
 import { STORED_LOG_CHARS } from '../src/core/constant/storage';
 import { SCENARIO_CATALOG } from '../src/core/analysis/logGenerator';
 import { analyzeAndValidate, analyzeLog as runAnalysis } from '../src/core/analysis';
+import { synthesizeEdidHex } from '../src/core/analysis/edid';
 import { sampleById } from '../src/data/samples';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
@@ -89,6 +90,24 @@ describe('analyzeLog', () => {
     expect(result.draft.priority).toBe('Medium');
     expect(result.priorities).toContain('Highest');
     expect(requestJira).not.toHaveBeenCalled();
+  });
+});
+
+describe('analyzeLog: EDID 만 넣은 경우', () => {
+  it('디스플레이 정보와 모드별 가능 여부를 돌려준다 (로그 분석 없음)', async () => {
+    const hex = synthesizeEdidHex();
+    for (const text of [hex, `# edid=${hex}`]) {
+      const result = await analyzeLog({ payload: { text } });
+      expect(result.analysis).toBeUndefined();
+      expect(result.edidOnly.edid).toMatchObject({ checksumOk: true });
+      expect(result.edidOnly.modes.length).toBeGreaterThan(0);
+      expect(result.edidOnly.sinkSpec.label).toEqual(expect.any(String));
+    }
+  });
+
+  it('EDID 머리가 아닌 hex 덩어리는 머리 오류로 보여준다', async () => {
+    const result = await analyzeLog({ payload: { text: 'ab'.repeat(128) } });
+    expect(result.edidOnly.edid.validHeader).toBe(false);
   });
 });
 

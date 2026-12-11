@@ -1,6 +1,6 @@
 import { analyzeAndValidate } from '../core/analysis';
 import { evaluateEdidModes } from '../core/analysis/bandwidthMatrix';
-import { parseEdidHex } from '../core/analysis/edid';
+import { edidOnlyHex, parseEdidHex } from '../core/analysis/edid';
 import { restoreLineBreaks } from '../core/analysis/parser';
 import {
   ACTION_KEYS,
@@ -178,9 +178,11 @@ const gateHint = (url) =>
  * @returns {object | null} edidHex 가 없으면 null
  */
 function analyzeEdidOnly(payload) {
-  const edidHex = String(payload?.edidHex ?? '').trim();
+  const given = String(payload?.edidHex ?? '').trim();
+  // 에이전트가 EDID 만 logText 로 넘긴 경우도 EDID 점검으로 봅니다.
+  const edidHex = given || edidOnlyHex(String(payload?.logText ?? '')) || '';
   if (!edidHex) return null;
-  if (LOG_INPUTS.some((k) => String(payload?.[k] ?? '').trim()))
+  if (given && LOG_INPUTS.some((k) => String(payload?.[k] ?? '').trim()))
     return retryError(
       'Give either edidHex or a log input (logText, sampleId or issueKey), not both. To analyze a log together with the EDID, add a header line "# edid=<hex>" at the top of logText.',
       ['edidHex', 'logText'],
