@@ -369,12 +369,10 @@ const App = () => {
         </Stack>
       )}
 
-      {gateLoading && <Spinner label={'Preparing the decision gate'} />}
+      {gateLoading && <Spinner label={'Preparing the next step'} />}
       {gateError && (
         <SectionMessage appearance="warning">
-          <Text>
-            Could not load the decision gate, so continuing on the rules alone ({gateError}).
-          </Text>
+          <Text>Could not load the next step, so continuing on the rules alone ({gateError}).</Text>
         </SectionMessage>
       )}
 

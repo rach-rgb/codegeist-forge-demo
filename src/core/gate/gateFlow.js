@@ -15,6 +15,7 @@ const PAD = 12;
 const BIG_CHARS = 15;
 const SUB_CHARS = 22;
 const MAX_LINES = 2;
+const MAX_EVIDENCE = 3;
 const FONT = 'system-ui, -apple-system, Segoe UI, sans-serif';
 
 /** 단어 단위로 줄을 나누고, 넘치는 부분은 마지막 줄 끝을 … 로 줄입니다. */
@@ -48,7 +49,8 @@ function fixerNames(gate) {
 }
 
 /**
- * @returns {{ boxes: Array<{ id, title, big, sub, kind }>, captions: string[], decision }}
+ * @returns {{ boxes: Array<{ id, title, big, sub, kind }>, captions: string[], reason: string,
+ *   evidence: Array<{ title, items: Array<{ key, url, text }> }>, decision }}
  *   kind: filled | empty | result
  */
 export function buildGateFlow(analysis, gate) {
@@ -126,7 +128,37 @@ export function buildGateFlow(analysis, gate) {
   } else if (rec.decision) {
     captions.push(`Recommended: ${ROUTE_BADGES[rec.decision] ?? rec.decision}. No team is linked.`);
   }
-  return { boxes, captions, decision: rec.decision ?? null };
+  const evidence = [
+    {
+      title: 'Open tickets',
+      items: (gate.duplicates?.items ?? []).slice(0, MAX_EVIDENCE).map((item) => ({
+        key: item.key,
+        url: item.url ?? null,
+        text: [item.summary, item.status].filter(Boolean).join(' · '),
+      })),
+    },
+    {
+      title: 'Resolved before',
+      items: (gate.history?.items ?? []).slice(0, MAX_EVIDENCE).map((item) => ({
+        key: item.key,
+        url: item.url ?? null,
+        text: [item.assignee?.name && `fixed by ${item.assignee.name}`, item.note]
+          .filter(Boolean)
+          .join(' · '),
+      })),
+    },
+    {
+      title: 'Closest known cause',
+      items: best ? [{ key: best.causeKey, url: best.causeUrl ?? null, text: best.title }] : [],
+    },
+  ].filter((group) => group.items.length > 0);
+  return {
+    boxes,
+    captions,
+    reason: (gate.rule?.reasons ?? []).join(' '),
+    evidence,
+    decision: rec.decision ?? null,
+  };
 }
 
 const text = (x, y, size, weight, fill, value, extra = '') =>

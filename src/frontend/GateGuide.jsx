@@ -1,11 +1,20 @@
 import React from 'react';
-import { Heading, Inline, Lozenge, SectionMessage, Stack, Text } from '@forge/react';
+import { Heading, Inline, Link, Lozenge, SectionMessage, Stack, Text } from '@forge/react';
 import { GUIDE_KIND, GUIDE_TITLES, PROGRESS_STEPS } from '../core/constant/gateGuide';
 
 /**
  * 판정 게이트의 "What to do" 탭: 일반 사용자에게 어떻게 해결할 수 있는지와,
  * 해결이 안 되면 티켓이 어디로 가는지를 알려 줍니다. 데이터는 core/gate/guide.js 의 buildGateGuide 가 만듭니다.
  */
+
+const ticketLink = (key, url) =>
+  url ? (
+    <Link key={key} href={url} openNewTab>
+      {key}
+    </Link>
+  ) : (
+    key
+  );
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -22,6 +31,18 @@ const FixCard = ({ guide }) => {
           ? `Fixed ${plural(guide.fixedCount, 'similar ticket')}${guide.fixedBy ? `, most recently by ${guide.fixedBy}` : ''}.`
           : `Recorded on ${plural(guide.fixedCount, 'similar ticket')}. The fix is not verified yet.`}
       </Text>
+      {guide.fixTickets.length > 0 && (
+        <Text>
+          {'See '}
+          {guide.fixTickets.map((t, i) => (
+            <React.Fragment key={t.key}>
+              {i > 0 ? ', ' : ''}
+              {ticketLink(t.key, t.url)}
+            </React.Fragment>
+          ))}
+          .
+        </Text>
+      )}
       {guide.sameFirmware && (
         <Text>Your display has the same model and firmware as those tickets.</Text>
       )}
@@ -51,7 +72,8 @@ const Progress = ({ route }) => (
     </Inline>
     {route.decision === 'add' && route.duplicateKey ? (
       <Text>
-        {`Your report joins ${route.duplicateKey}, which is already open with ${plural(route.duplicateCount, 'similar ticket')}.`}
+        Your report joins {ticketLink(route.duplicateKey, route.duplicateUrl)}, which is already
+        open with {plural(route.duplicateCount, 'similar ticket')}.
       </Text>
     ) : (
       <Text>{route.text}.</Text>

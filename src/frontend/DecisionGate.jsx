@@ -13,7 +13,6 @@ import {
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { ErrorMessage } from './ErrorMessage';
-import { GateDetails } from './GateDetails';
 import { GateFlow } from './GateFlow';
 import { GateGuide } from './GateGuide';
 import { INVOKE } from '../core/constant/invoke';
@@ -100,21 +99,17 @@ export const DecisionGate = ({
 
   return (
     <Stack space="space.150">
-      <Heading as="h3">3. Decision gate</Heading>
+      <Heading as="h3">3. Next step</Heading>
       <Tabs id="gate-tabs">
         <TabList>
           <Tab>What to do</Tab>
           <Tab>How we decided</Tab>
-          <Tab>Details</Tab>
         </TabList>
         <TabPanel>
           <GateGuide guide={buildGateGuide(analysis, gate)} />
         </TabPanel>
         <TabPanel>
           <GateFlow analysis={analysis} gate={gate} />
-        </TabPanel>
-        <TabPanel>
-          <GateDetails gate={gate} />
         </TabPanel>
       </Tabs>
       <Stack space="space.050">

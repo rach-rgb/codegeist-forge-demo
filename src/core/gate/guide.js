@@ -6,6 +6,7 @@ import { GUIDE_KIND, ROUTE_TEXT } from '../constant/gateGuide';
  */
 
 const MAX_CHECKS = 3;
+const MAX_FIX_TICKETS = 3;
 
 /** 규칙이 제안하는 간단한 점검 (중복 없이 앞에서 MAX_CHECKS 개) */
 export function quickChecks(analysis) {
@@ -25,13 +26,15 @@ export function ticketRoute(gate) {
     teamName: team?.name ?? null,
     assigneeName: rec.assignee?.name ?? null,
     duplicateKey: rec.duplicateKey ?? null,
+    duplicateUrl:
+      (gate.duplicates?.items ?? []).find((item) => item.key === rec.duplicateKey)?.url ?? null,
     duplicateCount: gate.duplicates?.items?.length ?? 0,
   };
 }
 
 /**
  * @returns {{ kind, fix: string|null, fixedCount: number, sameFirmware: boolean,
- *   fixedBy: string|null, checks: string[], hints: string[], route }}
+ *   fixedBy: string|null, fixTickets: Array<{ key, url }>, checks: string[], hints: string[], route }}
  */
 export function buildGateGuide(analysis, gate) {
   const decision = gate.recommendation?.decision;
@@ -41,6 +44,7 @@ export function buildGateGuide(analysis, gate) {
     fixedCount: 0,
     sameFirmware: false,
     fixedBy: null,
+    fixTickets: [],
     checks: quickChecks(analysis),
     hints: [],
     route: ticketRoute(gate),
@@ -57,5 +61,6 @@ export function buildGateGuide(analysis, gate) {
     fixedCount: best.verified > 0 ? best.verified : best.cases,
     sameFirmware: Boolean(best.sameFirmware),
     fixedBy: best.fixedBy?.[0]?.name ?? null,
+    fixTickets: (best.caseLinks ?? []).slice(0, MAX_FIX_TICKETS),
   };
 }

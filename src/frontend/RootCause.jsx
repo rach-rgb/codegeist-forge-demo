@@ -126,7 +126,7 @@ export const RootCause = ({ resolution, categories, onSaved }) => {
         <CurrentRootCause resolution={resolution} categories={categories} />
       ) : (
         <Text>
-          When this ticket is solved, record what caused it and how it was fixed. The decision gate
+          When this ticket is solved, record what caused it and how it was fixed. The next step
           shows it for the next ticket with the same symptom.
         </Text>
       )}

@@ -22,7 +22,7 @@ export const DemoHistory = ({ onChanged }) => {
   return (
     <Stack space="space.100">
       <Heading as="h3">Demo history</Heading>
-      <Text>Create simulated past tickets so the decision gate has history to show.</Text>
+      <Text>Create simulated past tickets so the next step has history to show.</Text>
       <DemoActionButton
         label="Load demo history"
         action={INVOKE.LOAD_DEMO_HISTORY}

@@ -23,18 +23,37 @@ const gate = (over = {}) => ({
     duplicateKey: 'NQ-12',
     assignee: { name: 'Kim' },
   },
-  duplicates: { source: 'twg', items: [{ key: 'NQ-12' }, { key: 'NQ-15' }] },
+  duplicates: {
+    source: 'twg',
+    items: [
+      { key: 'NQ-12', url: 'https://x/NQ-12', summary: 'Link fail', status: 'In Progress' },
+      { key: 'NQ-15' },
+    ],
+  },
   history: {
     total: 7,
-    items: [],
+    items: [
+      { key: 'NQ-3', url: 'https://x/NQ-3', assignee: { name: 'Kim' }, note: 'Updated firmware' },
+    ],
     resolvers: [
       { name: 'Kim', count: 4 },
       { name: 'Lee', count: 2 },
     ],
   },
-  knownCauses: { causes: 1, cases: 5, items: [cause()] },
+  knownCauses: {
+    causes: 1,
+    cases: 5,
+    items: [
+      cause({
+        causeKey: 'NQ-30',
+        causeUrl: 'https://x/NQ-30',
+        caseLinks: [{ key: 'NQ-3', url: 'https://x/NQ-3' }],
+      }),
+    ],
+  },
   teams: [{ id: 't1', name: 'Display Firmware Team' }],
   holdHints: ['Add a symptom.'],
+  rule: { reasons: ['An open ticket exists.'] },
   ...over,
 });
 
@@ -47,11 +66,13 @@ describe('buildGateGuide', () => {
       fixedCount: 4,
       sameFirmware: true,
       fixedBy: 'Kim',
+      fixTickets: [{ key: 'NQ-3', url: 'https://x/NQ-3' }],
       route: {
         decision: 'add',
         teamName: 'Display Firmware Team',
         assigneeName: 'Kim',
         duplicateKey: 'NQ-12',
+        duplicateUrl: 'https://x/NQ-12',
         duplicateCount: 2,
       },
     });
@@ -98,6 +119,18 @@ describe('buildGateFlow', () => {
     expect(flow.captions[0]).toContain('2 open tickets');
     expect(flow.captions[0]).toContain('via Teamwork Graph');
     expect(flow.captions.at(-1)).toContain('Add evidence');
+    expect(flow.reason).toBe('An open ticket exists.');
+    expect(flow.evidence.map((g) => g.title)).toEqual([
+      'Open tickets',
+      'Resolved before',
+      'Closest known cause',
+    ]);
+    expect(flow.evidence[0].items[0]).toEqual({
+      key: 'NQ-12',
+      url: 'https://x/NQ-12',
+      text: 'Link fail · In Progress',
+    });
+    expect(flow.evidence[1].items[0].text).toBe('fixed by Kim · Updated firmware');
   });
 
   it('greys out boxes for an empty project', () => {
@@ -114,6 +147,7 @@ describe('buildGateFlow', () => {
     expect(flow.boxes.slice(1, 4).every((b) => b.kind === 'empty')).toBe(true);
     expect(flow.boxes[4].big).toBe('No team linked');
     expect(flow.captions[0]).toContain('No similar ticket');
+    expect(flow.evidence).toEqual([]);
   });
 
   it('escapes names in the SVG', () => {
