@@ -125,12 +125,13 @@ const TicketPreview = ({ text, draft, priorities, gate, onCreated, onGateChanged
       <Text>
         The description includes the symptom, stage progress, candidate causes with verified
         evidence lines, the bandwidth and cable assessment, hardware environment, suggested
-        reproduction steps and a lab reproduction recipe. Submitting issues a Case Confirmation.
+        reproduction steps and a lab reproduction recipe. Submitting also creates a case
+        confirmation.
       </Text>
       {error && <ErrorMessage>{error}</ErrorMessage>}
       <Inline>
         <LoadingButton appearance="primary" isLoading={creating} onClick={create}>
-          {error ? 'Try again' : 'Create Jira ticket & issue Case Confirmation'}
+          {error ? 'Try again' : 'Create Jira ticket and confirm case'}
         </LoadingButton>
       </Inline>
     </Stack>
@@ -186,6 +187,7 @@ const App = () => {
   const [hardware, setHardware] = useState(NO_HARDWARE_PICKS);
   const [confirmation, setConfirmation] = useState(null);
   const [judgeView, setJudgeView] = useState(false);
+  const [setupChanged, setSetupChanged] = useState(false);
   const gateSeq = useRef(0);
 
   useEffect(() => {
@@ -209,6 +211,7 @@ const App = () => {
   /** A new log starts over, including the setup picks. */
   const reset = () => {
     clearResults();
+    setSetupChanged(false);
     setHardware(NO_HARDWARE_PICKS);
   };
 
@@ -267,6 +270,7 @@ const App = () => {
 
   const analyze = async () => {
     setAnalyzing(true);
+    setSetupChanged(false);
     clearResults();
     try {
       const data = await invoke(INVOKE.ANALYZE_LOG, { text: effectiveText });
@@ -330,6 +334,7 @@ const App = () => {
           text={text}
           onChange={(picks) => {
             setHardware(picks);
+            if (result) setSetupChanged(true);
             clearResults();
           }}
         />
@@ -353,6 +358,9 @@ const App = () => {
             Analyze
           </LoadingButton>
         </Inline>
+        {setupChanged && (
+          <Text size="small">Setup changed. Analyze again to update the result.</Text>
+        )}
         {error && <ErrorMessage>{error}</ErrorMessage>}
       </Stack>
 

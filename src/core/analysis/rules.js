@@ -184,7 +184,7 @@ function matchModeDowngrade({ events, edid }) {
 
 /**
  * 규칙 정의: 단계, 우선순위, 제목·조건·설명(가설 요약)·원인 후보·재현 제안 문구, 검사 함수.
- * userText: 일반 사용자에게 보여 주는 쉬운 말 (headline 한 줄, explanation 한두 문장). 화면이 ruleById 로 읽습니다.
+ * userText: 일반 사용자에게 보여 주는 쉬운 말 (headline 한 줄, explanation 한두 문장, tryFirst 먼저 해볼 일 한 줄). 화면이 ruleById 로 읽습니다.
  */
 export const RULES = [
   {
@@ -197,6 +197,7 @@ export const RULES = [
       headline: 'The connection keeps dropping and reconnecting',
       explanation:
         'Your PC and the display repeatedly lose and regain contact, so the picture flickers or goes black.',
+      tryFirst: 'Press the cable in firmly at both ends, or try another HDMI cable or port.',
     },
     condition: `HPD state changes ${HPD_STORM_TOGGLES} or more times within ${HPD_STORM_WINDOW_MS / 1000}s`,
     summary: `Rapid HPD toggles within a ${HPD_STORM_WINDOW_MS / 1000}-second window indicate unstable hot-plug signaling across connector, cable, or sink power.`,
@@ -215,9 +216,10 @@ export const RULES = [
     priority: PRIORITY.HIGH,
     title: 'EDID Read Failure',
     userText: {
-      headline: "Your PC can't read the display's information",
+      headline: 'Your PC can’t read the display’s information',
       explanation:
         'The display is connected but did not tell your PC which resolutions it supports, so you may get a basic or wrong picture.',
+      tryFirst: 'Try another HDMI cable or port, then restart the display and your PC.',
     },
     condition: 'No EDID_READ result is OK (CHECKSUM_FAIL, TIMEOUT, ...)',
     summary:
@@ -239,6 +241,8 @@ export const RULES = [
       headline: 'The screen stays black after the high-speed link failed',
       explanation:
         'Your PC and the display could not agree on a high-speed signal, so no picture appeared.',
+      tryFirst:
+        'Try a certified Ultra High Speed HDMI cable, or lower the resolution or refresh rate.',
     },
     condition: 'FRL_TRAIN failed and no VIDEO ON followed',
     summary:
@@ -264,6 +268,7 @@ export const RULES = [
       headline: 'The connection fell back to a slower mode',
       explanation:
         'The high-speed link failed, so your PC switched to a basic mode with a lower resolution or refresh rate.',
+      tryFirst: 'Try a certified Ultra High Speed HDMI cable, then restart your PC.',
     },
     condition: 'FRL_TRAIN failed → TMDS_FALLBACK → VIDEO ON in a lower mode',
     summary: 'FRL link training failed and fell back to lower-bandwidth TMDS mode before VIDEO ON.',
@@ -285,9 +290,10 @@ export const RULES = [
     priority: PRIORITY.HIGH,
     title: 'HDCP Authentication Failure',
     userText: {
-      headline: "Protected content can't be shown",
+      headline: 'Protected content can’t be shown',
       explanation:
         'Your PC and the display could not finish the copy-protection check, so the picture may go blank or be limited.',
+      tryFirst: 'Reconnect the cable, try another HDMI port, and avoid adapters or splitters.',
     },
     condition: 'HDCP_AUTH result is not OK',
     summary:
@@ -309,6 +315,7 @@ export const RULES = [
       headline: 'The display connected but sent no information',
       explanation:
         'Your PC detected the display but never received its details, so the list of resolutions may be missing.',
+      tryFirst: 'Unplug the cable and plug it back in, or try another HDMI port.',
     },
     condition: `No EDID_READ within ${EDID_WAIT_MS / 1000}s after HPD HIGH`,
     summary: `Sink asserted HPD HIGH, but no EDID_READ was observed within ${EDID_WAIT_MS / 1000} seconds.`,
@@ -324,9 +331,11 @@ export const RULES = [
     priority: PRIORITY.HIGH,
     title: 'Source Graphics Driver Reset',
     userText: {
-      headline: "Your PC's graphics driver reset",
+      headline: 'Your PC’s graphics driver reset',
       explanation:
         'The graphics driver reported an error and the picture dropped right after. This log does not point to the display.',
+      tryFirst:
+        'Update the graphics driver, or roll back to the previous one if the problem started after an update.',
     },
     condition: `A source (SRC) ERROR followed within ${SOURCE_ERROR_EFFECT_MS / 1000}s by video off or hot-plug low, or the same source error twice`,
     summary:
@@ -352,6 +361,7 @@ export const RULES = [
     userText: {
       headline: 'No picture after waking from sleep',
       explanation: 'Your PC woke up but the display did not come back.',
+      tryFirst: 'Wake the display with a key press, then try unplugging and replugging the cable.',
     },
     condition: `After RESUME, video turned off or hot-plug went low within ${RESUME_FAIL_WINDOW_MS / 1000}s and video did not come back`,
     summary:
@@ -378,6 +388,8 @@ export const RULES = [
       headline: 'The picture runs in a lower mode than requested',
       explanation:
         'Your PC asked for more than the connection or the display input could carry, so it uses a lower resolution or color setting.',
+      tryFirst:
+        'Turn on the display’s enhanced HDMI setting for this input, or try another HDMI port.',
     },
     condition:
       'Without FRL training: video came on in a lower mode than requested, or the requested mode is over the display port limit and video stayed off',

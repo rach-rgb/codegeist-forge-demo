@@ -1,6 +1,7 @@
 import React from 'react';
-import { Inline, Label, Select, Stack, Text, Textfield } from '@forge/react';
+import { Heading, Inline, Label, Select, Stack, Text, Textfield } from '@forge/react';
 import { parseLog } from '../core/analysis/parser';
+import { adapterKindOf } from '../core/analysis/signalTelemetry';
 import { ADAPTER_KINDS } from '../core/constant/adapters';
 import {
   AUTO,
@@ -39,12 +40,17 @@ const PickerSelect = ({ id, label, options, value, onChange }) => (
 export const HardwareContextPicker = ({ picks, text, onChange }) => {
   const header = parseLog(text).header ?? {};
   const cableOptions = [autoOption(header.cable), ...CABLE_OPTIONS.slice(1)];
-  const adapterOptions = [autoOption(header.adapter ?? header.pcon), ...ADAPTER_CHOICES];
+  // Raw log hints (for example a pcon code) are not shown; only a known adapter name or a plain note.
+  const loggedAdapter = header.adapter ?? header.pcon;
+  const adapterOptions = [
+    autoOption(loggedAdapter ? (adapterKindOf(loggedAdapter)?.label ?? 'an adapter') : null),
+    ...ADAPTER_CHOICES,
+  ];
   const frequencyOptions = [autoOption(header.frequency), ...FREQUENCY_OPTIONS.slice(1)];
   return (
     <Stack space="space.075">
-      <Text weight="bold">Your setup (optional)</Text>
-      <Text>
+      <Heading as="h4">Your setup (optional)</Heading>
+      <Text size="small">
         Leave on Auto to use what the log says. Picking a value replaces it for this report.
       </Text>
       <Inline space="space.150" alignBlock="end" shouldWrap>
@@ -69,17 +75,16 @@ export const HardwareContextPicker = ({ picks, text, onChange }) => {
           value={picks.frequency}
           onChange={(frequency) => onChange({ ...picks, frequency })}
         />
-        <Stack space="space.025">
-          <Label labelFor="hw-customer">Customer</Label>
-          <Textfield
-            id="hw-customer"
-            value={picks.customer ?? ''}
-            maxLength={CUSTOMER_MAX_CHARS}
-            placeholder="Optional"
-            onChange={(e) => onChange({ ...picks, customer: e.target.value })}
-          />
-        </Stack>
       </Inline>
+      <Stack space="space.025">
+        <Label labelFor="hw-customer">Customer (optional)</Label>
+        <Textfield
+          id="hw-customer"
+          value={picks.customer ?? ''}
+          maxLength={CUSTOMER_MAX_CHARS}
+          onChange={(e) => onChange({ ...picks, customer: e.target.value })}
+        />
+      </Stack>
     </Stack>
   );
 };

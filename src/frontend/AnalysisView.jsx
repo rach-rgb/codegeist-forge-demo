@@ -92,7 +92,8 @@ const SummarySection = ({ analysis, verifiedLines, errorLocation, edidOnly, judg
       {primary && (
         <>
           {rule?.userText && <Text>{rule.userText.explanation}</Text>}
-          {nextStep && <Text>Try first: {nextStep}</Text>}
+          <Text>Next step: {rule?.userText?.tryFirst ?? nextStep}</Text>
+          {judgeView && nextStep && <Text size="small">Engineering step: {nextStep}</Text>}
           {judgeView && (
             <>
               <Text size="small">Matched: {primary.title}</Text>
@@ -155,12 +156,14 @@ const TopologySection = ({ topology }) => {
 /** One line for the user: the connection and cable as understood from the log and step 1. */
 const SetupLine = ({ topology, cable }) => {
   if (!topology) return null;
-  const { source, sink, connectionPath } = topology;
+  // Drop the raw log hint in brackets, e.g. "... PCON (DP_TO_HDMI_PASSIVE)".
+  const path = topology.connectionPath.replace(/\s*\([^)]*\)$/, '');
+  const { source, sink } = topology;
   return (
     <Stack space="space.025">
       <Text weight="bold">Your setup</Text>
       <Text>
-        {source.name} → {connectionPath} → {sink.name} · Cable: {cable ?? 'not specified'}
+        {source.name} → {path} → {sink.name} · Cable: {cable ?? 'not specified'}
       </Text>
     </Stack>
   );

@@ -39,6 +39,7 @@ describe('shared constants', () => {
     for (const rule of RULES) {
       expect(rule.userText?.headline).toBeTruthy();
       expect(rule.userText?.explanation).toBeTruthy();
+      expect(rule.userText?.tryFirst).toBeTruthy();
     }
   });
 
