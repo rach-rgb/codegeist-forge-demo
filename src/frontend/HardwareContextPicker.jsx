@@ -1,5 +1,6 @@
 import React from 'react';
 import { Inline, Label, Select, Stack, Text, Textfield } from '@forge/react';
+import { parseLog } from '../core/analysis/parser';
 import { ADAPTER_KINDS } from '../core/constant/adapters';
 import {
   AUTO,
@@ -8,12 +9,15 @@ import {
   FREQUENCY_OPTIONS,
 } from '../core/constant/hardware';
 
-/** Optional cable / adapter / frequency / customer picks written into the log header before a ticket is filed. */
+/** Step 1 setup: optional cable / adapter / frequency / customer picks, written into the log header before the log is analyzed. */
 
-const ADAPTER_OPTIONS = [
-  { value: AUTO, label: 'Auto-detect from log / EDID topology' },
-  ...ADAPTER_KINDS.map((kind) => ({ value: kind.id, label: kind.label })),
-];
+const ADAPTER_CHOICES = ADAPTER_KINDS.map((kind) => ({ value: kind.id, label: kind.label }));
+
+/** Auto option text; shows what the log already says so the user can see what Auto means. */
+const autoOption = (detected) => ({
+  value: AUTO,
+  label: detected ? `Auto (from log: ${detected})` : 'Auto-detect',
+});
 
 const PickerSelect = ({ id, label, options, value, onChange }) => (
   <Stack space="space.025">
@@ -28,52 +32,54 @@ const PickerSelect = ({ id, label, options, value, onChange }) => (
 );
 
 /**
- * @param {{ picks: { cable, adapter, frequency, customer }, onChange: (picks) => void }} props
+ * @param {{ picks: { cable, adapter, frequency, customer }, text: string, onChange: (picks) => void }} props
  *   adapter is an ADAPTER_KINDS id; cable and frequency are header text values; customer is free text.
+ *   text is the log as typed, used only to show the values the log already holds.
  */
-export const HardwareContextPicker = ({ picks, onChange }) => (
-  <Stack space="space.075">
-    <Text weight="bold">
-      Optional cable, adapter, frequency &amp; customer (defaults to auto-detected—no typing needed)
-    </Text>
-    <Text>
-      Passive copper HDMI cables have no electronic chip to report certification. Leave on
-      Auto-detect to submit immediately, or pick a known cable/adapter/frequency in one click so
-      Jira records exact reproduction conditions on the ticket and Case Confirmation. The customer
-      groups tickets by company in the known causes.
-    </Text>
-    <Inline space="space.150" alignBlock="end" shouldWrap>
-      <PickerSelect
-        id="hw-cable-select"
-        label="HDMI cable type"
-        options={CABLE_OPTIONS}
-        value={picks.cable}
-        onChange={(cable) => onChange({ ...picks, cable })}
-      />
-      <PickerSelect
-        id="hw-adapter-select"
-        label="Adapter / gender / repeater"
-        options={ADAPTER_OPTIONS}
-        value={picks.adapter}
-        onChange={(adapter) => onChange({ ...picks, adapter })}
-      />
-      <PickerSelect
-        id="hw-freq-select"
-        label="Occurrence frequency"
-        options={FREQUENCY_OPTIONS}
-        value={picks.frequency}
-        onChange={(frequency) => onChange({ ...picks, frequency })}
-      />
-      <Stack space="space.025">
-        <Label labelFor="hw-customer">Customer</Label>
-        <Textfield
-          id="hw-customer"
-          value={picks.customer ?? ''}
-          maxLength={CUSTOMER_MAX_CHARS}
-          placeholder="Optional"
-          onChange={(e) => onChange({ ...picks, customer: e.target.value })}
+export const HardwareContextPicker = ({ picks, text, onChange }) => {
+  const header = parseLog(text).header ?? {};
+  const cableOptions = [autoOption(header.cable), ...CABLE_OPTIONS.slice(1)];
+  const adapterOptions = [autoOption(header.adapter ?? header.pcon), ...ADAPTER_CHOICES];
+  const frequencyOptions = [autoOption(header.frequency), ...FREQUENCY_OPTIONS.slice(1)];
+  return (
+    <Stack space="space.075">
+      <Text weight="bold">Your setup (optional)</Text>
+      <Text>
+        Leave on Auto to use what the log says. Picking a value replaces it for this report.
+      </Text>
+      <Inline space="space.150" alignBlock="end" shouldWrap>
+        <PickerSelect
+          id="hw-cable-select"
+          label="HDMI cable type"
+          options={cableOptions}
+          value={picks.cable}
+          onChange={(cable) => onChange({ ...picks, cable })}
         />
-      </Stack>
-    </Inline>
-  </Stack>
-);
+        <PickerSelect
+          id="hw-adapter-select"
+          label="Adapter / gender / repeater"
+          options={adapterOptions}
+          value={picks.adapter}
+          onChange={(adapter) => onChange({ ...picks, adapter })}
+        />
+        <PickerSelect
+          id="hw-freq-select"
+          label="How often it happens"
+          options={frequencyOptions}
+          value={picks.frequency}
+          onChange={(frequency) => onChange({ ...picks, frequency })}
+        />
+        <Stack space="space.025">
+          <Label labelFor="hw-customer">Customer</Label>
+          <Textfield
+            id="hw-customer"
+            value={picks.customer ?? ''}
+            maxLength={CUSTOMER_MAX_CHARS}
+            placeholder="Optional"
+            onChange={(e) => onChange({ ...picks, customer: e.target.value })}
+          />
+        </Stack>
+      </Inline>
+    </Stack>
+  );
+};

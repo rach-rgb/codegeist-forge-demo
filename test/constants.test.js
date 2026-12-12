@@ -35,6 +35,13 @@ describe('shared constants', () => {
     expect(RULES.map((r) => r.id).sort()).toEqual(Object.values(RULE_ID).sort());
   });
 
+  it('gives every rule plain wording for the user view', () => {
+    for (const rule of RULES) {
+      expect(rule.userText?.headline).toBeTruthy();
+      expect(rule.userText?.explanation).toBeTruthy();
+    }
+  });
+
   it('derives the FRL tables from one list', () => {
     for (const { code, label, gbps } of FRL_RATES) {
       expect(FRL_RATE_BY_CODE[code]).toBe(label);

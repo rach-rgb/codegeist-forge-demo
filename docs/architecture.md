@@ -121,6 +121,8 @@ test/                   Jest 단위 테스트. @forge/api 는 test/forgeApiMock.
 
 데모 이력을 지우거나 만들면(`DemoHistory` → `onChanged`) 프로젝트 페이지는 열린 판정 게이트를 다시 실행합니다. 지워진 티켓 키가 근거 추가 대상에 남지 않게 하려는 것입니다.
 
+프로젝트 페이지의 1단계(로그 입력)는 케이블·어댑터·발생 빈도·고객사 선택(`HardwareContextPicker`)을 함께 받고, 분석은 선택값이 반영된 로그로 실행합니다. 2단계는 기본적으로 사용자용 요약(규칙의 `userText`)만 보여 주고, 맨 위 `JudgeToggle`(Judge view)을 켜면 매칭된 규칙, 근거 줄, 가능한 원인, 상세 블록(Show details)이 더해집니다. 이슈 패널은 항상 전체 보기입니다.
+
 **같은 화면을 두 번 구현하지 않습니다.** 분석 결과는 `AnalysisView`, 단계 그림은 `StageDiagram`, 에러 박스는 `ErrorMessage` 한 곳에만 있고, 단계 상태 문구는 `core/analysis/ticket.js` 의 `STATUS_TEXT`, 색은 `core/analysis/diagramSvg.js` 의 `STATUS_PALETTE` 에서만 가져옵니다. 새 화면을 만들기 전에 아래 표에 이미 있는지 확인합니다.
 
 | 파일                        | 역할                                                                                                                                                                                                                                                                                                   | 부르는 리졸버                                              | 렌더하는 곳                   |

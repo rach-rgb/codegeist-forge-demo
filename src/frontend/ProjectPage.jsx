@@ -29,12 +29,11 @@ import { DemoHistory } from './DemoHistory';
 import { EdidOnlyResult } from './EdidCheck';
 import { ErrorMessage } from './ErrorMessage';
 import { HardwareContextPicker } from './HardwareContextPicker';
+import { JudgeToggle } from './JudgeToggle';
 import { LogSource } from './LogSource';
 import { RealDeviceHelper } from './RealDeviceHelper';
 
-/** Project page: demo history, log/EDID input, analysis, decision gate, and case confirmation */
-
-const HARDWARE_GATE_DEBOUNCE_MS = 350;
+/** Project page: demo history, log/EDID input with setup, analysis, decision gate, and case confirmation */
 
 const TicketPreview = ({ text, draft, priorities, gate, onCreated, onGateChanged }) => {
   const [summary, setSummary] = useState(draft.summary);
@@ -186,8 +185,8 @@ const App = () => {
   const [decision, setDecision] = useState(null);
   const [hardware, setHardware] = useState(NO_HARDWARE_PICKS);
   const [confirmation, setConfirmation] = useState(null);
+  const [judgeView, setJudgeView] = useState(false);
   const gateSeq = useRef(0);
-  const lastGateText = useRef('');
 
   useEffect(() => {
     invoke(INVOKE.GET_SAMPLES)
@@ -195,9 +194,9 @@ const App = () => {
       .catch(() => setSamples([]));
   }, []);
 
-  const reset = () => {
+  /** Clears the analysis and everything after it; the log and the setup picks stay. */
+  const clearResults = () => {
     gateSeq.current += 1;
-    lastGateText.current = '';
     setResult(null);
     setConfirmation(null);
     setError(null);
@@ -205,18 +204,19 @@ const App = () => {
     setGateLoading(false);
     setGateError(null);
     setDecision(null);
+  };
+
+  /** A new log starts over, including the setup picks. */
+  const reset = () => {
+    clearResults();
     setHardware(NO_HARDWARE_PICKS);
   };
 
-  /**
-   * Decision gate: Teamwork Graph context + known causes.
-   * preserveDecision keeps the current gate & user-selected decision mounted while refreshing for hardware picks.
-   */
-  const loadGate = useCallback(async (logToCheck, { preserveDecision = false } = {}) => {
+  /** Decision gate: Teamwork Graph context + known causes. */
+  const loadGate = useCallback(async (logToCheck) => {
     const seq = ++gateSeq.current;
-    lastGateText.current = logToCheck;
-    // Drop the previous gate on full reloads so deleted ticket keys cannot be used while reloading.
-    if (!preserveDecision) setGate(null);
+    // Drop the previous gate on reloads so deleted ticket keys cannot be used while reloading.
+    setGate(null);
     setGateError(null);
     setGateLoading(true);
     try {
@@ -224,15 +224,15 @@ const App = () => {
       if (seq !== gateSeq.current) return;
       if (data.error) {
         setGateError(data.error);
-        if (!preserveDecision) setDecision('new');
+        setDecision('new');
       } else {
         setGate(data.gate);
-        if (!preserveDecision) setDecision(data.gate.recommendation.decision);
+        setDecision(data.gate.recommendation.decision);
       }
     } catch (err) {
       if (seq !== gateSeq.current) return;
       setGateError(err.message);
-      if (!preserveDecision) setDecision('new');
+      setDecision('new');
     } finally {
       if (seq === gateSeq.current) setGateLoading(false);
     }
@@ -240,20 +240,6 @@ const App = () => {
 
   // Picks are appended to the header without moving lines, so evidence line numbers match `text`.
   const effectiveText = applyHardwareContextOverrides(text, hardware);
-
-  useEffect(() => {
-    if (
-      !result?.analysis ||
-      confirmation ||
-      [VERDICT.NORMAL, VERDICT.EMPTY].includes(result.analysis.verdict)
-    )
-      return;
-    if (effectiveText === lastGateText.current) return;
-    const timer = setTimeout(() => {
-      loadGate(effectiveText, { preserveDecision: true });
-    }, HARDWARE_GATE_DEBOUNCE_MS);
-    return () => clearTimeout(timer);
-  }, [effectiveText, result, confirmation, loadGate]);
 
   /**
    * Demo tickets were deleted or created: the open gate may list tickets that no longer exist
@@ -281,14 +267,14 @@ const App = () => {
 
   const analyze = async () => {
     setAnalyzing(true);
-    reset();
+    clearResults();
     try {
-      const data = await invoke(INVOKE.ANALYZE_LOG, { text });
+      const data = await invoke(INVOKE.ANALYZE_LOG, { text: effectiveText });
       if (data.error) setError(data.error);
       else {
         setResult(data);
         if (data.analysis && ![VERDICT.NORMAL, VERDICT.EMPTY].includes(data.analysis.verdict))
-          loadGate(text);
+          loadGate(effectiveText);
       }
     } catch (err) {
       setError(err.message);
@@ -311,6 +297,7 @@ const App = () => {
 
   return (
     <Stack space="space.300">
+      <JudgeToggle isChecked={judgeView} onChange={setJudgeView} />
       <DemoHistory onChanged={onDemoChanged} />
 
       <Stack space="space.100">
@@ -336,6 +323,14 @@ const App = () => {
             setText(e.target.value);
             if (choice !== RANDOM_LOG) setChoice(null);
             reset();
+          }}
+        />
+        <HardwareContextPicker
+          picks={hardware}
+          text={text}
+          onChange={(picks) => {
+            setHardware(picks);
+            clearResults();
           }}
         />
         {text.length > STORED_LOG_CHARS && (
@@ -365,7 +360,7 @@ const App = () => {
       {result?.analysis && (
         <Stack space="space.100">
           <Heading as="h3">2. Analysis</Heading>
-          <AnalysisView analysis={result.analysis} rawText={effectiveText} />
+          <AnalysisView analysis={result.analysis} rawText={effectiveText} judgeView={judgeView} />
         </Stack>
       )}
 
@@ -376,10 +371,6 @@ const App = () => {
             Could not load the decision gate, so continuing on the rules alone ({gateError}).
           </Text>
         </SectionMessage>
-      )}
-
-      {result?.analysis && !confirmation && (decision === 'new' || decision === 'add') && (
-        <HardwareContextPicker picks={hardware} onChange={setHardware} />
       )}
 
       {gate && !confirmation && (
