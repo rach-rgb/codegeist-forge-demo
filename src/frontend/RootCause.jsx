@@ -141,7 +141,7 @@ export const RootCause = ({ resolution, categories, onSaved }) => {
         />
       </Stack>
       {isNew && (
-        <Inline space="space.150" alignBlock="end" shouldWrap>
+        <>
           <Stack space="space.050">
             <Label labelFor="root-cause-title">New cause</Label>
             <Textfield
@@ -161,7 +161,7 @@ export const RootCause = ({ resolution, categories, onSaved }) => {
               onChange={(option) => option && setCategory(option.value)}
             />
           </Stack>
-        </Inline>
+        </>
       )}
       <Stack space="space.050">
         <Label labelFor="root-cause-fix">Fix</Label>

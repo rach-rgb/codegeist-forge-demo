@@ -247,14 +247,16 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       basis: SIGNAL_BASIS.OBSERVED,
       detail: 'The capture reports the +5V supply as present.',
     };
-  } else if (hpdEvents.length > 0 || edidEvents.length > 0) {
+  } else if (hasHpdHigh) {
+    // HPD HIGH 만 근거로 씁니다. HPD LOW 뿐이거나 EDID 읽기만 있으면(디스플레이가 자기 전원으로 답할 수 있음) 추정하지 않습니다.
     pin5v = {
       id: 'pin18-5v',
       pin: pin5vName,
       level: 'Present',
       status: STAGE_STATUS.OK,
       basis: SIGNAL_BASIS.INFERRED,
-      detail: 'The display answered hot-plug or EDID requests, which needs +5V from the source.',
+      detail:
+        'The display raised hot-plug, which the HDMI spec allows only while it sees +5V from the source.',
     };
   } else {
     pin5v = notObserved(

@@ -32,7 +32,7 @@ import {
   countDemoTickets as runCountDemoTickets,
   deleteDemoTickets as runDeleteDemoTickets,
 } from '../demo/reset';
-import { addComment, getIssueProperty, setIssueProperty } from '../services/jira';
+import { addComment, getIssueDone, getIssueProperty, setIssueProperty } from '../services/jira';
 
 /** validateClaim 이 검사하는 주장 길이 한도 */
 const CLAIM_MAX_CHARS = 2000;
@@ -168,20 +168,29 @@ async function issueLogSummary(issueKey) {
     : { where: found.where, edid: true };
 }
 
+/** 이슈가 완료됐는지. 못 읽으면 false (원인 기록 안내만 빠집니다) */
+async function isIssueDone(issueKey) {
+  const status = await getIssueDone(issueKey);
+  if (status.error) console.warn(`[getIssueAnalysis] ${status.error}`);
+  return status.done === true;
+}
+
 /**
- * invoke('getIssueAnalysis'): 이슈 패널용. 저장된 분석 결과와 판정 기록 (없으면 null).
+ * invoke('getIssueAnalysis'): 이슈 패널용. 저장된 분석 결과와 판정 기록 (없으면 null), 이슈 완료 여부(done).
  * 분석이 없으면 이슈 설명·코멘트에서 찾은 로그나 EDID 의 요약(found)도 돌려줍니다.
  */
 export async function getIssueAnalysis({ context }) {
   const issueKey = issueKeyOf(context);
   if (!issueKey) return fail(NO_ISSUE);
-  const [analysis, verdict, knowledge] = await Promise.all([
+  const [analysis, verdict, knowledge, done] = await Promise.all([
     getIssueProperty(issueKey),
     readVerdict(issueKey),
     readKnowledge(issueKey, issueProjectKeyOf(context)),
+    isIssueDone(issueKey),
   ]);
   if (analysis.error) return analysis;
   return {
+    done,
     issueKey,
     analysis: analysis.value,
     verdict: verdict.error ? null : verdict.value,

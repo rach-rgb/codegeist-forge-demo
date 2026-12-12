@@ -177,6 +177,20 @@ describe('analyze-hdmi-log', () => {
       'pc-blindspot',
       'null-check',
     ]);
+    expect(result.diagnosis.situation).toMatchObject({
+      summary: expect.stringContaining(
+        'the first failure is on line 8 at the Link (FRL/TMDS) stage, matching R4',
+      ),
+      keyLines: [{ line: 7 }, { line: 8 }, { line: 12 }],
+      cannotSee: null,
+    });
+    expect(result.diagnosis.situation.summary).toContain(
+      'Video came on at 1920x1080@60 instead of the requested 3840x2160@120 (line 12).',
+    );
+    const logLines = sampleById('frl-fallback').text.split('\n');
+    result.diagnosis.situation.keyLines.forEach(({ line, raw }) =>
+      expect(logLines[line - 1]).toBe(raw),
+    );
 
     // 인용 가능한 줄은 모두 실제 로그의 그 줄과 같다
     const lines = demoLog.split('\n');
@@ -245,6 +259,46 @@ describe('analyze-hdmi-log', () => {
 
   it('입력 오류는 howToFix 와 함께 돌려준다', async () => {
     expect((await analyzeHdmiLog({ sampleId: 'x' })).howToFix.validSampleIds).toEqual(SAMPLE_IDS);
+  });
+});
+
+describe('판정 게이트 action 에 EDID 만 넘긴 경우', () => {
+  it('logText 나 edidHex 로 와도 로그를 달라고 하고 쓰지 않는다', async () => {
+    const hex = synthesizeEdidHex();
+    for (const result of [
+      await findRelatedContext({ logText: hex, projectKey: 'NQ' }),
+      await createOrAddEvidence({ edidHex: hex, projectKey: 'NQ' }, {}),
+    ]) {
+      expect(result.error).toMatch('Only display EDID data was given');
+    }
+    expect(requestJira).not.toHaveBeenCalled();
+  });
+});
+
+describe('diagnosis.situation', () => {
+  it('표기만 다른 모드(Hz)는 낮아졌다고 말하지 않는다', async () => {
+    const logText =
+      '10:00:00 SRC MODE_REQUEST mode=1920x1080@60\n10:00:01 SNK VIDEO state=ON mode=1920x1080@60Hz';
+    const { diagnosis } = await analyzeHdmiLog({ logText });
+    expect(diagnosis.situation.summary).not.toContain('instead of');
+  });
+
+  it('PC 로그면 이 로그로 볼 수 없는 것과 더 물어볼 것을 알려 준다', async () => {
+    const { diagnosis } = await analyzeHdmiLog({ sampleId: 'pc-driver-reset' });
+    expect(diagnosis.situation.summary).toMatch(
+      /^Reported symptom: ".+"\. 2\.49 s after the resume from sleep \(line 2\), the first failure is on line 3/,
+    );
+    expect(diagnosis.situation.summary).toContain('Video was off at the end of the log (line 4).');
+    expect(diagnosis.situation.cannotSee).toMatch('A Windows PC log cannot show');
+    expect(diagnosis.situation.askFor.length).toBeGreaterThan(0);
+  });
+
+  it('정상 연결이면 물어볼 것이 없다', async () => {
+    const { diagnosis } = await analyzeHdmiLog({ sampleId: 'normal' });
+    expect(diagnosis.situation.summary).toContain(
+      'No rule matched. Video came on at 3840x2160@120',
+    );
+    expect(diagnosis.situation.askFor).toEqual([]);
   });
 });
 

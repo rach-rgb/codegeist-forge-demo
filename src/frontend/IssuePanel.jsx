@@ -195,8 +195,18 @@ const App = () => {
   };
   const header = Object.entries(analysis.header ?? {}).sort(([a], [b]) => rank(a) - rank(b));
 
+  const needsRootCause = data.done && analysis.hits?.length > 0 && !data.knowledge?.resolution;
+
   return (
     <Stack space="space.200">
+      {needsRootCause && (
+        <SectionMessage appearance="warning" title="Done without a root cause">
+          <Text>
+            Record the root cause below, so the next ticket with the same failure shows what fixed
+            this one.
+          </Text>
+        </SectionMessage>
+      )}
       {analysis.sample && (
         <Inline space="space.100" alignBlock="center">
           <Lozenge appearance="new">{analysis.sample.kind ?? 'Simulated'}</Lozenge>

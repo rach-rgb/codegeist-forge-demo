@@ -288,7 +288,7 @@ export const RULES = [
     requires: [],
     minEvidence: 2,
     stage: STAGE.VIDEO,
-    priority: 'High',
+    priority: PRIORITY.HIGH,
     title: 'Source Graphics Driver Reset',
     condition: `A source (SRC) ERROR followed within ${SOURCE_ERROR_EFFECT_MS / 1000}s by video off or hot-plug low, or the same source error twice`,
     summary:
@@ -309,7 +309,7 @@ export const RULES = [
     requires: [STAGE.VIDEO],
     minEvidence: 2,
     stage: STAGE.VIDEO,
-    priority: 'High',
+    priority: PRIORITY.HIGH,
     title: 'No Video After Resume',
     condition: `After RESUME, video turned off or hot-plug went low within ${RESUME_FAIL_WINDOW_MS / 1000}s and video did not come back`,
     summary:
@@ -330,7 +330,7 @@ export const RULES = [
     requires: [STAGE.VIDEO],
     minEvidence: 2,
     stage: STAGE.VIDEO,
-    priority: 'Medium',
+    priority: PRIORITY.MEDIUM,
     title: 'Video Mode Lower Than Requested',
     condition:
       'Without FRL training: video came on in a lower mode than requested, or the requested mode is over the display port limit and video stayed off',

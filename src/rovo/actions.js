@@ -199,6 +199,18 @@ async function gateLink(projectKey) {
 const gateHint = (url) =>
   `Open ${url}, then the "HDMI Log Analyzer" tab of the project, paste the same log and use the decision gate.`;
 
+/** 판정 게이트 action 에 로그 대신 EDID 만 왔으면 고쳐 부르라는 오류, 아니면 null */
+function edidInsteadOfLog(payload) {
+  const onlyEdid =
+    String(payload?.edidHex ?? '').trim() || edidOnlyHex(String(payload?.logText ?? ''));
+  return onlyEdid
+    ? retryError(
+        'Only display EDID data was given. This needs a connection log: ask for the HDMI log and pass it as logText.',
+        ['logText', 'sampleId'],
+      )
+    : null;
+}
+
 /**
  * edidHex 만 받았을 때: EDID 해석과 대표 모드 가능 여부. 로그 입력과 같이 오면 고쳐 부르라고 돌려줍니다.
  * @returns {object | null} edidHex 가 없으면 null
@@ -269,6 +281,8 @@ const knownCausesForChat = (known) =>
 
 /** action: find-related-context (GET). 판정 게이트를 돌려 중복·해결 이력·담당 팀·추천을 돌려줍니다. 쓰지 않습니다. */
 export async function findRelatedContext(payload) {
+  const edidOnly = edidInsteadOfLog(payload);
+  if (edidOnly) return edidOnly;
   const log = await resolveLog(payload);
   if (log.error) return log;
   if (log.edidHex) return edidOnlyIssueError(log.source.issueKey);
@@ -336,6 +350,8 @@ const notWritten = (reason, gateUrl, extra = {}) => ({
  * 중복이 있거나(add) 근거가 부족하면(hold) 쓰지 않고 다음 입력을 안내합니다.
  */
 export async function createOrAddEvidence(payload, context, env = process.env) {
+  const edidOnly = edidInsteadOfLog(payload);
+  if (edidOnly) return edidOnly;
   const log = await resolveLog(payload);
   if (log.error) return log;
   if (log.edidHex) return edidOnlyIssueError(log.source.issueKey);
