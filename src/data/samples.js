@@ -134,13 +134,13 @@ const normal = `# source=Laptop-Wren14 gpu=iGPU fw=31.0.101
 export const SAMPLES = [
   {
     id: 'frl-fallback',
-    title: 'TMDS fallback after FRL failure (default demo)',
+    title: 'Lower resolution after the link failed to train',
     text: frlFallback,
   },
-  { id: 'frl-black', title: 'Black screen after FRL failure', text: frlBlack },
-  { id: 'edid-fail', title: 'EDID read error', text: edidFail },
-  { id: 'hpd-storm', title: 'HPD storm (screen flicker)', text: hpdStorm },
-  { id: 'normal', title: 'Normal resume (control)', text: normal },
+  { id: 'frl-black', title: 'Black screen after the link failed to train', text: frlBlack },
+  { id: 'edid-fail', title: 'Display details could not be read', text: edidFail },
+  { id: 'hpd-storm', title: 'Screen flickers (hot-plug storm)', text: hpdStorm },
+  { id: 'normal', title: 'Normal wake from sleep', text: normal },
 ].map((sample) => ({ ...sample, kind: 'Simulated' }));
 
 export const SAMPLE_IDS = SAMPLES.map((s) => s.id);

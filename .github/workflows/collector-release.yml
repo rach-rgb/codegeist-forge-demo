@@ -39,5 +39,5 @@ jobs:
           else
             gh release create "$TAG" hdmi-collector.exe hdmi-collector.exe.sha256 --target "$GITHUB_SHA" \
               --title "HDMI PC report tool ${TAG#collector-v}" \
-              --notes "Windows tool that reads display details and recent display events and copies a report to paste into HDMI Log Analyzer > Log input > Paste my PC log."
+              --notes "Windows tool that reads display details and recent display events and copies a report to paste into HDMI Log Analyzer > Log input > Check my PC."
           fi

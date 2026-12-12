@@ -166,7 +166,7 @@ func run() int {
 		return 1
 	}
 	fmt.Println("Copied to the clipboard.")
-	fmt.Println("In Jira, open HDMI Log Analyzer, choose \"Paste my PC log\" under Log input, paste (Ctrl+V) and click Analyze.")
+	fmt.Println("In Jira, open HDMI Log Analyzer, select \"Check my PC\" under Log input, paste (Ctrl+V) and select Analyze.")
 	return 0
 }
 

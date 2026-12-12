@@ -15,12 +15,14 @@ import ForgeReconciler, {
   Textfield,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
+import { parseLog } from '../core/analysis/parser';
 import { deriveEnrichedAnalysis } from '../core/analysis/enriched';
 import { applyHardwareContextOverrides } from '../core/analysis/signalTelemetry';
 import { NO_HARDWARE_PICKS } from '../core/constant/hardware';
 import { INVOKE } from '../core/constant/invoke';
 import { STORED_LOG_CHARS } from '../core/constant/storage';
 import { VERDICT } from '../core/constant/verdict';
+import { CAPTURE } from '../core/constant/stages';
 import { PC_LOG } from './constant/logSource';
 import { AnalysisView } from './AnalysisView';
 import { CaseConfirmation } from './CaseConfirmation';
@@ -34,6 +36,10 @@ import { LogSource } from './LogSource';
 /** Project page: demo history, log/EDID input, analysis, decision gate, and case confirmation */
 
 const HARDWARE_GATE_DEBOUNCE_MS = 350;
+
+/** 붙여넣은 글이 수집 프로그램이 만든 PC 리포트(머리줄 capture=pc-windows)인지 */
+const looksLikePcReport = (text) =>
+  String(parseLog(text).header.capture ?? '').toLowerCase() === CAPTURE.PC_WINDOWS;
 
 const TicketPreview = ({ text, draft, priorities, gate, onCreated, onGateChanged }) => {
   const [summary, setSummary] = useState(draft.summary);
@@ -310,25 +316,24 @@ const App = () => {
 
   return (
     <Stack space="space.300">
-      <DemoHistory onChanged={onDemoChanged} />
-
       <Stack space="space.100">
         <Heading as="h3">1. Log input</Heading>
-        <Text>Choose a sample, or paste the report from your own PC.</Text>
         <LogSource
           samples={samples}
           choice={choice}
           onPickSample={pickSample}
           onPickPcLog={pickPcLog}
         />
+        <Label labelFor="log-text">Log</Label>
         <TextArea
+          id="log-text"
           value={text}
           isMonospaced
           minimumRows={12}
           placeholder={
             choice === PC_LOG
-              ? 'Paste the PC report here (Ctrl+V)'
-              : '09:14:02.120 SNK HPD state=HIGH pwr_5v=HIGH'
+              ? 'Paste the PC report here'
+              : 'Paste an HDMI log, or choose a sample above'
           }
           onChange={(e) => {
             setText(e.target.value);
@@ -336,19 +341,22 @@ const App = () => {
             reset();
           }}
         />
+        {choice === PC_LOG && text.trim() && !looksLikePcReport(text) && (
+          <SectionMessage appearance="warning" title="This doesn't look like a PC report">
+            <Text>Run the PC report tool again and paste exactly what it copies.</Text>
+          </SectionMessage>
+        )}
         {text.length > STORED_LOG_CHARS && (
-          <SectionMessage appearance="warning">
+          <SectionMessage appearance="warning" title="This log is very long">
             <Text>
-              This log is {text.length.toLocaleString()} characters. Verified rule evidence lines
-              are still saved in the Jira ticket, but the raw log archive in the issue panel is
-              capped at {STORED_LOG_CHARS.toLocaleString()} characters—trim idle lines around the
-              failure if tail events matter.
+              The issue panel keeps only the first {STORED_LOG_CHARS.toLocaleString()} characters.
+              Trim lines far from the problem if the end of the log matters.
             </Text>
           </SectionMessage>
         )}
         <Inline>
           <LoadingButton
-            appearance="primary"
+            appearance={result ? 'default' : 'primary'}
             isLoading={analyzing}
             isDisabled={!text.trim()}
             onClick={analyze}
@@ -409,6 +417,8 @@ const App = () => {
       )}
 
       {confirmation && <CaseConfirmation confirmation={confirmation} />}
+
+      <DemoHistory onChanged={onDemoChanged} />
     </Stack>
   );
 };
