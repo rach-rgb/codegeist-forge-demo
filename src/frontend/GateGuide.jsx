@@ -21,14 +21,11 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const FixCard = ({ guide }) => {
   const proven = guide.kind === GUIDE_KIND.PROVEN;
   return (
-    <SectionMessage
-      appearance={proven ? 'success' : 'information'}
-      title={GUIDE_TITLES[guide.kind]}
-    >
+    <SectionMessage appearance="information" title={GUIDE_TITLES[guide.kind]}>
       <Text weight="bold">{guide.fix}</Text>
       <Text>
         {proven
-          ? `Fixed ${plural(guide.fixedCount, 'similar ticket')}${guide.fixedBy ? `, most recently by ${guide.fixedBy}` : ''}.`
+          ? `Fixed ${plural(guide.fixedCount, 'similar ticket')}${guide.fixedBy ? `, most often by ${guide.fixedBy}` : ''}.`
           : `Recorded on ${plural(guide.fixedCount, 'similar ticket')}. The fix is not verified yet.`}
       </Text>
       {guide.fixTickets.length > 0 && (

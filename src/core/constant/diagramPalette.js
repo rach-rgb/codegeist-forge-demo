@@ -16,7 +16,7 @@ export const ARROW_COLOR = '#758195';
 /** 판정 게이트 흐름 그림(SVG)의 색 */
 export const GATE_FLOW_PALETTE = {
   filled: { bg: '#E9F2FF', border: '#357DE8', text: '#09326C', label: '#0C66E4' },
-  empty: { bg: '#F7F8F9', border: '#B3B9C4', text: '#626F86', label: '#8590A2' },
-  result: { bg: '#DCFFF1', border: '#1F845A', text: '#164B35', label: '#1F845A' },
+  empty: { bg: '#F7F8F9', border: '#8590A2', text: '#44546F', label: '#44546F' },
+  result: { bg: '#FFFFFF', border: '#0C66E4', text: '#09326C', label: '#0C66E4' },
   highlight: '#0C66E4',
 };

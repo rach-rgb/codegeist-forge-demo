@@ -183,7 +183,7 @@ export function buildGateFlowSvg(flow) {
         : '';
     return (
       `<rect x="${x}" y="${y}" width="${BOX_W}" height="${BOX_H}" rx="10" fill="${p.bg}" stroke="${p.border}" stroke-width="${stroke}" />` +
-      text(mid, y + 22, 10, 700, p.label, box.title.toUpperCase(), ' letter-spacing="0.6"') +
+      text(mid, y + 22, 11, 700, p.label, box.title.toUpperCase(), ' letter-spacing="0.6"') +
       big.map((line, n) => text(mid, y + 46 + n * 17, 14, 700, p.text, line)).join('') +
       sub
         .map((line, n) => text(mid, y + 46 + big.length * 17 + 6 + n * 14, 11, 500, p.text, line))
