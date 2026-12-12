@@ -12,9 +12,9 @@ import { STAGE_STATUS } from '../constant/stages';
 
 /** 결정 키 → 이름 */
 export const DECISION_LABELS = {
-  new: 'File a new ticket',
-  add: 'Add evidence to an existing ticket',
-  hold: 'Hold (request more logs)',
+  new: 'Open a new ticket',
+  add: 'Add to an existing ticket',
+  hold: 'Wait for more logs',
   normal: 'Normal (no ticket needed)',
 };
 export const DECISION_KEYS = Object.keys(DECISION_LABELS);

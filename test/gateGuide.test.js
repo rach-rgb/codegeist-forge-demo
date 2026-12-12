@@ -118,7 +118,7 @@ describe('buildGateFlow', () => {
     expect(flow.boxes[4]).toMatchObject({ big: 'Display Firmware Team', kind: 'result' });
     expect(flow.captions[0]).toContain('2 open tickets');
     expect(flow.captions[0]).toContain('via Teamwork Graph');
-    expect(flow.captions.at(-1)).toContain('Add evidence');
+    expect(flow.captions.at(-1)).toContain('Join ticket');
     expect(flow.reason).toBe('An open ticket exists.');
     expect(flow.evidence.map((g) => g.title)).toEqual([
       'Open tickets',

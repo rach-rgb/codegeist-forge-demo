@@ -91,7 +91,7 @@ HDMI Log Analyzer is a Jira app for display and hardware engineers. Paste an HDM
 - decodes real EDID bytes (model name, TMDS clock, HDR, VRR, DSC, max FRL rate) and checks which video modes fit the link;
 - shows where the evidence ends, such as PC or GPU side behaviour the log cannot verify, instead of guessing a cause;
 - blocks unverified claims: every statement must cite a real log line, and phrases that overclaim ("proves that", "100% confirmed") are rejected;
-- opens a **decision gate** before anything is written to Jira. It uses Atlassian Teamwork Graph, with a JQL fallback, to show open duplicates, past tickets in the same stage with their verified fix, known causes confirmed on earlier tickets, and the team that usually fixes this kind of failure. The engineer then chooses to create a new ticket, add evidence to an existing one, or stop;
+- opens a **decision gate** before anything is written to Jira. It uses Atlassian Teamwork Graph, with a JQL fallback, to show open duplicates, past tickets in the same stage with their verified fix, known causes confirmed on earlier tickets, and the team that usually fixes this kind of failure. The engineer then chooses to create a new ticket, add the report to an existing one, or wait for more logs;
 - writes the result as a ticket with an evidence comment and a short lab reproduction recipe, and shows the full analysis in an issue panel.
 
 A Rovo agent offers the same flow in chat, and a read-only MCP server exposes the analysis and context lookup to external AI clients. Writing to Jira is only possible from the Rovo agent (after the user agrees) and from the project page.
@@ -135,7 +135,7 @@ Requirements: a Jira Software project where you can create issues. No external a
 
 1. Open the project and click "HDMI Log Analyzer" in the sidebar.
 2. Click "Load demo history" and confirm. This creates simulated past tickets and known-cause tickets so the decision gate has something to find. It only touches tickets the app created before.
-3. Choose a built-in sample (or "Random log") and click Analyze. Follow the decision gate and create a ticket, or add evidence to a suggested ticket.
+3. Choose a built-in sample (or "Random log") and click Analyze. Follow the decision gate and create a ticket, or add your report to a suggested ticket.
 4. Open the created issue and click "HDMI Analysis" in the app menu next to the issue title to see the issue panel.
 5. Optional, needs Rovo: open the "HDMI Evidence Agent" in Rovo chat and try "Analyze the built-in sample frl-fallback".
 6. Optional: connect an MCP client to the app's MCP server. It lists two read-only tools, analyze-hdmi-log and find-related-context. No write tool is exposed.

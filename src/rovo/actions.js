@@ -393,7 +393,7 @@ export async function createOrAddEvidence(payload, context, env = process.env) {
   const { decision, duplicateKey, reasons = [] } = gate.recommendation;
   if (decision === 'add')
     return notWritten(
-      `An open ticket already covers this (${duplicateKey}). Call ${ACTION_KEYS.write} again with targetIssueKey "${duplicateKey}" to add evidence instead of creating a duplicate.`,
+      `An open ticket already covers this (${duplicateKey}). Call ${ACTION_KEYS.write} again with targetIssueKey "${duplicateKey}" to add to it instead of creating a duplicate.`,
       gateUrl,
       {
         nextRecommendedAction: {

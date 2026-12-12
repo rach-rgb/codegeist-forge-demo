@@ -38,7 +38,7 @@ const AddEvidence = ({ text, gate, onDone, onGateChanged }) => {
   const [error, setError] = useState(null);
 
   if (!options.length)
-    return <Text>There is no open ticket to add evidence to. Pick a new ticket instead.</Text>;
+    return <Text>There is no open ticket to add to. Open a new ticket instead.</Text>;
 
   const run = async () => {
     setBusy(true);
@@ -68,14 +68,11 @@ const AddEvidence = ({ text, gate, onDone, onGateChanged }) => {
         value={target}
         onChange={(opt) => setPickedKey(opt?.value ?? null)}
       />
-      <Text>
-        Adds a comment with the evidence lines to the target ticket and increases its reproduction
-        count by one.
-      </Text>
+      <Text>Adds your log to the ticket as a comment and counts this as another report.</Text>
       {error && <ErrorMessage>{error}</ErrorMessage>}
       <Inline>
         <LoadingButton appearance="primary" isLoading={busy} isDisabled={!target} onClick={run}>
-          {error ? 'Try again' : 'Add evidence to existing ticket'}
+          {error ? 'Try again' : 'Add to existing ticket'}
         </LoadingButton>
       </Inline>
     </Stack>

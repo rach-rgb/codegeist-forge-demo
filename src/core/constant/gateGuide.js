@@ -29,8 +29,8 @@ export const ROUTE_TEXT = {
 /** 흐름 그림의 결정 배지 */
 export const ROUTE_BADGES = {
   new: 'New ticket',
-  add: 'Add evidence',
-  hold: 'Hold',
+  add: 'Join ticket',
+  hold: 'Wait',
   normal: 'Normal',
 };
 
