@@ -376,6 +376,7 @@ export const AnalysisView = ({ analysis, rawText = '', judgeView = false }) => {
             lastOk={analysis.lastOk}
             firstFail={analysis.firstFail}
             hits={judgeView ? analysis.hits : []}
+            plain={!judgeView}
           />
           {judgeView && (
             <Text size="small">

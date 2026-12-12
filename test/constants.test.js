@@ -10,6 +10,7 @@ import {
   STAGE,
   STAGE_IDS,
   STAGE_LABELS,
+  STAGE_PLAIN_LABELS,
   STAGE_STATUS,
   STATUS_TEXT,
 } from '../src/core/constant/stages';
@@ -19,6 +20,7 @@ describe('shared constants', () => {
   it('keeps the stage ids, labels and event mapping in step', () => {
     expect(STAGE_IDS).toEqual(Object.values(STAGE));
     expect(Object.keys(STAGE_LABELS)).toEqual(Object.values(STAGE));
+    expect(Object.keys(STAGE_PLAIN_LABELS)).toEqual(Object.values(STAGE));
     for (const stage of Object.values(EVENT_STAGE)) expect(STAGE_IDS).toContain(stage);
   });
 
