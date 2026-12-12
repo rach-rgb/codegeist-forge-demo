@@ -4,7 +4,7 @@ import { DemoActionButton } from './DemoActionButton';
 import { INVOKE } from '../core/constant/invoke';
 
 /**
- * 프로젝트 페이지 맨 위: 데모 이력(가상 과거 티켓) 불러오기.
+ * 프로젝트 페이지 맨 아래: 데모 이력(가상 과거 티켓) 불러오기.
  * 판정 게이트의 중복 후보·해결 이력·담당 팀 추천이 빈 사이트에서도 보이게 합니다.
  */
 

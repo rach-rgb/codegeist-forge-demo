@@ -1,3 +1,4 @@
+import { CAPTURE } from '../constant/stages';
 import { MAX_LOG_CHARS } from '../constant/limits';
 
 /**
@@ -133,3 +134,7 @@ export function parseLog(text = '') {
 
   return { header, events, unknownLines };
 }
+
+/** 수집 프로그램이 만든 PC 리포트(머리줄 capture=pc-windows)인지 */
+export const isPcReport = (text) =>
+  String(parseLog(text).header.capture ?? '').toLowerCase() === CAPTURE.PC_WINDOWS;

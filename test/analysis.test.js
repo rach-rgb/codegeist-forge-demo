@@ -4,7 +4,7 @@ import { holdHints, ruleRecommendation } from '../src/core/gate/recommend';
 import { parseEdidHex, synthesizeEdidHex } from '../src/core/analysis/edid';
 import { deriveEnrichedAnalysis } from '../src/core/analysis/enriched';
 import { MAX_EDID_HEX_CHARS } from '../src/core/constant/limits';
-import { parseLog, parseAttrs } from '../src/core/analysis/parser';
+import { parseLog, parseAttrs, isPcReport } from '../src/core/analysis/parser';
 import { sampleById, SAMPLES } from '../src/data/samples';
 import HISTORY from '../src/demo/history.json';
 import { pcReport } from './fixtures/pcReport';
@@ -400,5 +400,13 @@ describe('R8 요청보다 낮은 모드', () => {
   it('같은 모드로 켜졌거나 FRL 기록이 있으면(R3/R4 가 맡음) 걸리지 않는다', () => {
     expect(hitIds(analyzeLog(sample('edid-fail')))).not.toContain('R8');
     expect(hitIds(analyzeLog(sample('frl-fallback')))).toEqual(['R4']);
+  });
+});
+
+describe('isPcReport', () => {
+  it('recognizes the header the PC report tool writes', () => {
+    expect(isPcReport('# capture=pc-windows\n')).toBe(true);
+    expect(isPcReport('# capture=pc-linux\n')).toBe(false);
+    expect(isPcReport('hello')).toBe(false);
   });
 });
