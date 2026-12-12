@@ -4,9 +4,6 @@ import { ruleTicketLabel, stageTicketLabel } from '../constant/labels';
  * 같은 단계의 완료된 티켓을 같은 규칙 먼저 정렬하고, 누가 해결했는지 세어 담당 팀 추천에 씁니다.
  */
 
-export const HISTORY_SHOWN = 5;
-/** 조치 문구(마지막 코멘트)를 읽어 올 이력 수 */
-export const HISTORY_WITH_NOTES = 3;
 const NOTE_MAX = 240;
 
 const primaryOf = (analysis) => analysis?.hits?.[0] ?? null;
@@ -81,6 +78,11 @@ export function recommendAssignee(teams = []) {
   }
   return null;
 }
+
+/** 이 accountId 가 판정 게이트가 읽은 팀의 팀원인지 (화면이 보낸 담당자를 서버에서 확인할 때 씁니다). */
+export const isTeamMember = (teams = [], accountId) =>
+  Boolean(accountId) &&
+  teams.some((team) => (team.members ?? []).some((member) => member.accountId === accountId));
 
 /** 마지막 코멘트를 화면용 한 단락으로 줄입니다. */
 export function shortNote(note) {

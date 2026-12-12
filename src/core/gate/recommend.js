@@ -140,6 +140,7 @@ export function overrideError(recommendation, chosen, override) {
 /** 규칙 추천에 담당 팀 후보(첫째가 추천)와 최적 담당자(Teamwork Graph 기준)를 붙여 화면이 쓰는 추천 모양으로 만듭니다. */
 export const recommendFromRule = (rule, teams = []) => ({
   decision: rule.decision,
+  reasons: rule.reasons,
   duplicateKey: rule.duplicateKey,
   priority: rule.priority,
   teamId: teams[0]?.id ?? null,

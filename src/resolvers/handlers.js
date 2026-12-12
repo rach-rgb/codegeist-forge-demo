@@ -9,6 +9,7 @@ import { MAX_EDID_HEX_CHARS } from '../core/constant/limits';
 import { OUTCOME_KEYS, OUTCOME_LABELS } from '../core/constant/outcomes';
 import { PRIORITY_ORDER } from '../core/constant/rules';
 import { VERDICT_PROPERTY } from '../core/constant/storage';
+import { isTeamMember } from '../core/gate/history';
 import { appendOutcome, gateRecordOf } from '../core/gate/verdict';
 import {
   confirmRootCause as runConfirmRootCause,
@@ -41,6 +42,8 @@ const SEED_MAX_CHARS = 40;
 
 const fail = (error) => ({ error });
 const NO_PROJECT = 'Could not find the project. Run this from the project page.';
+const UNCHECKED_ASSIGNEE =
+  'The chosen assignee is not on a team of this project, so the ticket was left unassigned.';
 const NO_LOG = 'Paste a log or pick a sample.';
 const NO_ISSUE = 'Could not find the issue context.';
 /** 프로젝트 페이지 context 의 프로젝트 ({ key, id }), 없으면 null */
@@ -122,15 +125,23 @@ export async function createTicket({ payload, context }) {
   if (!project) return fail(NO_PROJECT);
   const checked = await serverGate({ payload, context, project, chosen: 'new' });
   if (checked.error) return checked;
-  return createTicketFromLog({
+  // 화면이 고른 담당자는 서버 판정 게이트가 읽은 팀의 팀원일 때만 받습니다.
+  const wanted = String(payload?.assigneeId ?? '').trim() || null;
+  const assigneeId = isTeamMember(checked.gate.teams, wanted) ? wanted : null;
+  const created = await createTicketFromLog({
     projectKey: project.key,
     text: payload.text,
     summary: payload?.summary,
     priority: payload?.priority,
-    assigneeId: payload?.assigneeId,
+    assigneeId,
     gate: gateRecordOf(checked.gate),
     accountId: context?.accountId,
   });
+  if (wanted && !assigneeId && !created.error) {
+    console.warn(`[createTicket] assignee ${wanted} is not a member of the project teams`);
+    created.warnings = [...(created.warnings ?? []), UNCHECKED_ASSIGNEE];
+  }
+  return created;
 }
 
 /**

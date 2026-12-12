@@ -32,6 +32,18 @@ const serverGate = (decision) => ({
   teams: [{ id: 't1', name: 'Display Team' }],
 });
 
+/** 팀원(accountIds)이 있는 판정 게이트 목 */
+const serverGateWith = (accountIds) => ({
+  ...serverGate('new'),
+  teams: [
+    {
+      id: 't1',
+      name: 'Display Team',
+      members: accountIds.map((accountId) => ({ accountId, name: accountId })),
+    },
+  ],
+});
+
 const { requestJira } = jest.requireMock('@forge/api').mocks;
 const ok = (body, status = 200) => ({ ok: true, status, json: async () => body });
 
@@ -187,6 +199,7 @@ describe('createTicket', () => {
   });
 
   it('assigneeId 가 있으면 담당자를 지정하고, Jira 가 거절하면 미배정으로 재시도 후 경고한다', async () => {
+    confirmGate.mockResolvedValueOnce({ gate: serverGateWith(['acc-ann']) });
     requestJira
       .mockResolvedValueOnce(ok({ issueTypes: [{ id: '1', name: 'Bug' }] }))
       .mockResolvedValueOnce(ok({ fields: [{ fieldId: 'labels' }] }))
@@ -213,6 +226,49 @@ describe('createTicket', () => {
     expect(result.warnings).toContain(
       'Could not assign the ticket to the selected person, so it was created unassigned.',
     );
+  });
+});
+
+describe('createTicket 담당자 검증', () => {
+  const assigneeOfCreate = () => {
+    const post = requestJira.mock.calls.find(
+      ([path, o]) => path === '/rest/api/3/issue' && o?.method === 'POST',
+    );
+    return JSON.parse(post[1].body).fields.assignee;
+  };
+
+  it('팀원이 아닌 accountId 는 서버가 버리고 미배정으로 만든다', async () => {
+    confirmGate.mockResolvedValueOnce({ gate: serverGateWith(['acc-ann']) });
+    mockCreateFlow();
+    const result = await createTicket({
+      payload: { text: demoLog, assigneeId: 'acc-stranger' },
+      ...projectContext,
+    });
+    expect(result.key).toBeDefined();
+    expect(assigneeOfCreate()).toBeUndefined();
+    expect(result.warnings.join(' ')).toMatch('left unassigned');
+  });
+
+  it('팀 정보가 없으면 미배정으로 만든다', async () => {
+    confirmGate.mockResolvedValueOnce({ gate: serverGateWith([]) });
+    mockCreateFlow();
+    const result = await createTicket({
+      payload: { text: demoLog, assigneeId: 'acc-ann' },
+      ...projectContext,
+    });
+    expect(assigneeOfCreate()).toBeUndefined();
+    expect(result.warnings.join(' ')).toMatch('left unassigned');
+  });
+
+  it('팀원이면 그대로 배정한다', async () => {
+    confirmGate.mockResolvedValueOnce({ gate: serverGateWith(['acc-ann']) });
+    mockCreateFlow();
+    const result = await createTicket({
+      payload: { text: demoLog, assigneeId: 'acc-ann' },
+      ...projectContext,
+    });
+    expect(assigneeOfCreate()).toEqual({ accountId: 'acc-ann' });
+    expect(result.warnings.join(' ')).not.toMatch('left unassigned');
   });
 });
 

@@ -1,6 +1,6 @@
 import { analyzeLog } from '../src/core/analysis';
 import { validateEvidence } from '../src/core/analysis/validator';
-import { recommendAssignee } from '../src/core/gate/history';
+import { isTeamMember, recommendAssignee } from '../src/core/gate/history';
 import {
   duplicatePrefix,
   holdHints,
@@ -122,6 +122,12 @@ describe('recommendFromRule', () => {
       duplicateKey: 'NQ-7',
       teamId: 'team-a',
     });
+  });
+
+  it('추천 이유(reasons)를 규칙에서 그대로 넘긴다', () => {
+    const rule = ruleRecommendation(demo, dup);
+    expect(rule.reasons.length).toBeGreaterThan(0);
+    expect(recommendFromRule(rule, teams).reasons).toEqual(rule.reasons);
   });
 
   it('팀 후보가 없으면 담당 팀은 비운다', () => {
@@ -270,5 +276,16 @@ describe('overrideError', () => {
 
   it('권고가 없으면(판정 게이트 결과 없음) 막지 않는다', () => {
     expect(overrideError(undefined, 'new')).toBeNull();
+  });
+});
+
+describe('isTeamMember', () => {
+  const teams = [{ id: 't', members: [{ accountId: 'a' }, { accountId: 'b' }] }, { id: 'u' }];
+
+  it('팀원이면 true, 아니거나 값이 없으면 false', () => {
+    expect(isTeamMember(teams, 'b')).toBe(true);
+    expect(isTeamMember(teams, 'x')).toBe(false);
+    expect(isTeamMember(teams, null)).toBe(false);
+    expect(isTeamMember([], 'a')).toBe(false);
   });
 });
