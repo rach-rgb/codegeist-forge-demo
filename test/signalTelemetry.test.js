@@ -38,6 +38,7 @@ import {
   adapterKindOf,
   applyHardwareContextOverrides,
   derivePinAndSignalCheck,
+  parseLaneLock,
   deriveTopologyAndCable,
 } from '../src/core/analysis/signalTelemetry';
 import { buildCaseConfirmationText, CaseConfirmation } from '../src/frontend/CaseConfirmation';
@@ -119,7 +120,7 @@ describe('deriveTopologyAndCable', () => {
 });
 
 describe('derivePinAndSignalCheck', () => {
-  it('evaluates all 5 physical/register channels using HIGH/LOW levels only', () => {
+  it('checks all 5 line groups and marks each as observed, inferred or not observed', () => {
     const sample = SAMPLES.find((s) => s.id === 'hpd-storm');
     const parsed = parseLog(sample.text);
     const edid = extractEdidFromEvents(parsed.events);
@@ -131,8 +132,50 @@ describe('derivePinAndSignalCheck', () => {
     expect(byId['pin18-5v'].status).toBe('fail');
     expect(byId['pin18-5v']).not.toHaveProperty('voltageBand');
     expect(byId['pin19-hpd'].status).toBe('fail');
-    expect(byId['pin19-hpd'].level).toMatch(/TOGGLING/);
-    expect(byId['pin13-cec'].level).toBe('OPEN / NO ACK');
+    expect(byId['pin19-hpd'].level).toMatch(/Toggling/);
+    expect(byId['pin13-cec'].level).toBe('No response');
+    pins.forEach((p) => expect(['observed', 'inferred', 'not-observed']).toContain(p.basis));
+    expect(byId['pin19-hpd'].basis).toBe('observed');
+  });
+
+  it('never shows electrical HIGH/LOW levels for the data lanes or DDC errors', () => {
+    const pins = pinsOf(SAMPLES.find((s) => s.id === 'frl-fallback').text);
+    expect(pins['pin1-12-lanes'].level).toBe('2 of 3 lanes locked (L2 not locked) → TMDS');
+    expect(pins['pin1-12-lanes'].status).toBe('degraded');
+    const edidFail = pinsOf(SAMPLES.find((s) => s.id === 'edid-fail').text);
+    expect(edidFail['pin15-16-ddc'].level).toMatch(/^EDID read failed/);
+    Object.values({ ...pins, ...edidFail }).forEach((p) =>
+      expect(p.level).not.toMatch(/HIGH|LOW|GLITCH/),
+    );
+  });
+
+  it('marks +5V as inferred from hot-plug, and as not observed when nothing reports it', () => {
+    expect(pinsOf('09:00:00.000 SNK HPD state=HIGH')['pin18-5v']).toMatchObject({
+      level: 'Present',
+      basis: 'inferred',
+    });
+    expect(pinsOf('09:00:00.000 SRC RESUME')['pin18-5v']).toMatchObject({
+      level: 'No data',
+      basis: 'not-observed',
+      status: 'missing',
+    });
+  });
+
+  it('does not infer +5V from a hot-plug drop or an EDID read alone', () => {
+    const notObserved = { level: 'No data', basis: 'not-observed' };
+    expect(pinsOf('09:00:00.000 SNK HPD state=LOW')['pin18-5v']).toMatchObject(notObserved);
+    expect(pinsOf('09:00:00.000 SNK EDID_READ result=TIMEOUT')['pin18-5v']).toMatchObject(
+      notObserved,
+    );
+    expect(pinsOf('09:00:00.000 SNK EDID_READ result=OK')['pin18-5v']).toMatchObject(notObserved);
+  });
+
+  it('reads the older lane_lock spelling (HIGH/LOW) in stored logs as locked/unlocked', () => {
+    expect(parseLaneLock('L0:HIGH,L1:LOW')).toEqual({ locked: ['L0'], unlocked: ['L1'] });
+    expect(parseLaneLock('L0:LOCK,L1:UNLOCK,L2:LOCK')).toEqual({
+      locked: ['L0', 'L2'],
+      unlocked: ['L1'],
+    });
   });
 
   const pinsOf = (log) => {

@@ -154,15 +154,10 @@ async function hdmiLoad(accountId) {
 }
 
 /**
- * 판정 게이트용 팀 맥락: 프로젝트의 최근 작업 항목(최대 MAX_WORK_ITEMS 건), 연결된 팀, 팀(최대 TWG_MAX_TEAMS 개)별 팀원과 HDMI 담당 수(includeLoads 가 false 면 생략).
+ * 판정 게이트용 팀 맥락: 프로젝트의 최근 작업 항목(최대 MAX_WORK_ITEMS 건), 연결된 팀, 팀(최대 TWG_MAX_TEAMS 개)별 팀원과 HDMI 담당 수.
  * @returns {Promise<{ items, teams, error? }>} items 가 null 이면 작업 항목 조회 자체가 실패한 것입니다.
  */
-export async function getTeamContext({
-  cloudId,
-  projectId,
-  includeItems = true,
-  includeLoads = true,
-}) {
+export async function getTeamContext({ cloudId, projectId, includeItems = true }) {
   if (!cloudId || !projectId)
     return {
       items: null,
@@ -187,9 +182,7 @@ export async function getTeamContext({
       const members = membersResult.error
         ? []
         : toMembers(membersResult.body).slice(0, TWG_MAX_MEMBERS);
-      const loads = await Promise.all(
-        members.map((m) => (includeLoads ? hdmiLoad(m.accountId) : null)),
-      );
+      const loads = await Promise.all(members.map((m) => hdmiLoad(m.accountId)));
       team.members = members.map((m, i) => ({
         accountId: m.accountId,
         name: m.name,

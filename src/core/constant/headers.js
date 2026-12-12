@@ -4,6 +4,7 @@
  */
 export const HEADER_LABELS = {
   symptom: 'Symptom',
+  capture: 'Log type',
   customer: 'Customer',
   source: 'Source',
   gpu: 'GPU',

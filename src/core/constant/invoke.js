@@ -8,6 +8,7 @@ export const INVOKE = {
   ADD_EVIDENCE: 'addEvidence',
   GET_ISSUE_ANALYSIS: 'getIssueAnalysis',
   LOAD_SAMPLE_ANALYSIS: 'loadSampleAnalysis',
+  ANALYZE_ISSUE_LOG: 'analyzeIssueLog',
   RECORD_OUTCOME: 'recordOutcome',
   GET_KNOWN_CAUSES: 'getKnownCauses',
   CONFIRM_ROOT_CAUSE: 'confirmRootCause',

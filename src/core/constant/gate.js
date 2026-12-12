@@ -1,8 +1,5 @@
 /** 판정 게이트의 조회 범위와 임계값. 판정 로직·Jira·Teamwork Graph 호출이 함께 씁니다. */
 
-/** 1순위 규칙의 근거 줄이 이보다 적으면 "로그만으로 판단하기 어렵다"고 보고 보류를 추천합니다. */
-export const MIN_EVIDENCE_LINES = 3;
-
 /** 중복 후보 JQL 검색 상한 (건) */
 export const DUPLICATE_SEARCH_LIMIT = 25;
 /** 해결 이력 JQL 검색 상한 (건) */

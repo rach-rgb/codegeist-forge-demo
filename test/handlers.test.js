@@ -4,6 +4,7 @@ import {
   deleteDemoTickets,
   createTicket,
   generateScenarioLog,
+  analyzeIssueLog,
   getIssueAnalysis,
   getSamples,
   loadDemoHistory,
@@ -14,42 +15,39 @@ import { STORED_VERSION, toStoredAnalysis } from '../src/flows/tickets';
 import { STORED_LOG_CHARS } from '../src/core/constant/storage';
 import { SCENARIO_CATALOG } from '../src/core/analysis/logGenerator';
 import { analyzeAndValidate, analyzeLog as runAnalysis } from '../src/core/analysis';
+import { synthesizeEdidHex } from '../src/core/analysis/edid';
 import { sampleById } from '../src/data/samples';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
 
-const { requestJira, requestTeamworkGraph } = jest.requireMock('@forge/api').mocks;
+jest.mock('../src/flows/runGate', () => ({
+  ...jest.requireActual('../src/flows/runGate'),
+  confirmGate: jest.fn(),
+}));
+
+const { confirmGate } = jest.requireMock('../src/flows/runGate');
+/** 서버 판정 게이트 목: 기본은 사람이 고른 결정을 그대로 권고합니다. */
+const serverGate = (decision) => ({
+  recommendation: { decision, teamId: 't1' },
+  teams: [{ id: 't1', name: 'Display Team' }],
+});
+
+/** 팀원(accountIds)이 있는 판정 게이트 목 */
+const serverGateWith = (accountIds) => ({
+  ...serverGate('new'),
+  teams: [
+    {
+      id: 't1',
+      name: 'Display Team',
+      members: accountIds.map((accountId) => ({ accountId, name: accountId })),
+    },
+  ],
+});
+
+const { requestJira } = jest.requireMock('@forge/api').mocks;
 const ok = (body, status = 200) => ({ ok: true, status, json: async () => body });
 
-const projectContext = {
-  context: { cloudId: 'c1', extension: { project: { key: 'NQ', id: '10001' } } },
-};
-/** 프로젝트에 연결된 팀 하나와 그 팀원들을 돌려주는 Teamwork Graph 응답 */
-const teamWith = (accountIds) =>
-  requestTeamworkGraph.mockImplementation(async (query) => {
-    const name = query.match(/hdmiDemo_(\w+)/)[1];
-    const edges = (nodes) => ({ edges: nodes.map((node) => ({ node })) });
-    const data =
-      name === 'spaceTeams'
-        ? {
-            atlassianTeamsBySpace: edges([
-              { __typename: 'AtlassianTeam', id: 't1', displayName: 'T' },
-            ]),
-          }
-        : name === 'teamMembers'
-          ? {
-              atlassianTeamMembers: edges(
-                accountIds.map((accountId) => ({
-                  __typename: 'AtlassianUser',
-                  id: accountId,
-                  accountId,
-                  name: accountId,
-                })),
-              ),
-            }
-          : {};
-    return ok({ data });
-  });
+const projectContext = { context: { extension: { project: { key: 'NQ' } } } };
 const issueContext = { context: { extension: { issue: { key: 'NQ-1' } } } };
 const demoLog = sampleById('frl-fallback').text;
 const normalLog = sampleById('normal').text;
@@ -76,10 +74,11 @@ beforeEach(() => {
   jest.resetAllMocks();
   // 순서대로 준비한 응답 뒤의 호출(판정 기록 저장 등)은 성공으로 봅니다.
   requestJira.mockResolvedValue(ok({}));
+  confirmGate.mockImplementation(async ({ chosen }) => ({ gate: serverGate(chosen) }));
 });
 
 describe('getSamples', () => {
-  it('샘플 5종을 돌려준다', async () => {
+  it('샘플 6종을 돌려준다', async () => {
     const { samples } = await getSamples();
     expect(samples.map((s) => s.id)).toEqual([
       'frl-fallback',
@@ -87,6 +86,7 @@ describe('getSamples', () => {
       'edid-fail',
       'hpd-storm',
       'normal',
+      'pc-driver-reset',
     ]);
   });
 });
@@ -104,6 +104,24 @@ describe('analyzeLog', () => {
     expect(result.draft.priority).toBe('Medium');
     expect(result.priorities).toContain('Highest');
     expect(requestJira).not.toHaveBeenCalled();
+  });
+});
+
+describe('analyzeLog: EDID 만 넣은 경우', () => {
+  it('디스플레이 정보와 모드별 가능 여부를 돌려준다 (로그 분석 없음)', async () => {
+    const hex = synthesizeEdidHex();
+    for (const text of [hex, `# edid=${hex}`]) {
+      const result = await analyzeLog({ payload: { text } });
+      expect(result.analysis).toBeUndefined();
+      expect(result.edidOnly.edid).toMatchObject({ checksumOk: true });
+      expect(result.edidOnly.modes.length).toBeGreaterThan(0);
+      expect(result.edidOnly.sinkSpec.label).toEqual(expect.any(String));
+    }
+  });
+
+  it('EDID 머리가 아닌 hex 덩어리는 머리 오류로 보여준다', async () => {
+    const result = await analyzeLog({ payload: { text: 'ab'.repeat(128) } });
+    expect(result.edidOnly.edid.validHeader).toBe(false);
   });
 });
 
@@ -181,7 +199,7 @@ describe('createTicket', () => {
   });
 
   it('assigneeId 가 있으면 담당자를 지정하고, Jira 가 거절하면 미배정으로 재시도 후 경고한다', async () => {
-    teamWith(['acc-ann']);
+    confirmGate.mockResolvedValueOnce({ gate: serverGateWith(['acc-ann']) });
     requestJira
       .mockResolvedValueOnce(ok({ issueTypes: [{ id: '1', name: 'Bug' }] }))
       .mockResolvedValueOnce(ok({ fields: [{ fieldId: 'labels' }] }))
@@ -220,7 +238,7 @@ describe('createTicket 담당자 검증', () => {
   };
 
   it('팀원이 아닌 accountId 는 서버가 버리고 미배정으로 만든다', async () => {
-    teamWith(['acc-ann']);
+    confirmGate.mockResolvedValueOnce({ gate: serverGateWith(['acc-ann']) });
     mockCreateFlow();
     const result = await createTicket({
       payload: { text: demoLog, assigneeId: 'acc-stranger' },
@@ -231,8 +249,8 @@ describe('createTicket 담당자 검증', () => {
     expect(result.warnings.join(' ')).toMatch('left unassigned');
   });
 
-  it('팀 정보를 읽지 못하면 미배정으로 만든다', async () => {
-    requestTeamworkGraph.mockResolvedValue({ ok: false, status: 403, json: async () => ({}) });
+  it('팀 정보가 없으면 미배정으로 만든다', async () => {
+    confirmGate.mockResolvedValueOnce({ gate: serverGateWith([]) });
     mockCreateFlow();
     const result = await createTicket({
       payload: { text: demoLog, assigneeId: 'acc-ann' },
@@ -242,10 +260,55 @@ describe('createTicket 담당자 검증', () => {
     expect(result.warnings.join(' ')).toMatch('left unassigned');
   });
 
-  it('assigneeId 가 없으면 Teamwork Graph 를 부르지 않는다', async () => {
+  it('팀원이면 그대로 배정한다', async () => {
+    confirmGate.mockResolvedValueOnce({ gate: serverGateWith(['acc-ann']) });
     mockCreateFlow();
-    await createTicket({ payload: { text: demoLog }, ...projectContext });
-    expect(requestTeamworkGraph).not.toHaveBeenCalled();
+    const result = await createTicket({
+      payload: { text: demoLog, assigneeId: 'acc-ann' },
+      ...projectContext,
+    });
+    expect(assigneeOfCreate()).toEqual({ accountId: 'acc-ann' });
+    expect(result.warnings.join(' ')).not.toMatch('left unassigned');
+  });
+});
+
+describe('createTicket: 서버 판정 게이트', () => {
+  it('서버가 막으면(권고가 바뀜) 쓰지 않고 새 판정 결과를 돌려준다', async () => {
+    const gate = serverGate('add');
+    confirmGate.mockResolvedValueOnce({ error: 'The decision gate now recommends …', gate });
+
+    const result = await createTicket({ payload: { text: demoLog }, ...projectContext });
+    expect(result).toEqual({ error: 'The decision gate now recommends …', gate });
+    expect(requestJira).not.toHaveBeenCalled();
+    expect(confirmGate).toHaveBeenCalledWith(
+      expect.objectContaining({ chosen: 'new', override: false, projectKey: 'NQ' }),
+    );
+  });
+
+  it('빈 로그면 판정 게이트를 돌리지 않는다', async () => {
+    const result = await createTicket({ payload: { text: ' ' }, ...projectContext });
+    expect(result.error).toMatch('Paste a log');
+    expect(confirmGate).not.toHaveBeenCalled();
+  });
+
+  it('판정 기록은 화면이 보낸 값이 아니라 서버 권고로 남긴다 (권고를 바꾼 경우)', async () => {
+    confirmGate.mockResolvedValueOnce({ gate: serverGate('hold') });
+    mockCreateFlow();
+
+    await createTicket({
+      payload: { text: demoLog, override: true, gate: { recommended: 'new', teamName: 'Fake' } },
+      ...projectContext,
+    });
+    expect(confirmGate).toHaveBeenCalledWith(expect.objectContaining({ override: true }));
+    const [, verdictOptions] = requestJira.mock.calls.find(([path]) =>
+      path.endsWith('/properties/hdmi-verdict'),
+    );
+    expect(JSON.parse(verdictOptions.body).records[0]).toMatchObject({
+      decision: 'new',
+      recommended: 'hold',
+      followedRecommendation: false,
+      team: 'Display Team',
+    });
   });
 });
 
@@ -298,6 +361,24 @@ describe('getIssueAnalysis', () => {
     });
   });
 
+  it('완료된 이슈인지 함께 돌려준다 (못 읽으면 false)', async () => {
+    requestJira.mockImplementation(async (path) => {
+      if (path.endsWith('?fields=status'))
+        return ok({ fields: { status: { statusCategory: { key: 'done' } } } });
+      if (path.includes('/properties/hdmi-analysis')) return ok({ value: { verdict: 'issue' } });
+      return { ok: false, status: 404, json: async () => ({}) };
+    });
+    expect((await getIssueAnalysis(issueContext)).done).toBe(true);
+
+    requestJira.mockImplementation(async (path) => {
+      if (path.endsWith('?fields=status'))
+        return { ok: false, status: 500, json: async () => ({}) };
+      if (path.includes('/properties/hdmi-analysis')) return ok({ value: { verdict: 'issue' } });
+      return { ok: false, status: 404, json: async () => ({}) };
+    });
+    expect((await getIssueAnalysis(issueContext)).done).toBe(false);
+  });
+
   it('저장된 분석 결과가 없으면 null', async () => {
     requestJira.mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({}) });
     requestJira.mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({}) });
@@ -346,6 +427,68 @@ describe('loadSampleAnalysis', () => {
     expect(writes).toHaveLength(1);
     expect(writes[0][0]).toBe('/rest/api/3/issue/NQ-1/properties/hdmi-analysis');
     expect(JSON.parse(writes[0][1].body).hits[0].id).toBe('R4');
+  });
+});
+
+describe('이슈 설명·코멘트에 붙인 로그', () => {
+  const notFound = { ok: false, status: 404, json: async () => ({}) };
+  const adf = (value) => ({
+    type: 'doc',
+    version: 1,
+    content: [{ type: 'codeBlock', content: [{ type: 'text', text: value }] }],
+  });
+  /** 저장된 분석·판정 기록은 없고, 이슈 설명이 description 인 이슈 */
+  const issueWith = (description, { stored = null } = {}) =>
+    requestJira.mockImplementation(async (path, options) => {
+      if (options?.method) return ok({});
+      if (path.includes('/properties/hdmi-analysis'))
+        return stored ? ok({ value: stored }) : notFound;
+      if (path.includes('/properties/')) return notFound;
+      if (path.includes('/comment?')) return ok({ comments: [] });
+      if (path.includes('?fields=description'))
+        return ok({ fields: { description: adf(description) } });
+      return ok({});
+    });
+  const writes = () => requestJira.mock.calls.filter(([, o]) => o?.method);
+
+  it('분석이 없는 이슈면 설명에서 찾은 로그의 요약만 돌려준다', async () => {
+    issueWith(`Black screen after resume.\n${demoLog}`);
+    const result = await getIssueAnalysis(issueContext);
+    expect(result.analysis).toBeNull();
+    expect(result.found).toEqual({ where: 'description', events: expect.any(Number) });
+  });
+
+  it('EDID 만 있으면 그렇다고 알려 준다', async () => {
+    issueWith(synthesizeEdidHex());
+    expect((await getIssueAnalysis(issueContext)).found).toEqual({
+      where: 'description',
+      edid: true,
+    });
+  });
+
+  it('설명의 로그를 서버에서 다시 읽어 분석하고 이 이슈에만 저장한다', async () => {
+    issueWith(`Black screen after resume.\n${demoLog}`);
+    const result = await analyzeIssueLog(issueContext);
+    expect(result).toMatchObject({ issueKey: 'NQ-1', analysis: { verdict: 'issue' } });
+    expect(result.analysis.sample).toBeUndefined();
+    expect(writes()).toHaveLength(1);
+    expect(writes()[0][0]).toBe('/rest/api/3/issue/NQ-1/properties/hdmi-analysis');
+    expect(JSON.parse(writes()[0][1].body).hits[0].id).toBe('R4');
+  });
+
+  it('EDID 만 있으면 저장하지 않고 디스플레이 점검 결과를 돌려준다', async () => {
+    issueWith(synthesizeEdidHex());
+    const result = await analyzeIssueLog(issueContext);
+    expect(result.edidOnly.modes.length).toBeGreaterThan(0);
+    expect(writes()).toHaveLength(0);
+  });
+
+  it('이미 분석이 있거나 찾은 것이 없으면 쓰지 않는다', async () => {
+    issueWith(demoLog, { stored: { verdict: 'issue' } });
+    expect((await analyzeIssueLog(issueContext)).error).toMatch('already has an analysis');
+    issueWith('Nothing useful here.');
+    expect((await analyzeIssueLog(issueContext)).error).toMatch('No HDMI log or EDID');
+    expect(writes()).toHaveLength(0);
   });
 });
 

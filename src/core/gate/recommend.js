@@ -1,6 +1,7 @@
+import { minEvidenceOf } from '../analysis/rules';
 import { buildSummary, summarySuffix, summaryTag } from '../analysis/ticket';
+import { CAPTURE_HINTS } from '../constant/stages';
 import { recommendAssignee } from './history';
-import { MIN_EVIDENCE_LINES } from '../constant/gate';
 import { VERDICT } from '../constant/verdict';
 import { STAGE_STATUS } from '../constant/stages';
 
@@ -63,6 +64,8 @@ export function holdHints(analysis) {
     hints.push('Add a symptom (what the user saw) to the header line.');
   if (!analysis.requestedMode)
     hints.push('There is no MODE_REQUEST line (the mode the source asked for).');
+  const captureHint = CAPTURE_HINTS[String(analysis.header?.capture ?? '').toLowerCase()];
+  if (captureHint) hints.push(captureHint);
   if (analysis.unknownLines?.length)
     hints.push(`Fix ${analysis.unknownLines.length} unrecognized lines to match the format.`);
   if (!hints.length) hints.push('Reproduce the same symptom 2-3 more times and collect the logs.');
@@ -91,11 +94,13 @@ export function ruleRecommendation(analysis, duplicates = []) {
       priority: null,
     };
   }
-  if (primary.evidence.length < MIN_EVIDENCE_LINES) {
+  // 1순위 규칙의 근거 줄이 그 규칙의 최소보다 적으면 "로그만으로 판단하기 어렵다"고 보고 보류를 추천합니다.
+  const minEvidence = minEvidenceOf(primary);
+  if (primary.evidence.length < minEvidence) {
     return {
       decision: 'hold',
       reasons: [
-        `Top rule ${primary.id} has only ${primary.evidence.length} evidence line(s) (minimum ${MIN_EVIDENCE_LINES}).`,
+        `Top rule ${primary.id} has only ${primary.evidence.length} evidence line(s) (minimum ${minEvidence}).`,
       ],
       duplicateKey: null,
       priority: primary.priority,
@@ -119,6 +124,17 @@ export function ruleRecommendation(analysis, duplicates = []) {
     duplicateKey: null,
     priority: primary.priority,
   };
+}
+
+/**
+ * 사람이 고른 결정이 서버의 판정 게이트 권고와 다르면, 사람이 권고를 보고 바꿨다는 표시(override)가 있어야 합니다.
+ * 화면이 받은 권고가 그 사이 바뀐 경우(다른 사람이 중복 티켓을 만든 경우 등)도 여기서 걸러 화면이 새 권고를 보게 합니다.
+ * @returns {string|null} 막아야 하면 사용자에게 보여줄 문구, 아니면 null
+ */
+export function overrideError(recommendation, chosen, override) {
+  const recommended = recommendation?.decision;
+  if (!recommended || recommended === chosen || override === true) return null;
+  return `The decision gate now recommends "${DECISION_LABELS[recommended] ?? recommended}". Review it, then confirm your choice again.`;
 }
 
 /** 규칙 추천에 담당 팀 후보(첫째가 추천)와 최적 담당자(Teamwork Graph 기준)를 붙여 화면이 쓰는 추천 모양으로 만듭니다. */

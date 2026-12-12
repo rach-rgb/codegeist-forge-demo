@@ -10,7 +10,6 @@ import {
   Text,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
-import { gateRecordOf } from '../core/gate/verdict';
 import { ErrorMessage } from './ErrorMessage';
 import { KnownCauses } from './KnownCauses';
 import { INVOKE } from '../core/constant/invoke';
@@ -108,7 +107,7 @@ const TeamList = ({ teams, teamId, assignee }) => {
   );
 };
 
-const AddEvidence = ({ text, gate, onDone }) => {
+const AddEvidence = ({ text, gate, onDone, onGateChanged }) => {
   const options = gate.duplicates.items.map((d) => ({
     label: `${d.key} ${d.summary}`,
     value: d.key,
@@ -132,8 +131,10 @@ const AddEvidence = ({ text, gate, onDone }) => {
       const result = await invoke(INVOKE.ADD_EVIDENCE, {
         text,
         issueKey: target?.value,
-        gate: gateRecordOf(gate),
+        // The server re-runs the gate; adding evidence against its recommendation is an override.
+        override: gate.recommendation.decision !== 'add',
       });
+      if (result.gate) onGateChanged(result.gate);
       if (result.error) setError(result.error);
       else onDone(result);
     } catch (err) {
@@ -165,7 +166,14 @@ const AddEvidence = ({ text, gate, onDone }) => {
   );
 };
 
-export const DecisionGate = ({ text, gate, decision, onDecisionChange, onEvidenceAdded }) => {
+export const DecisionGate = ({
+  text,
+  gate,
+  decision,
+  onDecisionChange,
+  onEvidenceAdded,
+  onGateChanged,
+}) => {
   const rec = gate.recommendation;
   const options = ['new', 'add', 'hold'].map((key) => ({
     label: `${gate.decisions[key]}${key === rec.decision ? ' (recommended)' : ''}`,
@@ -202,7 +210,14 @@ export const DecisionGate = ({ text, gate, decision, onDecisionChange, onEvidenc
           onChange={(option) => onDecisionChange(option.value)}
         />
       </Stack>
-      {decision === 'add' && <AddEvidence text={text} gate={gate} onDone={onEvidenceAdded} />}
+      {decision === 'add' && (
+        <AddEvidence
+          text={text}
+          gate={gate}
+          onDone={onEvidenceAdded}
+          onGateChanged={onGateChanged}
+        />
+      )}
       {decision === 'hold' && (
         <Stack space="space.050">
           <Text>Nothing is written to Jira. Logs still needed:</Text>

@@ -6,6 +6,18 @@ import { sampleById } from '../src/data/samples';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
 
+jest.mock('../src/flows/runGate', () => ({
+  ...jest.requireActual('../src/flows/runGate'),
+  confirmGate: jest.fn(),
+}));
+
+const { confirmGate } = jest.requireMock('../src/flows/runGate');
+/** 서버 판정 게이트 목: 기본은 사람이 고른 결정을 그대로 권고합니다. */
+const serverGate = (decision) => ({
+  recommendation: { decision, teamId: 't1' },
+  teams: [{ id: 't1', name: 'Display Team' }],
+});
+
 const { requestJira, requestTeamworkGraph, fetch } = jest.requireMock('@forge/api').mocks;
 const ok = (body, status = 200) => ({ ok: true, status, json: async () => body });
 const graph = (data) => ok({ data });
@@ -59,6 +71,7 @@ const searchCalls = (match) =>
 beforeEach(() => {
   jest.resetAllMocks();
   requestJira.mockResolvedValue(ok({}));
+  confirmGate.mockImplementation(async ({ chosen }) => ({ gate: serverGate(chosen) }));
 });
 
 describe('getDecision', () => {
@@ -497,6 +510,20 @@ describe('addEvidence', () => {
       causeKey: 'NQ-2',
       matches: ['same cable', 'same customer'],
     });
+  });
+
+  it('서버 권고가 근거 추가가 아니면(override 없음) 쓰지 않고 새 판정 결과를 돌려준다', async () => {
+    const gate = serverGate('new');
+    confirmGate.mockResolvedValueOnce({ error: 'blocked', gate });
+    const result = await addEvidence({
+      payload: { text: demoLog, issueKey: 'NQ-7' },
+      ...projectContext,
+    });
+    expect(result).toEqual({ error: 'blocked', gate });
+    expect(confirmGate).toHaveBeenCalledWith(
+      expect.objectContaining({ chosen: 'add', override: false }),
+    );
+    expect(requestJira).not.toHaveBeenCalled();
   });
 
   it('코멘트가 실패하면 기록하지 않는다', async () => {

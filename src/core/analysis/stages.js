@@ -1,4 +1,10 @@
-import { STAGE, STAGE_IDS, STAGE_LABELS, STAGE_STATUS } from '../constant/stages';
+import {
+  OBSERVABLE_STAGES,
+  STAGE,
+  STAGE_IDS,
+  STAGE_LABELS,
+  STAGE_STATUS,
+} from '../constant/stages';
 
 /**
  * HDMI 연결 단계 판정.
@@ -13,6 +19,10 @@ export const stageLabel = (id) => STAGE_LABELS[id] ?? id;
 export const STAGES = STAGE_IDS.map((id) => ({ id, label: STAGE_LABELS[id] }));
 
 const upper = (value) => String(value ?? '').toUpperCase();
+
+/** 로그 출처(# capture=)로 볼 수 있는 단계 id. 모르는 출처나 머리줄이 없으면 모든 단계 */
+export const observableStagesOf = (capture) =>
+  OBSERVABLE_STAGES[String(capture ?? '').toLowerCase()] ?? STAGE_IDS;
 const isOk = (event) => upper(event.attrs.result) === 'OK';
 export const isFail = (event) => event.attrs.result !== undefined && !isOk(event);
 export const isHpdHigh = (event) => event.type === 'HPD' && upper(event.attrs.state) === 'HIGH';
@@ -52,10 +62,11 @@ function hdcpStatus(events, videoOn) {
 
 /**
  * 단계별 상태와 "마지막 성공 단계 / 처음 실패한 단계" 를 돌려줍니다.
+ * 로그 출처로 볼 수 없는 단계는 unobserved 로 두고, 마지막 성공·처음 실패 계산에서 건너뜁니다.
  * @param {Array} events parseLog 의 events
- * @param {{ hpdStorm?: boolean }} options R1(HPD 스톰) 판정 결과
+ * @param {{ hpdStorm?: boolean, observable?: string[] }} options R1(HPD 스톰) 판정 결과, 볼 수 있는 단계
  */
-export function evaluateStages(events, { hpdStorm = false } = {}) {
+export function evaluateStages(events, { hpdStorm = false, observable = STAGE_IDS } = {}) {
   const videoOn = events.some(isVideoOn);
   const status = {
     [STAGE.HPD]: hpdStatus(events, hpdStorm),
@@ -65,12 +76,16 @@ export function evaluateStages(events, { hpdStorm = false } = {}) {
     [STAGE.VIDEO]: videoOn ? STAGE_STATUS.OK : STAGE_STATUS.MISSING,
   };
 
-  const stages = STAGES.map((stage) => ({ ...stage, status: status[stage.id] }));
+  const stages = STAGES.map((stage) => ({
+    ...stage,
+    status: observable.includes(stage.id) ? status[stage.id] : STAGE_STATUS.UNOBSERVED,
+  }));
   const passed = (s) =>
     [STAGE_STATUS.OK, STAGE_STATUS.DEGRADED, STAGE_STATUS.SKIPPED].includes(s.status);
 
   let lastOk = null;
   for (const stage of stages) {
+    if (stage.status === STAGE_STATUS.UNOBSERVED) continue;
     if (!passed(stage)) break;
     lastOk = stage.id;
   }

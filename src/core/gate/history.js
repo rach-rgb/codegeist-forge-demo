@@ -79,6 +79,11 @@ export function recommendAssignee(teams = []) {
   return null;
 }
 
+/** 이 accountId 가 판정 게이트가 읽은 팀의 팀원인지 (화면이 보낸 담당자를 서버에서 확인할 때 씁니다). */
+export const isTeamMember = (teams = [], accountId) =>
+  Boolean(accountId) &&
+  teams.some((team) => (team.members ?? []).some((member) => member.accountId === accountId));
+
 /** 마지막 코멘트를 화면용 한 단락으로 줄입니다. */
 export function shortNote(note) {
   if (!note) return null;

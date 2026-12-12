@@ -4,7 +4,7 @@ import { assessSourceCoverage, buildHypotheses } from './hypotheses';
 import { parseLog } from './parser';
 import { RULE_ID } from '../constant/rules';
 import { STAGE_STATUS } from '../constant/stages';
-import { evaluateStages, STAGES } from './stages';
+import { evaluateStages, observableStagesOf, STAGES } from './stages';
 import { evaluateRules } from './rules';
 import { buildTimeline } from './timeline';
 import { validateEvidence } from './validator';
@@ -42,9 +42,12 @@ export function analyzeLog(text) {
     };
   }
 
-  const hits = evaluateRules({ events, header });
+  // 로그 출처(# capture=)로 볼 수 없는 단계는 규칙과 단계 판정에서 실패로 세지 않습니다.
+  const observable = observableStagesOf(header.capture);
+  const edid = headerEdid ?? extractEdidFromEvents(events);
+  const hits = evaluateRules({ events, header, edid, observable });
   const hpdStorm = hits.some((h) => h.id === RULE_ID.HPD_STORM);
-  const { stages, lastOk, firstFail, videoOn } = evaluateStages(events, { hpdStorm });
+  const { stages, lastOk, firstFail, videoOn } = evaluateStages(events, { hpdStorm, observable });
 
   let verdict = VERDICT.UNKNOWN;
   if (hits.length > 0) verdict = VERDICT.ISSUE;
@@ -61,7 +64,7 @@ export function analyzeLog(text) {
     hits,
     requestedMode: events.find((e) => e.type === 'MODE_REQUEST')?.attrs.mode ?? null,
     timeline: buildTimeline(events, hits),
-    edid: headerEdid ?? extractEdidFromEvents(events),
+    edid,
   };
 }
 

@@ -1,4 +1,5 @@
 import { HEADER_LABELS } from '../constant/headers';
+import { CAPTURE_LABELS } from '../constant/stages';
 import { STATUS_TEXT } from '../constant/stages';
 import { bulletList, codeBlock, doc, heading, paragraph, strong, text } from './adf';
 import { deriveEnrichedAnalysis } from './enriched';
@@ -12,8 +13,11 @@ import { SUMMARY_MAX_CHARS } from '../constant/limits';
 /** 머리줄 키 이름 (모르는 키는 그대로) */
 export const headerLabel = (key) => HEADER_LABELS[key] ?? key;
 /** 머리줄 값 표시 (어댑터는 id 대신 이름) */
-export const headerValue = (key, value) =>
-  key === 'adapter' ? (adapterKindOf(value)?.label ?? value) : value;
+export const headerValue = (key, value) => {
+  if (key === 'adapter') return adapterKindOf(value)?.label ?? value;
+  if (key === 'capture') return CAPTURE_LABELS[String(value).toLowerCase()] ?? value;
+  return value;
+};
 
 /** 머리줄 정보를 "키: 값" 줄로 바꿉니다 (symptom 은 증상 절에서 따로 씁니다). */
 export function environmentLines(header = {}) {

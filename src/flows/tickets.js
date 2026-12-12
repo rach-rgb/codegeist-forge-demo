@@ -14,7 +14,6 @@ import {
   issueUrl,
   setIssueProperty,
 } from '../services/jira';
-import { getTeamContext } from '../services/teamworkGraph';
 import { readVerdict, recordDecision } from './record';
 import { VERDICT } from '../core/constant/verdict';
 import { SUMMARY_MAX_CHARS } from '../core/constant/limits';
@@ -128,31 +127,6 @@ const demoNote = (sample) => ({
 });
 
 /**
- * 화면이 고른 담당자가 이 프로젝트에 연결된 팀의 팀원인지 서버에서 확인합니다 (화면 값은 믿지 않음).
- * 팀 정보를 못 읽거나 팀원이 아니면 미배정으로 만들고 경고를 돌려줍니다.
- * @returns {Promise<{ assigneeId: string|null, warning?: string }>}
- */
-async function verifyAssignee({ assigneeId, cloudId, projectId }) {
-  if (!assigneeId) return { assigneeId: null };
-  const twg = await getTeamContext({
-    cloudId,
-    projectId,
-    includeItems: false,
-    includeLoads: false,
-  });
-  const isMember = (twg.teams ?? []).some((team) =>
-    (team.members ?? []).some((member) => member.accountId === assigneeId),
-  );
-  if (isMember) return { assigneeId };
-  console.warn(`[createTicket] assignee ${assigneeId} is not a member of the project teams`);
-  return {
-    assigneeId: null,
-    warning:
-      'The chosen assignee could not be checked against the project teams, so the ticket was left unassigned.',
-  };
-}
-
-/**
  * 새 티켓: 다시 분석·검증하고 이슈를 만든 뒤 분석 결과(hdmi-analysis)와 판정 기록(hdmi-verdict)을 저장합니다.
  * @returns {Promise<{ key, url, issueType, warnings } | { error }>}
  */
@@ -162,8 +136,6 @@ export async function createTicketFromLog({
   summary: wantedSummary,
   priority: wantedPriority,
   assigneeId: wantedAssigneeId = null,
-  cloudId,
-  projectId,
   gate,
   accountId,
   sample = null,
@@ -181,11 +153,7 @@ export async function createTicketFromLog({
     ? { ...draft.description, content: [demoNote(sample), ...draft.description.content] }
     : draft.description;
 
-  const { assigneeId, warning: assigneeWarning } = await verifyAssignee({
-    assigneeId: String(wantedAssigneeId ?? '').trim() || null,
-    cloudId,
-    projectId,
-  });
+  const assigneeId = String(wantedAssigneeId ?? '').trim() || null;
 
   const created = await createIssue({
     projectKey,
@@ -198,7 +166,6 @@ export async function createTicketFromLog({
   if (created.error) return created;
 
   const warnings = [...created.warnings];
-  if (assigneeWarning) warnings.push(assigneeWarning);
   if (dropped) warnings.push(droppedWarning(dropped));
 
   const saved = await setIssueProperty(
@@ -220,6 +187,9 @@ export async function createTicketFromLog({
   return { ...created, warnings };
 }
 
+/** 다른 프로젝트나 형식이 틀린 이슈 키를 받았을 때의 오류 문구 */
+export const wrongIssueKey = (projectKey) => `Pick an issue key from this project (${projectKey}).`;
+
 /** 같은 프로젝트의 이슈 키인지 (대문자로 맞춘 키, 아니면 null) */
 export function projectIssueKey(issueKey, projectKey) {
   const key = String(issueKey ?? '')
@@ -236,7 +206,7 @@ export function projectIssueKey(issueKey, projectKey) {
  */
 export async function addEvidenceToIssue({ projectKey, issueKey, text, gate, accountId }) {
   const key = projectIssueKey(issueKey, projectKey);
-  if (!key) return fail(`Pick an issue key from this project (${projectKey}).`);
+  if (!key) return fail(wrongIssueKey(projectKey));
 
   const logText = text ?? '';
   const { analysis, dropped } = analyzeChecked(logText);

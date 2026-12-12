@@ -1,6 +1,6 @@
 import { analyzeAndValidate } from '../core/analysis';
 import { evaluateEdidModes } from '../core/analysis/bandwidthMatrix';
-import { parseEdidHex } from '../core/analysis/edid';
+import { edidOnlyHex, parseEdidHex } from '../core/analysis/edid';
 import { restoreLineBreaks } from '../core/analysis/parser';
 import {
   ACTION_KEYS,
@@ -12,6 +12,7 @@ import {
 import { MAX_EDID_HEX_CHARS, MAX_LOG_CHARS } from '../core/constant/limits';
 import { gateRecordOf } from '../core/gate/verdict';
 import { sampleById, SAMPLE_IDS } from '../data/samples';
+import { findIssueLog } from '../flows/issueLog';
 import { runGate } from '../flows/runGate';
 import { addEvidenceToIssue, createTicketFromLog, projectIssueKey } from '../flows/tickets';
 import { getIssueProperty, getProjectId, getSiteUrl, issueUrl } from '../services/jira';
@@ -70,8 +71,37 @@ const clean = (value) =>
     .toUpperCase();
 
 /**
- * 분석할 로그를 고릅니다: logText → sampleId → issueKey(저장된 분석의 원본 로그) → 지금 보고 있는 이슈.
- * @returns {Promise<{ text, source, logInput, sample } | { error, howToFix }>}
+ * 저장된 분석이 없는 이슈: 설명·최근 코멘트에 붙여 넣은 로그를 씁니다. EDID 만 있으면 { edidHex } 를 돌려줍니다.
+ * @returns {Promise<{ text, source, logInput, sample } | { edidHex, source, logInput } | { error, howToFix }>}
+ */
+async function logFromIssueText(issueKey) {
+  const result = await findIssueLog(issueKey);
+  const found = result.error ? null : result.found;
+  if (!found)
+    return retryError(
+      `Issue ${issueKey} has no stored HDMI analysis and no HDMI log in its description or recent comments. Pass the log as logText, or a built-in sampleId.`,
+      ['logText', 'sampleId'],
+    );
+  const source = { kind: 'issue', issueKey, foundIn: found.where, simulated: false };
+  if (!found.text) return { edidHex: found.edidHex, source, logInput: { issueKey } };
+  return {
+    text: found.text,
+    source: { ...source, lines: found.text.split('\n').length },
+    logInput: { issueKey },
+    sample: null,
+  };
+}
+
+/** EDID 만 있는 이슈로 판정 게이트를 부르면: 연결 로그가 필요하다고 돌려줍니다. */
+const edidOnlyIssueError = (issueKey) =>
+  retryError(
+    `Issue ${issueKey} holds only display EDID data, not a connection log. Ask for the HDMI log and pass it as logText.`,
+    ['logText', 'sampleId'],
+  );
+
+/**
+ * 분석할 로그를 고릅니다: logText → sampleId → issueKey(저장된 분석의 원본 로그, 없으면 이슈 설명·코멘트의 로그) → 지금 보고 있는 이슈.
+ * @returns {Promise<{ text, source, logInput, sample } | { edidHex, source, logInput } | { error, howToFix }>}
  */
 export async function resolveLog(payload) {
   // 줄바꿈 복원과 줄 세기 전에 자릅니다. 넘는 부분은 파서도 읽지 않습니다.
@@ -118,11 +148,7 @@ export async function resolveLog(payload) {
         `Could not read issue ${issueKey} (${stored.error}). Check the key and that you can see the issue.`,
         ['issueKey', 'logText'],
       );
-    if (!stored.value?.log)
-      return retryError(
-        `Issue ${issueKey} has no stored HDMI analysis. Pass the log as logText, or a built-in sampleId.`,
-        ['logText', 'sampleId'],
-      );
+    if (!stored.value?.log) return logFromIssueText(issueKey);
     return {
       text: stored.value.log,
       source: {
@@ -173,14 +199,28 @@ async function gateLink(projectKey) {
 const gateHint = (url) =>
   `Open ${url}, then the "HDMI Log Analyzer" tab of the project, paste the same log and use the decision gate.`;
 
+/** 판정 게이트 action 에 로그 대신 EDID 만 왔으면 고쳐 부르라는 오류, 아니면 null */
+function edidInsteadOfLog(payload) {
+  const onlyEdid =
+    String(payload?.edidHex ?? '').trim() || edidOnlyHex(String(payload?.logText ?? ''));
+  return onlyEdid
+    ? retryError(
+        'Only display EDID data was given. This needs a connection log: ask for the HDMI log and pass it as logText.',
+        ['logText', 'sampleId'],
+      )
+    : null;
+}
+
 /**
  * edidHex 만 받았을 때: EDID 해석과 대표 모드 가능 여부. 로그 입력과 같이 오면 고쳐 부르라고 돌려줍니다.
  * @returns {object | null} edidHex 가 없으면 null
  */
 function analyzeEdidOnly(payload) {
-  const edidHex = String(payload?.edidHex ?? '').trim();
+  const given = String(payload?.edidHex ?? '').trim();
+  // 에이전트가 EDID 만 logText 로 넘긴 경우도 EDID 점검으로 봅니다.
+  const edidHex = given || edidOnlyHex(String(payload?.logText ?? '')) || '';
   if (!edidHex) return null;
-  if (LOG_INPUTS.some((k) => String(payload?.[k] ?? '').trim()))
+  if (given && LOG_INPUTS.some((k) => String(payload?.[k] ?? '').trim()))
     return retryError(
       'Give either edidHex or a log input (logText, sampleId or issueKey), not both. To analyze a log together with the EDID, add a header line "# edid=<hex>" at the top of logText.',
       ['edidHex', 'logText'],
@@ -205,6 +245,11 @@ export async function analyzeHdmiLog(payload) {
   if (edidOnly) return edidOnly;
   const log = await resolveLog(payload);
   if (log.error) return log;
+  if (log.edidHex) {
+    const edid = parseEdidHex(log.edidHex);
+    const solution = buildEdidSolution(edid, evaluateEdidModes(edid));
+    return { ...solution, source: { ...log.source, bytes: solution.source.bytes } };
+  }
   const analysis = analyzeAndValidate(log.text);
   return buildSolution(analysis, {
     source: log.source,
@@ -236,8 +281,11 @@ const knownCausesForChat = (known) =>
 
 /** action: find-related-context (GET). 판정 게이트를 돌려 중복·해결 이력·담당 팀·추천을 돌려줍니다. 쓰지 않습니다. */
 export async function findRelatedContext(payload) {
+  const edidOnly = edidInsteadOfLog(payload);
+  if (edidOnly) return edidOnly;
   const log = await resolveLog(payload);
   if (log.error) return log;
+  if (log.edidHex) return edidOnlyIssueError(log.source.issueKey);
   const project = await resolveProject(payload);
   if (project.error) return project;
 
@@ -302,8 +350,11 @@ const notWritten = (reason, gateUrl, extra = {}) => ({
  * 중복이 있거나(add) 근거가 부족하면(hold) 쓰지 않고 다음 입력을 안내합니다.
  */
 export async function createOrAddEvidence(payload, context, env = process.env) {
+  const edidOnly = edidInsteadOfLog(payload);
+  if (edidOnly) return edidOnly;
   const log = await resolveLog(payload);
   if (log.error) return log;
+  if (log.edidHex) return edidOnlyIssueError(log.source.issueKey);
   const project = await resolveProject(payload);
   if (project.error) return project;
   const { projectKey } = project;
@@ -357,9 +408,11 @@ export async function createOrAddEvidence(payload, context, env = process.env) {
       { collectBeforeRetry: gate.holdHints ?? [], verdict: analysis.verdict },
     );
 
+  // 판정 게이트가 추천한 담당자에게 배정해 티켓이 미배정으로 남지 않게 합니다 (Jira 가 거절하면 미배정 + 경고).
   const created = await createTicketFromLog({
     projectKey,
     text: log.text,
+    assigneeId: gate.recommendation.assignee?.accountId ?? null,
     gate: record,
     accountId,
     sample: log.sample,
