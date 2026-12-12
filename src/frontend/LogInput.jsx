@@ -52,7 +52,7 @@ export const LogInput = ({
         }}
         onPickPcLog={onPickPcLog}
       />
-      {isSample && header.symptom && <Text>Reported: {header.symptom}</Text>}
+      {isSample && header.symptom && <Text>Scenario: {header.symptom}</Text>}
       {isSample && (
         <Inline>
           <Button appearance="subtle" onClick={() => setOpenSample(showLog ? null : choice)}>

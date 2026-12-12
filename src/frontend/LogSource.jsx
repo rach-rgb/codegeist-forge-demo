@@ -37,7 +37,9 @@ const PcLogSteps = () => (
         recent sleep and display driver events, copies them as a report and saves the same text next
         to the tool. It installs and changes nothing else.
       </ListItem>
-      <ListItem>Paste the report below and select Analyze.</ListItem>
+      <ListItem>
+        Paste the report below and select Analyze. A ticket you create keeps these details.
+      </ListItem>
     </List>
   </SectionMessage>
 );
