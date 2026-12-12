@@ -365,7 +365,7 @@ const App = () => {
       {result?.analysis && (
         <Stack space="space.100">
           <Heading as="h3">2. Analysis</Heading>
-          <AnalysisView analysis={result.analysis} rawText={effectiveText} />
+          <AnalysisView analysis={result?.analysis} rawText={effectiveText} />
         </Stack>
       )}
 
@@ -385,6 +385,7 @@ const App = () => {
       {gate && !confirmation && (
         <DecisionGate
           text={effectiveText}
+          analysis={result?.analysis}
           gate={gate}
           decision={decision}
           onDecisionChange={setDecision}

@@ -1,0 +1,88 @@
+import React from 'react';
+import { Heading, Inline, Lozenge, SectionMessage, Stack, Text } from '@forge/react';
+import { GUIDE_KIND, GUIDE_TITLES, PROGRESS_STEPS } from '../core/constant/gateGuide';
+
+/**
+ * 판정 게이트의 "What to do" 탭: 일반 사용자에게 어떻게 해결할 수 있는지와,
+ * 해결이 안 되면 티켓이 어디로 가는지를 알려 줍니다. 데이터는 core/gate/guide.js 의 buildGateGuide 가 만듭니다.
+ */
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+const FixCard = ({ guide }) => {
+  const proven = guide.kind === GUIDE_KIND.PROVEN;
+  return (
+    <SectionMessage
+      appearance={proven ? 'success' : 'information'}
+      title={GUIDE_TITLES[guide.kind]}
+    >
+      <Text weight="bold">{guide.fix}</Text>
+      <Text>
+        {proven
+          ? `Fixed ${plural(guide.fixedCount, 'similar ticket')}${guide.fixedBy ? `, most recently by ${guide.fixedBy}` : ''}.`
+          : `Recorded on ${plural(guide.fixedCount, 'similar ticket')}. The fix is not verified yet.`}
+      </Text>
+      {guide.sameFirmware && (
+        <Text>Your display has the same model and firmware as those tickets.</Text>
+      )}
+    </SectionMessage>
+  );
+};
+
+const ListCard = ({ guide, items, appearance }) => (
+  <SectionMessage appearance={appearance} title={GUIDE_TITLES[guide.kind]}>
+    {items.map((item) => (
+      <Text key={item}>· {item}</Text>
+    ))}
+  </SectionMessage>
+);
+
+const Progress = ({ route }) => (
+  <Stack space="space.100">
+    <Inline space="space.075" alignBlock="center" shouldWrap>
+      {PROGRESS_STEPS.map((step, i) => (
+        <React.Fragment key={step}>
+          {i > 0 && <Text>›</Text>}
+          <Lozenge appearance={i === 0 ? 'new' : 'default'}>
+            {step === 'Assigned' && route.teamName ? `Assigned to ${route.teamName}` : step}
+          </Lozenge>
+        </React.Fragment>
+      ))}
+    </Inline>
+    {route.decision === 'add' && route.duplicateKey ? (
+      <Text>
+        {`Your report joins ${route.duplicateKey}, which is already open with ${plural(route.duplicateCount, 'similar ticket')}.`}
+      </Text>
+    ) : (
+      <Text>{route.text}.</Text>
+    )}
+    <Text>
+      {route.teamName
+        ? `It goes to ${route.teamName}${route.assigneeName ? `, most likely to ${route.assigneeName}` : ''}.`
+        : "No team is linked to this project, so it goes to the project's triage queue."}
+    </Text>
+  </Stack>
+);
+
+export const GateGuide = ({ guide }) => (
+  <Stack space="space.200">
+    {(guide.kind === GUIDE_KIND.PROVEN || guide.kind === GUIDE_KIND.FIXED) && (
+      <FixCard guide={guide} />
+    )}
+    {guide.kind === GUIDE_KIND.CHECKS && (
+      <ListCard guide={guide} items={guide.checks} appearance="information" />
+    )}
+    {guide.kind === GUIDE_KIND.NEED_INFO && (
+      <ListCard guide={guide} items={guide.hints} appearance="warning" />
+    )}
+    {guide.kind === GUIDE_KIND.NORMAL && <Text>{GUIDE_TITLES[GUIDE_KIND.NORMAL]}.</Text>}
+    {guide.kind !== GUIDE_KIND.NORMAL && (
+      <Stack space="space.100">
+        <Heading as="h4">
+          {guide.kind === GUIDE_KIND.NEED_INFO ? 'After you add it' : 'If it still happens'}
+        </Heading>
+        <Progress route={guide.route} />
+      </Stack>
+    )}
+  </Stack>
+);
