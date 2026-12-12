@@ -90,6 +90,12 @@ func BuildReport(sys System, d Display, events []Event, now time.Time) string {
 	return b.String()
 }
 
+// HasEvidence tells whether the report would hold anything the app can analyze: the display's
+// EDID or a recent event. With neither, the report is only header lines.
+func HasEvidence(d Display, events []Event, now time.Time) bool {
+	return len(d.EDID) >= edidBlock || len(RecentEvents(events, now)) > 0
+}
+
 // RecentEvents keeps known events from the last day before now, oldest first, at most maxEvents
 // (the most recent ones).
 func RecentEvents(events []Event, now time.Time) []Event {

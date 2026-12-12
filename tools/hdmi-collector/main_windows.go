@@ -146,7 +146,7 @@ func run() int {
 		return 1
 	}
 	if len(displays) == 0 {
-		fmt.Println("No external display is connected. Connect the HDMI display, turn it on and run this again.")
+		fmt.Println("No external display is connected. There is nothing to read, so nothing was copied. Connect the HDMI display, turn it on and run this again.")
 		return 1
 	}
 	d := pickDisplay(displays)
@@ -155,7 +155,13 @@ func run() int {
 	if err != nil {
 		fmt.Println("Could not read Windows events, so the report has the PC and display details only:", err)
 	}
-	report := BuildReport(systemInfo(d.adapter), d.Display, events, time.Now())
+	now := time.Now()
+	if !HasEvidence(d.Display, events, now) {
+		fmt.Println("There is nothing to read for this display: Windows has no display details (EDID) for it and no sleep resume or display driver recovery from the last day.")
+		fmt.Println("No report was made and nothing was copied. Reconnect the HDMI cable, turn the display on and run this again.")
+		return 1
+	}
+	report := BuildReport(systemInfo(d.adapter), d.Display, events, now)
 
 	fmt.Println(report)
 	if path, err := saveReport(report); err == nil {

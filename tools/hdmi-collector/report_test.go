@@ -107,6 +107,21 @@ func TestBuildReportWithoutEdidOrEvents(t *testing.T) {
 	}
 }
 
+func TestHasEvidence(t *testing.T) {
+	now := time.Date(2026, 12, 12, 12, 0, 0, 0, time.UTC)
+	bare := Display{Name: "Projector", Port: "HDMI"}
+	old := []Event{{Time: now.Add(-48 * time.Hour), Kind: EventResume}}
+	if HasEvidence(bare, nil, now) || HasEvidence(bare, old, now) {
+		t.Fatal("no EDID and no recent event is nothing to read")
+	}
+	if !HasEvidence(Display{EDID: testEdid()}, nil, now) {
+		t.Fatal("an EDID is something to read")
+	}
+	if !HasEvidence(bare, []Event{{Time: now, Kind: EventResume}}, now) {
+		t.Fatal("a recent event is something to read")
+	}
+}
+
 func TestRecentEventsKeepsNewest(t *testing.T) {
 	now := time.Date(2026, 12, 12, 12, 0, 0, 0, time.UTC)
 	var events []Event
