@@ -129,7 +129,8 @@ type candidate struct {
 
 func main() {
 	fmt.Println("HDMI Log Analyzer - PC report tool " + version)
-	fmt.Println("Reads display details and recent display events on this PC. Nothing is installed or changed.")
+	fmt.Println("Reads this PC model, Windows version, graphics card and driver, the display details and recent sleep and display driver events.")
+	fmt.Println("It copies a report to the clipboard and saves the same text as " + reportFile + " next to this tool. It installs and changes nothing else.")
 	fmt.Println()
 	code := run()
 	fmt.Println()

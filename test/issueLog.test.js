@@ -6,6 +6,7 @@ import { ISSUE_TEXT } from '../src/core/constant/jira';
 import { findIssueLog } from '../src/flows/issueLog';
 import { getIssueTexts } from '../src/services/jira';
 import { sampleById } from '../src/data/samples';
+import { pcReport } from './fixtures/pcReport';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
 
@@ -91,6 +92,20 @@ describe('findLogInText', () => {
 
   it('EDID 머리가 아닌 hex 는 버린다', () => {
     expect(findLogInText('ab'.repeat(128))).toBeNull();
+  });
+});
+
+describe('수집 프로그램이 만든 PC 리포트', () => {
+  it('이벤트가 한 줄이어도 로그로 읽는다 (일반 로그는 두 줄부터)', () => {
+    const one = pcReport('21:25:00.000 SRC RESUME');
+    expect(findLogInText(prose(one))).toMatchObject({ events: 1 });
+    expect(findLogInText(prose('21:25:00.000 SRC RESUME'))).toBeNull();
+  });
+
+  it('이벤트가 없으면 EDID 와 기기 정보를 돌려준다', () => {
+    const found = findLogInText(prose(pcReport()));
+    expect(found.edidHex).toEqual(expect.any(String));
+    expect(found.specs).toMatchObject({ capture: 'pc-windows', sink: 'Kite27' });
   });
 });
 

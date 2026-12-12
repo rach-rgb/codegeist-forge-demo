@@ -7,6 +7,7 @@ import { MAX_EDID_HEX_CHARS } from '../src/core/constant/limits';
 import { parseLog, parseAttrs } from '../src/core/analysis/parser';
 import { sampleById, SAMPLES } from '../src/data/samples';
 import HISTORY from '../src/demo/history.json';
+import { isPcWindowsCapture } from '../src/core/analysis/stages';
 import { pcReport } from './fixtures/pcReport';
 
 const sample = (id) => sampleById(id).text;
@@ -249,6 +250,13 @@ describe('데이터 규칙: 샘플과 데모 이력', () => {
 const log = (...lines) => lines.join('\n');
 
 describe('로그 출처(# capture=): 볼 수 없는 단계는 실패로 세지 않는다', () => {
+  it('Windows PC 리포트 출처는 대소문자와 앞뒤 공백 없이 pc-windows 만 인정한다', () => {
+    expect(isPcWindowsCapture('pc-windows')).toBe(true);
+    expect(isPcWindowsCapture('PC-Windows')).toBe(true);
+    expect(isPcWindowsCapture('pc-linux')).toBe(false);
+    expect(isPcWindowsCapture(undefined)).toBe(false);
+  });
+
   it('Windows PC 리포트는 모든 단계를 보이지 않음으로 두고, 기록된 이벤트로만 판정한다', () => {
     const a = analyzeLog(
       pcReport(

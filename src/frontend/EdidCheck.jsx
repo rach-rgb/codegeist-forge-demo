@@ -1,7 +1,7 @@
 import React from 'react';
 import { Heading, Inline, Lozenge, Stack, Text } from '@forge/react';
 import { headerLabel, headerValue } from '../core/analysis/ticket';
-import { CAPTURE } from '../core/constant/stages';
+import { isPcWindowsCapture } from '../core/analysis/stages';
 
 /**
  * EDID display information, shared by the analysis view and the EDID-only check on the project page.
@@ -58,13 +58,13 @@ export const EdidSection = ({ edid }) => {
 /** Result when only an EDID was given (project page or issue panel): display information and video mode fit. */
 export const EdidOnlyResult = ({ edidOnly, title = '2. Display check' }) => {
   const specs = Object.entries(edidOnly.specs ?? {});
-  const pcReport = String(edidOnly.specs?.capture ?? '').toLowerCase() === CAPTURE.PC_WINDOWS;
+  const pcReport = isPcWindowsCapture(edidOnly.specs?.capture);
   return (
     <Stack space="space.150">
       <Heading as="h3">{title}</Heading>
       <Text>
         {pcReport
-          ? 'No display events were recorded on this PC in the last day, so this checks what the display advertises. It is not a failure diagnosis.'
+          ? 'The PC report has no display events, so this checks what the display advertises. It is not a failure diagnosis.'
           : 'Only an EDID was given, so this checks what the display advertises. It is not a failure diagnosis; a connection log is needed to diagnose a problem.'}
       </Text>
       {specs.length > 0 && (

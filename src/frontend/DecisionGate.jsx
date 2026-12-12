@@ -46,7 +46,7 @@ const HistoryList = ({ history }) => {
   if (!history) return null;
   if (!history.items.length) {
     return (
-      <Text>{`No resolved tickets for this stage${history.note ? ` (${history.note})` : ''}. Use "Load demo history" at the top to create simulated history.`}</Text>
+      <Text>{`No resolved tickets for this stage${history.note ? ` (${history.note})` : ''}. Use "Load demo history" at the bottom of the page to create simulated history.`}</Text>
     );
   }
   return (

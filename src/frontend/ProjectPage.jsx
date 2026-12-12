@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import ForgeReconciler, {
-  Button,
   Heading,
   Spinner,
   Inline,
@@ -12,18 +11,14 @@ import ForgeReconciler, {
   Tag,
   TagGroup,
   Text,
-  TextArea,
   Textfield,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
-import { parseLog } from '../core/analysis/parser';
 import { deriveEnrichedAnalysis } from '../core/analysis/enriched';
 import { applyHardwareContextOverrides } from '../core/analysis/signalTelemetry';
 import { NO_HARDWARE_PICKS } from '../core/constant/hardware';
 import { INVOKE } from '../core/constant/invoke';
-import { STORED_LOG_CHARS } from '../core/constant/storage';
 import { VERDICT } from '../core/constant/verdict';
-import { CAPTURE } from '../core/constant/stages';
 import { PC_LOG } from './constant/logSource';
 import { AnalysisView } from './AnalysisView';
 import { CaseConfirmation } from './CaseConfirmation';
@@ -32,15 +27,11 @@ import { DemoHistory } from './DemoHistory';
 import { EdidOnlyResult } from './EdidCheck';
 import { ErrorMessage } from './ErrorMessage';
 import { HardwareContextPicker } from './HardwareContextPicker';
-import { LogSource } from './LogSource';
+import { LogInput } from './LogInput';
 
 /** Project page: demo history, log/EDID input, analysis, decision gate, and case confirmation */
 
 const HARDWARE_GATE_DEBOUNCE_MS = 350;
-
-/** 붙여넣은 글이 수집 프로그램이 만든 PC 리포트(머리줄 capture=pc-windows)인지 */
-const looksLikePcReport = (text) =>
-  String(parseLog(text).header.capture ?? '').toLowerCase() === CAPTURE.PC_WINDOWS;
 
 const TicketPreview = ({ text, draft, priorities, gate, onCreated, onGateChanged }) => {
   const [summary, setSummary] = useState(draft.summary);
@@ -183,8 +174,6 @@ const App = () => {
   const [samples, setSamples] = useState([]);
   const [choice, setChoice] = useState(null);
   const [text, setText] = useState('');
-  // 샘플 로그는 접어 두고, 사용자가 펼친 샘플 id 를 기억합니다.
-  const [openSample, setOpenSample] = useState(null);
   const [result, setResult] = useState(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [error, setError] = useState(null);
@@ -277,20 +266,17 @@ const App = () => {
   const pickSample = (sample) => {
     if (!sample) return;
     setChoice(sample.id);
-    setOpenSample(null);
     setText(sample.text);
     reset();
   };
 
   const pickPcLog = () => {
+    // 이미 PC 로그를 고른 뒤에는 붙여넣은 글과 분석 결과를 지우지 않습니다.
+    if (choice === PC_LOG) return;
     setChoice(PC_LOG);
     setText('');
     reset();
   };
-
-  const isSample = samples.some((s) => s.id === choice);
-  const showLog = !isSample || openSample === choice;
-  const symptom = isSample ? parseLog(text).header.symptom : null;
 
   const analyze = async () => {
     setAnalyzing(true);
@@ -326,65 +312,22 @@ const App = () => {
     <Stack space="space.300">
       <Stack space="space.100">
         <Heading as="h3">1. Log input</Heading>
-        <LogSource
+        <LogInput
           samples={samples}
           choice={choice}
+          text={text}
+          analyzing={analyzing}
+          analyzed={Boolean(result)}
+          error={error}
           onPickSample={pickSample}
           onPickPcLog={pickPcLog}
+          onTextChange={(value) => {
+            setText(value);
+            if (choice !== PC_LOG) setChoice(null);
+            reset();
+          }}
+          onAnalyze={analyze}
         />
-        {symptom && <Text>Symptom: {symptom}</Text>}
-        {isSample && (
-          <Inline>
-            <Button appearance="subtle" onClick={() => setOpenSample(showLog ? null : choice)}>
-              {showLog ? 'Hide log' : 'Show log'}
-            </Button>
-          </Inline>
-        )}
-        {showLog && (
-          <Stack space="space.050">
-            <Label labelFor="log-text">Log</Label>
-            <TextArea
-              id="log-text"
-              value={text}
-              isMonospaced
-              minimumRows={12}
-              placeholder={
-                choice === PC_LOG
-                  ? 'Paste the PC report here'
-                  : 'Paste an HDMI log, or choose a sample above'
-              }
-              onChange={(e) => {
-                setText(e.target.value);
-                if (choice !== PC_LOG) setChoice(null);
-                reset();
-              }}
-            />
-          </Stack>
-        )}
-        {choice === PC_LOG && text.trim() && !looksLikePcReport(text) && (
-          <SectionMessage appearance="warning" title="This doesn't look like a PC report">
-            <Text>Run the PC report tool again and paste exactly what it copies.</Text>
-          </SectionMessage>
-        )}
-        {text.length > STORED_LOG_CHARS && (
-          <SectionMessage appearance="warning" title="This log is very long">
-            <Text>
-              The issue panel keeps only the first {STORED_LOG_CHARS.toLocaleString()} characters.
-              Trim lines far from the problem if the end of the log matters.
-            </Text>
-          </SectionMessage>
-        )}
-        <Inline>
-          <LoadingButton
-            appearance={result ? 'default' : 'primary'}
-            isLoading={analyzing}
-            isDisabled={!text.trim()}
-            onClick={analyze}
-          >
-            Analyze
-          </LoadingButton>
-        </Inline>
-        {error && <ErrorMessage>{error}</ErrorMessage>}
       </Stack>
 
       {result?.edidOnly && <EdidOnlyResult edidOnly={result.edidOnly} />}

@@ -23,17 +23,19 @@ const COLLECTOR_DOWNLOAD_URL =
   'https://github.com/rach-rgb/codegeist-forge-demo/releases/latest/download/hdmi-collector.exe';
 
 const PcLogSteps = () => (
-  <SectionMessage appearance="information" title="Check my PC works on Windows only">
+  <SectionMessage appearance="information" title="How Check my PC works">
     <List type="ordered">
       <ListItem>
         <Link href={COLLECTOR_DOWNLOAD_URL} openNewTab>
           Download the PC report tool
         </Link>{' '}
-        and run it on the Windows PC connected to the display. If Windows warns about an unknown
-        app, select More info, then Run anyway.
+        and run it on the PC connected to the display. If Windows warns about an unknown app, select
+        More info, then Run anyway.
       </ListItem>
       <ListItem>
-        It copies a report of your PC and display. Nothing is installed or changed.
+        It reads your PC model, Windows version, graphics card and driver, the display details and
+        recent sleep and display driver events, copies them as a report and saves the same text next
+        to the tool. It installs and changes nothing else.
       </ListItem>
       <ListItem>Paste the report below and select Analyze.</ListItem>
     </List>

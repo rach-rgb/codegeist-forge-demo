@@ -1,6 +1,7 @@
 import { minEvidenceOf } from '../analysis/rules';
 import { buildSummary, summarySuffix, summaryTag } from '../analysis/ticket';
-import { CAPTURE, CAPTURE_HINTS } from '../constant/stages';
+import { CAPTURE_HINTS } from '../constant/stages';
+import { isPcWindowsCapture } from '../analysis/stages';
 import { recommendAssignee } from './history';
 import { VERDICT } from '../constant/verdict';
 import { STAGE_STATUS } from '../constant/stages';
@@ -62,7 +63,7 @@ export function holdHints(analysis) {
     );
   const capture = String(analysis.header?.capture ?? '').toLowerCase();
   // Windows 는 요청 모드를 기록하지 않고, 증상 요청은 출처 안내(CAPTURE_HINTS)에 들어 있습니다.
-  const pcWindows = capture === CAPTURE.PC_WINDOWS;
+  const pcWindows = isPcWindowsCapture(capture);
   if (!analysis.header?.symptom && !pcWindows)
     hints.push('Add a symptom (what the user saw) to the header line.');
   if (!analysis.requestedMode && !pcWindows)
