@@ -47,6 +47,13 @@ describe('Jira 에 그냥 붙여 넣은 로그 (머리줄이 제목으로 바뀜
   });
 });
 
+describe('로그 머리줄이 아닌 제목', () => {
+  it('"# " 를 붙이지 않는다', () => {
+    const body = doc([{ type: 'heading', attrs: { level: 3 }, content: [text('Analysis')] }]);
+    expect(adfToText(body)).toBe('Analysis\n');
+  });
+});
+
 describe('logLinesOf', () => {
   it('설명 문장은 버리고 머리줄과 알려진 이벤트 줄만 남긴다', () => {
     const lines = logLinesOf(

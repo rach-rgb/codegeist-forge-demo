@@ -63,8 +63,12 @@ function outcomeSentence(events, requestedMode) {
     return `Video was off at the end of the log (line ${video.line}).`;
   const shown = video.attrs.mode;
   if (!shown) return `Video came on (line ${video.line}).`;
+  // "1920x1080@60Hz" 와 "1920x1080@60" 은 같은 모드로 봅니다.
+  const sameMode = (mode) => String(mode).toLowerCase().replace(/hz$/, '');
   const lower =
-    requestedMode && requestedMode !== shown ? ` instead of the requested ${requestedMode}` : '';
+    requestedMode && sameMode(requestedMode) !== sameMode(shown)
+      ? ` instead of the requested ${requestedMode}`
+      : '';
   return `Video came on at ${shown}${lower} (line ${video.line}).`;
 }
 

@@ -76,7 +76,12 @@ export const EmptyPanel = ({ found, onLoaded }) => {
         </>
       )}
       {error && <ErrorMessage>{error}</ErrorMessage>}
-      {edidOnly && <EdidOnlyResult edidOnly={edidOnly} title="Display check" />}
+      {edidOnly && (
+        <>
+          <Text>This check is not saved. It disappears when you close the panel.</Text>
+          <EdidOnlyResult edidOnly={edidOnly} title="Display check" />
+        </>
+      )}
     </Stack>
   );
 };

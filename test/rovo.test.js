@@ -262,7 +262,27 @@ describe('analyze-hdmi-log', () => {
   });
 });
 
+describe('판정 게이트 action 에 EDID 만 넘긴 경우', () => {
+  it('logText 나 edidHex 로 와도 로그를 달라고 하고 쓰지 않는다', async () => {
+    const hex = synthesizeEdidHex();
+    for (const result of [
+      await findRelatedContext({ logText: hex, projectKey: 'NQ' }),
+      await createOrAddEvidence({ edidHex: hex, projectKey: 'NQ' }, {}),
+    ]) {
+      expect(result.error).toMatch('Only display EDID data was given');
+    }
+    expect(requestJira).not.toHaveBeenCalled();
+  });
+});
+
 describe('diagnosis.situation', () => {
+  it('표기만 다른 모드(Hz)는 낮아졌다고 말하지 않는다', async () => {
+    const logText =
+      '10:00:00 SRC MODE_REQUEST mode=1920x1080@60\n10:00:01 SNK VIDEO state=ON mode=1920x1080@60Hz';
+    const { diagnosis } = await analyzeHdmiLog({ logText });
+    expect(diagnosis.situation.summary).not.toContain('instead of');
+  });
+
   it('PC 로그면 이 로그로 볼 수 없는 것과 더 물어볼 것을 알려 준다', async () => {
     const { diagnosis } = await analyzeHdmiLog({ sampleId: 'pc-driver-reset' });
     expect(diagnosis.situation.summary).toMatch(
