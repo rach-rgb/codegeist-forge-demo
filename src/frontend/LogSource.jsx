@@ -46,12 +46,7 @@ export const LogSource = ({ samples, choice, onPickSample, onPickPcLog }) => {
     <Stack space="space.150">
       <Stack space="space.075">
         <Inline space="space.100" alignBlock="center" shouldWrap>
-          <Button
-            appearance="discovery"
-            spacing="default"
-            isSelected={choice === PC_LOG}
-            onClick={onPickPcLog}
-          >
+          <Button appearance="discovery" spacing="default" onClick={onPickPcLog}>
             Check my PC
           </Button>
           <Lozenge appearance="new" isBold>
