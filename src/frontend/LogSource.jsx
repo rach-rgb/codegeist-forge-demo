@@ -24,10 +24,6 @@ const PcLogSteps = () => (
       Nothing is installed or changed.
     </Text>
     <Text>3. Paste the report below and click Analyze.</Text>
-    <Text>
-      Windows does not record hot-plug, display data reads, link training, HDCP or when video turns
-      off, so those steps are left out of the analysis.
-    </Text>
   </Stack>
 );
 
