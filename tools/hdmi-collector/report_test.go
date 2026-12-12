@@ -89,6 +89,16 @@ func TestBuildReport(t *testing.T) {
 	}
 }
 
+func TestDisplayNamePrefersEdidName(t *testing.T) {
+	d := Display{Name: "Generic PnP Monitor", EDID: testEdid()}
+	if got := displayName(d); got != "LG ULTRAGEAR" {
+		t.Fatalf("got %q", got)
+	}
+	if got := displayName(Display{Name: "Generic PnP Monitor"}); got != "Generic PnP Monitor" {
+		t.Fatalf("without EDID got %q", got)
+	}
+}
+
 func TestBuildReportWithoutEdidOrEvents(t *testing.T) {
 	now := time.Date(2026, 12, 12, 12, 0, 0, 0, time.UTC)
 	got := BuildReport(System{}, Display{Name: "Projector", Port: "DisplayPort"}, nil, now)

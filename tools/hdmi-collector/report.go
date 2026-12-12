@@ -130,14 +130,15 @@ func modeText(d Display) string {
 	return mode
 }
 
-// displayName is the monitor name Windows reported, else the name in the EDID, else the
-// manufacturer and product code from the EDID.
+// displayName is the monitor name in the EDID, else the name Windows reported, else the
+// manufacturer and product code from the EDID. Windows shows "Generic PnP Monitor" for displays
+// it has no specific driver for, so the EDID name is the more accurate one.
 func displayName(d Display) string {
-	if strings.TrimSpace(d.Name) != "" {
-		return d.Name
-	}
 	if name := EdidName(d.EDID); name != "" {
 		return name
+	}
+	if strings.TrimSpace(d.Name) != "" {
+		return d.Name
 	}
 	return EdidProductID(d.EDID)
 }

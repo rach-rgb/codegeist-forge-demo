@@ -31,7 +31,8 @@ jobs:
         run: |
           go test ./...
           GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -X main.version=${TAG#collector-v}" -o ../../hdmi-collector.exe .
-          sha256sum ../../hdmi-collector.exe > ../../hdmi-collector.exe.sha256
+          cd ../..
+          sha256sum hdmi-collector.exe > hdmi-collector.exe.sha256
       - name: Publish release
         run: |
           if gh release view "$TAG" >/dev/null 2>&1; then
