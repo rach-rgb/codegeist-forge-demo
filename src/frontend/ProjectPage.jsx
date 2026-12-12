@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import ForgeReconciler, {
+  Button,
   Heading,
   Spinner,
   Inline,
@@ -182,6 +183,8 @@ const App = () => {
   const [samples, setSamples] = useState([]);
   const [choice, setChoice] = useState(null);
   const [text, setText] = useState('');
+  // 샘플 로그는 접어 두고, 사용자가 펼친 샘플 id 를 기억합니다.
+  const [openSample, setOpenSample] = useState(null);
   const [result, setResult] = useState(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [error, setError] = useState(null);
@@ -274,6 +277,7 @@ const App = () => {
   const pickSample = (sample) => {
     if (!sample) return;
     setChoice(sample.id);
+    setOpenSample(null);
     setText(sample.text);
     reset();
   };
@@ -283,6 +287,10 @@ const App = () => {
     setText('');
     reset();
   };
+
+  const isSample = samples.some((s) => s.id === choice);
+  const showLog = !isSample || openSample === choice;
+  const symptom = isSample ? parseLog(text).header.symptom : null;
 
   const analyze = async () => {
     setAnalyzing(true);
@@ -324,23 +332,35 @@ const App = () => {
           onPickSample={pickSample}
           onPickPcLog={pickPcLog}
         />
-        <Label labelFor="log-text">Log</Label>
-        <TextArea
-          id="log-text"
-          value={text}
-          isMonospaced
-          minimumRows={12}
-          placeholder={
-            choice === PC_LOG
-              ? 'Paste the PC report here'
-              : 'Paste an HDMI log, or choose a sample above'
-          }
-          onChange={(e) => {
-            setText(e.target.value);
-            if (choice !== PC_LOG) setChoice(null);
-            reset();
-          }}
-        />
+        {symptom && <Text>Symptom: {symptom}</Text>}
+        {isSample && (
+          <Inline>
+            <Button appearance="subtle" onClick={() => setOpenSample(showLog ? null : choice)}>
+              {showLog ? 'Hide log' : 'Show log'}
+            </Button>
+          </Inline>
+        )}
+        {showLog && (
+          <Stack space="space.050">
+            <Label labelFor="log-text">Log</Label>
+            <TextArea
+              id="log-text"
+              value={text}
+              isMonospaced
+              minimumRows={12}
+              placeholder={
+                choice === PC_LOG
+                  ? 'Paste the PC report here'
+                  : 'Paste an HDMI log, or choose a sample above'
+              }
+              onChange={(e) => {
+                setText(e.target.value);
+                if (choice !== PC_LOG) setChoice(null);
+                reset();
+              }}
+            />
+          </Stack>
+        )}
         {choice === PC_LOG && text.trim() && !looksLikePcReport(text) && (
           <SectionMessage appearance="warning" title="This doesn't look like a PC report">
             <Text>Run the PC report tool again and paste exactly what it copies.</Text>
