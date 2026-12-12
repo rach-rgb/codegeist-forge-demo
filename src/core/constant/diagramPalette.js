@@ -19,4 +19,5 @@ export const GATE_FLOW_PALETTE = {
   empty: { bg: '#F7F8F9', border: '#8590A2', text: '#44546F', label: '#44546F' },
   result: { bg: '#FFFFFF', border: '#0C66E4', text: '#09326C', label: '#0C66E4' },
   highlight: '#0C66E4',
+  surface: { bg: '#FFFFFF', border: '#DCDFE4' },
 };

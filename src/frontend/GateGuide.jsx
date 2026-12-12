@@ -1,5 +1,14 @@
 import React from 'react';
-import { Heading, Inline, Link, Lozenge, SectionMessage, Stack, Text } from '@forge/react';
+import {
+  Heading,
+  Link,
+  List,
+  ListItem,
+  ProgressTracker,
+  SectionMessage,
+  Stack,
+  Text,
+} from '@forge/react';
 import { GUIDE_KIND, GUIDE_TITLES, PROGRESS_STEPS } from '../core/constant/gateGuide';
 
 /**
@@ -49,24 +58,26 @@ const FixCard = ({ guide }) => {
 
 const ListCard = ({ guide, items, appearance }) => (
   <SectionMessage appearance={appearance} title={GUIDE_TITLES[guide.kind]}>
-    {items.map((item) => (
-      <Text key={item}>· {item}</Text>
-    ))}
+    <List type="unordered">
+      {items.map((item) => (
+        <ListItem key={item}>{item}</ListItem>
+      ))}
+    </List>
   </SectionMessage>
 );
 
+/** 처리 단계 미리보기: 아직 올리기 전이므로 첫 단계만 현재로 표시합니다. */
+const progressItems = (route) =>
+  PROGRESS_STEPS.map((step, i) => ({
+    id: step,
+    label: step === 'Assigned' && route.teamName ? `Assigned to ${route.teamName}` : step,
+    percentageComplete: 0,
+    status: i === 0 ? 'current' : 'unvisited',
+  }));
+
 const Progress = ({ route }) => (
   <Stack space="space.100">
-    <Inline space="space.075" alignBlock="center" shouldWrap>
-      {PROGRESS_STEPS.map((step, i) => (
-        <React.Fragment key={step}>
-          {i > 0 && <Text>›</Text>}
-          <Lozenge appearance={i === 0 ? 'new' : 'default'}>
-            {step === 'Assigned' && route.teamName ? `Assigned to ${route.teamName}` : step}
-          </Lozenge>
-        </React.Fragment>
-      ))}
-    </Inline>
+    <ProgressTracker label="How your report is handled" items={progressItems(route)} />
     {route.decision === 'add' && route.duplicateKey ? (
       <Text>
         Your report joins {ticketLink(route.duplicateKey, route.duplicateUrl)}, which is already

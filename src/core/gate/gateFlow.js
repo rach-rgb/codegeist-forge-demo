@@ -169,6 +169,7 @@ export function buildGateFlowSvg(flow) {
   const list = flow.boxes;
   const width = PAD * 2 + list.length * BOX_W + (list.length - 1) * GAP;
   const height = PAD * 2 + BOX_H;
+  const surface = `<rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" rx="12" fill="${GATE_FLOW_PALETTE.surface.bg}" stroke="${GATE_FLOW_PALETTE.surface.border}" />`;
   const parts = list.map((box, i) => {
     const x = PAD + i * (BOX_W + GAP);
     const y = PAD;
@@ -191,5 +192,5 @@ export function buildGateFlowSvg(flow) {
       arrow
     );
   });
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="How the decision was reached">${parts.join('')}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="How the decision was reached">${surface}${parts.join('')}</svg>`;
 }
