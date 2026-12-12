@@ -22,6 +22,9 @@
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File .\Collect-HdmiLogs.ps1 -Days 14
+
+.EXAMPLE
+  powershell -ExecutionPolicy Bypass -File .\Collect-HdmiLogs.ps1 -Days 1 -ForJira -Symptom "No picture after sleep"
 #>
 [CmdletBinding()]
 param(
@@ -29,7 +32,10 @@ param(
   [int]$Days = 7,
   [int]$MaxEventsPerSource = 500,
   [switch]$IncludeSerial,
-  [switch]$KeepHostInfo
+  [switch]$KeepHostInfo,
+  [switch]$ForJira,
+  [int]$Minutes = 30,
+  [string]$Symptom = ''
 )
 
 Set-StrictMode -Version 2.0
@@ -323,4 +329,8 @@ Write-TextFile 'manifest.json' ((ConvertTo-Json $manifest -Depth 8) + "`n")
 Write-Host ('Saved to {0}' -f $StampDir)
 foreach ($item in $Items) {
   Write-Host ('  [{0}] {1} ({2})' -f $item.status, $item.source, $item.count)
+}
+
+if ($ForJira) {
+  & (Join-Path $PSScriptRoot 'ConvertTo-AppLog.ps1') -CaptureDir $StampDir -Minutes $Minutes -Symptom $Symptom
 }

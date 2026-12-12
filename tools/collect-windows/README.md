@@ -17,6 +17,19 @@ powershell -ExecutionPolicy Bypass -File .\Collect-HdmiLogs.ps1 -Days 14
 | `-IncludeSerial`      | 끔     | EDID 시리얼을 지우지 않음. 본인 PC 안에서만 쓰세요 |
 | `-KeepHostInfo`       | 끔     | 이벤트 문구의 호스트명·사용자명을 지우지 않음      |
 
+## Jira에 붙여 넣을 로그 만들기
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\Collect-HdmiLogs.ps1 -Days 1 -ForJira -Symptom "절전 후 화면이 안 나옴"
+```
+
+수집한 뒤 `ConvertTo-AppLog.ps1`이 앱 로그 형식의 `jira-log.txt`를 만들고 클립보드에 복사합니다. Jira 이슈 설명에 붙여 넣으면 HDMI Analysis 패널이 찾아 분석합니다.
+
+- 최근 30분 기록만 담습니다(`-Minutes`로 변경).
+- 담는 것: 절전 복귀, 모니터 장치 시작·제거(HPD 근사), 디스플레이 드라이버 복구, 수집 시점의 화면 상태, 외부 모니터의 EDID. Windows 이벤트 문구는 옮기지 않습니다.
+- 외부 HDMI·DisplayPort 모니터가 켜져 있지 않으면 디스플레이 정보 없이 만들고 경고를 냅니다.
+- 해상도는 외부 모니터만 켜져 있을 때 적습니다. Windows가 어댑터 단위로만 알려 주기 때문입니다.
+
 ## 수집하는 것
 
 | 파일                                              | 출처                                                 | 내용                                                                                             |

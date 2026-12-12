@@ -16,7 +16,7 @@ HDMI Display Evidence Agent: an Atlassian Forge app (Jira project page + issue p
 - `src/data/` — static input values: `samples.js` (built-in Simulated sample logs).
 - `src/frontend/` — UI Kit screens (`constant/` holds UI color mappings): `ProjectPage.jsx` (`jira:projectPage`), `IssuePanel.jsx` (`jira:issuePanel`), shared components.
 - `test/` — Jest tests, one file per area; `test/forgeApiMock.js` mocks `@forge/api`.
-- `tools/collect-windows/` — standalone PowerShell script that captures real HDMI evidence on Windows (raw files plus manifest, personal data scrubbed). Not part of the Forge bundle.
+- `tools/collect-windows/` — standalone PowerShell script that captures real HDMI evidence on Windows (raw files plus manifest, personal data scrubbed); `ConvertTo-AppLog.ps1` (`-ForJira`) turns a capture into the app's log format for pasting into a Jira issue. Not part of the Forge bundle.
 - `docs/` — design documents (Korean).
 
 ## Coding rules
