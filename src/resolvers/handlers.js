@@ -1,8 +1,7 @@
 import { analyzeAndValidate } from '../core/analysis';
 import { evaluateEdidModes } from '../core/analysis/bandwidthMatrix';
-import { edidOnlyHex, parseEdidHex } from '../core/analysis/edid';
+import { edidOnlyHex, headerSpecs, parseEdidHex } from '../core/analysis/edid';
 import { buildInjectedBadClaim, validateReport } from '../core/analysis/causalValidator';
-import { generateSeededLog, SCENARIO_CATALOG } from '../core/analysis/logGenerator';
 import { buildOutcomeComment, buildTicketDraft } from '../core/analysis/ticket';
 import { CAUSE_CATEGORY_LABELS } from '../core/constant/knowledge';
 import { MAX_EDID_HEX_CHARS } from '../core/constant/limits';
@@ -37,8 +36,6 @@ import { addComment, getIssueDone, getIssueProperty, setIssueProperty } from '..
 
 /** validateClaim 이 검사하는 주장 길이 한도 */
 const CLAIM_MAX_CHARS = 2000;
-const DEFAULT_SEED = 42;
-const SEED_MAX_CHARS = 40;
 
 const fail = (error) => ({ error });
 const NO_PROJECT = 'Could not find the project. Run this from the project page.';
@@ -64,7 +61,7 @@ export async function getSamples() {
 
 /**
  * invoke('analyzeLog', { text }): 저장 없이 분석 결과와 티켓 초안만 돌려줍니다.
- * 로그 없이 EDID 만 넣었으면 { edidOnly: { edid, sinkSpec, modes } } (디스플레이 정보와 모드별 가능 여부)를 돌려줍니다.
+ * 로그 없이 EDID 만 넣었으면 { edidOnly: { edid, specs, sinkSpec, modes } } (디스플레이 정보, 머리줄 기기 정보, 모드별 가능 여부)를 돌려줍니다.
  */
 export async function analyzeLog({ payload }) {
   const text = payload?.text ?? '';
@@ -75,7 +72,7 @@ export async function analyzeLog({ payload }) {
       return fail('This EDID is too long. Paste the EDID of one display only.');
     const edid = parseEdidHex(edidHex);
     if (!edid) return fail('This is not an EDID. Paste at least 128 bytes of the display EDID.');
-    return { edidOnly: { edid, ...evaluateEdidModes(edid) } };
+    return { edidOnly: { edid, specs: headerSpecs(text), ...evaluateEdidModes(edid) } };
   }
   const analysis = analyzeAndValidate(text);
   return { analysis, draft: buildTicketDraft(analysis, text), priorities: PRIORITY_ORDER };
@@ -294,7 +291,7 @@ export async function analyzeIssueLog({ context }) {
     });
   }
   const edid = parseEdidHex(found.edidHex);
-  return { edidOnly: { edid, ...evaluateEdidModes(edid) } };
+  return { edidOnly: { edid, specs: found.specs ?? {}, ...evaluateEdidModes(edid) } };
 }
 
 /** invoke('recordOutcome', { outcome }): 이슈 패널에서 재현 결과(Verdict)를 남깁니다. */
@@ -349,26 +346,6 @@ export async function loadDemoHistory({ context }) {
     projectId: project.id,
     accountId: context?.accountId,
   });
-}
-
-/**
- * invoke('generateScenarioLog', { scenarioId?, seed? }):
- * 시나리오와 시드로 결정론적 합성 로그를 만듭니다 (같은 시드 → 같은 로그). 저장하지 않습니다.
- */
-export async function generateScenarioLog({ payload }) {
-  const scenarioId = payload?.scenarioId ?? DEFAULT_SAMPLE_ID;
-  if (!SCENARIO_CATALOG.some((s) => s.id === scenarioId)) {
-    return fail(`Unknown scenario. Use one of: ${SCENARIO_CATALOG.map((s) => s.id).join(', ')}.`);
-  }
-  // 숫자 시드는 숫자로, 그 밖(문자열 시드)은 그대로. 같은 값이면 같은 로그입니다.
-  const raw = String(payload?.seed ?? DEFAULT_SEED).trim() || String(DEFAULT_SEED);
-  const seed = /^\d{1,9}$/.test(raw) ? Number(raw) : raw.slice(0, SEED_MAX_CHARS);
-  return {
-    text: generateSeededLog({ scenarioId, seed }),
-    scenarioId,
-    seed,
-    scenarios: SCENARIO_CATALOG,
-  };
 }
 
 /**

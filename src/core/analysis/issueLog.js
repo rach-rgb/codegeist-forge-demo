@@ -7,7 +7,7 @@ const MIN_LOG_EVENTS = 2;
 
 /**
  * 이슈 설명·코멘트 한 개에서 분석할 것을 찾습니다. 설명 문장은 버리고 로그 줄만 모읍니다.
- * @returns {{ text, events } | { edidHex } | null} 로그(머리줄 + 이벤트 줄), 아니면 EDID hex, 둘 다 없으면 null
+ * @returns {{ text, events } | { edidHex, specs? } | null} 로그(머리줄 + 이벤트 줄), 아니면 EDID hex(머리줄 기기 정보가 있으면 specs), 둘 다 없으면 null
  */
 export function findLogInText(value) {
   const body = restoreLineBreaks(String(value ?? '').slice(0, MAX_LOG_CHARS));
@@ -15,9 +15,11 @@ export function findLogInText(value) {
   const { header, events } = parseLog(text);
   if (events.length >= MIN_LOG_EVENTS) return { text, events: events.length };
 
-  const edidHex = findEdidHexBlock(body) ?? header.edid ?? null;
+  const { edid: headerEdid, ...specs } = header;
+  const edidHex = findEdidHexBlock(body) ?? headerEdid ?? null;
   if (!edidHex || edidHex.length > MAX_EDID_HEX_CHARS) return null;
-  return parseEdidHex(edidHex)?.validHeader ? { edidHex } : null;
+  if (!parseEdidHex(edidHex)?.validHeader) return null;
+  return Object.keys(specs).length ? { edidHex, specs } : { edidHex };
 }
 
 /**

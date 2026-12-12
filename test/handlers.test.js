@@ -3,7 +3,6 @@ import {
   countDemoTickets,
   deleteDemoTickets,
   createTicket,
-  generateScenarioLog,
   analyzeIssueLog,
   getIssueAnalysis,
   getSamples,
@@ -13,10 +12,10 @@ import {
 } from '../src/resolvers/handlers';
 import { STORED_VERSION, toStoredAnalysis } from '../src/flows/tickets';
 import { STORED_LOG_CHARS } from '../src/core/constant/storage';
-import { SCENARIO_CATALOG } from '../src/core/analysis/logGenerator';
 import { analyzeAndValidate, analyzeLog as runAnalysis } from '../src/core/analysis';
 import { synthesizeEdidHex } from '../src/core/analysis/edid';
 import { sampleById } from '../src/data/samples';
+import { pcReport } from './fixtures/pcReport';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
 
@@ -78,7 +77,7 @@ beforeEach(() => {
 });
 
 describe('getSamples', () => {
-  it('샘플 6종을 돌려준다', async () => {
+  it('샘플 5종을 돌려준다', async () => {
     const { samples } = await getSamples();
     expect(samples.map((s) => s.id)).toEqual([
       'frl-fallback',
@@ -86,7 +85,6 @@ describe('getSamples', () => {
       'edid-fail',
       'hpd-storm',
       'normal',
-      'pc-driver-reset',
     ]);
   });
 });
@@ -117,6 +115,17 @@ describe('analyzeLog: EDID 만 넣은 경우', () => {
       expect(result.edidOnly.modes.length).toBeGreaterThan(0);
       expect(result.edidOnly.sinkSpec.label).toEqual(expect.any(String));
     }
+  });
+
+  it('이벤트 없는 PC 리포트는 PC·디스플레이 사양을 함께 돌려준다', async () => {
+    const result = await analyzeLog({ payload: { text: pcReport() } });
+    expect(result.analysis).toBeUndefined();
+    expect(result.edidOnly.specs).toMatchObject({
+      capture: 'pc-windows',
+      sink: 'Kite27',
+      mode: '3840x2160@60',
+    });
+    expect(result.edidOnly.specs.edid).toBeUndefined();
   });
 
   it('EDID 머리가 아닌 hex 덩어리는 머리 오류로 보여준다', async () => {
@@ -483,6 +492,13 @@ describe('이슈 설명·코멘트에 붙인 로그', () => {
     expect(writes()).toHaveLength(0);
   });
 
+  it('설명에 붙인 이벤트 없는 PC 리포트는 사양과 함께 디스플레이 점검 결과를 돌려준다', async () => {
+    issueWith(`Screen flickers.\n${pcReport()}`);
+    const result = await analyzeIssueLog(issueContext);
+    expect(result.edidOnly.specs).toMatchObject({ gpu: 'Contoso Graphics', port: 'HDMI' });
+    expect(writes()).toHaveLength(0);
+  });
+
   it('이미 분석이 있거나 찾은 것이 없으면 쓰지 않는다', async () => {
     issueWith(demoLog, { stored: { verdict: 'issue' } });
     expect((await analyzeIssueLog(issueContext)).error).toMatch('already has an analysis');
@@ -575,19 +591,6 @@ describe('데모 값 채우기 전 삭제', () => {
     requestJira.mockResolvedValue(ok({}));
     await loadDemoHistory(projectContext);
     expect(deletes()).toEqual([]);
-  });
-});
-
-describe('generateScenarioLog', () => {
-  it('같은 시드면 같은 로그, 모르는 시나리오는 고를 수 있는 목록과 함께 오류', async () => {
-    const a = await generateScenarioLog({ payload: { scenarioId: 'frl-black', seed: '7' } });
-    const b = await generateScenarioLog({ payload: { scenarioId: 'frl-black', seed: 7 } });
-    expect(a.text).toBe(b.text);
-    expect(a).toMatchObject({ scenarioId: 'frl-black', seed: 7 });
-    expect(a.scenarios).toBe(SCENARIO_CATALOG);
-    expect((await generateScenarioLog({ payload: { scenarioId: 'nope' } })).error).toMatch(
-      'frl-fallback',
-    );
   });
 });
 

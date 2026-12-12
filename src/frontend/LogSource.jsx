@@ -1,84 +1,54 @@
-import React, { useState } from 'react';
-import { Inline, Label, LoadingButton, Select, Stack, Textfield } from '@forge/react';
-import { invoke } from '@forge/bridge';
-import { SCENARIO_CATALOG } from '../core/analysis/logGenerator';
-import { DEFAULT_SEED, RANDOM_LOG, RANDOM_LOG_LABEL } from './constant/logSource';
-import { ErrorMessage } from './ErrorMessage';
-import { INVOKE } from '../core/constant/invoke';
+import React from 'react';
+import { Link, Select, Stack, Text } from '@forge/react';
+import { PC_LOG } from './constant/logSource';
 
-/** 로그 선택 목록 하나: 내장 샘플과 "랜덤 로그". 시드와 시나리오 입력은 랜덤 로그를 골랐을 때만 보입니다. */
+/** 로그 선택 목록: 내장 샘플과 "내 PC 로그 붙여넣기". PC 로그를 고르면 수집 프로그램 받는 법과 쓰는 법을 보여 줍니다. */
 
-const SCENARIO_OPTIONS = SCENARIO_CATALOG.map((s) => ({ label: s.label, value: s.id }));
+/** Windows 수집 프로그램 (tools/hdmi-collector). GitHub Releases 의 최신 버전을 받습니다. */
+const COLLECTOR_DOWNLOAD_URL =
+  'https://github.com/rach-rgb/codegeist-forge-demo/releases/latest/download/hdmi-collector.exe';
+const PC_LOG_LABEL = 'Paste my PC log';
 
-const RandomLogControls = ({ onGenerated }) => {
-  const [scenarioId, setScenarioId] = useState(SCENARIO_OPTIONS[0].value);
-  const [seed, setSeed] = useState(DEFAULT_SEED);
-  const [generating, setGenerating] = useState(false);
-  const [error, setError] = useState(null);
+const PcLogSteps = () => (
+  <Stack space="space.050">
+    <Text>
+      1.{' '}
+      <Link href={COLLECTOR_DOWNLOAD_URL} openNewTab>
+        Download the PC report tool
+      </Link>{' '}
+      (Windows) and run it on the PC connected to the display. If Windows warns about an unknown
+      app, choose More info, then Run anyway.
+    </Text>
+    <Text>
+      2. It reads the display details and recent display events on that PC and copies a report.
+      Nothing is installed or changed.
+    </Text>
+    <Text>3. Paste the report below and click Analyze.</Text>
+    <Text>
+      Windows does not record hot-plug, display data reads, link training, HDCP or when video turns
+      off, so those steps are left out of the analysis.
+    </Text>
+  </Stack>
+);
 
-  const generate = async () => {
-    setGenerating(true);
-    setError(null);
-    try {
-      const res = await invoke(INVOKE.GENERATE_SCENARIO_LOG, { scenarioId, seed });
-      if (res?.error) setError(res.error);
-      else if (res?.text) onGenerated(res.text);
-      else setError('No log was generated.');
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setGenerating(false);
-    }
-  };
-
-  return (
-    <Stack space="space.075">
-      <Inline space="space.100" alignBlock="end" shouldWrap>
-        <Stack space="space.025">
-          <Label labelFor="random-scenario">Problem</Label>
-          <Select
-            inputId="random-scenario"
-            options={SCENARIO_OPTIONS}
-            value={SCENARIO_OPTIONS.find((o) => o.value === scenarioId)}
-            onChange={(option) => option && setScenarioId(option.value)}
-          />
-        </Stack>
-        <Stack space="space.025">
-          <Label labelFor="random-seed">Seed</Label>
-          <Textfield
-            id="random-seed"
-            value={seed}
-            maxLength={24}
-            onChange={(e) => setSeed(e.target.value)}
-          />
-        </Stack>
-        <LoadingButton isLoading={generating} onClick={generate}>
-          Generate log
-        </LoadingButton>
-      </Inline>
-      {error && <ErrorMessage>{error}</ErrorMessage>}
-    </Stack>
-  );
-};
-
-export const LogSource = ({ samples, choice, onPickSample, onPickRandom, onGenerated }) => {
+export const LogSource = ({ samples, choice, onPickSample, onPickPcLog }) => {
   const options = [
     ...samples.map((s) => ({ label: `${s.title} · ${s.kind}`, value: s.id })),
-    { label: RANDOM_LOG_LABEL, value: RANDOM_LOG },
+    { label: PC_LOG_LABEL, value: PC_LOG },
   ];
   return (
     <Stack space="space.100">
       <Select
-        placeholder="Choose a sample or a random log"
+        placeholder="Choose a sample or paste your PC log"
         options={options}
         value={options.find((o) => o.value === choice) ?? null}
         onChange={(option) => {
           if (!option) return;
-          if (option.value === RANDOM_LOG) onPickRandom();
+          if (option.value === PC_LOG) onPickPcLog();
           else onPickSample(samples.find((s) => s.id === option.value));
         }}
       />
-      {choice === RANDOM_LOG && <RandomLogControls onGenerated={onGenerated} />}
+      {choice === PC_LOG && <PcLogSteps />}
     </Stack>
   );
 };

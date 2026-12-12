@@ -135,7 +135,7 @@ Requirements: a Jira Software project where you can create issues. No external a
 
 1. Open the project and click "HDMI Log Analyzer" in the sidebar.
 2. Click "Load demo history" and confirm. This creates simulated past tickets and known-cause tickets so the decision gate has something to find. It only touches tickets the app created before.
-3. Choose a built-in sample (or "Random log") and click Analyze. Follow the decision gate and create a ticket, or add evidence to a suggested ticket.
+3. Choose a built-in sample (or "Paste my PC log" to analyze your own Windows PC) and click Analyze. Follow the decision gate and create a ticket, or add evidence to a suggested ticket.
 4. Open the created issue and click "HDMI Analysis" in the app menu next to the issue title to see the issue panel.
 5. Optional, needs Rovo: open the "HDMI Evidence Agent" in Rovo chat and try "Analyze the built-in sample frl-fallback".
 6. Optional: connect an MCP client to the app's MCP server. It lists two read-only tools, analyze-hdmi-log and find-related-context. No write tool is exposed.

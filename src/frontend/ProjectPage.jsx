@@ -21,7 +21,7 @@ import { NO_HARDWARE_PICKS } from '../core/constant/hardware';
 import { INVOKE } from '../core/constant/invoke';
 import { STORED_LOG_CHARS } from '../core/constant/storage';
 import { VERDICT } from '../core/constant/verdict';
-import { RANDOM_LOG } from './constant/logSource';
+import { PC_LOG } from './constant/logSource';
 import { AnalysisView } from './AnalysisView';
 import { CaseConfirmation } from './CaseConfirmation';
 import { DecisionGate } from './DecisionGate';
@@ -30,7 +30,6 @@ import { EdidOnlyResult } from './EdidCheck';
 import { ErrorMessage } from './ErrorMessage';
 import { HardwareContextPicker } from './HardwareContextPicker';
 import { LogSource } from './LogSource';
-import { RealDeviceHelper } from './RealDeviceHelper';
 
 /** Project page: demo history, log/EDID input, analysis, decision gate, and case confirmation */
 
@@ -273,8 +272,8 @@ const App = () => {
     reset();
   };
 
-  const pickRandom = () => {
-    setChoice(RANDOM_LOG);
+  const pickPcLog = () => {
+    setChoice(PC_LOG);
     setText('');
     reset();
   };
@@ -315,26 +314,25 @@ const App = () => {
 
       <Stack space="space.100">
         <Heading as="h3">1. Log input</Heading>
-        <Text>Paste an HDMI log or choose a sample.</Text>
+        <Text>Choose a sample, or paste the report from your own PC.</Text>
         <LogSource
           samples={samples}
           choice={choice}
           onPickSample={pickSample}
-          onPickRandom={pickRandom}
-          onGenerated={(generated) => {
-            setText(generated);
-            reset();
-          }}
+          onPickPcLog={pickPcLog}
         />
-        <RealDeviceHelper />
         <TextArea
           value={text}
           isMonospaced
           minimumRows={12}
-          placeholder="09:14:02.120 SNK HPD state=HIGH pwr_5v=HIGH"
+          placeholder={
+            choice === PC_LOG
+              ? 'Paste the PC report here (Ctrl+V)'
+              : '09:14:02.120 SNK HPD state=HIGH pwr_5v=HIGH'
+          }
           onChange={(e) => {
             setText(e.target.value);
-            if (choice !== RANDOM_LOG) setChoice(null);
+            if (choice !== PC_LOG) setChoice(null);
             reset();
           }}
         />

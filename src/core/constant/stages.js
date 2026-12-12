@@ -62,14 +62,15 @@ export const CAPTURE_LABELS = {
 };
 /** 출처별로 로그에 나올 수 있는 단계 */
 export const OBSERVABLE_STAGES = {
-  [CAPTURE.PC_WINDOWS]: [STAGE.VIDEO],
+  // Windows 는 연결 단계를 하나도 기록하지 않습니다(화면 켜짐·꺼짐 포함). PC 리포트에는 사양과 이벤트만 있습니다.
+  [CAPTURE.PC_WINDOWS]: [],
   [CAPTURE.PC_LINUX]: [STAGE.HPD, STAGE.EDID, STAGE.VIDEO],
   [CAPTURE.LAB]: STAGE_IDS,
 };
 /** 출처별 보류 안내: 이 출처로는 볼 수 없는 것과, 더 보려면 무엇이 필요한지 */
 export const CAPTURE_HINTS = {
   [CAPTURE.PC_WINDOWS]:
-    'A Windows PC log cannot show hot-plug, EDID reads, link training or HDCP. Add the display EDID, the symptom and the reproduction rate, or capture on Linux with kernel display debug on.',
+    'A Windows PC log cannot show hot-plug, EDID reads, link training, HDCP or when video turned off. Add the symptom and how often it happens, or capture on Linux with kernel display debug on.',
   [CAPTURE.PC_LINUX]:
     'A Linux PC log cannot show link training or HDCP steps. For those, a display-side or analyzer capture is needed.',
 };
