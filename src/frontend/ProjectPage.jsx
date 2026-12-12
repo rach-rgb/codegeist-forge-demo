@@ -271,11 +271,13 @@ const App = () => {
   };
 
   const pickPcLog = () => {
-    // 이미 PC 로그를 고른 뒤에는 붙여넣은 글과 분석 결과를 지우지 않습니다.
+    // 이미 PC 로그를 골랐거나 직접 붙여넣은 글이 있으면 글과 분석 결과를 지우지 않습니다. 샘플 글만 비웁니다.
     if (choice === PC_LOG) return;
     setChoice(PC_LOG);
-    setText('');
-    reset();
+    if (samples.some((s) => s.id === choice)) {
+      setText('');
+      reset();
+    }
   };
 
   const analyze = async () => {

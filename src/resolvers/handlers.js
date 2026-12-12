@@ -1,5 +1,7 @@
 import { analyzeAndValidate } from '../core/analysis';
 import { evaluateEdidModes } from '../core/analysis/bandwidthMatrix';
+import { parseLog } from '../core/analysis/parser';
+import { isPcWindowsCapture } from '../core/analysis/stages';
 import { edidOnlyHex, headerSpecs, parseEdidHex } from '../core/analysis/edid';
 import { buildInjectedBadClaim, validateReport } from '../core/analysis/causalValidator';
 import { buildOutcomeComment, buildTicketDraft } from '../core/analysis/ticket';
@@ -42,6 +44,8 @@ const NO_PROJECT = 'Could not find the project. Run this from the project page.'
 const UNCHECKED_ASSIGNEE =
   'The chosen assignee is not on a team of this project, so the ticket was left unassigned.';
 const NO_LOG = 'Paste a log or pick a sample.';
+const EMPTY_PC_REPORT =
+  'This PC report has no display details or events to analyze. Connect the display, turn it on, run the PC report tool again and paste the new report.';
 const NO_ISSUE = 'Could not find the issue context.';
 /** 프로젝트 페이지 context 의 프로젝트 ({ key, id }), 없으면 null */
 const projectOf = (context) =>
@@ -74,6 +78,9 @@ export async function analyzeLog({ payload }) {
     if (!edid) return fail('This is not an EDID. Paste at least 128 bytes of the display EDID.');
     return { edidOnly: { edid, specs: headerSpecs(text), ...evaluateEdidModes(edid) } };
   }
+  const parsed = parseLog(text);
+  if (isPcWindowsCapture(parsed.header.capture) && parsed.events.length === 0)
+    return fail(EMPTY_PC_REPORT);
   const analysis = analyzeAndValidate(text);
   return { analysis, draft: buildTicketDraft(analysis, text), priorities: PRIORITY_ORDER };
 }

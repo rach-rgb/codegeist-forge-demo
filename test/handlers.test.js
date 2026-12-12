@@ -117,6 +117,13 @@ describe('analyzeLog: EDID 만 넣은 경우', () => {
     }
   });
 
+  it('EDID도 이벤트도 없는 PC 리포트는 읽을 정보가 없다고 알려 준다', async () => {
+    const header = '# capture=pc-windows sink=Kite27 port=HDMI';
+    const result = await analyzeLog({ payload: { text: header } });
+    expect(result.analysis).toBeUndefined();
+    expect(result.error).toMatch('no display details or events');
+  });
+
   it('이벤트 없는 PC 리포트는 PC·디스플레이 사양을 함께 돌려준다', async () => {
     const result = await analyzeLog({ payload: { text: pcReport() } });
     expect(result.analysis).toBeUndefined();
