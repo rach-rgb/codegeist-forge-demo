@@ -1,6 +1,7 @@
 import { minEvidenceOf } from '../analysis/rules';
 import { buildSummary, summarySuffix, summaryTag } from '../analysis/ticket';
 import { CAPTURE_HINTS } from '../constant/stages';
+import { isPcWindowsCapture } from '../analysis/stages';
 import { recommendAssignee } from './history';
 import { VERDICT } from '../constant/verdict';
 import { STAGE_STATUS } from '../constant/stages';
@@ -60,11 +61,14 @@ export function holdHints(analysis) {
     hints.push(
       `Stages not in the log: ${missing.join(', ')}. Please collect logs covering those stages.`,
     );
-  if (!analysis.header?.symptom)
+  const capture = String(analysis.header?.capture ?? '').toLowerCase();
+  // Windows 는 요청 모드를 기록하지 않고, 증상 요청은 출처 안내(CAPTURE_HINTS)에 들어 있습니다.
+  const pcWindows = isPcWindowsCapture(capture);
+  if (!analysis.header?.symptom && !pcWindows)
     hints.push('Add a symptom (what the user saw) to the header line.');
-  if (!analysis.requestedMode)
+  if (!analysis.requestedMode && !pcWindows)
     hints.push('There is no MODE_REQUEST line (the mode the source asked for).');
-  const captureHint = CAPTURE_HINTS[String(analysis.header?.capture ?? '').toLowerCase()];
+  const captureHint = CAPTURE_HINTS[capture];
   if (captureHint) hints.push(captureHint);
   if (analysis.unknownLines?.length)
     hints.push(`Fix ${analysis.unknownLines.length} unrecognized lines to match the format.`);

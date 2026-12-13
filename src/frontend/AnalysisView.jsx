@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Button,
   CodeBlock,
@@ -12,7 +12,10 @@ import {
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { deriveEnrichedAnalysis, errorLocationText } from '../core/analysis/enriched';
+import { parseLog } from '../core/analysis/parser';
+import { declaredCableOf } from '../core/analysis/signalTelemetry';
 import { ruleById } from '../core/analysis/rules';
+import { isPcWindowsCapture } from '../core/analysis/stages';
 import { INVOKE } from '../core/constant/invoke';
 import { SIGNAL_BASIS_LABELS, STAGE_STATUS } from '../core/constant/stages';
 import { VERDICT } from '../core/constant/verdict';
@@ -29,7 +32,7 @@ import {
 
 /**
  * Shared analysis presenter used by both the Project Page and the Issue Panel.
- * Order: summary, connection steps, possible causes, then a collapsible details block.
+ * Order: summary, connection steps, setup, then (expert mode) possible causes and a details block.
  */
 
 /** Summary badge and message per analysis verdict */
@@ -44,6 +47,12 @@ const VERDICT_SUMMARY = {
     text: 'No problem was matched, but video never started. Check that the log is complete.',
   },
   empty: { badge: 'No events', text: 'No events were recognized. Check the log format.' },
+};
+
+/** Windows PC reports record no video state, so an unknown verdict is not "video never started". */
+const PC_REPORT_UNKNOWN_SUMMARY = {
+  badge: 'Not enough to judge',
+  text: 'No problem was matched. A Windows PC report cannot show whether video came on, so this is not a clean result.',
 };
 
 /** Summary when the input holds only a display's EDID and no connection events */
@@ -68,32 +77,46 @@ function hypothesisBadge(h, verdict) {
     : { appearance: 'moved', text: 'Not conclusive' };
 }
 
-const SummarySection = ({ analysis, verifiedLines, errorLocation, edidOnly }) => {
+const SummarySection = ({ analysis, verifiedLines, errorLocation, edidOnly, expertMode }) => {
+  const pcUnknown =
+    analysis.verdict === VERDICT.UNKNOWN && isPcWindowsCapture(analysis.header?.capture);
   const summary = edidOnly
     ? EDID_ONLY_SUMMARY
-    : (VERDICT_SUMMARY[analysis.verdict] ?? VERDICT_SUMMARY.unknown);
+    : pcUnknown
+      ? PC_REPORT_UNKNOWN_SUMMARY
+      : (VERDICT_SUMMARY[analysis.verdict] ?? VERDICT_SUMMARY.unknown);
   const hits = analysis.hits ?? [];
   const primary = hits[0];
-  const nextStep = primary
-    ? (primary.repro?.[0] ?? ruleById(primary.id)?.repro?.[0] ?? null)
-    : null;
+  const rule = primary ? ruleById(primary.id) : null;
+  const nextStep = primary ? (primary.repro?.[0] ?? rule?.repro?.[0] ?? null) : null;
 
   return (
     <Stack space="space.075">
-      <Heading as="h4">Summary</Heading>
+      <Heading as="h4">What is happening on your PC</Heading>
       <Inline space="space.100" alignBlock="center" shouldWrap>
         <Lozenge appearance={VERDICT_APPEARANCE[analysis.verdict] ?? 'default'} isBold>
           {summary.badge}
         </Lozenge>
-        <Text weight="bold">{primary ? primary.title : summary.text}</Text>
+        <Text weight="bold">
+          {primary ? (rule?.userText?.headline ?? primary.title) : summary.text}
+        </Text>
       </Inline>
       {primary && (
         <>
-          {errorLocation && <Text>{errorLocationText(errorLocation)}</Text>}
-          {nextStep && <Text>Suggested next step: {nextStep}</Text>}
-          <Text size="small">
-            Based on {verifiedLines} log line(s) · {hits.length} possible cause(s) below
-          </Text>
+          {rule?.userText && <Text>{rule.userText.explanation}</Text>}
+          {(rule?.userText?.tryFirst ?? nextStep) && (
+            <Text>Next step: {rule?.userText?.tryFirst ?? nextStep}</Text>
+          )}
+          {expertMode && nextStep && <Text size="small">Engineering step: {nextStep}</Text>}
+          {expertMode && (
+            <>
+              <Text size="small">Matched: {primary.title}</Text>
+              {errorLocation && <Text>{errorLocationText(errorLocation)}</Text>}
+              <Text size="small">
+                Based on {verifiedLines} log line(s) · {hits.length} possible cause(s) below
+              </Text>
+            </>
+          )}
         </>
       )}
     </Stack>
@@ -140,6 +163,22 @@ const TopologySection = ({ topology }) => {
         <Lozenge appearance={cableAppearance}>{topology.cable.badge}</Lozenge>
         <Text>{topology.cable.summary}</Text>
       </Inline>
+    </Stack>
+  );
+};
+
+/** One line for the user: the connection and cable as understood from the log and step 1. */
+const SetupLine = ({ topology, cable }) => {
+  if (!topology) return null;
+  // Drop the raw log hint in brackets, e.g. "... PCON (DP_TO_HDMI_PASSIVE)".
+  const path = topology.connectionPath.replace(/\s*\([^)]*\)$/, '');
+  const { source, sink } = topology;
+  return (
+    <Stack space="space.025">
+      <Text weight="bold">Your connection</Text>
+      <Text>
+        {source.name} → {path} → {sink.name} {cable ? ` · Cable: ${cable}` : ''}
+      </Text>
     </Stack>
   );
 };
@@ -306,7 +345,11 @@ const ValidatorSection = ({ logText, baseValidation }) => {
   );
 };
 
-export const AnalysisView = ({ analysis, rawText = '' }) => {
+/**
+ * expertMode off: plain summary, connection steps and setup only.
+ * expertMode on: also the matched rule, evidence lines, possible causes and the details block.
+ */
+export const AnalysisView = ({ analysis, rawText = '', expertMode = false }) => {
   const [showDetails, setShowDetails] = useState(false);
   const {
     effectiveLog,
@@ -319,6 +362,10 @@ export const AnalysisView = ({ analysis, rawText = '' }) => {
     hypotheses,
     validation,
   } = deriveEnrichedAnalysis(analysis, rawText);
+  const declaredCable = useMemo(
+    () => declaredCableOf(parseLog(effectiveLog).header),
+    [effectiveLog],
+  );
   // EDID only (no events): show the display sections right away instead of inside the details.
   const edidOnly = !analysis.eventCount && Boolean(edid);
 
@@ -329,6 +376,7 @@ export const AnalysisView = ({ analysis, rawText = '' }) => {
         verifiedLines={validation.verifiedLines}
         errorLocation={errorLocation}
         edidOnly={edidOnly}
+        expertMode={expertMode}
       />
 
       {edidOnly && (
@@ -345,18 +393,23 @@ export const AnalysisView = ({ analysis, rawText = '' }) => {
             stages={analysis.stages}
             lastOk={analysis.lastOk}
             firstFail={analysis.firstFail}
-            hits={analysis.hits}
+            hits={expertMode ? analysis.hits : []}
+            plain={!expertMode}
           />
-          <Text size="small">
-            Events read: {analysis.eventCount}
-            {analysis.unknownLines?.length
-              ? ` · Lines not understood: ${analysis.unknownLines.length}`
-              : ''}
-          </Text>
+          {expertMode && (
+            <Text size="small">
+              Events read: {analysis.eventCount}
+              {analysis.unknownLines?.length
+                ? ` · Lines not understood: ${analysis.unknownLines.length}`
+                : ''}
+            </Text>
+          )}
         </Stack>
       )}
 
-      {analysis.hits.length > 0 && (
+      {!edidOnly && <SetupLine topology={topology} cable={declaredCable} />}
+
+      {expertMode && analysis.hits.length > 0 && (
         <Stack space="space.150">
           <Heading as="h4">Possible causes</Heading>
           {analysis.hits.map((hit) => (
@@ -365,13 +418,15 @@ export const AnalysisView = ({ analysis, rawText = '' }) => {
         </Stack>
       )}
 
-      <Inline>
-        <Button appearance="subtle" onClick={() => setShowDetails((v) => !v)}>
-          {showDetails ? 'Hide details' : 'Show details'}
-        </Button>
-      </Inline>
+      {expertMode && (
+        <Inline>
+          <Button appearance="subtle" onClick={() => setShowDetails((v) => !v)}>
+            {showDetails ? 'Hide details' : 'Show details'}
+          </Button>
+        </Inline>
+      )}
 
-      {showDetails && (
+      {expertMode && showDetails && (
         <Stack space="space.200">
           <TopologySection topology={topology} />
           <PinSignalSection pinChecks={pinChecks} />

@@ -1,6 +1,6 @@
 import { ADAPTER_KINDS, CHAIN_KIND } from '../constant/adapters';
 import { DEFAULT_CEC_ADDRESS } from '../constant/hdmi';
-import { AUTO, CABLE_STATUS, CUSTOMER_MAX_CHARS } from '../constant/hardware';
+import { AUTO, CABLE_STATUS, CUSTOMER_MAX_CHARS, SYMPTOM_MAX_CHARS } from '../constant/hardware';
 import { RULE_ID } from '../constant/rules';
 import { SIGNAL_BASIS, STAGE_STATUS } from '../constant/stages';
 import { findHpdStorm, hpdToggles } from './rules';
@@ -51,7 +51,9 @@ function isRepeaterCecAddress(cecAddr) {
  * 적었으므로, 라벨도 같은 종류로 읽습니다.
  */
 export const adapterKindOf = (value) =>
-  ADAPTER_KINDS.find((kind) => kind.id === value || kind.label === value) ?? null;
+  (value &&
+    ADAPTER_KINDS.find((kind) => [kind.id, kind.label, kind.formerLabel].includes(value))) ||
+  null;
 
 /** 로그의 `pcon=` 힌트 문자열(예: USB-C_DP_TO_HDMI)을 PCON / HDMI→DP 변환기로 구분하고 라벨을 만듭니다. */
 function adapterStepFromHint(hint) {
@@ -66,6 +68,10 @@ function adapterStepFromHint(hint) {
     label: isPcon ? `USB-C / DP-to-HDMI PCON (${hint})` : String(hint),
   };
 }
+
+/** What the header says about the cable (grade and length), or null. */
+export const declaredCableOf = (header = {}) =>
+  [header.cable, header.cable_length].filter(Boolean).join(', ') || null;
 
 /**
  * Automatically identifies Source, Intermediate Adapter/Repeater/CEC gender, Sink,
@@ -125,7 +131,7 @@ export function deriveTopologyAndCable(header = {}, events = [], edid = null, an
 
   const cableIdAttr =
     header.cable_id || events.find((e) => e.attrs?.cable_id)?.attrs.cable_id || null;
-  const declaredCable = header.cable ?? null;
+  const declaredCable = declaredCableOf(header);
   const hitIds = (analysis.hits ?? []).map((h) => h.id);
   const frlFailedWith12G =
     (edid?.maxFrl || events.some((e) => e.attrs?.max_frl)) &&
@@ -142,21 +148,21 @@ export function deriveTopologyAndCable(header = {}, events = [], edid = null, an
     cableAssessment = {
       status: CABLE_STATUS.SUSPECT,
       badge: 'Suspected Bandwidth Limit',
-      summary: `${declaredCable ? `Declared: ${declaredCable} · ` : ''}Passive cable (no digital Cable ID); sink advertises FRL capability, but high-rate link training failed—uncertified or degraded cable suspected.`,
+      summary: `${declaredCable ? `Declared: ${declaredCable} · ` : ''}No Cable ID in the log; sink advertises FRL capability, but high-rate link training failed—uncertified or degraded cable suspected.`,
     };
   } else if (hitIds.includes(RULE_ID.HPD_STORM) || hitIds.includes(RULE_ID.EDID_FAIL)) {
     cableAssessment = {
       status: CABLE_STATUS.SUSPECT,
       badge: 'Check Physical Cable / Gender',
-      summary: `${declaredCable ? `Declared: ${declaredCable} · ` : ''}Passive cable (no digital Cable ID); HPD/DDC instability often points to a loose connector, a worn cable, or an unpowered dongle.`,
+      summary: `${declaredCable ? `Declared: ${declaredCable} · ` : ''}No Cable ID in the log; HPD/DDC instability often points to a loose connector, a worn cable, or an unpowered dongle.`,
     };
   } else {
     cableAssessment = {
       status: CABLE_STATUS.OK,
-      badge: declaredCable ? 'Declared' : 'Passive (No Fault)',
+      badge: declaredCable ? 'Declared' : 'No Fault',
       summary: declaredCable
-        ? `${declaredCable} (passive copper cables do not report electronic serials; link is stable)`
-        : 'Passive HDMI cable (no electronic Cable ID; link behavior normal)',
+        ? `${declaredCable} (no Cable ID in the log; link is stable)`
+        : 'No Cable ID in the log; link behavior is normal',
     };
   }
 
@@ -458,27 +464,46 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
 }
 
 /**
- * Writes the user's cable / adapter / frequency picks into the log's `#` header.
+ * Writes the user's cable / cable length / adapter / frequency / timing picks into the log's `#` header.
  * Existing lines are never moved, so evidence line numbers stay the same as in the log the user
  * analyzed: values go into an existing header line, or into a new header line after the last line.
- * @param {{ cable?: string, adapter?: string, frequency?: string, customer?: string }} picks
- *   cable and frequency are header text (AUTO = no change); adapter is an ADAPTER_KINDS id and is written as that id;
+ * @param {{ cable?: string, cableLength?: string, adapter?: string, frequency?: string, timing?: string, customer?: string }} picks
+ *   cable, cableLength, frequency and timing are header text (AUTO = no change); adapter is an ADAPTER_KINDS id and is written as that id;
  *   customer is free text (empty = no change).
  */
 export function applyHardwareContextOverrides(
   rawText = '',
-  { cable = AUTO, adapter = AUTO, frequency = AUTO, customer = '' } = {},
+  {
+    cable = AUTO,
+    cableLength = AUTO,
+    adapter = AUTO,
+    frequency = AUTO,
+    timing = AUTO,
+    customer = '',
+    symptom = '',
+  } = {},
 ) {
   const adapterId = ADAPTER_KINDS.some((kind) => kind.id === adapter) ? adapter : null;
   const customerText = String(customer ?? '')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, CUSTOMER_MAX_CHARS);
+  const symptomText = String(symptom ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, SYMPTOM_MAX_CHARS);
   const picks = [
     ['cable', cable && cable !== AUTO ? cable : null, /\bcable=("[^"]*"|\S+)/i],
+    [
+      'cable_length',
+      cableLength && cableLength !== AUTO ? cableLength : null,
+      /\bcable_length=("[^"]*"|\S+)/i,
+    ],
     ['adapter', adapterId, /\b(?:adapter|pcon)=("[^"]*"|\S+)/i],
     ['frequency', frequency && frequency !== AUTO ? frequency : null, /\bfrequency=("[^"]*"|\S+)/i],
+    ['timing', timing && timing !== AUTO ? timing : null, /\btiming=("[^"]*"|\S+)/i],
     ['customer', customerText || null, /\bcustomer=("[^"]*"|\S+)/i],
+    ['symptom', symptomText || null, /\bsymptom=("[^"]*"|\S+)/i],
   ].filter(([, value]) => value);
   if (!picks.length) return rawText;
 
@@ -495,7 +520,11 @@ export function applyHardwareContextOverrides(
   for (const [key, value, pattern] of picks) {
     const idx = headerIndexes.find((i) => pattern.test(lines[i]));
     if (idx !== undefined) lines[idx] = lines[idx].replace(pattern, `${key}=${quoted(value)}`);
-    else lines[headerIndexes[headerIndexes.length - 1]] += ` ${key}=${quoted(value)}`;
+    else {
+      // "# edid=" 줄은 16진수만 두어야 EDID 입력으로 읽히므로, 새 키는 다른 머리줄에 붙입니다.
+      const target = headerIndexes.findLast((i) => !/\bedid=/i.test(lines[i])) ?? headerIndexes[0];
+      lines[target] += ` ${key}=${quoted(value)}`;
+    }
   }
   return lines.join('\n');
 }

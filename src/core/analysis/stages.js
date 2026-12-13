@@ -1,4 +1,5 @@
 import {
+  CAPTURE,
   OBSERVABLE_STAGES,
   STAGE,
   STAGE_IDS,
@@ -19,6 +20,10 @@ export const stageLabel = (id) => STAGE_LABELS[id] ?? id;
 export const STAGES = STAGE_IDS.map((id) => ({ id, label: STAGE_LABELS[id] }));
 
 const upper = (value) => String(value ?? '').toUpperCase();
+
+/** 머리줄 capture 값이 Windows PC 리포트(수집 프로그램이 만든 것)인지 */
+export const isPcWindowsCapture = (capture) =>
+  String(capture ?? '').toLowerCase() === CAPTURE.PC_WINDOWS;
 
 /** 로그 출처(# capture=)로 볼 수 있는 단계 id. 모르는 출처나 머리줄이 없으면 모든 단계 */
 export const observableStagesOf = (capture) =>

@@ -18,9 +18,13 @@ export function escapeXml(value = '') {
 /**
  * Builds an SVG string illustrating each handshake stage and its transition state.
  * @param {Array<{ id: string, label?: string, status: string }>} stages
- * @param {{ firstFail?: string|null }} options
+ * @param {{ firstFail?: string|null, labels?: Record<string, string> }} options
+ *   labels: stage id → box title (default STAGE_LABELS)
  */
-export function buildStageDiagramSvg(stages = [], { firstFail = null } = {}) {
+export function buildStageDiagramSvg(
+  stages = [],
+  { firstFail = null, labels = STAGE_LABELS } = {},
+) {
   const list = Array.isArray(stages) ? stages : [];
   const boxW = 132;
   const boxH = 58;
@@ -34,7 +38,7 @@ export function buildStageDiagramSvg(stages = [], { firstFail = null } = {}) {
     const x = padX + idx * (boxW + gap);
     const y = padY;
     const style = STATUS_PALETTE[stage.status] ?? STATUS_PALETTE[STAGE_STATUS.MISSING];
-    const label = STAGE_LABELS[stage.id] ?? stage.label ?? stage.id;
+    const label = labels[stage.id] ?? stage.label ?? stage.id;
     const isPrimaryFail = firstFail && stage.id === firstFail && stage.status === STAGE_STATUS.FAIL;
     const strokeW = isPrimaryFail ? 2.5 : 1.5;
     const dashAttr = style.dash ? ` stroke-dasharray="${style.dash}"` : '';

@@ -31,7 +31,7 @@ jest.mock('@forge/bridge', () => ({
 
 import { analyzeLog } from '../src/core/analysis';
 import { headerValue } from '../src/core/analysis/ticket';
-import { ADAPTER_ID, ADAPTER_KINDS } from '../src/core/constant/adapters';
+import { ADAPTER_ID } from '../src/core/constant/adapters';
 import { extractEdidFromEvents, synthesizeEdidHex } from '../src/core/analysis/edid';
 import { parseLog } from '../src/core/analysis/parser';
 import {
@@ -43,6 +43,8 @@ import {
 } from '../src/core/analysis/signalTelemetry';
 import { buildCaseConfirmationText, CaseConfirmation } from '../src/frontend/CaseConfirmation';
 import { SAMPLES } from '../src/data/samples';
+
+const HDMI_TO_DP_LABEL = adapterKindOf(ADAPTER_ID.HDMI_TO_DP).label;
 
 describe('deriveTopologyAndCable', () => {
   it('detects USB-C/DP-to-HDMI PCON adapter and bandwidth-limited passive cable on frl-fallback', () => {
@@ -95,18 +97,18 @@ describe('deriveTopologyAndCable', () => {
 
   it('maps each picked adapter to its own kind instead of matching words in the label', () => {
     expect(topologyWith('hdmi-to-dp').connectionPath).toBe('HDMI-to-DP Active Converter');
-    expect(topologyWith('pcon').connectionPath).toBe('USB-C / DP-to-HDMI Active Adapter (PCON)');
+    expect(topologyWith('pcon').connectionPath).toBe('USB-C or DisplayPort to HDMI adapter');
+    expect(topologyWith('dock').connectionPath).toBe('Dock');
+    expect(topologyWith('splitter').connectionPath).toBe('Splitter or switch');
     expect(topologyWith('repeater').connectionPath).toBe('AVR / Soundbar / HDMI Splitter Repeater');
   });
 
   it('still reads an adapter label saved by older logs as the same kind', () => {
     const { header, events } = parseLog(
-      `# adapter="${ADAPTER_KINDS[2].label}"\n09:00:00.000 SNK HPD state=HIGH`,
+      `# adapter="${HDMI_TO_DP_LABEL}"\n09:00:00.000 SNK HPD state=HIGH`,
     );
     expect(adapterKindOf(header.adapter).id).toBe(ADAPTER_ID.HDMI_TO_DP);
-    expect(deriveTopologyAndCable(header, events, null, {}).connectionPath).toBe(
-      ADAPTER_KINDS[2].label,
-    );
+    expect(deriveTopologyAndCable(header, events, null, {}).connectionPath).toBe(HDMI_TO_DP_LABEL);
   });
 
   it('labels an HDMI-to-DP converter named in the log with hyphens or underscores', () => {
@@ -220,15 +222,19 @@ describe('applyHardwareContextOverrides', () => {
     );
 
     const updated = applyHardwareContextOverrides(original, {
-      cable: 'Long Copper HDMI (>= 3m)',
+      cable: 'High Speed',
+      cableLength: '3 m or more',
       adapter: 'hdmi-to-dp',
-      frequency: 'Intermittent (1 in 5–10 attempts)',
+      frequency: 'Sometimes',
+      timing: 'After sleep',
     });
     expect(updated.split('\n')).toHaveLength(origLineCount);
     const { header } = parseLog(updated);
-    expect(header.cable).toBe('Long Copper HDMI (>= 3m)');
+    expect(header.cable).toBe('High Speed');
     expect(header.adapter).toBe(ADAPTER_ID.HDMI_TO_DP);
-    expect(header.frequency).toBe('Intermittent (1 in 5–10 attempts)');
+    expect(header.cable_length).toBe('3 m or more');
+    expect(header.frequency).toBe('Sometimes');
+    expect(header.timing).toBe('After sleep');
   });
 
   it('keeps evidence line numbers when the log has no # header (new header goes after the last line)', () => {
@@ -237,14 +243,14 @@ describe('applyHardwareContextOverrides', () => {
       .filter((line) => !line.startsWith('#'))
       .join('\n');
     const updated = applyHardwareContextOverrides(original, {
-      cable: 'Long Copper HDMI (>= 3m)',
+      cable: 'High Speed',
       adapter: 'none',
     });
 
     const evidence = (text) => analyzeLog(text).hits.flatMap((h) => h.evidence.map((e) => e.line));
     expect(evidence(updated)).toEqual(evidence(original));
     expect(updated.startsWith(original)).toBe(true);
-    expect(parseLog(updated).header.cable).toBe('Long Copper HDMI (>= 3m)');
+    expect(parseLog(updated).header.cable).toBe('High Speed');
   });
 });
 
@@ -274,9 +280,40 @@ describe('CaseConfirmation', () => {
 
 describe('headerValue', () => {
   it('shows the adapter name for an adapter id or an older label, and leaves other values', () => {
-    expect(headerValue('adapter', ADAPTER_ID.HDMI_TO_DP)).toBe(ADAPTER_KINDS[2].label);
-    expect(headerValue('adapter', ADAPTER_KINDS[2].label)).toBe(ADAPTER_KINDS[2].label);
+    expect(headerValue('adapter', ADAPTER_ID.HDMI_TO_DP)).toBe(HDMI_TO_DP_LABEL);
+    expect(headerValue('adapter', HDMI_TO_DP_LABEL)).toBe(HDMI_TO_DP_LABEL);
     expect(headerValue('adapter', 'unknown-thing')).toBe('unknown-thing');
     expect(headerValue('cable', 'Long Copper')).toBe('Long Copper');
+  });
+});
+
+describe('adapter choices', () => {
+  it('reads labels that saved logs wrote before the rename', () => {
+    expect(adapterKindOf('Direct HDMI-to-HDMI (No adapter)').id).toBe(ADAPTER_ID.NONE);
+    expect(adapterKindOf('USB-C / DP-to-HDMI Active Adapter (PCON)').id).toBe(ADAPTER_ID.PCON);
+  });
+});
+
+describe('cable wording', () => {
+  // Nothing in a log says what the cable is made of, so the text must not claim it.
+  it('never claims a copper or passive cable, whatever was picked', () => {
+    for (const sample of SAMPLES) {
+      for (const cable of ['auto', 'High Speed', 'No label or not sure']) {
+        const text = applyHardwareContextOverrides(sample.text, { cable });
+        const { header, events } = parseLog(text);
+        const edid = extractEdidFromEvents(events);
+        const topology = deriveTopologyAndCable(header, events, edid, analyzeLog(text));
+        expect(`${topology.cable.badge} ${topology.cable.summary}`).not.toMatch(/passive|copper/i);
+      }
+    }
+  });
+
+  it('shows the grade and the length together', () => {
+    const { header, events } = parseLog(
+      '# cable="High Speed" cable_length="3 m or more"\n09:00:00.000 SNK HPD state=HIGH',
+    );
+    expect(deriveTopologyAndCable(header, events, null, {}).cable.summary).toContain(
+      'High Speed, 3 m or more',
+    );
   });
 });

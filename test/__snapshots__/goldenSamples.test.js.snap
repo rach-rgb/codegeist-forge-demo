@@ -43,7 +43,8 @@ exports[`golden sample edid-fail analysis 1`] = `
   "eventCount": 6,
   "firstFail": "edid",
   "header": {
-    "cable": "HDMI 1.4 (3m)",
+    "cable": "High Speed",
+    "cable_length": "3 m or more",
     "gpu": "dGPU",
     "pcon": "DP_TO_HDMI_PASSIVE",
     "port": "HDMI2",
@@ -329,7 +330,7 @@ exports[`golden sample edid-fail enriched diagnostics 1`] = `
   },
   "effectiveLog": "# source=Desktop-Finch gpu=dGPU fw=4.2.7 pcon=DP_TO_HDMI_PASSIVE
 # sink=Monitor-Robin24 fw=2.01 port=HDMI2
-# cable="HDMI 1.4 (3m)" symptom="The monitor shows up as Generic PnP Monitor with only a few resolutions to pick"
+# cable="High Speed" cable_length="3 m or more" symptom="The monitor shows up as Generic PnP Monitor with only a few resolutions to pick"
 10:30:00.000 SNK HPD state=HIGH pwr_5v=HIGH
 10:30:00.180 SNK EDID_READ result=CHECKSUM_FAIL block=0 edid=00ffffffffffff006b5210244210000028230104a5000000000000000000000000000000000000000000000000000000000000000000023a803070382d4000000000000000000000000000fc00526f62696e32342d4648440a20000000000000000000000000000000000000000000000000000000000000000000000000001d
 10:30:00.420 SNK EDID_READ result=CHECKSUM_FAIL block=0
@@ -435,11 +436,11 @@ exports[`golden sample edid-fail enriched diagnostics 1`] = `
   ],
   "reproRecipe": {
     "failOffsetSec": 0.18,
-    "frequency": "Auto (not specified — repeat 5x if intermittent)",
+    "frequency": "Not specified (repeat 5x if intermittent)",
     "lines": [
       "1. Target Chain: Desktop-Finch → USB-C / DP-to-HDMI PCON (DP_TO_HDMI_PASSIVE) → Robin24-FHD (HDMI2) · FW 2.01",
       "2. Mode & Feature Load: 1024x768@60 (56.48 MHz / 1.7 Gbps) · HDR10:No · VRR:No · DSC:No",
-      "3. Trigger & Timing: Display mode / refresh switch (1024x768@60) · Frequency: Auto (not specified — repeat 5x if intermittent) · Fails 0.18s after sequence start",
+      "3. Trigger & Timing: Display mode / refresh switch (1024x768@60) · Frequency: Not specified (repeat 5x if intermittent) · Fails 0.18s after sequence start",
       "4. Expected Failure Signature: R2 EDID Read Failure (CHECKSUM_FAIL, TIMEOUT)",
       "5. A/B Isolation Step: Read the same sink EDID from a different source device and compare",
     ],
@@ -449,7 +450,7 @@ exports[`golden sample edid-fail enriched diagnostics 1`] = `
     "cable": {
       "badge": "Check Physical Cable / Gender",
       "status": "suspect",
-      "summary": "Declared: HDMI 1.4 (3m) · Passive cable (no digital Cable ID); HPD/DDC instability often points to a loose connector, a worn cable, or an unpowered dongle.",
+      "summary": "Declared: High Speed, 3 m or more · No Cable ID in the log; HPD/DDC instability often points to a loose connector, a worn cable, or an unpowered dongle.",
     },
     "connectionPath": "USB-C / DP-to-HDMI PCON (DP_TO_HDMI_PASSIVE)",
     "hasAdapterOrRepeater": true,
@@ -555,7 +556,8 @@ exports[`golden sample edid-fail parse result 1`] = `
     },
   ],
   "header": {
-    "cable": "HDMI 1.4 (3m)",
+    "cable": "High Speed",
+    "cable_length": "3 m or more",
     "gpu": "dGPU",
     "pcon": "DP_TO_HDMI_PASSIVE",
     "port": "HDMI2",
@@ -705,7 +707,21 @@ exports[`golden sample edid-fail ticket text 1`] = `
               {
                 "content": [
                   {
-                    "text": "Cable: HDMI 1.4 (3m)",
+                    "text": "Cable: High Speed",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Cable length: 3 m or more",
                     "type": "text",
                   },
                 ],
@@ -798,7 +814,7 @@ L7  10:30:00.700 SNK EDID_READ result=TIMEOUT block=0",
               {
                 "content": [
                   {
-                    "text": "Cable: Check Physical Cable / Gender · Declared: HDMI 1.4 (3m) · Passive cable (no digital Cable ID); HPD/DDC instability often points to a loose connector, a worn cable, or an unpowered dongle.",
+                    "text": "Cable: Check Physical Cable / Gender · Declared: High Speed, 3 m or more · No Cable ID in the log; HPD/DDC instability often points to a loose connector, a worn cable, or an unpowered dongle.",
                     "type": "text",
                   },
                 ],
@@ -1049,7 +1065,7 @@ L7  10:30:00.700 SNK EDID_READ result=TIMEOUT block=0",
                 {
                   "content": [
                     {
-                      "text": "Cable: Check Physical Cable / Gender · Declared: HDMI 1.4 (3m) · Passive cable (no digital Cable ID); HPD/DDC instability often points to a loose connector, a worn cable, or an unpowered dongle.",
+                      "text": "Cable: Check Physical Cable / Gender · Declared: High Speed, 3 m or more · No Cable ID in the log; HPD/DDC instability often points to a loose connector, a worn cable, or an unpowered dongle.",
                       "type": "text",
                     },
                   ],
@@ -1178,7 +1194,21 @@ L7  10:30:00.700 SNK EDID_READ result=TIMEOUT block=0",
                 {
                   "content": [
                     {
-                      "text": "Cable: HDMI 1.4 (3m)",
+                      "text": "Cable: High Speed",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Cable length: 3 m or more",
                       "type": "text",
                     },
                   ],
@@ -1255,7 +1285,7 @@ L7  10:30:00.700 SNK EDID_READ result=TIMEOUT block=0",
             {
               "text": "1. Target Chain: Desktop-Finch → USB-C / DP-to-HDMI PCON (DP_TO_HDMI_PASSIVE) → Robin24-FHD (HDMI2) · FW 2.01
 2. Mode & Feature Load: 1024x768@60 (56.48 MHz / 1.7 Gbps) · HDR10:No · VRR:No · DSC:No
-3. Trigger & Timing: Display mode / refresh switch (1024x768@60) · Frequency: Auto (not specified — repeat 5x if intermittent) · Fails 0.18s after sequence start
+3. Trigger & Timing: Display mode / refresh switch (1024x768@60) · Frequency: Not specified (repeat 5x if intermittent) · Fails 0.18s after sequence start
 4. Expected Failure Signature: R2 EDID Read Failure (CHECKSUM_FAIL, TIMEOUT)
 5. A/B Isolation Step: Read the same sink EDID from a different source device and compare",
               "type": "text",
@@ -1348,7 +1378,7 @@ exports[`golden sample frl-black analysis 1`] = `
   "eventCount": 8,
   "firstFail": "link",
   "header": {
-    "cable": "HDMI 2.0 (bundled)",
+    "cable": "No label or not sure",
     "port": "HDMI3",
     "sink": "TV-Heron65",
     "sink_fw": "03.21.15",
@@ -1670,7 +1700,7 @@ exports[`golden sample frl-black enriched diagnostics 1`] = `
   },
   "effectiveLog": "# source=Console-Tern fw=24.10
 # sink=TV-Heron65 fw=03.21.15 port=HDMI3
-# cable="HDMI 2.0 (bundled)" symptom="No picture on TV via soundbar after switching to 4K120"
+# cable="No label or not sure" symptom="No picture on TV via soundbar after switching to 4K120"
 21:02:10.010 SNK HPD state=HIGH pwr_5v=HIGH cec=IDLE
 21:02:10.200 SNK EDID_READ result=OK blocks=2 max_frl=12G repeater=YES edid=00ffffffffffff006b481065421000000b240104a500000000000000000000000000000000000000000000000000000000000000000008e80030f0702d8000000000000000000000000000fc004865726f6e36352d4f4c45440a00000000000000000000000000000000000000000000000000000000000000000000000001c702031b4067030c00110000786ad85dc401788060002878e3060c01000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004f
 21:02:10.420 SRC MODE_REQUEST mode=3840x2160@120 link=FRL
@@ -1778,11 +1808,11 @@ exports[`golden sample frl-black enriched diagnostics 1`] = `
   ],
   "reproRecipe": {
     "failOffsetSec": 0.89,
-    "frequency": "Auto (not specified — repeat 5x if intermittent)",
+    "frequency": "Not specified (repeat 5x if intermittent)",
     "lines": [
       "1. Target Chain: Console-Tern → AVR / Splitter Repeater (CEC 1.1.0.0) → Heron65-OLED (HDMI3) · FW 03.21.15",
       "2. Mode & Feature Load: 3840x2160@120 (1188 MHz / 35.64 Gbps) · HDR10:Yes · VRR:40-120Hz · DSC:No",
-      "3. Trigger & Timing: Display mode / refresh switch (3840x2160@120) · Frequency: Auto (not specified — repeat 5x if intermittent) · Fails 0.89s after sequence start",
+      "3. Trigger & Timing: Display mode / refresh switch (3840x2160@120) · Frequency: Not specified (repeat 5x if intermittent) · Fails 0.89s after sequence start",
       "4. Expected Failure Signature: R3 No Video After FRL Training Failure (LTS3_TIMEOUT, NO_SIGNAL)",
       "5. A/B Isolation Step: Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.",
     ],
@@ -1792,7 +1822,7 @@ exports[`golden sample frl-black enriched diagnostics 1`] = `
     "cable": {
       "badge": "Suspected Bandwidth Limit",
       "status": "suspect",
-      "summary": "Declared: HDMI 2.0 (bundled) · Passive cable (no digital Cable ID); sink advertises FRL capability, but high-rate link training failed—uncertified or degraded cable suspected.",
+      "summary": "Declared: No label or not sure · No Cable ID in the log; sink advertises FRL capability, but high-rate link training failed—uncertified or degraded cable suspected.",
     },
     "connectionPath": "AVR / Splitter Repeater (CEC 1.1.0.0)",
     "hasAdapterOrRepeater": true,
@@ -1935,7 +1965,7 @@ exports[`golden sample frl-black parse result 1`] = `
     },
   ],
   "header": {
-    "cable": "HDMI 2.0 (bundled)",
+    "cable": "No label or not sure",
     "port": "HDMI3",
     "sink": "TV-Heron65",
     "sink_fw": "03.21.15",
@@ -2055,7 +2085,7 @@ exports[`golden sample frl-black ticket text 1`] = `
               {
                 "content": [
                   {
-                    "text": "Cable: HDMI 2.0 (bundled)",
+                    "text": "Cable: No label or not sure",
                     "type": "text",
                   },
                 ],
@@ -2162,7 +2192,7 @@ L9  21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT l
               {
                 "content": [
                   {
-                    "text": "Cable: Suspected Bandwidth Limit · Declared: HDMI 2.0 (bundled) · Passive cable (no digital Cable ID); sink advertises FRL capability, but high-rate link training failed—uncertified or degraded cable suspected.",
+                    "text": "Cable: Suspected Bandwidth Limit · Declared: No label or not sure · No Cable ID in the log; sink advertises FRL capability, but high-rate link training failed—uncertified or degraded cable suspected.",
                     "type": "text",
                   },
                 ],
@@ -2427,7 +2457,7 @@ L9  21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT l
                 {
                   "content": [
                     {
-                      "text": "Cable: Suspected Bandwidth Limit · Declared: HDMI 2.0 (bundled) · Passive cable (no digital Cable ID); sink advertises FRL capability, but high-rate link training failed—uncertified or degraded cable suspected.",
+                      "text": "Cable: Suspected Bandwidth Limit · Declared: No label or not sure · No Cable ID in the log; sink advertises FRL capability, but high-rate link training failed—uncertified or degraded cable suspected.",
                       "type": "text",
                     },
                   ],
@@ -2528,7 +2558,7 @@ L9  21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT l
                 {
                   "content": [
                     {
-                      "text": "Cable: HDMI 2.0 (bundled)",
+                      "text": "Cable: No label or not sure",
                       "type": "text",
                     },
                   ],
@@ -2619,7 +2649,7 @@ L9  21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT l
             {
               "text": "1. Target Chain: Console-Tern → AVR / Splitter Repeater (CEC 1.1.0.0) → Heron65-OLED (HDMI3) · FW 03.21.15
 2. Mode & Feature Load: 3840x2160@120 (1188 MHz / 35.64 Gbps) · HDR10:Yes · VRR:40-120Hz · DSC:No
-3. Trigger & Timing: Display mode / refresh switch (3840x2160@120) · Frequency: Auto (not specified — repeat 5x if intermittent) · Fails 0.89s after sequence start
+3. Trigger & Timing: Display mode / refresh switch (3840x2160@120) · Frequency: Not specified (repeat 5x if intermittent) · Fails 0.89s after sequence start
 4. Expected Failure Signature: R3 No Video After FRL Training Failure (LTS3_TIMEOUT, NO_SIGNAL)
 5. A/B Isolation Step: Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.",
               "type": "text",
@@ -2712,7 +2742,7 @@ exports[`golden sample frl-fallback analysis 1`] = `
   "eventCount": 9,
   "firstFail": null,
   "header": {
-    "cable": "HDMI 2.1 (unverified)",
+    "cable": "No label or not sure",
     "gpu": "iGPU",
     "pcon": "USB-C_DP_TO_HDMI",
     "port": "HDMI1",
@@ -3069,7 +3099,7 @@ exports[`golden sample frl-fallback enriched diagnostics 1`] = `
   },
   "effectiveLog": "# source=Laptop-Wren14 gpu=iGPU fw=31.0.101 pcon=USB-C_DP_TO_HDMI
 # sink=Monitor-Kite27 fw=1.08 port=HDMI1
-# cable="HDMI 2.1 (unverified)" symptom="After resuming from sleep the screen flickers, then drops to 1080p"
+# cable="No label or not sure" symptom="After resuming from sleep the screen flickers, then drops to 1080p"
 09:14:01.800 SRC RESUME
 09:14:02.120 SNK HPD state=HIGH pwr_5v=HIGH
 09:14:02.340 SNK EDID_READ result=OK blocks=2 max_frl=12G edid=00ffffffffffff006b4b10274210000008240104a500000000000000000000000000000000000000000000000000000000000000000008e80030f0702d8000000000000000000000000000fc004b69746532372d554844313230000000000000000000000000000000000000000000000000000000000000000000000000013002031c0067030c00100000786bd85dc40178806000307880e30604010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e
@@ -3184,11 +3214,11 @@ exports[`golden sample frl-fallback enriched diagnostics 1`] = `
   ],
   "reproRecipe": {
     "failOffsetSec": 1.1,
-    "frequency": "Auto (not specified — repeat 5x if intermittent)",
+    "frequency": "Not specified (repeat 5x if intermittent)",
     "lines": [
       "1. Target Chain: Laptop-Wren14 → USB-C / DP-to-HDMI PCON (USB-C_DP_TO_HDMI) → Kite27-UHD120 (HDMI1) · FW 1.08",
       "2. Mode & Feature Load: 3840x2160@120 (1188 MHz / 35.64 Gbps) · HDR10:Yes · VRR:48-120Hz · DSC:Yes",
-      "3. Trigger & Timing: Sleep / Standby resume (SRC RESUME) · Frequency: Auto (not specified — repeat 5x if intermittent) · Fails 1.1s after sequence start",
+      "3. Trigger & Timing: Sleep / Standby resume (SRC RESUME) · Frequency: Not specified (repeat 5x if intermittent) · Fails 1.1s after sequence start",
       "4. Expected Failure Signature: R4 TMDS Fallback After FRL Failure (LTS3_TIMEOUT)",
       "5. A/B Isolation Step: Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.",
     ],
@@ -3198,7 +3228,7 @@ exports[`golden sample frl-fallback enriched diagnostics 1`] = `
     "cable": {
       "badge": "Suspected Bandwidth Limit",
       "status": "suspect",
-      "summary": "Declared: HDMI 2.1 (unverified) · Passive cable (no digital Cable ID); sink advertises FRL capability, but high-rate link training failed—uncertified or degraded cable suspected.",
+      "summary": "Declared: No label or not sure · No Cable ID in the log; sink advertises FRL capability, but high-rate link training failed—uncertified or degraded cable suspected.",
     },
     "connectionPath": "USB-C / DP-to-HDMI PCON (USB-C_DP_TO_HDMI)",
     "hasAdapterOrRepeater": true,
@@ -3343,7 +3373,7 @@ exports[`golden sample frl-fallback parse result 1`] = `
     },
   ],
   "header": {
-    "cable": "HDMI 2.1 (unverified)",
+    "cable": "No label or not sure",
     "gpu": "iGPU",
     "pcon": "USB-C_DP_TO_HDMI",
     "port": "HDMI1",
@@ -3493,7 +3523,7 @@ exports[`golden sample frl-fallback ticket text 1`] = `
               {
                 "content": [
                   {
-                    "text": "Cable: HDMI 2.1 (unverified)",
+                    "text": "Cable: No label or not sure",
                     "type": "text",
                   },
                 ],
@@ -3602,7 +3632,7 @@ L12  09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH",
               {
                 "content": [
                   {
-                    "text": "Cable: Suspected Bandwidth Limit · Declared: HDMI 2.1 (unverified) · Passive cable (no digital Cable ID); sink advertises FRL capability, but high-rate link training failed—uncertified or degraded cable suspected.",
+                    "text": "Cable: Suspected Bandwidth Limit · Declared: No label or not sure · No Cable ID in the log; sink advertises FRL capability, but high-rate link training failed—uncertified or degraded cable suspected.",
                     "type": "text",
                   },
                 ],
@@ -3869,7 +3899,7 @@ L12  09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH",
                 {
                   "content": [
                     {
-                      "text": "Cable: Suspected Bandwidth Limit · Declared: HDMI 2.1 (unverified) · Passive cable (no digital Cable ID); sink advertises FRL capability, but high-rate link training failed—uncertified or degraded cable suspected.",
+                      "text": "Cable: Suspected Bandwidth Limit · Declared: No label or not sure · No Cable ID in the log; sink advertises FRL capability, but high-rate link training failed—uncertified or degraded cable suspected.",
                       "type": "text",
                     },
                   ],
@@ -3998,7 +4028,7 @@ L12  09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH",
                 {
                   "content": [
                     {
-                      "text": "Cable: HDMI 2.1 (unverified)",
+                      "text": "Cable: No label or not sure",
                       "type": "text",
                     },
                   ],
@@ -4089,7 +4119,7 @@ L12  09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH",
             {
               "text": "1. Target Chain: Laptop-Wren14 → USB-C / DP-to-HDMI PCON (USB-C_DP_TO_HDMI) → Kite27-UHD120 (HDMI1) · FW 1.08
 2. Mode & Feature Load: 3840x2160@120 (1188 MHz / 35.64 Gbps) · HDR10:Yes · VRR:48-120Hz · DSC:Yes
-3. Trigger & Timing: Sleep / Standby resume (SRC RESUME) · Frequency: Auto (not specified — repeat 5x if intermittent) · Fails 1.1s after sequence start
+3. Trigger & Timing: Sleep / Standby resume (SRC RESUME) · Frequency: Not specified (repeat 5x if intermittent) · Fails 1.1s after sequence start
 4. Expected Failure Signature: R4 TMDS Fallback After FRL Failure (LTS3_TIMEOUT)
 5. A/B Isolation Step: Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.",
               "type": "text",
@@ -4170,7 +4200,8 @@ exports[`golden sample hpd-storm analysis 1`] = `
   "eventCount": 10,
   "firstFail": "hpd",
   "header": {
-    "cable": "HDMI 2.0 (5m)",
+    "cable": "High Speed",
+    "cable_length": "3 m or more",
     "cec": "BLOCKED",
     "port": "HDMI1",
     "sink": "Monitor-Plover32",
@@ -4550,7 +4581,7 @@ exports[`golden sample hpd-storm enriched diagnostics 1`] = `
   },
   "effectiveLog": "# source=MiniPC-Quail fw=1.2.0
 # sink=Monitor-Plover32 fw=1.15 port=HDMI1 cec=BLOCKED
-# cable="HDMI 2.0 (5m)" symptom="The screen turns off and on about once a second"
+# cable="High Speed" cable_length="3 m or more" symptom="The screen turns off and on about once a second"
 14:05:00.000 SNK HPD state=HIGH pwr_5v=LOW
 14:05:00.150 SNK HPD state=LOW pwr_5v=LOW
 14:05:00.400 SNK HPD state=HIGH pwr_5v=HIGH
@@ -4665,11 +4696,11 @@ exports[`golden sample hpd-storm enriched diagnostics 1`] = `
   ],
   "reproRecipe": {
     "failOffsetSec": null,
-    "frequency": "Auto (not specified — repeat 5x if intermittent)",
+    "frequency": "Not specified (repeat 5x if intermittent)",
     "lines": [
       "1. Target Chain: MiniPC-Quail → CEC-Blocking Gender / Pin 13 Open → Plover32-QHD (HDMI1) · FW 1.15",
       "2. Mode & Feature Load: 2560x1440@60 (243.17 MHz / 7.3 Gbps) · HDR10:No · VRR:No · DSC:No",
-      "3. Trigger & Timing: Cold boot / Hot-plug attach · Frequency: Auto (not specified — repeat 5x if intermittent)",
+      "3. Trigger & Timing: Cold boot / Hot-plug attach · Frequency: Not specified (repeat 5x if intermittent)",
       "4. Expected Failure Signature: R1 HPD Storm",
       "5. A/B Isolation Step: Retry with a different certified cable",
     ],
@@ -4679,7 +4710,7 @@ exports[`golden sample hpd-storm enriched diagnostics 1`] = `
     "cable": {
       "badge": "Check Physical Cable / Gender",
       "status": "suspect",
-      "summary": "Declared: HDMI 2.0 (5m) · Passive cable (no digital Cable ID); HPD/DDC instability often points to a loose connector, a worn cable, or an unpowered dongle.",
+      "summary": "Declared: High Speed, 3 m or more · No Cable ID in the log; HPD/DDC instability often points to a loose connector, a worn cable, or an unpowered dongle.",
     },
     "connectionPath": "CEC-Blocking Gender / Pin 13 Open",
     "hasAdapterOrRepeater": true,
@@ -4832,7 +4863,8 @@ exports[`golden sample hpd-storm parse result 1`] = `
     },
   ],
   "header": {
-    "cable": "HDMI 2.0 (5m)",
+    "cable": "High Speed",
+    "cable_length": "3 m or more",
     "cec": "BLOCKED",
     "port": "HDMI1",
     "sink": "Monitor-Plover32",
@@ -4967,7 +4999,21 @@ exports[`golden sample hpd-storm ticket text 1`] = `
               {
                 "content": [
                   {
-                    "text": "Cable: HDMI 2.0 (5m)",
+                    "text": "Cable: High Speed",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Cable length: 3 m or more",
                     "type": "text",
                   },
                 ],
@@ -5065,7 +5111,7 @@ L12  14:05:01.600 SNK HPD state=LOW pwr_5v=LOW",
               {
                 "content": [
                   {
-                    "text": "Cable: Check Physical Cable / Gender · Declared: HDMI 2.0 (5m) · Passive cable (no digital Cable ID); HPD/DDC instability often points to a loose connector, a worn cable, or an unpowered dongle.",
+                    "text": "Cable: Check Physical Cable / Gender · Declared: High Speed, 3 m or more · No Cable ID in the log; HPD/DDC instability often points to a loose connector, a worn cable, or an unpowered dongle.",
                     "type": "text",
                   },
                 ],
@@ -5335,7 +5381,7 @@ L12  14:05:01.600 SNK HPD state=LOW pwr_5v=LOW",
                 {
                   "content": [
                     {
-                      "text": "Cable: Check Physical Cable / Gender · Declared: HDMI 2.0 (5m) · Passive cable (no digital Cable ID); HPD/DDC instability often points to a loose connector, a worn cable, or an unpowered dongle.",
+                      "text": "Cable: Check Physical Cable / Gender · Declared: High Speed, 3 m or more · No Cable ID in the log; HPD/DDC instability often points to a loose connector, a worn cable, or an unpowered dongle.",
                       "type": "text",
                     },
                   ],
@@ -5450,7 +5496,21 @@ L12  14:05:01.600 SNK HPD state=LOW pwr_5v=LOW",
                 {
                   "content": [
                     {
-                      "text": "Cable: HDMI 2.0 (5m)",
+                      "text": "Cable: High Speed",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Cable length: 3 m or more",
                       "type": "text",
                     },
                   ],
@@ -5541,7 +5601,7 @@ L12  14:05:01.600 SNK HPD state=LOW pwr_5v=LOW",
             {
               "text": "1. Target Chain: MiniPC-Quail → CEC-Blocking Gender / Pin 13 Open → Plover32-QHD (HDMI1) · FW 1.15
 2. Mode & Feature Load: 2560x1440@60 (243.17 MHz / 7.3 Gbps) · HDR10:No · VRR:No · DSC:No
-3. Trigger & Timing: Cold boot / Hot-plug attach · Frequency: Auto (not specified — repeat 5x if intermittent)
+3. Trigger & Timing: Cold boot / Hot-plug attach · Frequency: Not specified (repeat 5x if intermittent)
 4. Expected Failure Signature: R1 HPD Storm
 5. A/B Isolation Step: Retry with a different certified cable",
               "type": "text",
@@ -5634,7 +5694,7 @@ exports[`golden sample normal analysis 1`] = `
   "eventCount": 7,
   "firstFail": null,
   "header": {
-    "cable": "HDMI 2.1 Ultra High Speed (certified)",
+    "cable": "Ultra High Speed",
     "gpu": "iGPU",
     "port": "HDMI1",
     "sink": "Monitor-Kite27",
@@ -5880,7 +5940,7 @@ exports[`golden sample normal enriched diagnostics 1`] = `
   },
   "effectiveLog": "# source=Laptop-Wren14 gpu=iGPU fw=31.0.101
 # sink=Monitor-Kite27 fw=1.09 port=HDMI1
-# cable="HDMI 2.1 Ultra High Speed (certified)" symptom="Check after updating to firmware 1.09"
+# cable="Ultra High Speed" symptom="Check after updating to firmware 1.09"
 09:20:01.800 SRC RESUME
 09:20:02.110 SNK HPD state=HIGH pwr_5v=HIGH
 09:20:02.330 SNK EDID_READ result=OK blocks=2 max_frl=12G edid=00ffffffffffff006b4b10274210000008240104a500000000000000000000000000000000000000000000000000000000000000000008e80030f0702d8000000000000000000000000000fc004b69746532372d554844313230000000000000000000000000000000000000000000000000000000000000000000000000013002031c0067030c00100000786bd85dc40178806000307880e30604010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e
@@ -5954,11 +6014,11 @@ exports[`golden sample normal enriched diagnostics 1`] = `
   ],
   "reproRecipe": {
     "failOffsetSec": null,
-    "frequency": "Auto (not specified — repeat 5x if intermittent)",
+    "frequency": "Not specified (repeat 5x if intermittent)",
     "lines": [
       "1. Target Chain: Laptop-Wren14 → Direct HDMI-to-HDMI → Kite27-UHD120 (HDMI1) · FW 1.09",
       "2. Mode & Feature Load: 3840x2160@120 (1188 MHz / 35.64 Gbps) · HDR10:Yes · VRR:48-120Hz · DSC:Yes",
-      "3. Trigger & Timing: Sleep / Standby resume (SRC RESUME) · Frequency: Auto (not specified — repeat 5x if intermittent)",
+      "3. Trigger & Timing: Sleep / Standby resume (SRC RESUME) · Frequency: Not specified (repeat 5x if intermittent)",
       "4. Expected Failure Signature: normal",
       "5. A/B Isolation Step: Compare certified HDMI 2.1 cable vs 4K60 8bpc fallback.",
     ],
@@ -5968,7 +6028,7 @@ exports[`golden sample normal enriched diagnostics 1`] = `
     "cable": {
       "badge": "Declared",
       "status": "ok",
-      "summary": "HDMI 2.1 Ultra High Speed (certified) (passive copper cables do not report electronic serials; link is stable)",
+      "summary": "Ultra High Speed (no Cable ID in the log; link is stable)",
     },
     "connectionPath": "Direct HDMI-to-HDMI",
     "hasAdapterOrRepeater": false,
@@ -6087,7 +6147,7 @@ exports[`golden sample normal parse result 1`] = `
     },
   ],
   "header": {
-    "cable": "HDMI 2.1 Ultra High Speed (certified)",
+    "cable": "Ultra High Speed",
     "gpu": "iGPU",
     "port": "HDMI1",
     "sink": "Monitor-Kite27",
@@ -6222,7 +6282,7 @@ exports[`golden sample normal ticket text 1`] = `
               {
                 "content": [
                   {
-                    "text": "Cable: HDMI 2.1 Ultra High Speed (certified)",
+                    "text": "Cable: Ultra High Speed",
                     "type": "text",
                   },
                 ],
@@ -6292,7 +6352,7 @@ exports[`golden sample normal ticket text 1`] = `
               {
                 "content": [
                   {
-                    "text": "Cable: Declared · HDMI 2.1 Ultra High Speed (certified) (passive copper cables do not report electronic serials; link is stable)",
+                    "text": "Cable: Declared · Ultra High Speed (no Cable ID in the log; link is stable)",
                     "type": "text",
                   },
                 ],
@@ -6324,10 +6384,12 @@ exports[`golden sample pc-driver-reset analysis 1`] = `
   },
   "edid": null,
   "eventCount": 3,
-  "firstFail": "video",
+  "firstFail": null,
   "header": {
     "capture": "pc-windows",
-    "port": "HDMI1",
+    "driver": "31.0.101",
+    "gpu": "iGPU",
+    "port": "HDMI",
     "sink": "Monitor-Kite27",
     "source": "Laptop-Wren14",
     "symptom": "No picture after waking from sleep",
@@ -6341,15 +6403,15 @@ exports[`golden sample pc-driver-reset analysis 1`] = `
       "condition": "A source (SRC) ERROR followed within 5s by video off or hot-plug low, or the same source error twice",
       "evidence": [
         {
-          "line": 3,
+          "line": 5,
           "raw": "23:58:12.910 SRC ERROR code=DISPLAY_DRIVER_RESET",
           "time": "23:58:12.910",
           "verified": true,
         },
         {
-          "line": 4,
-          "raw": "23:58:13.050 SRC VIDEO state=OFF",
-          "time": "23:58:13.050",
+          "line": 6,
+          "raw": "23:58:21.300 SRC ERROR code=DISPLAY_DRIVER_RESET",
+          "time": "23:58:21.300",
           "verified": true,
         },
       ],
@@ -6373,8 +6435,8 @@ exports[`golden sample pc-driver-reset analysis 1`] = `
         "Source driver or firmware regression",
       ],
       "evidenceLines": [
-        3,
-        4,
+        5,
+        6,
       ],
       "id": "H-R9",
       "kind": "rule",
@@ -6387,8 +6449,8 @@ exports[`golden sample pc-driver-reset analysis 1`] = `
     {
       "canRuleOut": false,
       "evidenceLines": [
-        3,
-        4,
+        5,
+        6,
       ],
       "id": "H-PC-BLINDSPOT",
       "kind": "pc-blindspot",
@@ -6398,8 +6460,8 @@ exports[`golden sample pc-driver-reset analysis 1`] = `
     {
       "canRuleOut": true,
       "evidenceLines": [
-        3,
-        4,
+        5,
+        6,
       ],
       "id": "H-NULL-CHECK",
       "kind": "null-check",
@@ -6433,14 +6495,14 @@ exports[`golden sample pc-driver-reset analysis 1`] = `
     {
       "id": "video",
       "label": "VIDEO",
-      "status": "missing",
+      "status": "unobserved",
     },
   ],
   "timeline": {
     "events": [
       {
         "detail": null,
-        "line": 2,
+        "line": 4,
         "offsetMs": 0,
         "rules": [],
         "source": "SRC",
@@ -6451,7 +6513,7 @@ exports[`golden sample pc-driver-reset analysis 1`] = `
       },
       {
         "detail": "code=DISPLAY_DRIVER_RESET",
-        "line": 3,
+        "line": 5,
         "offsetMs": 2490,
         "rules": [
           "R9",
@@ -6463,17 +6525,17 @@ exports[`golden sample pc-driver-reset analysis 1`] = `
         "type": "ERROR",
       },
       {
-        "detail": null,
-        "line": 4,
-        "offsetMs": 2630,
+        "detail": "code=DISPLAY_DRIVER_RESET",
+        "line": 6,
+        "offsetMs": 10880,
         "rules": [
           "R9",
         ],
         "source": "SRC",
-        "stage": "video",
-        "status": "OFF",
-        "time": "23:58:13.050",
-        "type": "VIDEO",
+        "stage": null,
+        "status": null,
+        "time": "23:58:21.300",
+        "type": "ERROR",
       },
     ],
     "startTime": "23:58:10.420",
@@ -6536,19 +6598,21 @@ exports[`golden sample pc-driver-reset enriched diagnostics 1`] = `
     "verdictHeadline": "Not enough display information to check this video mode.",
   },
   "edid": null,
-  "effectiveLog": "# capture=pc-windows source=Laptop-Wren14 sink=Monitor-Kite27 port=HDMI1 symptom="No picture after waking from sleep"
+  "effectiveLog": "# capture=pc-windows
+# source=Laptop-Wren14 gpu=iGPU driver=31.0.101
+# sink=Monitor-Kite27 port=HDMI symptom="No picture after waking from sleep"
 23:58:10.420 SRC RESUME
 23:58:12.910 SRC ERROR code=DISPLAY_DRIVER_RESET
-23:58:13.050 SRC VIDEO state=OFF",
+23:58:21.300 SRC ERROR code=DISPLAY_DRIVER_RESET",
   "errorLocation": {
-    "line": 3,
+    "line": 5,
     "stage": "video",
     "stageLabel": "VIDEO",
     "time": "23:58:12.910",
-    "totalLines": 4,
+    "totalLines": 6,
     "trigger": {
       "label": "resume from sleep",
-      "line": 2,
+      "line": 4,
       "seconds": 2.49,
     },
   },
@@ -6560,8 +6624,8 @@ exports[`golden sample pc-driver-reset enriched diagnostics 1`] = `
         "Source driver or firmware regression",
       ],
       "evidenceLines": [
-        3,
-        4,
+        5,
+        6,
       ],
       "id": "H-R9",
       "kind": "rule",
@@ -6574,8 +6638,8 @@ exports[`golden sample pc-driver-reset enriched diagnostics 1`] = `
     {
       "canRuleOut": false,
       "evidenceLines": [
-        3,
-        4,
+        5,
+        6,
       ],
       "id": "H-PC-BLINDSPOT",
       "kind": "pc-blindspot",
@@ -6585,8 +6649,8 @@ exports[`golden sample pc-driver-reset enriched diagnostics 1`] = `
     {
       "canRuleOut": true,
       "evidenceLines": [
-        3,
-        4,
+        5,
+        6,
       ],
       "id": "H-NULL-CHECK",
       "kind": "null-check",
@@ -6638,11 +6702,11 @@ exports[`golden sample pc-driver-reset enriched diagnostics 1`] = `
   ],
   "reproRecipe": {
     "failOffsetSec": null,
-    "frequency": "Auto (not specified — repeat 5x if intermittent)",
+    "frequency": "Not specified (repeat 5x if intermittent)",
     "lines": [
-      "1. Target Chain: Laptop-Wren14 → Direct HDMI-to-HDMI → Monitor-Kite27 (HDMI1)",
+      "1. Target Chain: Laptop-Wren14 → Direct HDMI-to-HDMI → Monitor-Kite27 (HDMI)",
       "2. Mode & Feature Load: 3840x2160@60 (594 MHz / 17.82 Gbps) · HDR10:No · VRR:No · DSC:No",
-      "3. Trigger & Timing: Sleep / Standby resume (SRC RESUME) · Frequency: Auto (not specified — repeat 5x if intermittent)",
+      "3. Trigger & Timing: Sleep / Standby resume (SRC RESUME) · Frequency: Not specified (repeat 5x if intermittent)",
       "4. Expected Failure Signature: R9 Source Graphics Driver Reset (DISPLAY_DRIVER_RESET)",
       "5. A/B Isolation Step: Check the graphics driver version and whether it changed recently",
     ],
@@ -6650,20 +6714,20 @@ exports[`golden sample pc-driver-reset enriched diagnostics 1`] = `
   },
   "topology": {
     "cable": {
-      "badge": "Passive (No Fault)",
+      "badge": "No Fault",
       "status": "ok",
-      "summary": "Passive HDMI cable (no electronic Cable ID; link behavior normal)",
+      "summary": "No Cable ID in the log; link behavior is normal",
     },
     "connectionPath": "Direct HDMI-to-HDMI",
     "hasAdapterOrRepeater": false,
     "sink": {
       "cecPhysicalAddress": null,
-      "detail": "HDMI1",
+      "detail": "HDMI",
       "kind": "Monitor",
       "name": "Monitor-Kite27",
     },
     "source": {
-      "detail": "",
+      "detail": "iGPU",
       "kind": "Laptop",
       "name": "Laptop-Wren14",
     },
@@ -6684,7 +6748,7 @@ exports[`golden sample pc-driver-reset parse result 1`] = `
   "events": [
     {
       "attrs": {},
-      "line": 2,
+      "line": 4,
       "raw": "23:58:10.420 SRC RESUME",
       "source": "SRC",
       "time": "23:58:10.420",
@@ -6695,7 +6759,7 @@ exports[`golden sample pc-driver-reset parse result 1`] = `
       "attrs": {
         "code": "DISPLAY_DRIVER_RESET",
       },
-      "line": 3,
+      "line": 5,
       "raw": "23:58:12.910 SRC ERROR code=DISPLAY_DRIVER_RESET",
       "source": "SRC",
       "time": "23:58:12.910",
@@ -6704,19 +6768,21 @@ exports[`golden sample pc-driver-reset parse result 1`] = `
     },
     {
       "attrs": {
-        "state": "OFF",
+        "code": "DISPLAY_DRIVER_RESET",
       },
-      "line": 4,
-      "raw": "23:58:13.050 SRC VIDEO state=OFF",
+      "line": 6,
+      "raw": "23:58:21.300 SRC ERROR code=DISPLAY_DRIVER_RESET",
       "source": "SRC",
-      "time": "23:58:13.050",
-      "timeMs": 86293050,
-      "type": "VIDEO",
+      "time": "23:58:21.300",
+      "timeMs": 86301300,
+      "type": "ERROR",
     },
   ],
   "header": {
     "capture": "pc-windows",
-    "port": "HDMI1",
+    "driver": "31.0.101",
+    "gpu": "iGPU",
+    "port": "HDMI",
     "sink": "Monitor-Kite27",
     "source": "Laptop-Wren14",
     "symptom": "No picture after waking from sleep",
@@ -6791,6 +6857,34 @@ exports[`golden sample pc-driver-reset ticket text 1`] = `
               {
                 "content": [
                   {
+                    "text": "GPU: iGPU",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Graphics driver: 31.0.101",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
                     "text": "Sink: Monitor-Kite27",
                     "type": "text",
                   },
@@ -6805,7 +6899,7 @@ exports[`golden sample pc-driver-reset ticket text 1`] = `
               {
                 "content": [
                   {
-                    "text": "Port: HDMI1",
+                    "text": "Port: HDMI",
                     "type": "text",
                   },
                 ],
@@ -6841,8 +6935,8 @@ exports[`golden sample pc-driver-reset ticket text 1`] = `
         },
         "content": [
           {
-            "text": "L3  23:58:12.910 SRC ERROR code=DISPLAY_DRIVER_RESET
-L4  23:58:13.050 SRC VIDEO state=OFF",
+            "text": "L5  23:58:12.910 SRC ERROR code=DISPLAY_DRIVER_RESET
+L6  23:58:21.300 SRC ERROR code=DISPLAY_DRIVER_RESET",
             "type": "text",
           },
         ],
@@ -6897,7 +6991,7 @@ L4  23:58:13.050 SRC VIDEO state=OFF",
               {
                 "content": [
                   {
-                    "text": "Cable: Passive (No Fault) · Passive HDMI cable (no electronic Cable ID; link behavior normal)",
+                    "text": "Cable: No Fault · No Cable ID in the log; link behavior is normal",
                     "type": "text",
                   },
                 ],
@@ -7012,7 +7106,7 @@ L4  23:58:13.050 SRC VIDEO state=OFF",
                 {
                   "content": [
                     {
-                      "text": "VIDEO: Not reached",
+                      "text": "VIDEO: Not visible in this log type",
                       "type": "text",
                     },
                   ],
@@ -7093,8 +7187,8 @@ L4  23:58:13.050 SRC VIDEO state=OFF",
           },
           "content": [
             {
-              "text": "L3  23:58:12.910 SRC ERROR code=DISPLAY_DRIVER_RESET
-L4  23:58:13.050 SRC VIDEO state=OFF",
+              "text": "L5  23:58:12.910 SRC ERROR code=DISPLAY_DRIVER_RESET
+L6  23:58:21.300 SRC ERROR code=DISPLAY_DRIVER_RESET",
               "type": "text",
             },
           ],
@@ -7147,7 +7241,7 @@ L4  23:58:13.050 SRC VIDEO state=OFF",
                 {
                   "content": [
                     {
-                      "text": "Cable: Passive (No Fault) · Passive HDMI cable (no electronic Cable ID; link behavior normal)",
+                      "text": "Cable: No Fault · No Cable ID in the log; link behavior is normal",
                       "type": "text",
                     },
                   ],
@@ -7206,6 +7300,34 @@ L4  23:58:13.050 SRC VIDEO state=OFF",
                 {
                   "content": [
                     {
+                      "text": "GPU: iGPU",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Graphics driver: 31.0.101",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
                       "text": "Sink: Monitor-Kite27",
                       "type": "text",
                     },
@@ -7220,7 +7342,7 @@ L4  23:58:13.050 SRC VIDEO state=OFF",
                 {
                   "content": [
                     {
-                      "text": "Port: HDMI1",
+                      "text": "Port: HDMI",
                       "type": "text",
                     },
                   ],
@@ -7309,9 +7431,9 @@ L4  23:58:13.050 SRC VIDEO state=OFF",
           },
           "content": [
             {
-              "text": "1. Target Chain: Laptop-Wren14 → Direct HDMI-to-HDMI → Monitor-Kite27 (HDMI1)
+              "text": "1. Target Chain: Laptop-Wren14 → Direct HDMI-to-HDMI → Monitor-Kite27 (HDMI)
 2. Mode & Feature Load: 3840x2160@60 (594 MHz / 17.82 Gbps) · HDR10:No · VRR:No · DSC:No
-3. Trigger & Timing: Sleep / Standby resume (SRC RESUME) · Frequency: Auto (not specified — repeat 5x if intermittent)
+3. Trigger & Timing: Sleep / Standby resume (SRC RESUME) · Frequency: Not specified (repeat 5x if intermittent)
 4. Expected Failure Signature: R9 Source Graphics Driver Reset (DISPLAY_DRIVER_RESET)
 5. A/B Isolation Step: Check the graphics driver version and whether it changed recently",
               "type": "text",
@@ -7344,7 +7466,7 @@ L4  23:58:13.050 SRC VIDEO state=OFF",
       "rule-r9",
     ],
     "priority": "High",
-    "summary": "[HDMI R9] VIDEO: Source Graphics Driver Reset (HDMI1)",
+    "summary": "[HDMI R9] VIDEO: Source Graphics Driver Reset (HDMI)",
   },
 }
 `;

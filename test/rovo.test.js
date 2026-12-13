@@ -15,6 +15,7 @@ import { analyzeAndValidate } from '../src/core/analysis';
 import { gateRecordOf } from '../src/core/gate/verdict';
 import * as gateFlow from '../src/flows/runGate';
 import { sampleById } from '../src/data/samples';
+import { pcReport } from './fixtures/pcReport';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
 
@@ -284,13 +285,21 @@ describe('diagnosis.situation', () => {
   });
 
   it('PC 로그면 이 로그로 볼 수 없는 것과 더 물어볼 것을 알려 준다', async () => {
-    const { diagnosis } = await analyzeHdmiLog({ sampleId: 'pc-driver-reset' });
-    expect(diagnosis.situation.summary).toMatch(
-      /^Reported symptom: ".+"\. 2\.49 s after the resume from sleep \(line 2\), the first failure is on line 3/,
+    const logText = pcReport(
+      '21:25:00.000 SRC RESUME',
+      '21:28:00.000 SRC ERROR code=DISPLAY_DRIVER_RESET',
+      '21:29:10.000 SRC ERROR code=DISPLAY_DRIVER_RESET',
     );
-    expect(diagnosis.situation.summary).toContain('Video was off at the end of the log (line 4).');
+    const { diagnosis } = await analyzeHdmiLog({ logText });
     expect(diagnosis.situation.cannotSee).toMatch('A Windows PC log cannot show');
     expect(diagnosis.situation.askFor.length).toBeGreaterThan(0);
+  });
+
+  it('PC 리포트는 화면 켜짐이 없어도 누락이라고 하지 않고 볼 수 없다고 말한다', async () => {
+    const logText = pcReport('21:25:00.000 SRC RESUME');
+    const { diagnosis } = await analyzeHdmiLog({ logText });
+    expect(diagnosis.situation.summary).toContain('cannot show whether video came on');
+    expect(diagnosis.situation.summary).not.toContain('VIDEO ON is missing');
   });
 
   it('정상 연결이면 물어볼 것이 없다', async () => {

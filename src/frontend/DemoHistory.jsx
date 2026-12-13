@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Heading, Link, SectionMessage, Stack, Text } from '@forge/react';
+import { Heading, Link, List, ListItem, SectionMessage, Stack, Text } from '@forge/react';
 import { DemoActionButton } from './DemoActionButton';
 import { INVOKE } from '../core/constant/invoke';
 
@@ -22,7 +22,22 @@ export const DemoHistory = ({ onChanged }) => {
   return (
     <Stack space="space.100">
       <Heading as="h3">Demo history</Heading>
-      <Text>Create simulated past tickets so the next step has history to show.</Text>
+      <Text>Run this once before you start the scenario below.</Text>
+      <List type="unordered">
+        <ListItem>
+          What it does: creates simulated past tickets in this project. Most are already resolved,
+          with the cause and the fix, and each is assigned to a member of the teams linked to the
+          project. It also creates tickets for the known causes behind them.
+        </ListItem>
+        <ListItem>
+          Why it is needed: after you analyze a log, the app looks at past tickets to tell you
+          whether the problem was already reported, how similar problems were fixed and which team
+          to ask. A new project has no past tickets, so those suggestions would be empty.
+        </ListItem>
+        <ListItem>
+          If you run it again, the earlier demo tickets are deleted first and created again.
+        </ListItem>
+      </List>
       <DemoActionButton
         label="Load demo history"
         action={INVOKE.LOAD_DEMO_HISTORY}
