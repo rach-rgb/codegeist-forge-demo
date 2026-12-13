@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Heading, Inline, Label, Select, Stack, Text, Textfield } from '@forge/react';
+import { Heading, HelperMessage, Label, Select, Stack, Text, Textfield } from '@forge/react';
 import { parseLog } from '../core/analysis/parser';
 import { adapterKindOf } from '../core/analysis/signalTelemetry';
 import { ADAPTER_KINDS } from '../core/constant/adapters';
@@ -55,46 +55,51 @@ export const HardwareContextPicker = ({ picks, text, onChange, isDisabled = fals
   ];
   const frequencyOptions = [autoOption(header.frequency), ...FREQUENCY_OPTIONS];
   return (
-    <Stack space="space.075">
-      <Heading as="h4">Your setup (optional)</Heading>
-      <Text size="small">
-        Anything you do not pick comes from the log. Picking a value replaces it for this report.
-      </Text>
-      <Inline space="space.150" alignBlock="end" shouldWrap>
-        <PickerSelect
-          id="hw-cable-select"
-          isDisabled={isDisabled}
-          label="HDMI cable type"
-          options={cableOptions}
-          value={picks.cable}
-          onChange={(cable) => onChange({ ...picks, cable })}
-        />
-        <PickerSelect
-          id="hw-adapter-select"
-          isDisabled={isDisabled}
-          label="Adapter / gender / repeater"
-          options={adapterOptions}
-          value={picks.adapter}
-          onChange={(adapter) => onChange({ ...picks, adapter })}
-        />
-        <PickerSelect
-          id="hw-freq-select"
-          isDisabled={isDisabled}
-          label="How often it happens"
-          options={frequencyOptions}
-          value={picks.frequency}
-          onChange={(frequency) => onChange({ ...picks, frequency })}
-        />
-      </Inline>
+    // One field per row, so each list is as wide as the log field and its options are not cut off.
+    <Stack space="space.150">
+      <Stack space="space.050">
+        <Heading as="h4">Connection details (optional)</Heading>
+        <Text size="small">
+          Add what the log can’t tell us. Anything you don’t pick comes from the log.
+        </Text>
+      </Stack>
+      <PickerSelect
+        id="hw-cable-select"
+        label="HDMI cable type"
+        options={cableOptions}
+        value={picks.cable}
+        isDisabled={isDisabled}
+        onChange={(cable) => onChange({ ...picks, cable })}
+      />
+      <PickerSelect
+        id="hw-adapter-select"
+        label="Adapter or repeater"
+        options={adapterOptions}
+        value={picks.adapter}
+        isDisabled={isDisabled}
+        onChange={(adapter) => onChange({ ...picks, adapter })}
+      />
+      <PickerSelect
+        id="hw-freq-select"
+        label="How often it happens"
+        options={frequencyOptions}
+        value={picks.frequency}
+        isDisabled={isDisabled}
+        onChange={(frequency) => onChange({ ...picks, frequency })}
+      />
       <Stack space="space.025">
-        <Label labelFor="hw-customer">Customer (optional)</Label>
+        <Label labelFor="hw-customer">Customer company</Label>
         <Textfield
           id="hw-customer"
-          isDisabled={isDisabled}
           value={picks.customer ?? ''}
+          placeholder="Company name"
           maxLength={CUSTOMER_MAX_CHARS}
+          isDisabled={isDisabled}
           onChange={(e) => onChange({ ...picks, customer: e.target.value })}
         />
+        <HelperMessage>
+          The company that has this problem. We use it to find past cases from the same company.
+        </HelperMessage>
       </Stack>
     </Stack>
   );

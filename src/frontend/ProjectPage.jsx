@@ -27,8 +27,8 @@ import { DecisionGate } from './DecisionGate';
 import { DemoHistory } from './DemoHistory';
 import { EdidOnlyResult } from './EdidCheck';
 import { ErrorMessage } from './ErrorMessage';
+import { ExpertModeToggle } from './ExpertModeToggle';
 import { HardwareContextPicker } from './HardwareContextPicker';
-import { JudgeToggle } from './JudgeToggle';
 import { LogInput } from './LogInput';
 
 /** Project page: demo history, log/EDID input with setup, analysis, decision gate, and case confirmation */
@@ -198,7 +198,7 @@ const App = () => {
   const [decision, setDecision] = useState(null);
   const [hardware, setHardware] = useState(NO_HARDWARE_PICKS);
   const [confirmation, setConfirmation] = useState(null);
-  const [judgeView, setJudgeView] = useState(false);
+  const [expertMode, setExpertMode] = useState(true);
   const [setupChanged, setSetupChanged] = useState(false);
   // The log exactly as it was analyzed. Everything shown after Analyze (steps 2 to 4) uses this, never a later pick.
   const [analyzedText, setAnalyzedText] = useState('');
@@ -336,7 +336,7 @@ const App = () => {
 
   return (
     <Stack space="space.300">
-      <JudgeToggle isChecked={judgeView} onChange={setJudgeView} />
+      <ExpertModeToggle isChecked={expertMode} onChange={setExpertMode} />
       <DemoHistory onChanged={onDemoChanged} />
 
       <Stack space="space.100">
@@ -379,7 +379,7 @@ const App = () => {
       {result?.analysis && (
         <Stack space="space.100">
           <Heading as="h3">2. Analysis</Heading>
-          <AnalysisView analysis={result.analysis} rawText={analyzedText} judgeView={judgeView} />
+          <AnalysisView analysis={result.analysis} rawText={analyzedText} expertMode={expertMode} />
         </Stack>
       )}
 
