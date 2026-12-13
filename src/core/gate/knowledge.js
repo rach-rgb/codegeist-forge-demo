@@ -1,3 +1,4 @@
+import { doc, paragraph, text } from '../analysis/adf';
 import { CUSTOMER_MAX_CHARS } from '../constant/hardware';
 import {
   CAUSE_CATEGORY_KEYS,
@@ -166,10 +167,6 @@ export function readResolution(value) {
     at: value.at ?? null,
   };
 }
-
-const text = (value, marks) => ({ type: 'text', text: String(value), ...(marks ? { marks } : {}) });
-const paragraph = (...content) => ({ type: 'paragraph', content });
-const doc = (content) => ({ type: 'doc', version: 1, content });
 
 /** 원인 노드 설명(ADF) */
 export function buildCauseDescription({ title, category, countermeasure }) {

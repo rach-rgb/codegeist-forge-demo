@@ -1,11 +1,9 @@
+import { ruleTicketLabel, stageTicketLabel } from '../constant/labels';
 /**
  * 해결 이력 (순수 함수).
  * 같은 단계의 완료된 티켓을 같은 규칙 먼저 정렬하고, 누가 해결했는지 세어 담당 팀 추천에 씁니다.
  */
 
-export const HISTORY_SHOWN = 5;
-/** 조치 문구(마지막 코멘트)를 읽어 올 이력 수 */
-export const HISTORY_WITH_NOTES = 3;
 const NOTE_MAX = 240;
 
 const primaryOf = (analysis) => analysis?.hits?.[0] ?? null;
@@ -13,13 +11,13 @@ const primaryOf = (analysis) => analysis?.hits?.[0] ?? null;
 /** 해결 이력 검색 라벨: 1순위 규칙의 단계 (같은 단계의 다른 규칙도 참고가 되므로 규칙은 정렬에만 씁니다). */
 export function historyLabels(analysis) {
   const primary = primaryOf(analysis);
-  return primary ? [`stage-${primary.stage}`] : [];
+  return primary ? [stageTicketLabel(primary.stage)] : [];
 }
 
 /** 같은 규칙 라벨이 있는 이력을 앞으로 (그 안에서는 원래 순서 = 최근 해결 순). */
 export function rankHistory(analysis, items = []) {
   const primary = primaryOf(analysis);
-  const ruleLabel = primary ? `rule-${primary.id.toLowerCase()}` : null;
+  const ruleLabel = primary ? ruleTicketLabel(primary.id) : null;
   // Array.prototype.sort 는 안정 정렬이라 같은 그룹 안에서는 원래 순서가 유지됩니다.
   return items
     .map((item) => ({ ...item, sameRule: Boolean(ruleLabel && item.labels?.includes(ruleLabel)) }))
@@ -80,6 +78,11 @@ export function recommendAssignee(teams = []) {
   }
   return null;
 }
+
+/** 이 accountId 가 판정 게이트가 읽은 팀의 팀원인지 (화면이 보낸 담당자를 서버에서 확인할 때 씁니다). */
+export const isTeamMember = (teams = [], accountId) =>
+  Boolean(accountId) &&
+  teams.some((team) => (team.members ?? []).some((member) => member.accountId === accountId));
 
 /** 마지막 코멘트를 화면용 한 단락으로 줄입니다. */
 export function shortNote(note) {

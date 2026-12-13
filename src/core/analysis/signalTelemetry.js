@@ -1,12 +1,12 @@
 import { ADAPTER_KINDS, CHAIN_KIND } from '../constant/adapters';
 import { DEFAULT_CEC_ADDRESS } from '../constant/hdmi';
-import { AUTO, CABLE_STATUS, CUSTOMER_MAX_CHARS } from '../constant/hardware';
+import { AUTO, CABLE_STATUS, CUSTOMER_MAX_CHARS, SYMPTOM_MAX_CHARS } from '../constant/hardware';
 import { RULE_ID } from '../constant/rules';
-import { STAGE_STATUS } from '../constant/stages';
+import { SIGNAL_BASIS, STAGE_STATUS } from '../constant/stages';
 import { findHpdStorm, hpdToggles } from './rules';
 
 /**
- * HDMI Signal, Pin Logic-Level, Topology & Cable Analyzer.
+ * HDMI signal-state checks (from values the log reports), topology and cable analyzer.
  * Pure functions only (no @forge/api or I/O).
  */
 
@@ -51,7 +51,9 @@ function isRepeaterCecAddress(cecAddr) {
  * 적었으므로, 라벨도 같은 종류로 읽습니다.
  */
 export const adapterKindOf = (value) =>
-  ADAPTER_KINDS.find((kind) => kind.id === value || kind.label === value) ?? null;
+  (value &&
+    ADAPTER_KINDS.find((kind) => [kind.id, kind.label, kind.formerLabel].includes(value))) ||
+  null;
 
 /** 로그의 `pcon=` 힌트 문자열(예: USB-C_DP_TO_HDMI)을 PCON / HDMI→DP 변환기로 구분하고 라벨을 만듭니다. */
 function adapterStepFromHint(hint) {
@@ -66,6 +68,10 @@ function adapterStepFromHint(hint) {
     label: isPcon ? `USB-C / DP-to-HDMI PCON (${hint})` : String(hint),
   };
 }
+
+/** What the header says about the cable (grade and length), or null. */
+export const declaredCableOf = (header = {}) =>
+  [header.cable, header.cable_length].filter(Boolean).join(', ') || null;
 
 /**
  * Automatically identifies Source, Intermediate Adapter/Repeater/CEC gender, Sink,
@@ -125,7 +131,7 @@ export function deriveTopologyAndCable(header = {}, events = [], edid = null, an
 
   const cableIdAttr =
     header.cable_id || events.find((e) => e.attrs?.cable_id)?.attrs.cable_id || null;
-  const declaredCable = header.cable ?? null;
+  const declaredCable = declaredCableOf(header);
   const hitIds = (analysis.hits ?? []).map((h) => h.id);
   const frlFailedWith12G =
     (edid?.maxFrl || events.some((e) => e.attrs?.max_frl)) &&
@@ -142,21 +148,21 @@ export function deriveTopologyAndCable(header = {}, events = [], edid = null, an
     cableAssessment = {
       status: CABLE_STATUS.SUSPECT,
       badge: 'Suspected Bandwidth Limit',
-      summary: `${declaredCable ? `Declared: ${declaredCable} · ` : ''}Passive cable (no digital Cable ID); sink advertises FRL capability, but high-rate link training failed—uncertified or degraded cable suspected.`,
+      summary: `${declaredCable ? `Declared: ${declaredCable} · ` : ''}No Cable ID in the log; sink advertises FRL capability, but high-rate link training failed—uncertified or degraded cable suspected.`,
     };
   } else if (hitIds.includes(RULE_ID.HPD_STORM) || hitIds.includes(RULE_ID.EDID_FAIL)) {
     cableAssessment = {
       status: CABLE_STATUS.SUSPECT,
       badge: 'Check Physical Cable / Gender',
-      summary: `${declaredCable ? `Declared: ${declaredCable} · ` : ''}Passive cable (no digital Cable ID); HPD/DDC instability often points to a loose connector, a worn cable, or an unpowered dongle.`,
+      summary: `${declaredCable ? `Declared: ${declaredCable} · ` : ''}No Cable ID in the log; HPD/DDC instability often points to a loose connector, a worn cable, or an unpowered dongle.`,
     };
   } else {
     cableAssessment = {
       status: CABLE_STATUS.OK,
-      badge: declaredCable ? 'Declared' : 'Passive (No Fault)',
+      badge: declaredCable ? 'Declared' : 'No Fault',
       summary: declaredCable
-        ? `${declaredCable} (passive copper cables do not report electronic serials; link is stable)`
-        : 'Passive HDMI cable (no electronic Cable ID; link behavior normal)',
+        ? `${declaredCable} (no Cable ID in the log; link is stable)`
+        : 'No Cable ID in the log; link behavior is normal',
     };
   }
 
@@ -174,51 +180,96 @@ export function deriveTopologyAndCable(header = {}, events = [], edid = null, an
   };
 }
 
+/** lane_lock 값의 레인별 상태. 예전 표기(HIGH/LOW)도 같은 뜻으로 읽습니다 (저장된 로그 호환). */
+const LANE_LOCKED = ['LOCK', 'LOCKED', 'HIGH', '1'];
+const LANE_UNLOCKED = ['UNLOCK', 'UNLOCKED', 'LOW', '0'];
+
+/** "L0:LOCK,L1:UNLOCK" → { locked: ['L0'], unlocked: ['L1'] } */
+export function parseLaneLock(value) {
+  const lanes = String(value ?? '')
+    .split(',')
+    .map((part) => part.trim().split(':'))
+    .filter(([lane, state]) => lane && state);
+  return {
+    locked: lanes.filter(([, s]) => LANE_LOCKED.includes(upper(s))).map(([l]) => l),
+    unlocked: lanes.filter(([, s]) => LANE_UNLOCKED.includes(upper(s))).map(([l]) => l),
+  };
+}
+
+const laneLockText = (value) => {
+  const { locked, unlocked } = parseLaneLock(value);
+  if (!locked.length && !unlocked.length) return null;
+  return unlocked.length
+    ? `${locked.length} of ${locked.length + unlocked.length} lanes locked (${unlocked.join(', ')} not locked)`
+    : `All ${locked.length} lanes locked`;
+};
+
+const lastAttr = (events, key) => [...events].reverse().find((e) => e.attrs?.[key])?.attrs[key];
+
 /**
- * Evaluates the 5 physical/register HDMI channels using digital HIGH/LOW states and
- * official HDMI specification threshold voltage bands (no fabricated analog decimals).
+ * Signal-state checks for the five HDMI line groups, from values the log reports.
+ * Nothing here is an electrical measurement: each item says whether its state was reported in the
+ * log (observed), deduced from other events (inferred), or absent (not observed).
  */
 export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
   const hpdEvents = events.filter((e) => e.type === 'HPD');
   const edidEvents = events.filter((e) => e.type === 'EDID_READ');
   const frlEvents = events.filter((e) => e.type === 'FRL_TRAIN');
   const videoOn = events.some((e) => e.type === 'VIDEO' && upper(e.attrs?.state) === 'ON');
+  const hasHpdHigh = hpdEvents.some((e) => upper(e.attrs?.state) === 'HIGH');
+  const notObserved = (id, pin, detail, status = STAGE_STATUS.MISSING) => ({
+    id,
+    pin,
+    level: 'No data',
+    status,
+    basis: SIGNAL_BASIS.NOT_OBSERVED,
+    detail,
+  });
 
-  // A single drop anywhere in the capture counts, even if the rail was HIGH earlier.
+  // A single drop anywhere in the capture counts, even if the rail was reported present earlier.
   const pwrValues = [
     ...events.filter((e) => e.attrs?.pwr_5v).map((e) => upper(e.attrs.pwr_5v)),
     ...(header.pwr_5v ? [upper(header.pwr_5v)] : []),
   ];
   const pwrAttr = pwrValues.find((v) => PWR_5V_FAULTS.includes(v)) ?? pwrValues[0] ?? '';
+  const pin5vName = 'Pin 18 (+5V)';
   let pin5v;
   if (PWR_5V_FAULTS.includes(pwrAttr)) {
     pin5v = {
       id: 'pin18-5v',
-      pin: 'Pin 18 (+5V_PWR)',
-      level: 'LOW / DROOP',
+      pin: pin5vName,
+      level: 'Dropped',
       status: STAGE_STATUS.FAIL,
+      basis: SIGNAL_BASIS.OBSERVED,
       detail:
-        'Source +5V power rail dropped below sink minimum threshold (common on unpowered USB-C dongles or splitters).',
+        'The capture reports the +5V supply dropping (common with unpowered USB-C dongles or splitters).',
     };
-  } else if (hpdEvents.length > 0 || edidEvents.length > 0 || pwrAttr === 'HIGH') {
+  } else if (pwrAttr) {
     pin5v = {
       id: 'pin18-5v',
-      pin: 'Pin 18 (+5V_PWR)',
-      level: 'HIGH',
+      pin: pin5vName,
+      level: 'Present',
       status: STAGE_STATUS.OK,
+      basis: SIGNAL_BASIS.OBSERVED,
+      detail: 'The capture reports the +5V supply as present.',
+    };
+  } else if (hasHpdHigh) {
+    // HPD HIGH 만 근거로 씁니다. HPD LOW 뿐이거나 EDID 읽기만 있으면(디스플레이가 자기 전원으로 답할 수 있음) 추정하지 않습니다.
+    pin5v = {
+      id: 'pin18-5v',
+      pin: pin5vName,
+      level: 'Present',
+      status: STAGE_STATUS.OK,
+      basis: SIGNAL_BASIS.INFERRED,
       detail:
-        pwrAttr === 'HIGH'
-          ? '5V power-good asserted in telemetry.'
-          : 'Inferred HIGH from active sink HPD/DDC response.',
+        'The display raised hot-plug, which the HDMI spec allows only while it sees +5V from the source.',
     };
   } else {
-    pin5v = {
-      id: 'pin18-5v',
-      pin: 'Pin 18 (+5V_PWR)',
-      level: 'NOT OBSERVED',
-      status: STAGE_STATUS.MISSING,
-      detail: 'No +5V or downstream handshake events recorded.',
-    };
+    pin5v = notObserved(
+      'pin18-5v',
+      pin5vName,
+      'Not in this log. A PC cannot measure +5V; display-side or analyzer captures report it.',
+    );
   }
 
   const toggles = hpdToggles(events);
@@ -227,124 +278,130 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
     const dt = toggles[i].timeMs - toggles[i - 1].timeMs;
     if (dt >= 0 && (minPulseMs === null || dt < minPulseMs)) minPulseMs = dt;
   }
-  const hasHpdHigh = hpdEvents.some((e) => upper(e.attrs?.state) === 'HIGH');
-  // Same threshold and time window as rule R1, so this pin fails exactly when R1 matches.
+  // Same threshold and time window as rule R1, so this line fails exactly when R1 matches.
   const storm = findHpdStorm(events);
+  const pinHpdName = 'Pin 19 (Hot-plug detect)';
   let pinHpd;
   if (storm) {
     pinHpd = {
       id: 'pin19-hpd',
-      pin: 'Pin 19 (HPD)',
-      level: `TOGGLING (${storm.length}x)`,
+      pin: pinHpdName,
+      level: `Toggling (${storm.length}x)`,
       status: STAGE_STATUS.FAIL,
-      detail: `Unstable HPD transitions${minPulseMs !== null ? ` (shortest interval ${minPulseMs} ms)` : ''}; check connector seating, adapter power, or sink HPD pull-up.`,
+      basis: SIGNAL_BASIS.OBSERVED,
+      detail: `Unstable hot-plug transitions${minPulseMs !== null ? ` (shortest interval ${minPulseMs} ms)` : ''}; check connector seating, adapter power, or the display's power state.`,
     };
   } else if (hasHpdHigh) {
     pinHpd = {
       id: 'pin19-hpd',
-      pin: 'Pin 19 (HPD)',
-      level: toggles.length > 1 ? `HIGH (${toggles.length} transitions)` : 'HIGH (Stable)',
+      pin: pinHpdName,
+      level: toggles.length > 1 ? `Asserted (${toggles.length} transitions)` : 'Asserted',
       status: STAGE_STATUS.OK,
-      detail: 'Hot-Plug Detect asserted HIGH cleanly.',
+      basis: SIGNAL_BASIS.OBSERVED,
+      detail: 'The display signaled it is connected.',
     };
   } else if (hpdEvents.length > 0) {
     pinHpd = {
       id: 'pin19-hpd',
-      pin: 'Pin 19 (HPD)',
-      level: 'LOW',
+      pin: pinHpdName,
+      level: 'Not asserted',
       status: STAGE_STATUS.FAIL,
-      detail: 'Sink held HPD LOW; display appears disconnected or in deep power-off.',
+      basis: SIGNAL_BASIS.OBSERVED,
+      detail: 'The display did not signal a connection; it may be off or in deep standby.',
     };
   } else {
-    pinHpd = {
-      id: 'pin19-hpd',
-      pin: 'Pin 19 (HPD)',
-      level: 'NOT OBSERVED',
-      status: STAGE_STATUS.MISSING,
-      detail: 'No HPD line transitions captured.',
-    };
+    pinHpd = notObserved('pin19-hpd', pinHpdName, 'No hot-plug events in this log.');
   }
 
   const edidOk = edidEvents.some((e) => upper(e.attrs?.result) === 'OK');
   const edidFails = edidEvents.filter((e) => e.attrs?.result && upper(e.attrs.result) !== 'OK');
+  const pinDdcName = 'Pin 15/16 (DDC, EDID)';
   let pinDdc;
   if (edidEvents.length === 0) {
-    pinDdc = {
-      id: 'pin15-16-ddc',
-      pin: 'Pin 15/16 (DDC SCL/SDA)',
-      level: hasHpdHigh ? 'IDLE / NO POLL' : 'NOT OBSERVED',
-      status: hasHpdHigh ? 'degraded' : 'missing',
-      detail: hasHpdHigh
-        ? 'HPD went HIGH, but no I2C 0x50 EDID transaction occurred.'
-        : 'DDC bus not yet active.',
-    };
+    pinDdc = hasHpdHigh
+      ? {
+          id: 'pin15-16-ddc',
+          pin: pinDdcName,
+          level: 'No EDID read',
+          status: STAGE_STATUS.DEGRADED,
+          basis: SIGNAL_BASIS.OBSERVED,
+          detail: 'Hot-plug was asserted, but the log has no EDID read after it.',
+        }
+      : notObserved('pin15-16-ddc', pinDdcName, 'No EDID reads in this log.');
   } else if (!edidOk || edid?.checksumOk === false) {
     const reasons =
       [...new Set(edidFails.map((e) => upper(e.attrs.result)))].join(', ') || 'CHECKSUM_FAIL';
     pinDdc = {
       id: 'pin15-16-ddc',
-      pin: 'Pin 15/16 (DDC SCL/SDA)',
-      level: 'LOW GLITCH / ERR',
+      pin: pinDdcName,
+      level: `EDID read failed (${reasons})`,
       status: STAGE_STATUS.FAIL,
-      detail: `DDC 0x50 read failed (${reasons}); inspect cable capacitance, adapter DDC buffer, or sink EEPROM.`,
+      basis: SIGNAL_BASIS.OBSERVED,
+      detail: 'Reading the display EDID failed; check the cable, any adapter, or the display EDID.',
     };
   } else {
     pinDdc = {
       id: 'pin15-16-ddc',
-      pin: 'Pin 15/16 (DDC SCL/SDA)',
-      level: 'HIGH (ACK OK)',
+      pin: pinDdcName,
+      level: 'EDID read OK',
       status: STAGE_STATUS.OK,
-      detail: `EDID read succeeded${edid ? ` (${edid.rawBytes}B verified)` : ''}.`,
+      basis: SIGNAL_BASIS.OBSERVED,
+      detail: `EDID read succeeded${edid ? ` (${edid.rawBytes} bytes, checksum valid)` : ''}.`,
     };
   }
 
-  const laneLockAttr =
-    [...events].reverse().find((e) => e.attrs?.lane_lock)?.attrs.lane_lock ?? null;
-  const clkDetAttr = upper(
-    [...events].reverse().find((e) => e.attrs?.clk_det)?.attrs.clk_det ?? '',
-  );
-  const cedErrAttr = [...events].reverse().find((e) => e.attrs?.ced_err)?.attrs.ced_err ?? null;
+  const laneText = laneLockText(lastAttr(events, 'lane_lock'));
+  const clkDet = upper(lastAttr(events, 'clk_det') ?? '');
+  const cedErr = lastAttr(events, 'ced_err') ?? null;
+  const cedText = cedErr ? ` Character errors reported: ${cedErr}.` : '';
   const frlOk = frlEvents.some((e) => upper(e.attrs?.result) === 'OK');
   const frlFail = frlEvents.some((e) => e.attrs?.result && upper(e.attrs?.result) !== 'OK');
-
+  const pinLanesName = 'Pin 1–12 (Clock and data lanes)';
   let pinLanes;
   if (frlOk) {
     pinLanes = {
       id: 'pin1-12-lanes',
-      pin: 'Pin 1–12 (CLK / FRL Lanes)',
-      level: laneLockAttr || 'ALL LANES HIGH (LOCKED)',
+      pin: pinLanesName,
+      level: laneText ?? 'FRL locked',
       status: STAGE_STATUS.OK,
-      detail: `FRL link training locked${cedErrAttr ? ` · CED errors: ${cedErrAttr}` : ''}.`,
+      basis: SIGNAL_BASIS.OBSERVED,
+      detail: `FRL link training succeeded.${cedText}`,
     };
   } else if (frlFail) {
-    const recovered = videoOn;
     pinLanes = {
       id: 'pin1-12-lanes',
-      pin: 'Pin 1–12 (CLK / FRL Lanes)',
-      level: laneLockAttr
-        ? `${laneLockAttr}${recovered ? ' → TMDS OK' : ''}`
-        : recovered
-          ? 'FRL UNLOCK → TMDS HIGH'
-          : 'UNLOCK (LOW)',
-      status: recovered ? 'degraded' : 'fail',
-      detail: `${recovered ? 'FRL training unlocked and stepped down to TMDS' : 'High-speed lanes failed symbol lock'}${cedErrAttr ? ` (SCDC CED errors: ${cedErrAttr})` : ''}.`,
+      pin: pinLanesName,
+      level: `${laneText ?? 'FRL not locked'}${videoOn ? ' → TMDS' : ''}`,
+      status: videoOn ? STAGE_STATUS.DEGRADED : STAGE_STATUS.FAIL,
+      basis: SIGNAL_BASIS.OBSERVED,
+      detail: `${videoOn ? 'FRL link training failed and the link stepped down to TMDS.' : 'FRL link training failed and no video followed.'}${cedText}`,
     };
-  } else if (videoOn || clkDetAttr === 'HIGH') {
+  } else if (clkDet === 'HIGH' || clkDet === 'YES') {
     pinLanes = {
       id: 'pin1-12-lanes',
-      pin: 'Pin 1–12 (TMDS Clock & Data)',
-      level: 'CLK_DET HIGH',
+      pin: pinLanesName,
+      level: 'TMDS clock detected',
       status: STAGE_STATUS.OK,
-      detail: 'TMDS clock detected and active video locked.',
+      basis: SIGNAL_BASIS.OBSERVED,
+      detail: 'The display reports a TMDS clock.',
+    };
+  } else if (videoOn) {
+    pinLanes = {
+      id: 'pin1-12-lanes',
+      pin: pinLanesName,
+      level: 'Link up',
+      status: STAGE_STATUS.OK,
+      basis: SIGNAL_BASIS.INFERRED,
+      detail: 'Video turned on, so the link carried a signal.',
     };
   } else {
-    pinLanes = {
-      id: 'pin1-12-lanes',
-      pin: 'Pin 1–12 (CLK / FRL Lanes)',
-      level: clkDetAttr === 'LOW' ? 'CLK_DET LOW' : 'NOT LOCKED',
-      status: STAGE_STATUS.MISSING,
-      detail: 'High-speed link did not reach active clock/lane lock.',
-    };
+    pinLanes = notObserved(
+      'pin1-12-lanes',
+      pinLanesName,
+      clkDet
+        ? 'The display reports no TMDS clock.'
+        : 'No link training or clock status in this log.',
+    );
   }
 
   const cecRaw = upper(
@@ -353,72 +410,100 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       header.cec ??
       '',
   );
+  const pinCecName = 'Pin 13 (CEC)';
   let pinCec;
   if (cecRaw === 'STANDBY' || cecRaw === 'STANDBY_STORM' || cecRaw === 'LOW_STUCK') {
     pinCec = {
       id: 'pin13-cec',
-      pin: 'Pin 13 (CEC Bus)',
-      level: cecRaw === 'LOW_STUCK' ? 'LOW STUCK' : 'STANDBY EVENT',
+      pin: pinCecName,
+      level: cecRaw === 'LOW_STUCK' ? 'Bus stuck' : 'Standby command',
       status: STAGE_STATUS.DEGRADED,
+      basis: SIGNAL_BASIS.OBSERVED,
       detail:
         cecRaw === 'LOW_STUCK'
-          ? 'CEC bus pulled LOW continuously; faulty device on HDMI chain may block bus.'
-          : 'CEC Standby command observed; another connected TV/AVR may be turning display off.',
+          ? 'The CEC bus is reported stuck; a faulty device in the chain may block it.'
+          : 'A CEC standby command was reported; another TV or receiver may be turning the display off.',
     };
   } else if (cecRaw === 'BLOCKED' || cecRaw === 'OPEN' || cecRaw === 'NO_ACK') {
     pinCec = {
       id: 'pin13-cec',
-      pin: 'Pin 13 (CEC Bus)',
-      level: 'OPEN / NO ACK',
+      pin: pinCecName,
+      level: 'No response',
       status: STAGE_STATUS.OK,
-      detail:
-        'No CEC response (CEC disabled in sink menu or CEC-blocking gender fitted on Pin 13).',
+      basis: SIGNAL_BASIS.OBSERVED,
+      detail: 'No CEC response (CEC turned off on the display, or blocked by an adapter).',
     };
-  } else if (cecRaw === 'IDLE' || cecRaw === 'OK' || edid?.cecPhysicalAddress) {
+  } else if (cecRaw === 'IDLE' || cecRaw === 'OK') {
     pinCec = {
       id: 'pin13-cec',
-      pin: 'Pin 13 (CEC Bus)',
-      level: 'HIGH (IDLE)',
+      pin: pinCecName,
+      level: 'Idle',
       status: STAGE_STATUS.OK,
-      detail: edid?.cecPhysicalAddress
-        ? `CEC physical address ${edid.cecPhysicalAddress} assigned; no spurious power commands.`
-        : 'CEC bus idle HIGH.',
+      basis: SIGNAL_BASIS.OBSERVED,
+      detail: 'The CEC bus is reported idle with no stray power commands.',
+    };
+  } else if (edid?.cecPhysicalAddress) {
+    pinCec = {
+      id: 'pin13-cec',
+      pin: pinCecName,
+      level: `Address ${edid.cecPhysicalAddress}`,
+      status: STAGE_STATUS.OK,
+      basis: SIGNAL_BASIS.INFERRED,
+      detail: 'The EDID assigns a CEC address; bus activity is not in this log.',
     };
   } else {
-    pinCec = {
-      id: 'pin13-cec',
-      pin: 'Pin 13 (CEC Bus)',
-      level: 'NOT POLLED',
-      status: STAGE_STATUS.SKIPPED,
-      detail: 'CEC bus was not polled in this capture (normal for PC monitors without CEC).',
-    };
+    pinCec = notObserved(
+      'pin13-cec',
+      pinCecName,
+      'Not in this log (most PC graphics outputs do not connect CEC).',
+      STAGE_STATUS.SKIPPED,
+    );
   }
 
   return [pin5v, pinHpd, pinDdc, pinLanes, pinCec];
 }
 
 /**
- * Writes the user's cable / adapter / frequency picks into the log's `#` header.
+ * Writes the user's cable / cable length / adapter / frequency / timing picks into the log's `#` header.
  * Existing lines are never moved, so evidence line numbers stay the same as in the log the user
  * analyzed: values go into an existing header line, or into a new header line after the last line.
- * @param {{ cable?: string, adapter?: string, frequency?: string, customer?: string }} picks
- *   cable and frequency are header text (AUTO = no change); adapter is an ADAPTER_KINDS id and is written as that id;
+ * @param {{ cable?: string, cableLength?: string, adapter?: string, frequency?: string, timing?: string, customer?: string }} picks
+ *   cable, cableLength, frequency and timing are header text (AUTO = no change); adapter is an ADAPTER_KINDS id and is written as that id;
  *   customer is free text (empty = no change).
  */
 export function applyHardwareContextOverrides(
   rawText = '',
-  { cable = AUTO, adapter = AUTO, frequency = AUTO, customer = '' } = {},
+  {
+    cable = AUTO,
+    cableLength = AUTO,
+    adapter = AUTO,
+    frequency = AUTO,
+    timing = AUTO,
+    customer = '',
+    symptom = '',
+  } = {},
 ) {
   const adapterId = ADAPTER_KINDS.some((kind) => kind.id === adapter) ? adapter : null;
   const customerText = String(customer ?? '')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, CUSTOMER_MAX_CHARS);
+  const symptomText = String(symptom ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, SYMPTOM_MAX_CHARS);
   const picks = [
     ['cable', cable && cable !== AUTO ? cable : null, /\bcable=("[^"]*"|\S+)/i],
+    [
+      'cable_length',
+      cableLength && cableLength !== AUTO ? cableLength : null,
+      /\bcable_length=("[^"]*"|\S+)/i,
+    ],
     ['adapter', adapterId, /\b(?:adapter|pcon)=("[^"]*"|\S+)/i],
     ['frequency', frequency && frequency !== AUTO ? frequency : null, /\bfrequency=("[^"]*"|\S+)/i],
+    ['timing', timing && timing !== AUTO ? timing : null, /\btiming=("[^"]*"|\S+)/i],
     ['customer', customerText || null, /\bcustomer=("[^"]*"|\S+)/i],
+    ['symptom', symptomText || null, /\bsymptom=("[^"]*"|\S+)/i],
   ].filter(([, value]) => value);
   if (!picks.length) return rawText;
 
@@ -435,7 +520,11 @@ export function applyHardwareContextOverrides(
   for (const [key, value, pattern] of picks) {
     const idx = headerIndexes.find((i) => pattern.test(lines[i]));
     if (idx !== undefined) lines[idx] = lines[idx].replace(pattern, `${key}=${quoted(value)}`);
-    else lines[headerIndexes[headerIndexes.length - 1]] += ` ${key}=${quoted(value)}`;
+    else {
+      // "# edid=" 줄은 16진수만 두어야 EDID 입력으로 읽히므로, 새 키는 다른 머리줄에 붙입니다.
+      const target = headerIndexes.findLast((i) => !/\bedid=/i.test(lines[i])) ?? headerIndexes[0];
+      lines[target] += ` ${key}=${quoted(value)}`;
+    }
   }
   return lines.join('\n');
 }

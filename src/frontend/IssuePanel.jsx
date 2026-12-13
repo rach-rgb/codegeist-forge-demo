@@ -20,6 +20,8 @@ import { AnalysisView } from './AnalysisView';
 import { EmptyPanel } from './EmptyPanel';
 import { ErrorMessage } from './ErrorMessage';
 import { RootCause } from './RootCause';
+import { INVOKE } from '../core/constant/invoke';
+import { formatDateTime } from './format';
 
 /**
  * 이슈 패널: createTicket 이 이슈 속성(hdmi-analysis)에 저장한 분석 결과와
@@ -28,7 +30,7 @@ import { RootCause } from './RootCause';
  */
 
 /** 판정 기록에 쓰는 짧은 결정 이름 */
-const DECISION_TEXT = { new: 'New ticket', add: 'Added evidence', hold: 'Hold', normal: 'Normal' };
+const DECISION_TEXT = { new: 'New ticket', add: 'Joined ticket', hold: 'Wait', normal: 'Normal' };
 const decisionText = (key) => (key ? (DECISION_TEXT[key] ?? key) : '-');
 
 const VerdictSection = ({ verdict, outcomes, onRecorded }) => {
@@ -41,7 +43,7 @@ const VerdictSection = ({ verdict, outcomes, onRecorded }) => {
     setBusy(outcome);
     setError(null);
     try {
-      const result = await invoke('recordOutcome', { outcome });
+      const result = await invoke(INVOKE.RECORD_OUTCOME, { outcome });
       if (result.error) setError(result.error);
       else onRecorded(result.verdict);
     } catch (err) {
@@ -57,7 +59,7 @@ const VerdictSection = ({ verdict, outcomes, onRecorded }) => {
       {records.length === 0 && <Text>No decisions recorded.</Text>}
       {records.map((r) => (
         <Text key={r.at}>
-          {r.at.slice(0, 16).replace('T', ' ')} · {decisionText(r.decision)}
+          {formatDateTime(r.at)} · {decisionText(r.decision)}
           {r.followedRecommendation
             ? ' (as recommended)'
             : ` (recommended: ${decisionText(r.recommended)})`}
@@ -68,7 +70,7 @@ const VerdictSection = ({ verdict, outcomes, onRecorded }) => {
       <Heading as="h4">Reproduction outcome (verdict)</Heading>
       {results.map((o) => (
         <Text key={o.at}>
-          {o.at.slice(0, 16).replace('T', ' ')} · {outcomes[o.outcome] ?? o.outcome}
+          {formatDateTime(o.at)} · {outcomes[o.outcome] ?? o.outcome}
         </Text>
       ))}
       <ButtonGroup>
@@ -147,7 +149,7 @@ const App = () => {
   const [data, setData] = useState(null);
 
   useEffect(() => {
-    invoke('getIssueAnalysis')
+    invoke(INVOKE.GET_ISSUE_ANALYSIS)
       .then(setData)
       .catch((err) => setData({ error: err.message }));
   }, []);
@@ -180,7 +182,7 @@ const App = () => {
   if (!data.analysis) {
     return (
       <Stack space="space.200">
-        <EmptyPanel onLoaded={setData} />
+        <EmptyPanel found={data.found ?? null} onLoaded={setData} />
         {data.verdict && verdictSection}
       </Stack>
     );
@@ -193,8 +195,18 @@ const App = () => {
   };
   const header = Object.entries(analysis.header ?? {}).sort(([a], [b]) => rank(a) - rank(b));
 
+  const needsRootCause = data.done && analysis.hits?.length > 0 && !data.knowledge?.resolution;
+
   return (
     <Stack space="space.200">
+      {needsRootCause && (
+        <SectionMessage appearance="warning" title="Done without a root cause">
+          <Text>
+            Record the root cause below, so the next ticket with the same failure shows what fixed
+            this one.
+          </Text>
+        </SectionMessage>
+      )}
       {analysis.sample && (
         <Inline space="space.100" alignBlock="center">
           <Lozenge appearance="new">{analysis.sample.kind ?? 'Simulated'}</Lozenge>
@@ -213,7 +225,7 @@ const App = () => {
           ))}
         </Stack>
       )}
-      <AnalysisView analysis={analysis} rawText={analysis.log ?? ''} />
+      <AnalysisView analysis={analysis} rawText={analysis.log ?? ''} expertMode />
       {verdictSection}
       {analysis.hits?.length > 0 && (
         <RootCause

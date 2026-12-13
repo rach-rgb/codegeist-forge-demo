@@ -1,5 +1,11 @@
 import api from '@forge/api';
 import { isCaseSummary } from '../core/analysis/ticket';
+import {
+  TWG_MAX_MEMBERS,
+  TWG_MAX_PAGES,
+  TWG_MAX_TEAMS,
+  TWG_PAGE_SIZE,
+} from '../core/constant/gate';
 
 /**
  * Teamwork Graph 큐레이티드 쿼리 (Preview). 판정 게이트에 팀 맥락을 넣습니다.
@@ -9,24 +15,18 @@ import { isCaseSummary } from '../core/analysis/ticket';
  * - 항상 사용자 권한(asUser)으로 호출하고, 결과는 보는 사람 권한으로 걸러집니다.
  * - scope 가 빠지면 오류 없이 빈 결과가 옵니다. 필요한 scope:
  *   read:graph:project:jira, read:graph:issue:jira, read:graph:team:atlassian, read:graph:user:atlassian
- * - Rovo action 안에서는 "User is not permitted" 오류 보고가 있어 프로젝트 페이지 리졸버에서만 부릅니다.
+ * - Rovo action 안에서는 "User is not permitted" 오류 보고가 있습니다. 판정 게이트는 Rovo 경로에서도 부르되,
+ *   실패하면 { error } 로 돌려받아 JQL 로 폴백하고 담당 팀 추천은 비웁니다 (응답의 teamworkGraphError 로 알림).
  * - 쿼리 이름·필드는 이 파일에만 둡니다. Preview 라 바뀌면 여기만 고칩니다.
  */
 
-/** 한 번에 받는 상한 (API 최대 25). 더 필요하면 커서(after)로 다음 페이지를 읽습니다. */
-const PAGE_SIZE = 25;
-/** 작업 항목 목록을 읽는 최대 페이지 수 (25 x 4 = 100건) */
-const MAX_PAGES = 4;
-export const MAX_WORK_ITEMS = PAGE_SIZE * MAX_PAGES;
-const MAX_MEMBERS = 5;
-/** 팀원까지 읽는 팀 수 (팀마다 팀원·담당 수 조회가 붙어 호출이 늘어납니다) */
-const MAX_TEAMS = 3;
+export const MAX_WORK_ITEMS = TWG_PAGE_SIZE * TWG_MAX_PAGES;
 
 const PAGE_INFO = 'pageInfo { hasNextPage endCursor }';
 
 const SPACE_WORK_ITEMS_QUERY = `
 query hdmiDemo_spaceWorkItems($spaceAri: ID!, $after: String) {
-  jiraSpaceWorkItems(spaceAri: $spaceAri, first: ${PAGE_SIZE}, after: $after) {
+  jiraSpaceWorkItems(spaceAri: $spaceAri, first: ${TWG_PAGE_SIZE}, after: $after) {
     edges { node { __typename ... on JiraWorkItem { id key summary webUrl status { name } } } }
     ${PAGE_INFO}
   }
@@ -34,21 +34,21 @@ query hdmiDemo_spaceWorkItems($spaceAri: ID!, $after: String) {
 
 const SPACE_TEAMS_QUERY = `
 query hdmiDemo_spaceTeams($spaceAri: ID!) {
-  atlassianTeamsBySpace(spaceAri: $spaceAri, first: ${PAGE_SIZE}) {
+  atlassianTeamsBySpace(spaceAri: $spaceAri, first: ${TWG_PAGE_SIZE}) {
     edges { node { __typename ... on AtlassianTeam { id displayName description profileUrl } } }
   }
 }`;
 
 const TEAM_MEMBERS_QUERY = `
 query hdmiDemo_teamMembers($teamAri: ID!) {
-  atlassianTeamMembers(teamAri: $teamAri, first: ${PAGE_SIZE}) {
+  atlassianTeamMembers(teamAri: $teamAri, first: ${TWG_PAGE_SIZE}) {
     edges { node { __typename ... on AtlassianUser { id accountId name } } }
   }
 }`;
 
 const ASSIGNED_WORK_QUERY = `
 query hdmiDemo_assignedWork($userId: ID!, $after: String) {
-  atlassianUserAssignedJiraWorkItems(userId: $userId, first: ${PAGE_SIZE}, after: $after) {
+  atlassianUserAssignedJiraWorkItems(userId: $userId, first: ${TWG_PAGE_SIZE}, after: $after) {
     edges { node { __typename ... on JiraWorkItem { id key summary webUrl status { name } } } }
     ${PAGE_INFO}
   }
@@ -117,7 +117,7 @@ async function queryGraph(query, variables) {
 }
 
 /**
- * 작업 항목 목록을 커서로 MAX_PAGES 페이지까지 읽습니다.
+ * 작업 항목 목록을 커서로 TWG_MAX_PAGES 페이지까지 읽습니다.
  * 첫 페이지가 실패하면 { error }, 뒤 페이지가 실패하면 읽은 데까지 쓰고 warnings 에 남깁니다.
  * @returns {Promise<{ items, warnings } | { error }>}
  */
@@ -125,7 +125,7 @@ async function queryWorkItemPages(query, field, variables) {
   const items = [];
   const warnings = [];
   let after = null;
-  for (let page = 0; page < MAX_PAGES; page += 1) {
+  for (let page = 0; page < TWG_MAX_PAGES; page += 1) {
     const result = await queryGraph(query, { ...variables, after });
     if (result.error) {
       if (page === 0) return { error: result.error };
@@ -154,7 +154,7 @@ async function hdmiLoad(accountId) {
 }
 
 /**
- * 판정 게이트용 팀 맥락: 프로젝트의 최근 작업 항목(최대 MAX_WORK_ITEMS 건), 연결된 팀, 팀(최대 3개)별 팀원과 HDMI 담당 수.
+ * 판정 게이트용 팀 맥락: 프로젝트의 최근 작업 항목(최대 MAX_WORK_ITEMS 건), 연결된 팀, 팀(최대 TWG_MAX_TEAMS 개)별 팀원과 HDMI 담당 수.
  * @returns {Promise<{ items, teams, error? }>} items 가 null 이면 작업 항목 조회 자체가 실패한 것입니다.
  */
 export async function getTeamContext({ cloudId, projectId, includeItems = true }) {
@@ -177,11 +177,11 @@ export async function getTeamContext({ cloudId, projectId, includeItems = true }
   const teams = teamsResult.error ? [] : toTeams(teamsResult.body);
 
   await Promise.all(
-    teams.slice(0, MAX_TEAMS).map(async (team) => {
+    teams.slice(0, TWG_MAX_TEAMS).map(async (team) => {
       const membersResult = await queryGraph(TEAM_MEMBERS_QUERY, { teamAri: team.id });
       const members = membersResult.error
         ? []
-        : toMembers(membersResult.body).slice(0, MAX_MEMBERS);
+        : toMembers(membersResult.body).slice(0, TWG_MAX_MEMBERS);
       const loads = await Promise.all(members.map((m) => hdmiLoad(m.accountId)));
       team.members = members.map((m, i) => ({
         accountId: m.accountId,

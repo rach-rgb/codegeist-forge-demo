@@ -6,6 +6,18 @@ import { sampleById } from '../src/data/samples';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
 
+jest.mock('../src/flows/runGate', () => ({
+  ...jest.requireActual('../src/flows/runGate'),
+  confirmGate: jest.fn(),
+}));
+
+const { confirmGate } = jest.requireMock('../src/flows/runGate');
+/** 서버 판정 게이트 목: 기본은 사람이 고른 결정을 그대로 권고합니다. */
+const serverGate = (decision) => ({
+  recommendation: { decision, teamId: 't1' },
+  teams: [{ id: 't1', name: 'Display Team' }],
+});
+
 const { requestJira, requestTeamworkGraph, fetch } = jest.requireMock('@forge/api').mocks;
 const ok = (body, status = 200) => ({ ok: true, status, json: async () => body });
 const graph = (data) => ok({ data });
@@ -36,11 +48,13 @@ const twgRoutes = (handlers) =>
 const jiraRoutes = ({
   history = ok({ issues: [] }),
   open = ok({ issues: [] }),
+  openKeys = ok({ issues: [] }),
   comments = {},
 } = {}) =>
   requestJira.mockImplementation(async (path, options) => {
     if (path === '/rest/api/3/search/jql') {
       const { jql } = JSON.parse(options.body);
+      if (jql.startsWith('key in')) return openKeys;
       return jql.includes('statusCategory = Done') ? history : open;
     }
     const comment = path.match(/^\/rest\/api\/3\/issue\/([^/]+)\/comment/);
@@ -57,6 +71,7 @@ const searchCalls = (match) =>
 beforeEach(() => {
   jest.resetAllMocks();
   requestJira.mockResolvedValue(ok({}));
+  confirmGate.mockImplementation(async ({ chosen }) => ({ gate: serverGate(chosen) }));
 });
 
 describe('getDecision', () => {
@@ -106,6 +121,8 @@ describe('getDecision', () => {
       teamMembers: () => graph({ atlassianTeamMembers: edges([]) }),
     });
 
+    jiraRoutes({ openKeys: ok({ issues: [{ key: 'NQ-7' }] }) });
+
     const { gate } = await getDecision({ payload: { text: demoLog }, ...projectContext });
     expect(gate.duplicates.source).toBe('twg');
     expect(gate.duplicates.items.map((i) => i.key)).toEqual(['NQ-7']);
@@ -116,8 +133,54 @@ describe('getDecision', () => {
     });
     expect(gate.teams[0].name).toBe('Display');
     expect(fetch).not.toHaveBeenCalled();
-    // Jira 는 해결 이력 검색만 (중복 후보 JQL 폴백은 부르지 않음)
-    expect(searchCalls('statusCategory != Done')).toHaveLength(0);
+    // 완료 여부는 상태 이름이 아니라 Jira 상태 범주로 확인 (중복 후보 JQL 폴백은 부르지 않음)
+    expect(searchCalls('labels = "rule-r4" AND statusCategory != Done')).toHaveLength(0);
+    const [[, options]] = searchCalls('key in');
+    expect(JSON.parse(options.body).jql).toBe('key in ("NQ-7", "NQ-3") AND statusCategory != Done');
+  });
+
+  it('Teamwork Graph 상태 이름이 "Done" 같지 않아도 완료된 티켓은 중복 후보에서 뺀다', async () => {
+    twgRoutes({
+      spaceWorkItems: () =>
+        graph({
+          jiraSpaceWorkItems: edges([
+            {
+              __typename: 'JiraWorkItem',
+              key: 'NQ-8',
+              summary: `${prefix} (HDMI1, 4K120)`,
+              webUrl: 'u8',
+              status: { name: 'Shipped' },
+            },
+          ]),
+        }),
+    });
+    jiraRoutes({ openKeys: ok({ issues: [] }) });
+
+    const { gate } = await getDecision({ payload: { text: demoLog }, ...projectContext });
+    expect(gate.duplicates.source).toBe('jql');
+    expect(gate.recommendation.decision).toBe('new');
+  });
+
+  it('추천 이유(reasons)가 recommendation 에도 담겨 Rovo 응답이 쓸 수 있다', async () => {
+    requestTeamworkGraph.mockResolvedValue({ ok: false, status: 403, json: async () => ({}) });
+    jiraRoutes();
+
+    const { gate } = await getDecision({ payload: { text: demoLog }, ...projectContext });
+    expect(gate.recommendation.reasons).toEqual(gate.rule.reasons);
+    expect(gate.recommendation.reasons.length).toBeGreaterThan(0);
+    expect(gate.teamworkGraphError).toMatch('HTTP 403');
+  });
+
+  it('JQL 중복 검색이 상한에 닿으면 안내 문구에 남긴다', async () => {
+    requestTeamworkGraph.mockResolvedValue({ ok: false, status: 403, json: async () => ({}) });
+    const issues = Array.from({ length: 25 }, (_, i) => ({
+      key: `NQ-${i + 1}`,
+      fields: { summary: `${prefix} (HDMI1, 4K120)`, status: { name: 'Open' } },
+    }));
+    jiraRoutes({ open: ok({ issues }) });
+
+    const { gate } = await getDecision({ payload: { text: demoLog }, ...projectContext });
+    expect(gate.duplicates.note).toMatch('showing the latest 25');
   });
 
   it('Teamwork Graph 가 실패하면 JQL 로 중복 후보를 찾는다', async () => {
@@ -447,6 +510,20 @@ describe('addEvidence', () => {
       causeKey: 'NQ-2',
       matches: ['same cable', 'same customer'],
     });
+  });
+
+  it('서버 권고가 근거 추가가 아니면(override 없음) 쓰지 않고 새 판정 결과를 돌려준다', async () => {
+    const gate = serverGate('new');
+    confirmGate.mockResolvedValueOnce({ error: 'blocked', gate });
+    const result = await addEvidence({
+      payload: { text: demoLog, issueKey: 'NQ-7' },
+      ...projectContext,
+    });
+    expect(result).toEqual({ error: 'blocked', gate });
+    expect(confirmGate).toHaveBeenCalledWith(
+      expect.objectContaining({ chosen: 'add', override: false }),
+    );
+    expect(requestJira).not.toHaveBeenCalled();
   });
 
   it('코멘트가 실패하면 기록하지 않는다', async () => {

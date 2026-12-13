@@ -134,9 +134,7 @@ export async function confirmRootCause({ projectKey, issueKey, input, accountId 
     addComment(issueKey, buildRootCauseComment(resolution)),
   ]);
   if (labelled.error)
-    warnings.push(
-      `${labelled.error}. The decision gate will not list this ticket as a known cause.`,
-    );
+    warnings.push(`${labelled.error}. Later tickets will not see this one as a known cause.`);
   if (linked.error) warnings.push(`Could not link this ticket to ${cause.key} (${linked.error}).`);
   if (comment.error) warnings.push(comment.error);
 

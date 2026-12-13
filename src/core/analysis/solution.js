@@ -1,6 +1,10 @@
 import { HOST_EXONERATION_PATTERN, OVERCLAIM_PATTERNS } from './causalValidator';
 import { deriveEnrichedAnalysis } from './enriched';
-import { stageLabel } from './stages';
+import { parseLog } from './parser';
+import { isPcWindowsCapture, stageLabel } from './stages';
+import { CAPTURE_HINTS } from '../constant/stages';
+import { VERDICT } from '../constant/verdict';
+import { holdHints } from '../gate/recommend';
 
 /**
  * Rovo action / MCP 도구 응답 만들기 (순수 함수).
@@ -27,6 +31,14 @@ const VERDICT_MEANING = {
   empty: 'No recognizable events. The log format is wrong or the text is not an HDMI log.',
 };
 
+/** 판정 설명. Windows PC 리포트는 화면 켜짐·꺼짐을 기록하지 않으므로 "화면 켜짐 없음"을 누락처럼 말하지 않습니다. */
+const PC_REPORT_UNKNOWN =
+  'No rule matched. A Windows PC report records only sleep resumes and display driver recoveries, so it cannot show whether video came on.';
+const verdictMeaning = (analysis) =>
+  analysis.verdict === VERDICT.UNKNOWN && isPcWindowsCapture(analysis.header?.capture)
+    ? PC_REPORT_UNKNOWN
+    : VERDICT_MEANING[analysis.verdict];
+
 const CITATION_POLICY =
   'Cite only the line numbers in verifiedEvidenceLines, quoting the raw text exactly. Never invent, renumber or paraphrase log lines.';
 
@@ -46,9 +58,67 @@ function headline(analysis) {
     const stage = analysis.stages.find((s) => s.id === primary.stage);
     return `${primary.id} ${primary.title} at the ${stageLabel(primary.stage)} stage (${stage?.status ?? 'unknown'}), suggested priority ${primary.priority}.`;
   }
-  if (analysis.verdict === 'normal')
+  if (analysis.verdict === VERDICT.NORMAL)
     return 'Normal connection: reached VIDEO ON with no rule matched.';
-  return VERDICT_MEANING[analysis.verdict] ?? 'No diagnosis.';
+  return verdictMeaning(analysis) ?? 'No diagnosis.';
+}
+
+/** 마지막 VIDEO 줄로 화면이 어떻게 끝났는지 한 문장 */
+function outcomeSentence(events, requestedMode) {
+  const video = events.filter((e) => e.type === 'VIDEO').at(-1);
+  if (!video) return 'The log does not show whether video came on.';
+  if (String(video.attrs.state ?? '').toUpperCase() !== 'ON')
+    return `Video was off at the end of the log (line ${video.line}).`;
+  const shown = video.attrs.mode;
+  if (!shown) return `Video came on (line ${video.line}).`;
+  // "1920x1080@60Hz" 와 "1920x1080@60" 은 같은 모드로 봅니다.
+  const sameMode = (mode) => String(mode).toLowerCase().replace(/hz$/, '');
+  const lower =
+    requestedMode && sameMode(requestedMode) !== sameMode(shown)
+      ? ` instead of the requested ${requestedMode}`
+      : '';
+  return `Video came on at ${shown}${lower} (line ${video.line}).`;
+}
+
+/**
+ * 채팅에서 먼저 들려줄 상황 설명: 증상 → 계기 → 첫 실패 → 화면 결과 순서의 짧은 문장, 근거 줄, 이 로그로 볼 수 없는 것,
+ * 사람에게 더 물어볼 것. 규칙 결과와 로그 줄만으로 만듭니다 (추측 없음).
+ */
+export function buildSituation(analysis, events, errorLocation) {
+  const symptom = analysis.header?.symptom;
+  const sentences = symptom ? [`Reported symptom: "${symptom}".`] : [];
+  const primary = analysis.hits[0];
+  if (primary && errorLocation) {
+    const failure = `first failure is on line ${errorLocation.line} at the ${errorLocation.stageLabel} stage, matching ${primary.id} ${primary.title}.`;
+    const { trigger } = errorLocation;
+    sentences.push(
+      trigger
+        ? `${trigger.seconds} s after the ${trigger.label} (line ${trigger.line}), the ${failure}`
+        : `The ${failure}`,
+    );
+  } else if (analysis.verdict === VERDICT.NORMAL) {
+    sentences.push('No rule matched.');
+  } else {
+    sentences.push(verdictMeaning(analysis) ?? 'No diagnosis.');
+  }
+  if (events.length) sentences.push(outcomeSentence(events, analysis.requestedMode));
+
+  const cited = new Set([
+    ...(errorLocation?.trigger ? [errorLocation.trigger.line] : []),
+    ...(errorLocation ? [errorLocation.line] : []),
+    ...events
+      .filter((e) => e.type === 'VIDEO')
+      .slice(-1)
+      .map((e) => e.line),
+  ]);
+  return {
+    summary: sentences.join(' '),
+    keyLines: events
+      .filter((e) => cited.has(e.line))
+      .map((e) => ({ line: e.line, time: e.time, raw: e.raw })),
+    cannotSee: CAPTURE_HINTS[String(analysis.header?.capture ?? '').toLowerCase()] ?? null,
+    askFor: analysis.verdict === VERDICT.NORMAL ? [] : holdHints(analysis),
+  };
 }
 
 /** EDID 바이트 해석 요약. 로그에 edid=<hex> 가 없으면 null */
@@ -176,6 +246,7 @@ export function linkDiagnosis({ bandwidth, topology, pinChecks }) {
       pin: p.pin,
       level: p.level,
       status: p.status,
+      basis: p.basis,
       detail: p.detail,
     })),
   };
@@ -205,9 +276,11 @@ export function buildSolution(
   { source, logText = '', history = null, nextRecommendedAction },
 ) {
   const enriched = deriveEnrichedAnalysis(analysis, logText);
+  const { events } = parseLog(logText);
   return {
     source,
     diagnosis: {
+      situation: buildSituation(analysis, events, enriched.errorLocation),
       verdict: analysis.verdict,
       verdictMeaning: VERDICT_MEANING[analysis.verdict],
       headline: headline(analysis),
@@ -216,6 +289,7 @@ export function buildSolution(
       stages: analysis.stages.map((s) => ({ id: s.id, label: s.label, status: s.status })),
       lastOk: analysis.lastOk,
       firstFail: analysis.firstFail,
+      errorLocation: enriched.errorLocation,
       requestedMode: analysis.requestedMode,
       devices: analysis.header,
       hypotheses: (analysis.hypotheses ?? []).map((h) => ({
@@ -259,21 +333,21 @@ export function buildEdidSolution(edid, { sinkSpec, modes }) {
     guardrails: { instructions: EDID_ONLY_INSTRUCTIONS },
     nextRecommendedAction: {
       tool: null,
-      reason: `To diagnose a failure, ask for the connection log and call ${ACTION_KEYS.analyze} again with logText. Put the EDID in that log as an EDID_READ line with edid=<hex>.`,
+      reason: `To diagnose a failure, ask for the connection log and call ${ACTION_KEYS.analyze} again with logText. Add the EDID as a header line "# edid=<hex>" at the top of that log.`,
     },
   };
 }
 
 /** analyze-hdmi-log 다음 단계 */
 export function nextAfterAnalyze(analysis, logInput) {
-  if (analysis.verdict === 'issue')
+  if (analysis.verdict === VERDICT.ISSUE)
     return {
       tool: ACTION_KEYS.context,
       reason:
         'Before writing to Jira, check open duplicates, resolution history and the owner team for this stage.',
       inputs: { ...logInput, projectKey: '<Jira project key, e.g. PROJ>' },
     };
-  if (analysis.verdict === 'normal')
+  if (analysis.verdict === VERDICT.NORMAL)
     return { tool: null, reason: 'The connection is normal. Do not create a ticket.' };
   return {
     tool: null,
@@ -288,7 +362,7 @@ export function nextAfterAnalyze(analysis, logInput) {
  */
 export function nextAfterContext(gate, { logInput, projectKey, gateUrl }) {
   const { decision, duplicateKey, reasons = [] } = gate.recommendation;
-  const review = `A person can also review this in the decision gate on the project page (${gateUrl}).`;
+  const review = `A person can also review this in the Next step section of the project page (${gateUrl}).`;
   if (decision === 'new')
     return {
       tool: ACTION_KEYS.write,

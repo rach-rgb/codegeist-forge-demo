@@ -11,30 +11,29 @@ import ForgeReconciler, {
   Tag,
   TagGroup,
   Text,
-  TextArea,
   Textfield,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { deriveEnrichedAnalysis } from '../core/analysis/enriched';
+import { edidOnlyHex } from '../core/analysis/edid';
 import { applyHardwareContextOverrides } from '../core/analysis/signalTelemetry';
 import { NO_HARDWARE_PICKS } from '../core/constant/hardware';
-import { STORED_LOG_CHARS } from '../core/constant/storage';
-import { gateRecordOf } from '../core/gate/verdict';
-import { RANDOM_LOG } from './constant/logSource';
+import { INVOKE } from '../core/constant/invoke';
+import { VERDICT } from '../core/constant/verdict';
+import { LOG_TABS } from './constant/logSource';
 import { AnalysisView } from './AnalysisView';
 import { CaseConfirmation } from './CaseConfirmation';
 import { DecisionGate } from './DecisionGate';
 import { DemoHistory } from './DemoHistory';
+import { EdidOnlyResult } from './EdidCheck';
 import { ErrorMessage } from './ErrorMessage';
+import { ExpertModeToggle } from './ExpertModeToggle';
 import { HardwareContextPicker } from './HardwareContextPicker';
-import { LogSource } from './LogSource';
-import { RealDeviceHelper } from './RealDeviceHelper';
+import { LogInput } from './LogInput';
 
-/** Project page: demo history, log/EDID input, analysis, decision gate, and case confirmation */
+/** Project page: demo history, log/EDID input with setup, analysis, decision gate, and case confirmation */
 
-const HARDWARE_GATE_DEBOUNCE_MS = 350;
-
-const TicketPreview = ({ text, draft, priorities, gate, onCreated }) => {
+const TicketPreview = ({ text, draft, priorities, gate, onCreated, onGateChanged }) => {
   const [summary, setSummary] = useState(draft.summary);
   const [pickedPriority, setPickedPriority] = useState(null);
   const [pickedAssignee, setPickedAssignee] = useState(undefined);
@@ -63,13 +62,15 @@ const TicketPreview = ({ text, draft, priorities, gate, onCreated }) => {
     setCreating(true);
     setError(null);
     try {
-      const result = await invoke('createTicket', {
+      const result = await invoke(INVOKE.CREATE_TICKET, {
         text,
         summary,
         priority,
         assigneeId: assignee || undefined,
-        gate: gateRecordOf(gate),
+        // The server re-runs the gate; choosing a new ticket against its recommendation is an override.
+        override: Boolean(gate) && gate.recommendation.decision !== 'new',
       });
+      if (result.gate) onGateChanged(result.gate);
       if (result.error) setError(result.error);
       else onCreated({ ...result, summary });
     } catch (err) {
@@ -122,12 +123,13 @@ const TicketPreview = ({ text, draft, priorities, gate, onCreated }) => {
       <Text>
         The description includes the symptom, stage progress, candidate causes with verified
         evidence lines, the bandwidth and cable assessment, hardware environment, suggested
-        reproduction steps and a lab reproduction recipe. Submitting issues a Case Confirmation.
+        reproduction steps and a lab reproduction recipe. Submitting also creates a case
+        confirmation.
       </Text>
       {error && <ErrorMessage>{error}</ErrorMessage>}
       <Inline>
         <LoadingButton appearance="primary" isLoading={creating} onClick={create}>
-          {error ? 'Try again' : 'Create Jira ticket & issue Case Confirmation'}
+          {error ? 'Try again' : 'Create Jira ticket and confirm case'}
         </LoadingButton>
       </Inline>
     </Stack>
@@ -164,15 +166,29 @@ function buildConfirmationPayload({
     cableLine: `${topology.cable.badge} · ${topology.cable.summary}`,
     diagnosisLine: primary
       ? `${primary.id} ${primary.title} (${validation.verifiedLines} verified evidence lines)`
-      : `Verdict: ${analysis?.verdict ?? 'unknown'}`,
+      : `Verdict: ${analysis?.verdict ?? VERDICT.UNKNOWN}`,
     reproRecipeLines: reproRecipe?.lines ?? [],
   };
 }
 
 const App = () => {
   const [samples, setSamples] = useState([]);
-  const [choice, setChoice] = useState(null);
-  const [text, setText] = useState('');
+  const [tab, setTab] = useState(LOG_TABS.PC);
+  // 탭마다 글을 따로 두어, 탭을 오가도 붙여넣은 PC 리포트가 남습니다.
+  const [pcText, setPcText] = useState('');
+  const [sampleText, setSampleText] = useState('');
+  const [sampleId, setSampleId] = useState(null);
+  // 증상은 로그 글에 넣지 않고 따로 받아 머리줄에 붙입니다. PC 리포트는 사용자가 적고, 샘플은 고른 샘플의 증상입니다.
+  const [symptom, setSymptom] = useState('');
+  const [sampleSymptom, setSampleSymptom] = useState('');
+  const rawText = tab === LOG_TABS.PC ? pcText : sampleText;
+  // A bare EDID has no log to describe, and an added line would stop it from being read as an EDID.
+  const text =
+    rawText.trim() && !edidOnlyHex(rawText)
+      ? applyHardwareContextOverrides(rawText, {
+          symptom: tab === LOG_TABS.PC ? symptom : sampleSymptom,
+        })
+      : rawText;
   const [result, setResult] = useState(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [error, setError] = useState(null);
@@ -182,18 +198,21 @@ const App = () => {
   const [decision, setDecision] = useState(null);
   const [hardware, setHardware] = useState(NO_HARDWARE_PICKS);
   const [confirmation, setConfirmation] = useState(null);
+  const [expertMode, setExpertMode] = useState(true);
+  // The log exactly as it was analyzed. Everything shown after Analyze (steps 2 to 4) uses this, never a later pick.
+  const [analyzedText, setAnalyzedText] = useState('');
+  const [analyzedCustomer, setAnalyzedCustomer] = useState('');
   const gateSeq = useRef(0);
-  const lastGateText = useRef('');
 
   useEffect(() => {
-    invoke('getSamples')
+    invoke(INVOKE.GET_SAMPLES)
       .then((data) => setSamples(data.samples ?? []))
       .catch(() => setSamples([]));
   }, []);
 
-  const reset = () => {
+  /** Clears the analysis and everything after it; the log and the setup picks stay. */
+  const clearResults = () => {
     gateSeq.current += 1;
-    lastGateText.current = '';
     setResult(null);
     setConfirmation(null);
     setError(null);
@@ -201,83 +220,106 @@ const App = () => {
     setGateLoading(false);
     setGateError(null);
     setDecision(null);
+  };
+
+  /** A new log starts over, including the setup picks. */
+  const reset = () => {
+    clearResults();
     setHardware(NO_HARDWARE_PICKS);
   };
 
-  /**
-   * Decision gate: Teamwork Graph context + known causes.
-   * preserveDecision keeps the current gate & user-selected decision mounted while refreshing for hardware picks.
-   */
-  const loadGate = useCallback(async (logToCheck, { preserveDecision = false } = {}) => {
+  /** Decision gate: Teamwork Graph context + known causes. */
+  const loadGate = useCallback(async (logToCheck) => {
     const seq = ++gateSeq.current;
-    lastGateText.current = logToCheck;
-    // Drop the previous gate on full reloads so deleted ticket keys cannot be used while reloading.
-    if (!preserveDecision) setGate(null);
+    // Drop the previous gate on reloads so deleted ticket keys cannot be used while reloading.
+    setGate(null);
     setGateError(null);
     setGateLoading(true);
     try {
-      const data = await invoke('getDecision', { text: logToCheck });
+      const data = await invoke(INVOKE.GET_DECISION, { text: logToCheck });
       if (seq !== gateSeq.current) return;
       if (data.error) {
         setGateError(data.error);
-        if (!preserveDecision) setDecision('new');
+        setDecision('new');
       } else {
         setGate(data.gate);
-        if (!preserveDecision) setDecision(data.gate.recommendation.decision);
+        setDecision(data.gate.recommendation.decision);
       }
     } catch (err) {
       if (seq !== gateSeq.current) return;
       setGateError(err.message);
-      if (!preserveDecision) setDecision('new');
+      setDecision('new');
     } finally {
       if (seq === gateSeq.current) setGateLoading(false);
     }
   }, []);
 
   // Picks are appended to the header without moving lines, so evidence line numbers match `text`.
-  const effectiveText = applyHardwareContextOverrides(text, hardware);
+  // A bare EDID has no header to write into, and an added line would stop it from being read as an EDID.
+  // A company picked in expert mode is not written while its field is hidden.
+  const picks = expertMode ? hardware : { ...hardware, customer: '' };
+  const effectiveText = edidOnlyHex(text) ? text : applyHardwareContextOverrides(text, picks);
 
-  useEffect(() => {
-    if (!result || confirmation || ['normal', 'empty'].includes(result.analysis.verdict)) return;
-    if (effectiveText === lastGateText.current) return;
-    const timer = setTimeout(() => {
-      loadGate(effectiveText, { preserveDecision: true });
-    }, HARDWARE_GATE_DEBOUNCE_MS);
-    return () => clearTimeout(timer);
-  }, [effectiveText, result, confirmation, loadGate]);
+  // The result on screen stays as analyzed; toggling Expert mode only changes the view, not the analyzed setup.
+  const comparablePicks = expertMode ? picks : { ...picks, customer: analyzedCustomer };
+  const comparableText = edidOnlyHex(text)
+    ? text
+    : applyHardwareContextOverrides(text, comparablePicks);
+  const setupChanged = Boolean(result) && comparableText !== analyzedText;
 
   /**
    * Demo tickets were deleted or created: the open gate may list tickets that no longer exist
    * or miss the new ones, so run it again for the analyzed log (including current hardware picks).
    */
   const onDemoChanged = () => {
-    if (!result || ['normal', 'empty'].includes(result.analysis.verdict)) return;
+    if (!result?.analysis || [VERDICT.NORMAL, VERDICT.EMPTY].includes(result.analysis.verdict))
+      return;
     setConfirmation(null);
-    loadGate(effectiveText);
+    loadGate(analyzedText);
   };
 
   const pickSample = (sample) => {
     if (!sample) return;
-    setChoice(sample.id);
-    setText(sample.text);
+    setSampleId(sample.id);
+    setSampleText(sample.log);
+    setSampleSymptom(sample.symptom);
     reset();
   };
 
-  const pickRandom = () => {
-    setChoice(RANDOM_LOG);
-    setText('');
+  const pickTab = (next) => {
+    if (next === tab) return;
+    setTab(next);
     reset();
+  };
+
+  const changeText = (value) => {
+    if (tab === LOG_TABS.PC) setPcText(value);
+    else {
+      setSampleText(value);
+      setSampleId(null);
+    }
+    // Editing the log keeps the setup picks; only a new tab or sample starts over.
+    clearResults();
+  };
+
+  const changeSymptom = (value) => {
+    setSymptom(value);
+    clearResults();
   };
 
   const analyze = async () => {
     setAnalyzing(true);
-    reset();
+    clearResults();
+    const submitted = effectiveText;
+    setAnalyzedText(submitted);
+    setAnalyzedCustomer(picks.customer ?? '');
     try {
-      const data = await invoke('analyzeLog', { text });
+      const data = await invoke(INVOKE.ANALYZE_LOG, { text: submitted });
       if (data.error) setError(data.error);
       else {
         setResult(data);
-        if (!['normal', 'empty'].includes(data.analysis.verdict)) loadGate(text);
+        if (data.analysis && ![VERDICT.NORMAL, VERDICT.EMPTY].includes(data.analysis.verdict))
+          loadGate(submitted);
       }
     } catch (err) {
       setError(err.message);
@@ -291,7 +333,7 @@ const App = () => {
       kind,
       apiResult,
       analysis: result?.analysis,
-      effectiveText,
+      effectiveText: analyzedText,
       gate,
       draftSummary: result?.draft?.summary,
     });
@@ -300,99 +342,84 @@ const App = () => {
 
   return (
     <Stack space="space.300">
+      <ExpertModeToggle isChecked={expertMode} onChange={setExpertMode} />
       <DemoHistory onChanged={onDemoChanged} />
 
       <Stack space="space.100">
         <Heading as="h3">1. Log input</Heading>
-        <Text>Paste an HDMI log or choose a sample.</Text>
-        <LogSource
+        <LogInput
           samples={samples}
-          choice={choice}
+          tab={tab}
+          sampleId={sampleId}
+          text={rawText}
+          symptom={symptom}
+          analyzing={analyzing}
+          analyzed={Boolean(result)}
+          error={error}
+          onPickTab={pickTab}
           onPickSample={pickSample}
-          onPickRandom={pickRandom}
-          onGenerated={(generated) => {
-            setText(generated);
-            reset();
-          }}
+          onTextChange={changeText}
+          onSymptomChange={changeSymptom}
+          onAnalyze={analyze}
+          setup={
+            confirmation ? null : (
+              <HardwareContextPicker
+                picks={hardware}
+                text={rawText}
+                expertMode={expertMode}
+                isDisabled={analyzing}
+                onChange={setHardware}
+              />
+            )
+          }
         />
-        <RealDeviceHelper />
-        <TextArea
-          value={text}
-          isMonospaced
-          minimumRows={12}
-          placeholder="09:14:02.120 SNK HPD state=HIGH pwr_5v=HIGH"
-          onChange={(e) => {
-            setText(e.target.value);
-            if (choice !== RANDOM_LOG) setChoice(null);
-            reset();
-          }}
-        />
-        {text.length > STORED_LOG_CHARS && (
-          <SectionMessage appearance="warning">
-            <Text>
-              This log is {text.length.toLocaleString()} characters. Verified rule evidence lines
-              are still saved in the Jira ticket, but the raw log archive in the issue panel is
-              capped at {STORED_LOG_CHARS.toLocaleString()} characters—trim idle lines around the
-              failure if tail events matter.
-            </Text>
-          </SectionMessage>
+        {setupChanged && (
+          <Text size="small">Setup changed. Analyze again to update the result.</Text>
         )}
-        <Inline>
-          <LoadingButton
-            appearance="primary"
-            isLoading={analyzing}
-            isDisabled={!text.trim()}
-            onClick={analyze}
-          >
-            Analyze
-          </LoadingButton>
-        </Inline>
-        {error && <ErrorMessage>{error}</ErrorMessage>}
       </Stack>
 
-      {result && (
+      {result?.edidOnly && <EdidOnlyResult edidOnly={result.edidOnly} />}
+      {result?.analysis && (
         <Stack space="space.100">
           <Heading as="h3">2. Analysis</Heading>
-          <AnalysisView analysis={result.analysis} rawText={effectiveText} />
+          <AnalysisView analysis={result.analysis} rawText={analyzedText} expertMode={expertMode} />
         </Stack>
       )}
 
-      {gateLoading && <Spinner label={'Preparing the decision gate'} />}
+      {gateLoading && <Spinner label={'Preparing the next step'} />}
       {gateError && (
         <SectionMessage appearance="warning">
-          <Text>
-            Could not load the decision gate, so continuing on the rules alone ({gateError}).
-          </Text>
+          <Text>Could not load the next step, so continuing on the rules alone ({gateError}).</Text>
         </SectionMessage>
       )}
 
-      {result && !confirmation && (decision === 'new' || decision === 'add') && (
-        <HardwareContextPicker picks={hardware} onChange={setHardware} />
-      )}
-
-      {gate && !confirmation && (
+      {gate && !confirmation && !setupChanged && (
         <DecisionGate
-          text={effectiveText}
+          text={analyzedText}
+          analysis={result.analysis}
           gate={gate}
           decision={decision}
           onDecisionChange={setDecision}
           onEvidenceAdded={(added) => recordSubmission('add', added)}
+          onGateChanged={setGate}
         />
       )}
 
-      {result?.draft && decision === 'new' && !confirmation && (
+      {result?.draft && decision === 'new' && !confirmation && !setupChanged && (
         <TicketPreview
-          key={text}
-          text={effectiveText}
+          key={analyzedText}
+          text={analyzedText}
           draft={result.draft}
           priorities={result.priorities}
           gate={gate}
           onCreated={(created) => recordSubmission('new', created)}
+          onGateChanged={setGate}
         />
       )}
-      {result && !result.draft && decision === 'new' && (
+      {result?.analysis && !result.draft && decision === 'new' && (
         <Text>
-          No rule matched in this log, so a new ticket cannot be created. Pick hold instead.
+          No rule matched in this log, so a new ticket cannot be created. Choose &quot;Wait for more
+          logs&quot; instead.
         </Text>
       )}
 

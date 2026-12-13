@@ -1,7 +1,8 @@
 import { RULE_ID } from '../constant/rules';
-import { STAGE } from '../constant/stages';
+import { STAGE, STAGE_STATUS } from '../constant/stages';
 import { parseLog } from './parser';
-import { ruleById } from './rules';
+import { minEvidenceOf, ruleById } from './rules';
+import { VERDICT } from '../constant/verdict';
 
 /**
  * Structured hypothesis builder.
@@ -9,8 +10,6 @@ import { ruleById } from './rules';
  *   1. A forced PC / Source hypothesis (detecting source-side telemetry blind spots)
  *   2. A forced Null / Alternative check (preventing premature root-cause lock-in)
  */
-
-const MIN_CONFIDENT_EVIDENCE = 3;
 
 function resolveEvents(eventsOrLog) {
   if (Array.isArray(eventsOrLog)) return eventsOrLog;
@@ -47,7 +46,7 @@ export function assessSourceCoverage(events = [], analysis = {}) {
   );
 
   const canRuleOut =
-    !hasR6 && !hasSourceBlindSpot && (analysis.verdict === 'normal' || srcActedAfterFail);
+    !hasR6 && !hasSourceBlindSpot && (analysis.verdict === VERDICT.NORMAL || srcActedAfterFail);
 
   return {
     srcCount: srcEvents.length,
@@ -95,6 +94,19 @@ function buildPcHypothesis(analysis, coverage) {
     };
   }
 
+  const driverReset = analysis.hits?.find((h) => h.id === RULE_ID.SOURCE_DRIVER_RESET);
+  if (driverReset) {
+    return {
+      id: 'H-PC-BLINDSPOT',
+      kind: 'pc-blindspot',
+      title: 'Source Reported the Failure (Graphics Driver Error)',
+      summary:
+        'The source logged a graphics driver error right before the picture or connection dropped, so the source side is implicated rather than ruled out.',
+      canRuleOut: false,
+      evidenceLines: driverReset.evidence.map((e) => e.line).filter(Number.isInteger),
+    };
+  }
+
   if (coverage.hasSourceBlindSpot) {
     return {
       id: 'H-PC-BLINDSPOT',
@@ -133,7 +145,7 @@ function buildPcHypothesis(analysis, coverage) {
 }
 
 function buildNullHypothesis(analysis) {
-  if (analysis.verdict === 'normal') {
+  if (analysis.verdict === VERDICT.NORMAL) {
     return {
       id: 'H-NULL-CHECK',
       kind: 'null-check',
@@ -149,20 +161,21 @@ function buildNullHypothesis(analysis) {
   const evidenceLines = (primary?.evidence ?? []).map((e) => e.line).filter(Number.isInteger);
   const linkStage = (analysis.stages ?? []).find((s) => s.id === STAGE.LINK);
 
-  if (!primary || evidenceLines.length < MIN_CONFIDENT_EVIDENCE) {
+  const minEvidence = minEvidenceOf(primary);
+  if (!primary || evidenceLines.length < minEvidence) {
     return {
       id: 'H-NULL-CHECK',
       kind: 'null-check',
       title: 'Insufficient Evidence / Transient Handshake Capture',
       summary: primary
-        ? `Top candidate ${primary.id} cites only ${evidenceLines.length} log line(s) (minimum ${MIN_CONFIDENT_EVIDENCE} required). Capture may reflect an incomplete log or transient cable seating.`
+        ? `Top candidate ${primary.id} cites only ${evidenceLines.length} log line(s) (minimum ${minEvidence} required). Capture may reflect an incomplete log or transient cable seating.`
         : 'No failure rule matched and VIDEO ON was not observed; the capture is likely truncated or incomplete.',
       canRuleOut: false,
       evidenceLines,
     };
   }
 
-  if (linkStage?.status === 'degraded' || primary.id === RULE_ID.TMDS_FALLBACK) {
+  if (linkStage?.status === STAGE_STATUS.DEGRADED || primary.id === RULE_ID.TMDS_FALLBACK) {
     return {
       id: 'H-NULL-CHECK',
       kind: 'null-check',

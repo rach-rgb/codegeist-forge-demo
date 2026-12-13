@@ -1,10 +1,13 @@
 import api, { route } from '@forge/api';
+import { adfToText } from '../core/analysis/adf';
 import { STATUS_CATEGORY } from '../core/constant/cases';
+import { DUPLICATE_SEARCH_LIMIT, HISTORY_SEARCH_LIMIT } from '../core/constant/gate';
 import { ANALYSIS_PROPERTY } from '../core/constant/storage';
 
 /** Jira REST 호출. 모두 사용자 권한(asUser)으로 실행합니다. */
 
-const DUPLICATE_SEARCH_LIMIT = 25;
+/** 로그를 찾을 때 살펴보는 최근 코멘트 수 */
+const COMMENTS_SCANNED = 20;
 const PREFERRED_ISSUE_TYPES = ['Bug', '버그', 'Task', '작업'];
 
 const jira = (path, options) => api.asUser().requestJira(path, options);
@@ -188,6 +191,19 @@ export async function searchOpenIssuesByLabels(projectKey, labels = []) {
   };
 }
 
+/**
+ * 주어진 키 중 아직 완료되지 않은(statusCategory != Done) 이슈의 키 집합.
+ * 상태 이름(언어·워크플로마다 다름) 대신 상태 범주로 판단하려고 씁니다.
+ * @returns {Promise<{ keys: Set<string> } | { error }>}
+ */
+export async function filterOpenKeys(keys = []) {
+  if (!keys.length) return { keys: new Set() };
+  const jql = `key in (${keys.map(jqlValue).join(', ')}) AND statusCategory != Done`;
+  const found = await searchJql(jql, ['status'], keys.length);
+  if (found.error) return { error: `Could not check the ticket status (${found.error})` };
+  return { keys: new Set(found.issues.map((issue) => issue.key)) };
+}
+
 /** 이슈에 코멘트(ADF)를 답니다. */
 export async function addComment(issueKey, body) {
   const res = await jira(route`/rest/api/3/issue/${issueKey}/comment`, {
@@ -245,8 +261,6 @@ export async function getProjectId(projectKey) {
   const body = await res.json();
   return { id: body.id ?? null };
 }
-
-const HISTORY_SEARCH_LIMIT = 10;
 
 /**
  * 해결 이력: 같은 단계 라벨의 완료된 이슈, 최근 해결 순.
@@ -339,16 +353,6 @@ export async function addLabel(issueKey, label) {
   return res.ok ? { ok: true } : { error: `Could not add the label (${await errorText(res)})` };
 }
 
-/** ADF 를 평문으로 (단락은 줄바꿈). */
-function adfToText(node) {
-  if (!node) return '';
-  if (node.type === 'text') return node.text ?? '';
-  const inner = (node.content ?? []).map(adfToText).join('');
-  return ['paragraph', 'heading', 'listItem', 'codeBlock'].includes(node.type)
-    ? `${inner}\n`
-    : inner;
-}
-
 /** 이슈의 마지막 코멘트 평문. 없거나 못 읽으면 null. */
 export async function getLastCommentText(issueKey) {
   const res = await jira(
@@ -359,6 +363,34 @@ export async function getLastCommentText(issueKey) {
   const comment = (body.comments ?? [])[0];
   const value = comment ? adfToText(comment.body).trim() : '';
   return value || null;
+}
+
+/** 이슈가 완료(statusCategory done) 상태인지. 못 읽으면 { error }. */
+export async function getIssueDone(issueKey) {
+  const res = await jira(route`/rest/api/3/issue/${issueKey}?fields=status`);
+  if (!res.ok) return { error: `Could not read the issue status (${await errorText(res)})` };
+  const body = await res.json();
+  return { done: body.fields?.status?.statusCategory?.key === STATUS_CATEGORY.DONE };
+}
+
+/**
+ * 이슈 설명과 최근 코멘트들의 평문 (코멘트는 최근 것부터).
+ * @returns {Promise<{ description, comments } | { error }>}
+ */
+export async function getIssueTexts(issueKey) {
+  const [issue, comments] = await Promise.all([
+    jira(route`/rest/api/3/issue/${issueKey}?fields=description`),
+    jira(
+      route`/rest/api/3/issue/${issueKey}/comment?orderBy=-created&maxResults=${COMMENTS_SCANNED}`,
+    ),
+  ]);
+  if (!issue.ok) return { error: `Could not read the issue (${await errorText(issue)})` };
+  const body = await issue.json();
+  const list = comments.ok ? ((await comments.json()).comments ?? []) : [];
+  return {
+    description: adfToText(body.fields?.description).trim(),
+    comments: list.map((c) => adfToText(c.body).trim()).filter(Boolean),
+  };
 }
 
 /** 라벨 중 하나라도 붙은 이슈들의 키·라벨·완료 여부 (데모 티켓 찾기용). */

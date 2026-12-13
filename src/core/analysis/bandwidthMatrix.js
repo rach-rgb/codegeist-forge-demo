@@ -90,7 +90,7 @@ export function calculateModeBandwidth({ mode = DEFAULT_MODE, bpc = 8, colorForm
   };
 }
 
-function inferSinkSpec(edid, events = []) {
+export function inferSinkSpec(edid, events = []) {
   if (edid?.maxFrl) {
     const maxGbps = FRL_GBPS[edid.maxFrl] ?? FRL_MAX_GBPS;
     return {
@@ -142,7 +142,7 @@ function inferSinkSpec(edid, events = []) {
 }
 
 /** 이 모드가 싱크 포트 한도 안에 드는지. 한도를 모르면 null */
-function fitsSink(mode, sinkSpec) {
+export function fitsSink(mode, sinkSpec) {
   if (!mode || sinkSpec.maxGbps === null) return null;
   if (mode.tmdsGbps > sinkSpec.maxGbps) return false;
   // FRL 은 픽셀 클럭이 TMDS 클럭 한도에 묶이지 않습니다.
@@ -299,7 +299,7 @@ export function buildLabReproRecipe({
     ),
   ].slice(0, 4);
 
-  const frequency = header.frequency || 'Auto (not specified — repeat 5x if intermittent)';
+  const frequency = header.frequency || 'Not specified (repeat 5x if intermittent)';
 
   return {
     trigger,
@@ -308,7 +308,7 @@ export function buildLabReproRecipe({
     lines: [
       `1. Target Chain: ${topology?.source?.name ?? 'Source'} → ${topology?.connectionPath ?? 'Direct'} → ${sinkModel}${header.port ? ` (${header.port})` : ''}${header.sink_fw ? ` · FW ${header.sink_fw}` : ''}`,
       `2. Mode & Feature Load: ${bandwidth?.requested?.mode ?? analysis.requestedMode ?? 'Default'} (${bandwidth?.requested?.pixelClockMhz ?? '?'} MHz / ${bandwidth?.requested?.tmdsGbps ?? '?'} Gbps) · HDR10:${bandwidth?.features?.hdr10 ? 'Yes' : 'No'} · VRR:${bandwidth?.features?.vrr ? `${bandwidth.features.vrr.minHz}-${bandwidth.features.vrr.maxHz}Hz` : 'No'} · DSC:${bandwidth?.features?.dsc1p2 ? 'Yes' : 'No'}`,
-      `3. Trigger & Timing: ${trigger} · Frequency: ${frequency}${failOffsetSec !== null ? ` · Fails ${failOffsetSec}s after sequence start` : ''}`,
+      `3. Trigger & Timing: ${trigger} · Frequency: ${frequency}${header.timing ? ` · When: ${header.timing}` : ''}${failOffsetSec !== null ? ` · Fails ${failOffsetSec}s after sequence start` : ''}`,
       `4. Expected Failure Signature: ${primary ? `${primary.id} ${primary.title}` : analysis.verdict}${failCodes.length ? ` (${failCodes.join(', ')})` : ''}`,
       `5. A/B Isolation Step: ${bandwidth?.actionAdvice ?? primary?.repro?.[0] ?? 'Compare certified HDMI 2.1 cable vs 4K60 8bpc fallback.'}`,
     ],

@@ -1,4 +1,4 @@
-import { runGate } from '../src/flows/runGate';
+import { confirmGate, runGate } from '../src/flows/runGate';
 import { sampleById } from '../src/data/samples';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
@@ -32,5 +32,28 @@ describe('runGate (리졸버 context 없이 호출)', () => {
     expect(gate.recommendation.decision).toBe('new');
     expect(gate.duplicates.source).toBe('jql');
     expect(gate.knownCauses).toMatchObject({ items: [], causes: 0, note: null });
+  });
+});
+
+describe('confirmGate (쓰기 직전 서버 판정 게이트)', () => {
+  const input = { text: log('frl-fallback'), projectKey: 'NQ', projectId: '1', cloudId: 'c' };
+
+  it('사람의 결정이 서버 권고와 같으면 진행한다', async () => {
+    const result = await confirmGate({ ...input, chosen: 'new' });
+    expect(result.error).toBeUndefined();
+    expect(result.gate.recommendation.decision).toBe('new');
+    expect(result.analysis.hits[0].id).toBe('R4');
+  });
+
+  it('권고와 다르면 override 없이는 막고 새 판정 결과를 돌려준다', async () => {
+    const result = await confirmGate({ ...input, chosen: 'add' });
+    expect(result.error).toMatch('Open a new ticket');
+    expect(result.gate.recommendation.decision).toBe('new');
+    expect(result.analysis).toBeUndefined();
+  });
+
+  it('사람이 권고를 보고 바꿨으면(override) 진행한다', async () => {
+    const result = await confirmGate({ ...input, chosen: 'add', override: true });
+    expect(result.error).toBeUndefined();
   });
 });

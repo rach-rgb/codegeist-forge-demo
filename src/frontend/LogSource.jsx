@@ -1,83 +1,75 @@
-import React, { useState } from 'react';
-import { Inline, Label, LoadingButton, Select, Stack, Textfield } from '@forge/react';
-import { invoke } from '@forge/bridge';
-import { SCENARIO_CATALOG } from '../core/analysis/logGenerator';
-import { DEFAULT_SEED, RANDOM_LOG, RANDOM_LOG_LABEL } from './constant/logSource';
-import { ErrorMessage } from './ErrorMessage';
+import React from 'react';
+import {
+  CodeBlock,
+  Label,
+  Link,
+  List,
+  ListItem,
+  SectionMessage,
+  Select,
+  Stack,
+} from '@forge/react';
 
-/** 로그 선택 목록 하나: 내장 샘플과 "랜덤 로그". 시드와 시나리오 입력은 랜덤 로그를 골랐을 때만 보입니다. */
+/**
+ * 로그 입력 탭의 내용: PC 리포트 스크립트를 받아 실행하는 순서(`PcLogSteps`)와
+ * 내장 샘플 목록(`SamplePicker`).
+ */
 
-const SCENARIO_OPTIONS = SCENARIO_CATALOG.map((s) => ({ label: s.label, value: s.id }));
+/** PC 리포트 스크립트 (tools/pc-report). 커밋 고정 주소라 브랜치를 지워도 열립니다. */
+const SCRIPT_URL =
+  'https://github.com/rach-rgb/codegeist-forge-demo/blob/c2d15218633248b21ba3ef1eca11f8c66161495f/tools/pc-report/Check-MyPC.ps1';
 
-const RandomLogControls = ({ onGenerated }) => {
-  const [scenarioId, setScenarioId] = useState(SCENARIO_OPTIONS[0].value);
-  const [seed, setSeed] = useState(DEFAULT_SEED);
-  const [generating, setGenerating] = useState(false);
-  const [error, setError] = useState(null);
+const RUN_COMMAND = String.raw`powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\Downloads\Check-MyPC.ps1"`;
 
-  const generate = async () => {
-    setGenerating(true);
-    setError(null);
-    try {
-      const res = await invoke('generateScenarioLog', { scenarioId, seed });
-      if (res?.error) setError(res.error);
-      else if (res?.text) onGenerated(res.text);
-      else setError('No log was generated.');
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setGenerating(false);
-    }
-  };
+export const PcLogSteps = () => (
+  <Stack space="space.150">
+    <List type="ordered">
+      <ListItem>
+        <Link href={SCRIPT_URL} openNewTab>
+          Open the script on GitHub
+        </Link>
+        , select Download raw file and keep it in your Downloads folder.
+      </ListItem>
+      <ListItem>
+        On the PC connected to the display, open PowerShell from the Start menu, paste this command
+        and press Enter.
+      </ListItem>
+      <ListItem>Paste the report below and select Analyze.</ListItem>
+    </List>
+    <CodeBlock language="powershell" text={RUN_COMMAND} shouldWrapLongLines />
+    <SectionMessage appearance="information" title="Is this command safe?">
+      <List type="unordered">
+        <ListItem>
+          Bypass lets this one script run this one time. Your PowerShell settings do not change.
+        </ListItem>
+        <ListItem>
+          The script only reads your PC model, Windows version, graphics card and driver, the
+          display details (serial number removed) and recent sleep and display driver events.
+        </ListItem>
+        <ListItem>
+          It installs nothing, needs no administrator rights and sends nothing over the network. It
+          copies the report to your clipboard and saves it as hdmi-report.txt next to the script.
+        </ListItem>
+        <ListItem>The script is plain text, so you can read it before you run it.</ListItem>
+      </List>
+    </SectionMessage>
+  </Stack>
+);
 
+export const SamplePicker = ({ samples, choice, onPickSample }) => {
+  const options = samples.map((s) => ({ label: s.title, value: s.id }));
   return (
-    <Stack space="space.075">
-      <Inline space="space.100" alignBlock="end" shouldWrap>
-        <Stack space="space.025">
-          <Label labelFor="random-scenario">Problem</Label>
-          <Select
-            inputId="random-scenario"
-            options={SCENARIO_OPTIONS}
-            value={SCENARIO_OPTIONS.find((o) => o.value === scenarioId)}
-            onChange={(option) => option && setScenarioId(option.value)}
-          />
-        </Stack>
-        <Stack space="space.025">
-          <Label labelFor="random-seed">Seed</Label>
-          <Textfield
-            id="random-seed"
-            value={seed}
-            maxLength={24}
-            onChange={(e) => setSeed(e.target.value)}
-          />
-        </Stack>
-        <LoadingButton isLoading={generating} onClick={generate}>
-          Generate log
-        </LoadingButton>
-      </Inline>
-      {error && <ErrorMessage>{error}</ErrorMessage>}
-    </Stack>
-  );
-};
-
-export const LogSource = ({ samples, choice, onPickSample, onPickRandom, onGenerated }) => {
-  const options = [
-    ...samples.map((s) => ({ label: `${s.title} · ${s.kind}`, value: s.id })),
-    { label: RANDOM_LOG_LABEL, value: RANDOM_LOG },
-  ];
-  return (
-    <Stack space="space.100">
+    <Stack space="space.050">
+      <Label labelFor="log-sample">Symptom</Label>
       <Select
-        placeholder="Choose a sample or a random log"
+        inputId="log-sample"
+        placeholder="Choose a symptom"
         options={options}
         value={options.find((o) => o.value === choice) ?? null}
         onChange={(option) => {
-          if (!option) return;
-          if (option.value === RANDOM_LOG) onPickRandom();
-          else onPickSample(samples.find((s) => s.id === option.value));
+          if (option) onPickSample(samples.find((s) => s.id === option.value));
         }}
       />
-      {choice === RANDOM_LOG && <RandomLogControls onGenerated={onGenerated} />}
     </Stack>
   );
 };

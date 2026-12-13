@@ -1,5 +1,10 @@
+import { minEvidenceOf } from '../analysis/rules';
 import { buildSummary, summarySuffix, summaryTag } from '../analysis/ticket';
+import { CAPTURE_HINTS } from '../constant/stages';
+import { isPcWindowsCapture } from '../analysis/stages';
 import { recommendAssignee } from './history';
+import { VERDICT } from '../constant/verdict';
+import { STAGE_STATUS } from '../constant/stages';
 
 /**
  * 판정 게이트 (순수 함수).
@@ -8,15 +13,12 @@ import { recommendAssignee } from './history';
 
 /** 결정 키 → 이름 */
 export const DECISION_LABELS = {
-  new: 'File a new ticket',
-  add: 'Add evidence to an existing ticket',
-  hold: 'Hold (request more logs)',
+  new: 'Open a new ticket',
+  add: 'Add to an existing ticket',
+  hold: 'Wait for more logs',
   normal: 'Normal (no ticket needed)',
 };
 export const DECISION_KEYS = Object.keys(DECISION_LABELS);
-
-/** 1순위 규칙의 근거 줄이 이보다 적으면 "로그만으로 판단하기 어렵다"고 보고 보류를 추천합니다. */
-const MIN_EVIDENCE_LINES = 3;
 
 const primaryOf = (analysis) => analysis?.hits?.[0] ?? null;
 /**
@@ -52,15 +54,22 @@ export function matchDuplicates(analysis, items = []) {
 /** 보류일 때 화면에 보여줄 "더 필요한 로그" 안내 */
 export function holdHints(analysis) {
   const hints = [];
-  const missing = analysis.stages.filter((s) => s.status === 'missing').map((s) => s.label);
+  const missing = analysis.stages
+    .filter((s) => s.status === STAGE_STATUS.MISSING)
+    .map((s) => s.label);
   if (missing.length)
     hints.push(
       `Stages not in the log: ${missing.join(', ')}. Please collect logs covering those stages.`,
     );
-  if (!analysis.header?.symptom)
+  const capture = String(analysis.header?.capture ?? '').toLowerCase();
+  // Windows 는 요청 모드를 기록하지 않고, 증상 요청은 출처 안내(CAPTURE_HINTS)에 들어 있습니다.
+  const pcWindows = isPcWindowsCapture(capture);
+  if (!analysis.header?.symptom && !pcWindows)
     hints.push('Add a symptom (what the user saw) to the header line.');
-  if (!analysis.requestedMode)
+  if (!analysis.requestedMode && !pcWindows)
     hints.push('There is no MODE_REQUEST line (the mode the source asked for).');
+  const captureHint = CAPTURE_HINTS[capture];
+  if (captureHint) hints.push(captureHint);
   if (analysis.unknownLines?.length)
     hints.push(`Fix ${analysis.unknownLines.length} unrecognized lines to match the format.`);
   if (!hints.length) hints.push('Reproduce the same symptom 2-3 more times and collect the logs.');
@@ -72,7 +81,7 @@ export function holdHints(analysis) {
  * @returns {{ decision, reasons: string[], duplicateKey: string|null, priority: string|null }}
  */
 export function ruleRecommendation(analysis, duplicates = []) {
-  if (analysis.verdict === 'normal') {
+  if (analysis.verdict === VERDICT.NORMAL) {
     return {
       decision: 'normal',
       reasons: ['No rule matched and the connection reached VIDEO ON.'],
@@ -89,11 +98,13 @@ export function ruleRecommendation(analysis, duplicates = []) {
       priority: null,
     };
   }
-  if (primary.evidence.length < MIN_EVIDENCE_LINES) {
+  // 1순위 규칙의 근거 줄이 그 규칙의 최소보다 적으면 "로그만으로 판단하기 어렵다"고 보고 보류를 추천합니다.
+  const minEvidence = minEvidenceOf(primary);
+  if (primary.evidence.length < minEvidence) {
     return {
       decision: 'hold',
       reasons: [
-        `Top rule ${primary.id} has only ${primary.evidence.length} evidence line(s) (minimum ${MIN_EVIDENCE_LINES}).`,
+        `Top rule ${primary.id} has only ${primary.evidence.length} evidence line(s) (minimum ${minEvidence}).`,
       ],
       duplicateKey: null,
       priority: primary.priority,
@@ -119,9 +130,21 @@ export function ruleRecommendation(analysis, duplicates = []) {
   };
 }
 
+/**
+ * 사람이 고른 결정이 서버의 판정 게이트 권고와 다르면, 사람이 권고를 보고 바꿨다는 표시(override)가 있어야 합니다.
+ * 화면이 받은 권고가 그 사이 바뀐 경우(다른 사람이 중복 티켓을 만든 경우 등)도 여기서 걸러 화면이 새 권고를 보게 합니다.
+ * @returns {string|null} 막아야 하면 사용자에게 보여줄 문구, 아니면 null
+ */
+export function overrideError(recommendation, chosen, override) {
+  const recommended = recommendation?.decision;
+  if (!recommended || recommended === chosen || override === true) return null;
+  return `The recommended next step is now "${DECISION_LABELS[recommended] ?? recommended}". Review it, then confirm your choice again.`;
+}
+
 /** 규칙 추천에 담당 팀 후보(첫째가 추천)와 최적 담당자(Teamwork Graph 기준)를 붙여 화면이 쓰는 추천 모양으로 만듭니다. */
 export const recommendFromRule = (rule, teams = []) => ({
   decision: rule.decision,
+  reasons: rule.reasons,
   duplicateKey: rule.duplicateKey,
   priority: rule.priority,
   teamId: teams[0]?.id ?? null,
