@@ -65,6 +65,12 @@ function retryError(message, accepts = ['logText', 'sampleId', 'issueKey']) {
 const jiraContext = (payload) => payload?.context?.jira ?? {};
 const accountIdOf = (payload, context) =>
   context?.principal?.accountId ?? context?.accountId ?? payload?.context?.accountId ?? null;
+const cloudIdFromAri = (ari) =>
+  String(ari ?? '').match(/^ari:cloud:[^:]+::?([0-9a-f-]{8,})(?::|$)/i)?.[1] ?? null;
+const cloudIdOf = (payload, context) =>
+  context?.cloudId ??
+  payload?.context?.cloudId ??
+  cloudIdFromAri(context?.installContext ?? payload?.context?.installContext);
 const clean = (value) =>
   String(value ?? '')
     .trim()
@@ -201,8 +207,8 @@ const gateHint = (url) =>
 
 /** 판정 게이트 action 에 로그 대신 EDID 만 왔으면 고쳐 부르라는 오류, 아니면 null */
 function edidInsteadOfLog(payload) {
-  const onlyEdid =
-    String(payload?.edidHex ?? '').trim() || edidOnlyHex(String(payload?.logText ?? ''));
+  const logText = restoreLineBreaks(String(payload?.logText ?? '').slice(0, MAX_LOG_CHARS));
+  const onlyEdid = String(payload?.edidHex ?? '').trim() || edidOnlyHex(logText);
   return onlyEdid
     ? retryError(
         'Only display EDID data was given. This needs a connection log: ask for the HDMI log and pass it as logText.',
@@ -217,8 +223,9 @@ function edidInsteadOfLog(payload) {
  */
 function analyzeEdidOnly(payload) {
   const given = String(payload?.edidHex ?? '').trim();
+  const logText = restoreLineBreaks(String(payload?.logText ?? '').slice(0, MAX_LOG_CHARS));
   // 에이전트가 EDID 만 logText 로 넘긴 경우도 EDID 점검으로 봅니다.
-  const edidHex = given || edidOnlyHex(String(payload?.logText ?? '')) || '';
+  const edidHex = given || edidOnlyHex(logText) || '';
   if (!edidHex) return null;
   if (given && LOG_INPUTS.some((k) => String(payload?.[k] ?? '').trim()))
     return retryError(
@@ -280,7 +287,7 @@ const knownCausesForChat = (known) =>
   }));
 
 /** action: find-related-context (GET). 판정 게이트를 돌려 중복·해결 이력·담당 팀·추천을 돌려줍니다. 쓰지 않습니다. */
-export async function findRelatedContext(payload) {
+export async function findRelatedContext(payload, context) {
   const edidOnly = edidInsteadOfLog(payload);
   if (edidOnly) return edidOnly;
   const log = await resolveLog(payload);
@@ -293,7 +300,7 @@ export async function findRelatedContext(payload) {
     text: log.text,
     projectKey: project.projectKey,
     projectId: project.projectId,
-    cloudId: payload?.context?.cloudId,
+    cloudId: cloudIdOf(payload, context),
   });
   const gateUrl = await gateLink(project.projectKey);
   return {
@@ -368,7 +375,7 @@ export async function createOrAddEvidence(payload, context, env = process.env) {
     text: log.text,
     projectKey,
     projectId: project.projectId,
-    cloudId: payload?.context?.cloudId,
+    cloudId: cloudIdOf(payload, context),
   });
   const record = gateRecordOf(gate);
 

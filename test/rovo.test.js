@@ -86,6 +86,14 @@ describe('restoreLineBreaks', () => {
     );
   });
 
+  it('splits a flattened header-only report so source and sink lines stay separate', () => {
+    const hex = synthesizeEdidHex();
+    const flat = `# capture=pc-windows # source=Laptop-Wren14 fw=1.0 # sink=Monitor-Kite27 fw=2.0 # edid=${hex}`;
+    expect(restoreLineBreaks(flat)).toBe(
+      `# capture=pc-windows\n# source=Laptop-Wren14 fw=1.0\n# sink=Monitor-Kite27 fw=2.0\n# edid=${hex}`,
+    );
+  });
+
   it('한 줄로 뭉개진 로그를 이벤트마다 줄바꿈으로 되돌린다', () => {
     const flat = demoLog.replace(/\n/g, ' ');
     expect(restoreLineBreaks(flat)).toBe(demoLog);
@@ -473,6 +481,24 @@ describe('find-related-context', () => {
       tool: ACTION_KEYS.write,
       inputs: { projectKey: 'NQ' },
     });
+  });
+
+  it('두 번째 인자 context 의 cloudId 나 installContext 로도 Teamwork Graph 를 부른다', async () => {
+    const spy = jest.spyOn(gateFlow, 'runGate');
+    await findRelatedContext(
+      { sampleId: 'frl-fallback', projectKey: 'NQ' },
+      { cloudId: 'cloud-from-ctx' },
+    );
+    expect(spy).toHaveBeenLastCalledWith(expect.objectContaining({ cloudId: 'cloud-from-ctx' }));
+
+    await findRelatedContext(
+      { sampleId: 'frl-fallback', projectKey: 'NQ' },
+      { installContext: 'ari:cloud:jira::12345678-aaaa-bbbb-cccc-1234567890ab' },
+    );
+    expect(spy).toHaveBeenLastCalledWith(
+      expect.objectContaining({ cloudId: '12345678-aaaa-bbbb-cccc-1234567890ab' }),
+    );
+    spy.mockRestore();
   });
 });
 

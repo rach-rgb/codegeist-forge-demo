@@ -231,8 +231,13 @@ const App = () => {
         <RootCause
           resolution={data.knowledge?.resolution ?? null}
           categories={categories}
-          onSaved={(resolution) =>
-            setData({ ...data, knowledge: { ...data.knowledge, resolution } })
+          done={Boolean(data.done)}
+          onSaved={(resolution, movedToDone) =>
+            setData({
+              ...data,
+              done: Boolean(data.done || movedToDone),
+              knowledge: { ...data.knowledge, resolution },
+            })
           }
         />
       )}

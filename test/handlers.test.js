@@ -171,6 +171,7 @@ describe('createTicket', () => {
     expect(fields.summary).toBe('Edited summary');
     expect(fields.priority).toEqual({ name: 'High' });
     expect(fields.labels).toContain('rule-r4');
+    expect(fields.labels).toContain('hdmi-demo-sample');
 
     const [propPath, propOptions] = requestJira.mock.calls[4];
     expect(propPath).toBe('/rest/api/3/issue/NQ-9/properties/hdmi-analysis');
@@ -192,6 +193,14 @@ describe('createTicket', () => {
       ruleRecommended: 'new',
       rules: ['R4'],
     });
+  });
+
+  it('내장 샘플을 수정한 사용자 로그 티켓에는 데모 라벨을 붙이지 않는다', async () => {
+    mockCreateFlow();
+    const userLog = `${demoLog}\n09:14:04.000 SNK VIDEO state=ON mode=1920x1080@60`;
+    await createTicket({ payload: { text: userLog }, ...projectContext });
+    const fields = JSON.parse(requestJira.mock.calls[2][1].body).fields;
+    expect(fields.labels).not.toContain('hdmi-demo-sample');
   });
 
   it('모르는 우선순위는 초안 값으로 바꾼다', async () => {

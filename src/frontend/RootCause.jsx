@@ -43,7 +43,7 @@ const CurrentRootCause = ({ resolution, categories }) => (
   </Stack>
 );
 
-export const RootCause = ({ resolution, categories, onSaved }) => {
+export const RootCause = ({ resolution, categories, done = false, onSaved }) => {
   const initial = initialRootCauseDraft(resolution);
   const [causes, setCauses] = useState(null);
   const [choice, setChoice] = useState(initial.choice);
@@ -99,18 +99,19 @@ export const RootCause = ({ resolution, categories, onSaved }) => {
         ...(isNew ? { newCause: { title, category } } : { causeKey: choice }),
         countermeasure: fix,
         verified,
-        markDone,
+        markDone: !done && markDone,
       });
       if (result.error) setError(result.error);
       else {
         setSaved(result);
+        if (result.movedToDone) setMarkDone(false);
         if (result.cause.created) {
           setCauses((list) => [...(list ?? []), result.cause]);
           setChoice(result.cause.key);
           setTitle('');
           setCategory(null);
         }
-        onSaved(result.resolution);
+        onSaved(result.resolution, Boolean(result.movedToDone));
       }
     } catch (err) {
       setError(err.message);
@@ -178,11 +179,13 @@ export const RootCause = ({ resolution, categories, onSaved }) => {
         isChecked={verified}
         onChange={(e) => setVerified(Boolean(e.target.checked))}
       />
-      <Checkbox
-        label="Also move this ticket to Done"
-        isChecked={markDone}
-        onChange={(e) => setMarkDone(Boolean(e.target.checked))}
-      />
+      {!done && (
+        <Checkbox
+          label="Also move this ticket to Done"
+          isChecked={markDone}
+          onChange={(e) => setMarkDone(Boolean(e.target.checked))}
+        />
+      )}
       {error && <ErrorMessage>{error}</ErrorMessage>}
       {saved && (
         <SectionMessage appearance={saved.warnings.length ? 'warning' : 'success'}>

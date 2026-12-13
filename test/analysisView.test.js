@@ -1,12 +1,14 @@
 import React from 'react';
-import TestRenderer from 'react-test-renderer';
+import TestRenderer, { act } from 'react-test-renderer';
 import { analyzeAndValidate } from '../src/core/analysis';
 import { SAMPLES } from '../src/data/samples';
 import { AnalysisView } from '../src/frontend/AnalysisView';
+import { RootCause } from '../src/frontend/RootCause';
 
 jest.mock('@forge/react', () => {
   const React = require('react');
-  const box = ({ children }) => React.createElement('div', null, children);
+  const box = ({ children, label }) =>
+    React.createElement('div', label ? { label } : null, children);
   return new Proxy({ __esModule: true }, { get: (target, name) => target[name] ?? box });
 });
 jest.mock('@forge/bridge', () => ({ invoke: jest.fn() }));
@@ -48,5 +50,29 @@ describe('AnalysisView plain and expert views', () => {
 
   it('does not show the raw adapter code in the setup line', () => {
     expect(shownText(edidSample)).not.toContain('DP_TO_HDMI_PASSIVE');
+  });
+});
+
+describe('RootCause done checkbox', () => {
+  const renderRootCause = async (done) => {
+    const { invoke } = jest.requireMock('@forge/bridge');
+    invoke.mockResolvedValue({ causes: [] });
+    let tree;
+    await act(async () => {
+      tree = TestRenderer.create(
+        React.createElement(RootCause, {
+          resolution: null,
+          categories: { cable: 'Cable' },
+          done,
+          onSaved: () => {},
+        }),
+      );
+    });
+    return JSON.stringify(tree.toJSON());
+  };
+
+  it('offers moving the ticket to Done only while the ticket is open', async () => {
+    expect(await renderRootCause(false)).toContain('Also move this ticket to Done');
+    expect(await renderRootCause(true)).not.toContain('Also move this ticket to Done');
   });
 });
