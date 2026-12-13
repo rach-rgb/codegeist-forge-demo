@@ -54,7 +54,18 @@ function Get-ScrubbedEdid([byte[]]$edid) {
     if ($out.Length -lt $EdidBlock) { return $out }
     foreach ($i in 12..15) { $out[$i] = 0 }
     $scrub = [System.Text.Encoding]::ASCII.GetBytes("SCRUBBED`n    ")
-    foreach ($s in 54, 72, 90, 108) {
+    # The serial number text (descriptor tag 0xFF) can sit in the base block or, as on many monitors,
+    # in the detailed timing area of a CTA-861 extension block, so every 18-byte descriptor slot of
+    # every block is checked.
+    $slots = @()
+    foreach ($s in 54, 72, 90, 108) { $slots += $s }
+    for ($blk = $EdidBlock; $blk + $EdidBlock -le $out.Length; $blk += $EdidBlock) {
+        if ($out[$blk] -ne 0x02) { continue }
+        $d = [int]$out[$blk + 2]
+        if ($d -lt 4) { continue }
+        for ($p = $blk + $d; $p + 18 -le $blk + $EdidBlock - 1; $p += 18) { $slots += $p }
+    }
+    foreach ($s in $slots) {
         if ($out[$s] -eq 0 -and $out[$s + 1] -eq 0 -and $out[$s + 2] -eq 0 -and $out[$s + 3] -eq 0xFF) {
             for ($k = 0; $k -lt 13; $k++) { $out[$s + 5 + $k] = $scrub[$k] }
         }
