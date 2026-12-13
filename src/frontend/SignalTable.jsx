@@ -43,7 +43,6 @@ export const SignalTable = ({ pinChecks = [], expert = false }) => {
   return (
     <Stack space="space.075">
       <Heading as="h5">Signals</Heading>
-      <Text>From the log, not measured.</Text>
       <DynamicTable
         label="Signals"
         head={HEAD}

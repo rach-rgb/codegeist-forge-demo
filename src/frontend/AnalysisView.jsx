@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Button, Heading, Inline, SectionMessage, Stack, Text } from '@forge/react';
-import { deriveEnrichedAnalysis } from '../core/analysis/enriched';
+import { Button, CodeBlock, Heading, Inline, SectionMessage, Stack, Text } from '@forge/react';
+import { deriveEnrichedAnalysis, shortLogLine } from '../core/analysis/enriched';
 import { ruleById } from '../core/analysis/rules';
 import { isPcWindowsCapture } from '../core/analysis/stages';
 import { isCertifiedCable } from '../core/constant/hardware';
@@ -12,7 +12,7 @@ import { VERDICT_APPEARANCE } from './constant/appearance';
 
 /**
  * Shared analysis presenter used by both the Project Page and the Issue Panel.
- * Shows the cause, what to do, the connection steps and what that is based on; the rest is in the report.
+ * Shows the cause, what to do, the connection steps and the log line behind it; the rest is in the report.
  * expertMode changes the step names and how much technical detail the report shows.
  */
 
@@ -71,14 +71,22 @@ const SummarySection = ({ analysis, edidOnly }) => {
   );
 };
 
-/** How much of the log was read and where it first went wrong, in one line. */
-const basisLine = ({ eventCount }, location) => {
-  const read = `Based on ${eventCount} log ${eventCount === 1 ? 'line' : 'lines'}`;
-  if (!location) return read;
-  const since = location.trigger
-    ? ` (${location.trigger.seconds} s after the ${location.trigger.label})`
-    : '';
-  return `${read} · first problem at line ${location.line}${since}`;
+/** The log line where the first problem shows; nothing when no problem was found. */
+const ProblemLine = ({ analysis, location }) => {
+  const evidence = analysis.hits
+    ?.flatMap((hit) => hit.evidence)
+    .find((e) => e.line === location?.line);
+  if (!evidence) return null;
+  return (
+    <Stack space="space.050">
+      <Text>Problem found in this log line:</Text>
+      <CodeBlock
+        language="text"
+        showLineNumbers={false}
+        text={`L${evidence.line}  ${shortLogLine(evidence.raw)}`}
+      />
+    </Stack>
+  );
 };
 
 export const AnalysisView = ({ analysis, rawText = '', expertMode = false }) => {
@@ -97,7 +105,7 @@ export const AnalysisView = ({ analysis, rawText = '', expertMode = false }) => 
             firstFail={analysis.firstFail}
             plain={!expertMode}
           />
-          <Text>{basisLine(analysis, enriched.errorLocation)}</Text>
+          <ProblemLine analysis={analysis} location={enriched.errorLocation} />
         </Stack>
       )}
       {edidOnly ? (

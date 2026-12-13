@@ -55,9 +55,9 @@ describe('AnalysisView', () => {
       const text = shownText(edidSample, { expertMode });
       expect(text).toContain('Next step: Try another');
       expect(text).toContain(step);
-      expect(text).toMatch(/Based on \d+ log lines · first problem at line \d+ \(/);
+      expect(text).toMatch(/Problem found in this log line: L5 .*EDID_READ/);
       expect(text).toContain('Show report');
-      expect(text).not.toMatch(/What the log shows|How to reproduce|EDID_READ/);
+      expect(text).not.toMatch(/What the log shows|How to reproduce|Based on/);
     }
   });
 
@@ -71,7 +71,7 @@ describe('AnalysisView', () => {
     ])
       expect(text).toContain(part);
     expect(text.match(/Connection steps:/g)).toHaveLength(1);
-    expect(text).not.toMatch(/HPD|EDID_READ|CHECKSUM_FAIL|Typical causes|events? read/);
+    expect(text).not.toMatch(/HPD|Typical causes|events? read/);
   });
 
   it('adds log lines, codes and signal states with Expert mode on', () => {
@@ -86,7 +86,9 @@ describe('AnalysisView', () => {
     const sample = SAMPLES.find((s) => s.id === 'frl-fallback');
     const plain = shownText(sample, { report: true });
     const expert = shownText(sample, { report: true, expertMode: true });
-    expect(plain).toMatch(/Signal State Note Data lanes \(pins 1–12\) Partly locked The fast link/);
+    expect(plain).toMatch(
+      /Signals Signal State Note Data lanes \(pins 1–12\) Partly locked The fast link/,
+    );
     expect(expert).toMatch(/Data lanes \(pins 1–12\) 2 of 3 locked L2 not locked · 192 errors/);
     expect(plain).not.toMatch(/192 errors|checksum valid/);
     expect(plain + expert).not.toMatch(/Observed|PC graphics outputs/);
