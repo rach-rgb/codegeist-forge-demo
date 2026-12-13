@@ -30,9 +30,9 @@ export const DemoHistory = ({ onChanged }) => {
           project. It also creates tickets for the known causes behind them.
         </ListItem>
         <ListItem>
-          Why it is needed: the decision gate checks past tickets to find duplicates, to show how
-          similar problems were fixed and to suggest a team. In a new project there is no history,
-          so the gate would show nothing.
+          Why it is needed: after you analyze a log, the app looks at past tickets to tell you
+          whether the problem was already reported, how similar problems were fixed and which team
+          to ask. A new project has no past tickets, so those suggestions would be empty.
         </ListItem>
         <ListItem>
           If you run it again, the earlier demo tickets are deleted first and created again.
