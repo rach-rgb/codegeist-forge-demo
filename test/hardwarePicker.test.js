@@ -12,22 +12,20 @@ jest.mock('@forge/react', () => {
   );
 });
 
-const shown = (expertMode) =>
+const shown = (text) =>
   JSON.stringify(
     TestRenderer.create(
       React.createElement(HardwareContextPicker, {
         picks: NO_HARDWARE_PICKS,
-        text: '',
+        text,
         onChange: () => {},
-        expertMode,
       }),
     ).toJSON(),
   );
 
 describe('HardwareContextPicker', () => {
-  it('asks for the customer company only in expert mode', () => {
-    expect(shown(true)).toContain('Customer company');
-    expect(shown(false)).not.toContain('Customer company');
-    expect(shown(false)).toContain('Cable length');
+  it('asks for the company name in its own section', () => {
+    expect(shown('')).toContain('Customer details (optional)');
+    expect(shown('')).toContain('Company name');
   });
 });
