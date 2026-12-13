@@ -13,6 +13,7 @@ import {
 import { invoke } from '@forge/bridge';
 import { deriveEnrichedAnalysis, errorLocationText } from '../core/analysis/enriched';
 import { parseLog } from '../core/analysis/parser';
+import { declaredCableOf } from '../core/analysis/signalTelemetry';
 import { ruleById } from '../core/analysis/rules';
 import { isPcWindowsCapture } from '../core/analysis/stages';
 import { INVOKE } from '../core/constant/invoke';
@@ -31,7 +32,7 @@ import {
 
 /**
  * Shared analysis presenter used by both the Project Page and the Issue Panel.
- * Order: summary, connection steps, setup, then (judge view) possible causes and a details block.
+ * Order: summary, connection steps, setup, then (expert mode) possible causes and a details block.
  */
 
 /** Summary badge and message per analysis verdict */
@@ -76,7 +77,7 @@ function hypothesisBadge(h, verdict) {
     : { appearance: 'moved', text: 'Not conclusive' };
 }
 
-const SummarySection = ({ analysis, verifiedLines, errorLocation, edidOnly, judgeView }) => {
+const SummarySection = ({ analysis, verifiedLines, errorLocation, edidOnly, expertMode }) => {
   const pcUnknown =
     analysis.verdict === VERDICT.UNKNOWN && isPcWindowsCapture(analysis.header?.capture);
   const summary = edidOnly
@@ -106,8 +107,8 @@ const SummarySection = ({ analysis, verifiedLines, errorLocation, edidOnly, judg
           {(rule?.userText?.tryFirst ?? nextStep) && (
             <Text>Next step: {rule?.userText?.tryFirst ?? nextStep}</Text>
           )}
-          {judgeView && nextStep && <Text size="small">Engineering step: {nextStep}</Text>}
-          {judgeView && (
+          {expertMode && nextStep && <Text size="small">Engineering step: {nextStep}</Text>}
+          {expertMode && (
             <>
               <Text size="small">Matched: {primary.title}</Text>
               {errorLocation && <Text>{errorLocationText(errorLocation)}</Text>}
@@ -174,7 +175,7 @@ const SetupLine = ({ topology, cable }) => {
   const { source, sink } = topology;
   return (
     <Stack space="space.025">
-      <Text weight="bold">Your setup</Text>
+      <Text weight="bold">Your connection</Text>
       <Text>
         {source.name} → {path} → {sink.name} {cable ? ` · Cable: ${cable}` : ''}
       </Text>
@@ -345,10 +346,10 @@ const ValidatorSection = ({ logText, baseValidation }) => {
 };
 
 /**
- * judgeView off (default): plain summary, connection steps and setup only.
- * judgeView on: also the matched rule, evidence lines, possible causes and the details block.
+ * expertMode off: plain summary, connection steps and setup only.
+ * expertMode on: also the matched rule, evidence lines, possible causes and the details block.
  */
-export const AnalysisView = ({ analysis, rawText = '', judgeView = false }) => {
+export const AnalysisView = ({ analysis, rawText = '', expertMode = false }) => {
   const [showDetails, setShowDetails] = useState(false);
   const {
     effectiveLog,
@@ -361,7 +362,10 @@ export const AnalysisView = ({ analysis, rawText = '', judgeView = false }) => {
     hypotheses,
     validation,
   } = deriveEnrichedAnalysis(analysis, rawText);
-  const declaredCable = useMemo(() => parseLog(effectiveLog).header?.cable ?? null, [effectiveLog]);
+  const declaredCable = useMemo(
+    () => declaredCableOf(parseLog(effectiveLog).header),
+    [effectiveLog],
+  );
   // EDID only (no events): show the display sections right away instead of inside the details.
   const edidOnly = !analysis.eventCount && Boolean(edid);
 
@@ -372,7 +376,7 @@ export const AnalysisView = ({ analysis, rawText = '', judgeView = false }) => {
         verifiedLines={validation.verifiedLines}
         errorLocation={errorLocation}
         edidOnly={edidOnly}
-        judgeView={judgeView}
+        expertMode={expertMode}
       />
 
       {edidOnly && (
@@ -389,10 +393,10 @@ export const AnalysisView = ({ analysis, rawText = '', judgeView = false }) => {
             stages={analysis.stages}
             lastOk={analysis.lastOk}
             firstFail={analysis.firstFail}
-            hits={judgeView ? analysis.hits : []}
-            plain={!judgeView}
+            hits={expertMode ? analysis.hits : []}
+            plain={!expertMode}
           />
-          {judgeView && (
+          {expertMode && (
             <Text size="small">
               Events read: {analysis.eventCount}
               {analysis.unknownLines?.length
@@ -405,7 +409,7 @@ export const AnalysisView = ({ analysis, rawText = '', judgeView = false }) => {
 
       {!edidOnly && <SetupLine topology={topology} cable={declaredCable} />}
 
-      {judgeView && analysis.hits.length > 0 && (
+      {expertMode && analysis.hits.length > 0 && (
         <Stack space="space.150">
           <Heading as="h4">Possible causes</Heading>
           {analysis.hits.map((hit) => (
@@ -414,7 +418,7 @@ export const AnalysisView = ({ analysis, rawText = '', judgeView = false }) => {
         </Stack>
       )}
 
-      {judgeView && (
+      {expertMode && (
         <Inline>
           <Button appearance="subtle" onClick={() => setShowDetails((v) => !v)}>
             {showDetails ? 'Hide details' : 'Show details'}
@@ -422,7 +426,7 @@ export const AnalysisView = ({ analysis, rawText = '', judgeView = false }) => {
         </Inline>
       )}
 
-      {judgeView && showDetails && (
+      {expertMode && showDetails && (
         <Stack space="space.200">
           <TopologySection topology={topology} />
           <PinSignalSection pinChecks={pinChecks} />

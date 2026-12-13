@@ -29,7 +29,7 @@ function shownText(sample, props = {}) {
 
 const edidSample = SAMPLES.find((s) => s.id === 'edid-fail');
 
-describe('AnalysisView user and judge views', () => {
+describe('AnalysisView plain and expert views', () => {
   it('shows plain wording and no engineering terms to a user', () => {
     const text = shownText(edidSample);
     expect(text).toContain('What is happening on your PC');
@@ -38,8 +38,8 @@ describe('AnalysisView user and judge views', () => {
     expect(text).not.toMatch(/EDID|HPD|Possible causes|Show details|Matched/);
   });
 
-  it('adds the matched rule, possible causes and details in the judge view', () => {
-    const text = shownText(edidSample, { judgeView: true });
+  it('adds the matched rule, possible causes and details in expert mode', () => {
+    const text = shownText(edidSample, { expertMode: true });
     expect(text).toContain('Matched: EDID Read Failure');
     expect(text).toContain('Possible causes');
     expect(text).toContain('Show details');

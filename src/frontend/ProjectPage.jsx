@@ -27,8 +27,8 @@ import { DecisionGate } from './DecisionGate';
 import { DemoHistory } from './DemoHistory';
 import { EdidOnlyResult } from './EdidCheck';
 import { ErrorMessage } from './ErrorMessage';
+import { ExpertModeToggle } from './ExpertModeToggle';
 import { HardwareContextPicker } from './HardwareContextPicker';
-import { JudgeToggle } from './JudgeToggle';
 import { LogInput } from './LogInput';
 
 /** Project page: demo history, log/EDID input with setup, analysis, decision gate, and case confirmation */
@@ -198,10 +198,10 @@ const App = () => {
   const [decision, setDecision] = useState(null);
   const [hardware, setHardware] = useState(NO_HARDWARE_PICKS);
   const [confirmation, setConfirmation] = useState(null);
-  const [judgeView, setJudgeView] = useState(false);
-  const [setupChanged, setSetupChanged] = useState(false);
+  const [expertMode, setExpertMode] = useState(true);
   // The log exactly as it was analyzed. Everything shown after Analyze (steps 2 to 4) uses this, never a later pick.
   const [analyzedText, setAnalyzedText] = useState('');
+  const [analyzedCustomer, setAnalyzedCustomer] = useState('');
   const gateSeq = useRef(0);
 
   useEffect(() => {
@@ -225,7 +225,6 @@ const App = () => {
   /** A new log starts over, including the setup picks. */
   const reset = () => {
     clearResults();
-    setSetupChanged(false);
     setHardware(NO_HARDWARE_PICKS);
   };
 
@@ -257,7 +256,16 @@ const App = () => {
 
   // Picks are appended to the header without moving lines, so evidence line numbers match `text`.
   // A bare EDID has no header to write into, and an added line would stop it from being read as an EDID.
-  const effectiveText = edidOnlyHex(text) ? text : applyHardwareContextOverrides(text, hardware);
+  // A company picked in expert mode is not written while its field is hidden.
+  const picks = expertMode ? hardware : { ...hardware, customer: '' };
+  const effectiveText = edidOnlyHex(text) ? text : applyHardwareContextOverrides(text, picks);
+
+  // The result on screen stays as analyzed; toggling Expert mode only changes the view, not the analyzed setup.
+  const comparablePicks = expertMode ? picks : { ...picks, customer: analyzedCustomer };
+  const comparableText = edidOnlyHex(text)
+    ? text
+    : applyHardwareContextOverrides(text, comparablePicks);
+  const setupChanged = Boolean(result) && comparableText !== analyzedText;
 
   /**
    * Demo tickets were deleted or created: the open gate may list tickets that no longer exist
@@ -292,21 +300,19 @@ const App = () => {
     }
     // Editing the log keeps the setup picks; only a new tab or sample starts over.
     clearResults();
-    setSetupChanged(false);
   };
 
   const changeSymptom = (value) => {
     setSymptom(value);
     clearResults();
-    setSetupChanged(false);
   };
 
   const analyze = async () => {
     setAnalyzing(true);
-    setSetupChanged(false);
     clearResults();
     const submitted = effectiveText;
     setAnalyzedText(submitted);
+    setAnalyzedCustomer(picks.customer ?? '');
     try {
       const data = await invoke(INVOKE.ANALYZE_LOG, { text: submitted });
       if (data.error) setError(data.error);
@@ -336,7 +342,7 @@ const App = () => {
 
   return (
     <Stack space="space.300">
-      <JudgeToggle isChecked={judgeView} onChange={setJudgeView} />
+      <ExpertModeToggle isChecked={expertMode} onChange={setExpertMode} />
       <DemoHistory onChanged={onDemoChanged} />
 
       <Stack space="space.100">
@@ -360,12 +366,9 @@ const App = () => {
               <HardwareContextPicker
                 picks={hardware}
                 text={rawText}
+                expertMode={expertMode}
                 isDisabled={analyzing}
-                onChange={(picks) => {
-                  setHardware(picks);
-                  // The result on screen stays as analyzed; the note below asks for a new Analyze.
-                  if (result) setSetupChanged(true);
-                }}
+                onChange={setHardware}
               />
             )
           }
@@ -379,7 +382,7 @@ const App = () => {
       {result?.analysis && (
         <Stack space="space.100">
           <Heading as="h3">2. Analysis</Heading>
-          <AnalysisView analysis={result.analysis} rawText={analyzedText} judgeView={judgeView} />
+          <AnalysisView analysis={result.analysis} rawText={analyzedText} expertMode={expertMode} />
         </Stack>
       )}
 

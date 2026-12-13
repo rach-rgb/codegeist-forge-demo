@@ -1,6 +1,6 @@
 /**
  * 로그 머리줄 키 이름. 키 순서가 곧 화면 표시 순서입니다.
- * 하드웨어 선택이 쓰는 키(adapter, pcon, frequency, customer)도 여기에 둡니다.
+ * 하드웨어 선택이 쓰는 키(adapter, pcon, frequency, timing, customer)도 여기에 둡니다.
  */
 export const HEADER_LABELS = {
   symptom: 'Symptom',
@@ -17,7 +17,9 @@ export const HEADER_LABELS = {
   port: 'Port',
   mode: 'Current video mode',
   cable: 'Cable',
+  cable_length: 'Cable length',
   adapter: 'Adapter',
   pcon: 'Adapter hint',
   frequency: 'Frequency',
+  timing: 'When it happens',
 };

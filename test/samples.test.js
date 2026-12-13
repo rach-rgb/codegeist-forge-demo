@@ -1,7 +1,7 @@
 import { analyzeAndValidate } from '../src/core/analysis';
 import { applyHardwareContextOverrides } from '../src/core/analysis/signalTelemetry';
 import { parseLog } from '../src/core/analysis/parser';
-import { CABLE_OPTIONS } from '../src/core/constant/hardware';
+import { CABLE_OPTIONS, CUSTOMER_EXAMPLES } from '../src/core/constant/hardware';
 import { STAGE_STATUS } from '../src/core/constant/stages';
 import { sampleById, SAMPLES } from '../src/data/samples';
 import HISTORY from '../src/demo/history.json';
@@ -35,9 +35,17 @@ describe('cable values', () => {
     const offered = CABLE_OPTIONS.map((o) => o.value);
     const written = [
       ...SAMPLES.map((s) => parseLog(s.log).header.cable),
-      ...HISTORY.items.map((item) => item.context?.cable),
+      ...HISTORY.items.map((item) => item.devices?.cable),
     ].filter(Boolean);
     expect(written.length).toBeGreaterThan(0);
     for (const cable of written) expect(offered).toContain(cable);
+  });
+});
+
+describe('customer examples', () => {
+  // Picking an example has to match the demo history's "same customer" cases.
+  test('are the companies the demo history uses', () => {
+    const used = HISTORY.items.map((item) => item.devices?.customer).filter(Boolean);
+    expect([...new Set(used)].sort()).toEqual([...CUSTOMER_EXAMPLES].sort());
   });
 });
