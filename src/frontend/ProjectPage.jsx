@@ -201,7 +201,6 @@ const App = () => {
   const [expertMode, setExpertMode] = useState(true);
   // The log exactly as it was analyzed. Everything shown after Analyze (steps 2 to 4) uses this, never a later pick.
   const [analyzedText, setAnalyzedText] = useState('');
-  const [analyzedCustomer, setAnalyzedCustomer] = useState('');
   const gateSeq = useRef(0);
 
   useEffect(() => {
@@ -256,16 +255,10 @@ const App = () => {
 
   // Picks are appended to the header without moving lines, so evidence line numbers match `text`.
   // A bare EDID has no header to write into, and an added line would stop it from being read as an EDID.
-  // A company picked in expert mode is not written while its field is hidden.
-  const picks = expertMode ? hardware : { ...hardware, customer: '' };
-  const effectiveText = edidOnlyHex(text) ? text : applyHardwareContextOverrides(text, picks);
+  const effectiveText = edidOnlyHex(text) ? text : applyHardwareContextOverrides(text, hardware);
 
-  // The result on screen stays as analyzed; toggling Expert mode only changes the view, not the analyzed setup.
-  const comparablePicks = expertMode ? picks : { ...picks, customer: analyzedCustomer };
-  const comparableText = edidOnlyHex(text)
-    ? text
-    : applyHardwareContextOverrides(text, comparablePicks);
-  const setupChanged = Boolean(result) && comparableText !== analyzedText;
+  // The result on screen stays as analyzed; a note asks for a new Analyze when the picks change it.
+  const setupChanged = Boolean(result) && effectiveText !== analyzedText;
 
   /**
    * Demo tickets were deleted or created: the open gate may list tickets that no longer exist
@@ -312,7 +305,6 @@ const App = () => {
     clearResults();
     const submitted = effectiveText;
     setAnalyzedText(submitted);
-    setAnalyzedCustomer(picks.customer ?? '');
     try {
       const data = await invoke(INVOKE.ANALYZE_LOG, { text: submitted });
       if (data.error) setError(data.error);
@@ -366,7 +358,6 @@ const App = () => {
               <HardwareContextPicker
                 picks={hardware}
                 text={rawText}
-                expertMode={expertMode}
                 isDisabled={analyzing}
                 onChange={setHardware}
               />

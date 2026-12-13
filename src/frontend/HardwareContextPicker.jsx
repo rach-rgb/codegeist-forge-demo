@@ -7,13 +7,12 @@ import {
   AUTO,
   CABLE_LENGTH_OPTIONS,
   CABLE_OPTIONS,
-  CUSTOMER_EXAMPLES,
   CUSTOMER_MAX_CHARS,
   FREQUENCY_OPTIONS,
   TIMING_OPTIONS,
 } from '../core/constant/hardware';
 
-/** Step 1 setup: optional cable / adapter / frequency / timing / customer picks, written into the log header before the log is analyzed. */
+/** Step 1 setup: optional cable / adapter / frequency / timing picks and the customer name, written into the log header before the log is analyzed. */
 
 const ADAPTER_CHOICES = ADAPTER_KINDS.filter((kind) => kind.offered !== false).map((kind) => ({
   value: kind.id,
@@ -28,13 +27,6 @@ const autoOption = (detected, emptyLabel = 'Not specified') => ({
   value: AUTO,
   label: detected ? `Auto (from log: ${detected})` : emptyLabel,
 });
-
-/** The customer list: unpicked is an empty string; TYPE_CUSTOMER opens the text field. */
-const TYPE_CUSTOMER = 'type';
-const CUSTOMER_CHOICES = [
-  ...CUSTOMER_EXAMPLES.map((name) => ({ value: name, label: name })),
-  { value: TYPE_CUSTOMER, label: 'Enter another company' },
-];
 
 const PickerSelect = ({ id, label, hint, options, value, onChange, isDisabled }) => (
   <Stack space="space.025">
@@ -51,18 +43,11 @@ const PickerSelect = ({ id, label, hint, options, value, onChange, isDisabled })
 );
 
 /**
- * @param {{ picks: { cable, cableLength, adapter, frequency, timing, customer, customerTyped }, text: string, onChange: (picks) => void, isDisabled?: boolean, expertMode?: boolean }} props
- *   The customer company is for support teams, so it shows only in expert mode.
- *   adapter is an ADAPTER_KINDS id; cable, cableLength, frequency and timing are header text values; customer is a company name, typed when customerTyped.
+ * @param {{ picks: { cable, cableLength, adapter, frequency, timing, customer }, text: string, onChange: (picks) => void, isDisabled?: boolean }} props
+ *   adapter is an ADAPTER_KINDS id; cable, cableLength, frequency and timing are header text values; customer is a company name.
  *   text is the log as typed, used only to show the values the log already holds.
  */
-export const HardwareContextPicker = ({
-  picks,
-  text,
-  onChange,
-  isDisabled = false,
-  expertMode = false,
-}) => {
+export const HardwareContextPicker = ({ picks, text, onChange, isDisabled = false }) => {
   const header = useMemo(() => parseLog(text).header ?? {}, [text]);
   const cableOptions = [autoOption(header.cable), ...CABLE_OPTIONS];
   const lengthOptions = [autoOption(header.cable_length), ...CABLE_LENGTH_OPTIONS];
@@ -76,11 +61,6 @@ export const HardwareContextPicker = ({
     ...ADAPTER_CHOICES,
   ];
   const frequencyOptions = [autoOption(header.frequency), ...FREQUENCY_OPTIONS];
-  const customerOptions = [{ ...autoOption(header.customer), value: '' }, ...CUSTOMER_CHOICES];
-  const pickCustomer = (choice) => {
-    const customerTyped = choice === TYPE_CUSTOMER;
-    onChange({ ...picks, customerTyped, customer: customerTyped ? '' : choice });
-  };
   const timingOptions = [autoOption(header.timing), ...TIMING_OPTIONS];
   return (
     // One field per row, so each list is as wide as the log field and its options are not cut off.
@@ -128,34 +108,26 @@ export const HardwareContextPicker = ({
           isDisabled={isDisabled}
           onChange={(timing) => onChange({ ...picks, timing })}
         />
-        {expertMode && (
-          <Stack space="space.075">
-            <PickerSelect
-              id="hw-customer-select"
-              label="Customer company"
-              options={customerOptions}
-              value={picks.customerTyped ? TYPE_CUSTOMER : picks.customer}
+      </Stack>
+      <Box paddingBlockStart="space.300">
+        <Stack space="space.150">
+          <Heading as="h4">Customer details (optional)</Heading>
+          <Stack space="space.025">
+            <Label labelFor="hw-customer">Company name</Label>
+            <Textfield
+              id="hw-customer"
+              value={picks.customer}
+              placeholder={header.customer ? `From log: ${header.customer}` : undefined}
+              maxLength={CUSTOMER_MAX_CHARS}
               isDisabled={isDisabled}
-              onChange={pickCustomer}
+              onChange={(e) => onChange({ ...picks, customer: e.target.value })}
             />
-            {picks.customerTyped && (
-              <Stack space="space.025">
-                <Label labelFor="hw-customer">Company name</Label>
-                <Textfield
-                  id="hw-customer"
-                  value={picks.customer}
-                  maxLength={CUSTOMER_MAX_CHARS}
-                  isDisabled={isDisabled}
-                  onChange={(e) => onChange({ ...picks, customer: e.target.value })}
-                />
-              </Stack>
-            )}
             <HelperMessage>
               The company that has this problem. We use it to find past cases from the same company.
             </HelperMessage>
           </Stack>
-        )}
-      </Stack>
+        </Stack>
+      </Box>
     </Box>
   );
 };

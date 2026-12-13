@@ -33,16 +33,13 @@ export const TIMING_OPTIONS = options(
   'No clear pattern',
 );
 
-/** 고객사 예시 (데모 이력의 가상 회사). 목록에 없는 회사는 직접 입력합니다. */
-export const CUSTOMER_EXAMPLES = ['Bluefin Retail', 'Harbor Hotels', 'Pinecrest Schools'];
-
 /** 고객사 입력 길이 한도 */
 export const CUSTOMER_MAX_CHARS = 60;
 
 /** Check my PC 의 증상 입력 길이 한도 */
 export const SYMPTOM_MAX_CHARS = 200;
 
-/** customer 는 빈 문자열이 "입력 없음" 이고, customerTyped 는 직접 입력을 고른 상태입니다. */
+/** customer 는 빈 문자열이 "입력 없음" 입니다. */
 export const NO_HARDWARE_PICKS = {
   cable: AUTO,
   cableLength: AUTO,
@@ -50,7 +47,6 @@ export const NO_HARDWARE_PICKS = {
   frequency: AUTO,
   timing: AUTO,
   customer: '',
-  customerTyped: false,
 };
 
 /** 케이블 판정 상태 */
