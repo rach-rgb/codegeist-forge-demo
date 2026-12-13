@@ -6311,3 +6311,1259 @@ exports[`golden sample normal ticket text 1`] = `
   "draft": null,
 }
 `;
+
+exports[`golden sample pc-driver-reset analysis 1`] = `
+{
+  "causalValidation": {
+    "droppedLines": 0,
+    "hasSourceBlindSpot": false,
+    "passed": true,
+    "uncertainContext": false,
+    "verifiedLines": 2,
+    "violations": [],
+  },
+  "edid": {
+    "baseChecksumOk": true,
+    "basicAudio": true,
+    "cecPhysicalAddress": "1.0.0.0",
+    "checksumOk": true,
+    "dsc1p2": false,
+    "edidVersion": "1.4",
+    "extensionChecksumOk": true,
+    "extensionCount": 1,
+    "extensions": [
+      {
+        "checksumOk": true,
+        "index": 1,
+        "kind": "CTA-861",
+      },
+    ],
+    "hdmiVsdbPresent": true,
+    "hdr": {
+      "hdr10": false,
+      "hlg": false,
+    },
+    "hfVsdbPresent": false,
+    "manufactureWeek": 8,
+    "manufactureYear": 2026,
+    "manufacturer": "ZZK",
+    "maxTmdsClockMhz": 600,
+    "missingExtensionBlocks": 0,
+    "modelName": "Kite27-UHD60",
+    "preferredTiming": {
+      "height": 2160,
+      "pixelClockMhz": 594,
+      "width": 3840,
+    },
+    "productCode": "0x2711",
+    "rawBytes": 256,
+    "validHeader": true,
+    "vrr": null,
+  },
+  "eventCount": 4,
+  "firstFail": null,
+  "header": {
+    "capture": "pc-windows",
+    "driver": "32.0.15.6000",
+    "gpu": "Fictional GPU 4060",
+    "mode": "3840x2160@60",
+    "os": "Windows 11 Home (build 26100)",
+    "port": "HDMI",
+    "sink": "Kite27-UHD60",
+    "source": "Laptop-Wren14",
+    "symptom": "No picture after waking the Windows PC from sleep",
+  },
+  "hits": [
+    {
+      "causes": [
+        "Graphics driver reset or timeout on the source",
+        "Source driver or firmware regression",
+      ],
+      "condition": "A source (SRC) ERROR followed within 5s by video off or hot-plug low, or the same source error twice",
+      "evidence": [
+        {
+          "line": 6,
+          "raw": "23:58:12.910 SRC ERROR code=DISPLAY_DRIVER_RESET",
+          "time": "23:58:12.910",
+          "verified": true,
+        },
+        {
+          "line": 8,
+          "raw": "23:58:43.870 SRC ERROR code=DISPLAY_DRIVER_RESET",
+          "time": "23:58:43.870",
+          "verified": true,
+        },
+      ],
+      "id": "R9",
+      "minEvidence": 2,
+      "priority": "High",
+      "repro": [
+        "Check the graphics driver version and whether it changed recently",
+        "Roll back or update the graphics driver and repeat the same steps",
+        "Repeat sleep/resume 5 times and record the reproduction rate",
+      ],
+      "stage": "video",
+      "title": "Source Graphics Driver Reset",
+    },
+  ],
+  "hypotheses": [
+    {
+      "canRuleOut": false,
+      "causes": [
+        "Graphics driver reset or timeout on the source",
+        "Source driver or firmware regression",
+      ],
+      "evidenceLines": [
+        6,
+        8,
+      ],
+      "id": "H-R9",
+      "kind": "rule",
+      "priority": "High",
+      "ruleId": "R9",
+      "stage": "video",
+      "summary": "The source reported a graphics driver error and the picture or connection dropped right after; the display side is not implicated by this log.",
+      "title": "R9: Source Graphics Driver Reset",
+    },
+    {
+      "canRuleOut": false,
+      "evidenceLines": [
+        6,
+        8,
+      ],
+      "id": "H-PC-BLINDSPOT",
+      "kind": "pc-blindspot",
+      "summary": "The source logged a graphics driver error right before the picture or connection dropped, so the source side is implicated rather than ruled out.",
+      "title": "Source Reported the Failure (Graphics Driver Error)",
+    },
+    {
+      "canRuleOut": true,
+      "evidenceLines": [
+        6,
+        8,
+      ],
+      "id": "H-NULL-CHECK",
+      "kind": "null-check",
+      "summary": "Repeated failure events (2 verified lines) without full-mode video recovery rule out a normal handshake.",
+      "title": "Benign / Normal Handshake Ruled Out",
+    },
+  ],
+  "lastOk": null,
+  "requestedMode": null,
+  "stages": [
+    {
+      "id": "hpd",
+      "label": "HPD",
+      "status": "unobserved",
+    },
+    {
+      "id": "edid",
+      "label": "EDID",
+      "status": "unobserved",
+    },
+    {
+      "id": "link",
+      "label": "Link (FRL/TMDS)",
+      "status": "unobserved",
+    },
+    {
+      "id": "hdcp",
+      "label": "HDCP",
+      "status": "unobserved",
+    },
+    {
+      "id": "video",
+      "label": "VIDEO",
+      "status": "unobserved",
+    },
+  ],
+  "timeline": {
+    "events": [
+      {
+        "detail": null,
+        "line": 5,
+        "offsetMs": 0,
+        "rules": [],
+        "source": "SRC",
+        "stage": null,
+        "status": null,
+        "time": "23:58:10.420",
+        "type": "RESUME",
+      },
+      {
+        "detail": "code=DISPLAY_DRIVER_RESET",
+        "line": 6,
+        "offsetMs": 2490,
+        "rules": [
+          "R9",
+        ],
+        "source": "SRC",
+        "stage": null,
+        "status": null,
+        "time": "23:58:12.910",
+        "type": "ERROR",
+      },
+      {
+        "detail": null,
+        "line": 7,
+        "offsetMs": 30880,
+        "rules": [],
+        "source": "SRC",
+        "stage": null,
+        "status": null,
+        "time": "23:58:41.300",
+        "type": "RESUME",
+      },
+      {
+        "detail": "code=DISPLAY_DRIVER_RESET",
+        "line": 8,
+        "offsetMs": 33450,
+        "rules": [
+          "R9",
+        ],
+        "source": "SRC",
+        "stage": null,
+        "status": null,
+        "time": "23:58:43.870",
+        "type": "ERROR",
+      },
+    ],
+    "startTime": "23:58:10.420",
+    "truncated": false,
+  },
+  "unknownLines": [],
+  "validation": {
+    "checked": 2,
+    "dropped": [],
+    "droppedRules": [],
+    "verified": 2,
+  },
+  "verdict": "issue",
+}
+`;
+
+exports[`golden sample pc-driver-reset enriched diagnostics 1`] = `
+{
+  "bandwidth": {
+    "actionAdvice": null,
+    "deepColorOffSuspect": false,
+    "features": {
+      "dsc1p2": false,
+      "hdr10": false,
+      "hlg": false,
+      "modelName": "Kite27-UHD60",
+      "vrr": null,
+    },
+    "requested": {
+      "bpc": 8,
+      "colorFormat": "RGB",
+      "height": 2160,
+      "hz": 60,
+      "mode": "3840x2160@60",
+      "payloadGbps": 14.26,
+      "pixelClockMhz": 594,
+      "requiredSpec": "HDMI 2.0",
+      "tmdsGbps": 17.82,
+      "width": 3840,
+    },
+    "requested10bpc": {
+      "bpc": 10,
+      "colorFormat": "RGB",
+      "height": 2160,
+      "hz": 60,
+      "mode": "3840x2160@60",
+      "payloadGbps": 17.82,
+      "pixelClockMhz": 594,
+      "requiredSpec": "HDMI 2.1 (FRL)",
+      "tmdsGbps": 22.27,
+      "width": 3840,
+    },
+    "sinkSpec": {
+      "fromEdid": true,
+      "id": "hdmi-2.0",
+      "label": "HDMI 2.0 (600 MHz / 18 Gbps)",
+      "maxClockMhz": 600,
+      "maxGbps": 18,
+    },
+    "verdictHeadline": "This video mode fits what the display supports.",
+  },
+  "edid": {
+    "baseChecksumOk": true,
+    "basicAudio": true,
+    "cecPhysicalAddress": "1.0.0.0",
+    "checksumOk": true,
+    "dsc1p2": false,
+    "edidVersion": "1.4",
+    "extensionChecksumOk": true,
+    "extensionCount": 1,
+    "extensions": [
+      {
+        "checksumOk": true,
+        "index": 1,
+        "kind": "CTA-861",
+      },
+    ],
+    "hdmiVsdbPresent": true,
+    "hdr": {
+      "hdr10": false,
+      "hlg": false,
+    },
+    "hfVsdbPresent": false,
+    "manufactureWeek": 8,
+    "manufactureYear": 2026,
+    "manufacturer": "ZZK",
+    "maxTmdsClockMhz": 600,
+    "missingExtensionBlocks": 0,
+    "modelName": "Kite27-UHD60",
+    "preferredTiming": {
+      "height": 2160,
+      "pixelClockMhz": 594,
+      "width": 3840,
+    },
+    "productCode": "0x2711",
+    "rawBytes": 256,
+    "validHeader": true,
+    "vrr": null,
+  },
+  "effectiveLog": "# capture=pc-windows
+# source="Laptop-Wren14" os="Windows 11 Home (build 26100)" gpu="Fictional GPU 4060" driver=32.0.15.6000
+# sink="Kite27-UHD60" port=HDMI mode=3840x2160@60 symptom="No picture after waking the Windows PC from sleep"
+# edid=00ffffffffffff006b4b11274210000008240104a500000000000000000000000000000000000000000000000000000000000000000008e80030f0702d8000000000000000000000000000fc004b69746532372d55484436300a000000000000000000000000000000000000000000000000000000000000000000000000015202030c4067030c001000007800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000b1
+23:58:10.420 SRC RESUME
+23:58:12.910 SRC ERROR code=DISPLAY_DRIVER_RESET
+23:58:41.300 SRC RESUME
+23:58:43.870 SRC ERROR code=DISPLAY_DRIVER_RESET",
+  "errorLocation": {
+    "line": 6,
+    "stage": "video",
+    "stageLabel": "VIDEO",
+    "time": "23:58:12.910",
+    "totalLines": 8,
+    "trigger": {
+      "label": "resume from sleep",
+      "line": 5,
+      "seconds": 2.49,
+    },
+  },
+  "hypotheses": [
+    {
+      "canRuleOut": false,
+      "causes": [
+        "Graphics driver reset or timeout on the source",
+        "Source driver or firmware regression",
+      ],
+      "evidenceLines": [
+        6,
+        8,
+      ],
+      "id": "H-R9",
+      "kind": "rule",
+      "priority": "High",
+      "ruleId": "R9",
+      "stage": "video",
+      "summary": "The source reported a graphics driver error and the picture or connection dropped right after; the display side is not implicated by this log.",
+      "title": "R9: Source Graphics Driver Reset",
+    },
+    {
+      "canRuleOut": false,
+      "evidenceLines": [
+        6,
+        8,
+      ],
+      "id": "H-PC-BLINDSPOT",
+      "kind": "pc-blindspot",
+      "summary": "The source logged a graphics driver error right before the picture or connection dropped, so the source side is implicated rather than ruled out.",
+      "title": "Source Reported the Failure (Graphics Driver Error)",
+    },
+    {
+      "canRuleOut": true,
+      "evidenceLines": [
+        6,
+        8,
+      ],
+      "id": "H-NULL-CHECK",
+      "kind": "null-check",
+      "summary": "Repeated failure events (2 verified lines) without full-mode video recovery rule out a normal handshake.",
+      "title": "Benign / Normal Handshake Ruled Out",
+    },
+  ],
+  "pinChecks": [
+    {
+      "basis": "not-observed",
+      "detail": "Not in this log. A PC cannot measure +5V; display-side or analyzer captures report it.",
+      "id": "pin18-5v",
+      "level": "No data",
+      "pin": "Pin 18 (+5V)",
+      "status": "missing",
+    },
+    {
+      "basis": "not-observed",
+      "detail": "No hot-plug events in this log.",
+      "id": "pin19-hpd",
+      "level": "No data",
+      "pin": "Pin 19 (Hot-plug detect)",
+      "status": "missing",
+    },
+    {
+      "basis": "not-observed",
+      "detail": "No EDID reads in this log.",
+      "id": "pin15-16-ddc",
+      "level": "No data",
+      "pin": "Pin 15/16 (DDC, EDID)",
+      "status": "missing",
+    },
+    {
+      "basis": "not-observed",
+      "detail": "No link training or clock status in this log.",
+      "id": "pin1-12-lanes",
+      "level": "No data",
+      "pin": "Pin 1–12 (Clock and data lanes)",
+      "status": "missing",
+    },
+    {
+      "basis": "inferred",
+      "detail": "The EDID assigns a CEC address; bus activity is not in this log.",
+      "id": "pin13-cec",
+      "level": "Address 1.0.0.0",
+      "pin": "Pin 13 (CEC)",
+      "status": "ok",
+    },
+  ],
+  "reproRecipe": {
+    "failOffsetSec": null,
+    "frequency": "Auto (not specified — repeat 5x if intermittent)",
+    "lines": [
+      "1. Target Chain: Laptop-Wren14 → Direct HDMI-to-HDMI → Kite27-UHD60 (HDMI)",
+      "2. Mode & Feature Load: 3840x2160@60 (594 MHz / 17.82 Gbps) · HDR10:No · VRR:No · DSC:No",
+      "3. Trigger & Timing: Sleep / Standby resume (SRC RESUME) · Frequency: Auto (not specified — repeat 5x if intermittent)",
+      "4. Expected Failure Signature: R9 Source Graphics Driver Reset (DISPLAY_DRIVER_RESET)",
+      "5. A/B Isolation Step: Check the graphics driver version and whether it changed recently",
+    ],
+    "trigger": "Sleep / Standby resume (SRC RESUME)",
+  },
+  "topology": {
+    "cable": {
+      "badge": "Passive (No Fault)",
+      "status": "ok",
+      "summary": "Passive HDMI cable (no electronic Cable ID; link behavior normal)",
+    },
+    "connectionPath": "Direct HDMI-to-HDMI",
+    "hasAdapterOrRepeater": false,
+    "sink": {
+      "cecPhysicalAddress": "1.0.0.0",
+      "detail": "HDMI · EDID ZZK",
+      "kind": "HDMI Display / TV",
+      "name": "Kite27-UHD60",
+    },
+    "source": {
+      "detail": "Fictional GPU 4060",
+      "kind": "Laptop",
+      "name": "Laptop-Wren14",
+    },
+  },
+  "validation": {
+    "droppedLines": 0,
+    "hasSourceBlindSpot": false,
+    "passed": true,
+    "uncertainContext": false,
+    "verifiedLines": 2,
+    "violations": [],
+  },
+}
+`;
+
+exports[`golden sample pc-driver-reset parse result 1`] = `
+{
+  "events": [
+    {
+      "attrs": {},
+      "line": 5,
+      "raw": "23:58:10.420 SRC RESUME",
+      "source": "SRC",
+      "time": "23:58:10.420",
+      "timeMs": 86290420,
+      "type": "RESUME",
+    },
+    {
+      "attrs": {
+        "code": "DISPLAY_DRIVER_RESET",
+      },
+      "line": 6,
+      "raw": "23:58:12.910 SRC ERROR code=DISPLAY_DRIVER_RESET",
+      "source": "SRC",
+      "time": "23:58:12.910",
+      "timeMs": 86292910,
+      "type": "ERROR",
+    },
+    {
+      "attrs": {},
+      "line": 7,
+      "raw": "23:58:41.300 SRC RESUME",
+      "source": "SRC",
+      "time": "23:58:41.300",
+      "timeMs": 86321300,
+      "type": "RESUME",
+    },
+    {
+      "attrs": {
+        "code": "DISPLAY_DRIVER_RESET",
+      },
+      "line": 8,
+      "raw": "23:58:43.870 SRC ERROR code=DISPLAY_DRIVER_RESET",
+      "source": "SRC",
+      "time": "23:58:43.870",
+      "timeMs": 86323870,
+      "type": "ERROR",
+    },
+  ],
+  "header": {
+    "capture": "pc-windows",
+    "driver": "32.0.15.6000",
+    "edid": "00ffffffffffff006b4b11274210000008240104a500000000000000000000000000000000000000000000000000000000000000000008e80030f0702d8000000000000000000000000000fc004b69746532372d55484436300a000000000000000000000000000000000000000000000000000000000000000000000000015202030c4067030c001000007800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000b1",
+    "gpu": "Fictional GPU 4060",
+    "mode": "3840x2160@60",
+    "os": "Windows 11 Home (build 26100)",
+    "port": "HDMI",
+    "sink": "Kite27-UHD60",
+    "source": "Laptop-Wren14",
+    "symptom": "No picture after waking the Windows PC from sleep",
+  },
+  "unknownLines": [],
+}
+`;
+
+exports[`golden sample pc-driver-reset ticket text 1`] = `
+{
+  "comment": {
+    "content": [
+      {
+        "content": [
+          {
+            "marks": [
+              {
+                "type": "strong",
+              },
+            ],
+            "text": "HDMI Log Analyzer: a log with the same symptom came in again",
+            "type": "text",
+          },
+          {
+            "text": "",
+            "type": "text",
+          },
+        ],
+        "type": "paragraph",
+      },
+      {
+        "content": [
+          {
+            "text": "Symptom: No picture after waking the Windows PC from sleep",
+            "type": "text",
+          },
+        ],
+        "type": "paragraph",
+      },
+      {
+        "content": [
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Log type: Windows PC log",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Source: Laptop-Wren14",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Operating system: Windows 11 Home (build 26100)",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "GPU: Fictional GPU 4060",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Graphics driver: 32.0.15.6000",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Sink: Kite27-UHD60",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Port: HDMI",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Current video mode: 3840x2160@60",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+        ],
+        "type": "bulletList",
+      },
+      {
+        "content": [
+          {
+            "marks": [
+              {
+                "type": "strong",
+              },
+            ],
+            "text": "R9 Source Graphics Driver Reset",
+            "type": "text",
+          },
+          {
+            "text": " · 2 evidence lines",
+            "type": "text",
+          },
+        ],
+        "type": "paragraph",
+      },
+      {
+        "attrs": {
+          "language": "text",
+        },
+        "content": [
+          {
+            "text": "L6  23:58:12.910 SRC ERROR code=DISPLAY_DRIVER_RESET
+L8  23:58:43.870 SRC ERROR code=DISPLAY_DRIVER_RESET",
+            "type": "text",
+          },
+        ],
+        "type": "codeBlock",
+      },
+      {
+        "content": [
+          {
+            "marks": [
+              {
+                "type": "strong",
+              },
+            ],
+            "text": "Bandwidth and cable assessment",
+            "type": "text",
+          },
+        ],
+        "type": "paragraph",
+      },
+      {
+        "content": [
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "This video mode fits what the display supports.",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Sink capability: HDMI 2.0 (600 MHz / 18 Gbps)",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Cable: Passive (No Fault) · Passive HDMI cable (no electronic Cable ID; link behavior normal)",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+        ],
+        "type": "bulletList",
+      },
+    ],
+    "type": "doc",
+    "version": 1,
+  },
+  "draft": {
+    "description": {
+      "content": [
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Symptom",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "content": [
+            {
+              "text": "No picture after waking the Windows PC from sleep",
+              "type": "text",
+            },
+          ],
+          "type": "paragraph",
+        },
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Stage progress",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "content": [
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "HPD: Not visible in this log type",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "EDID: Not visible in this log type",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Link (FRL/TMDS): Not visible in this log type",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "HDCP: Not visible in this log type",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "VIDEO: Not visible in this log type",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+          ],
+          "type": "bulletList",
+        },
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Candidate causes",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "content": [
+            {
+              "marks": [
+                {
+                  "type": "strong",
+                },
+              ],
+              "text": "R9 Source Graphics Driver Reset",
+              "type": "text",
+            },
+            {
+              "text": " · Suggested priority High · Condition: A source (SRC) ERROR followed within 5s by video off or hot-plug low, or the same source error twice",
+              "type": "text",
+            },
+          ],
+          "type": "paragraph",
+        },
+        {
+          "content": [
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Graphics driver reset or timeout on the source",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Source driver or firmware regression",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+          ],
+          "type": "bulletList",
+        },
+        {
+          "attrs": {
+            "language": "text",
+          },
+          "content": [
+            {
+              "text": "L6  23:58:12.910 SRC ERROR code=DISPLAY_DRIVER_RESET
+L8  23:58:43.870 SRC ERROR code=DISPLAY_DRIVER_RESET",
+              "type": "text",
+            },
+          ],
+          "type": "codeBlock",
+        },
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Bandwidth and cable assessment",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "content": [
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "This video mode fits what the display supports.",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Sink capability: HDMI 2.0 (600 MHz / 18 Gbps)",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Cable: Passive (No Fault) · Passive HDMI cable (no electronic Cable ID; link behavior normal)",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+          ],
+          "type": "bulletList",
+        },
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Environment",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "content": [
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Log type: Windows PC log",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Source: Laptop-Wren14",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Operating system: Windows 11 Home (build 26100)",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "GPU: Fictional GPU 4060",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Graphics driver: 32.0.15.6000",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Sink: Kite27-UHD60",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Port: HDMI",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Current video mode: 3840x2160@60",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+          ],
+          "type": "bulletList",
+        },
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Suggested reproduction",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "content": [
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Check the graphics driver version and whether it changed recently",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Roll back or update the graphics driver and repeat the same steps",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Repeat sleep/resume 5 times and record the reproduction rate",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+          ],
+          "type": "bulletList",
+        },
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Lab reproduction recipe",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "attrs": {
+            "language": "text",
+          },
+          "content": [
+            {
+              "text": "1. Target Chain: Laptop-Wren14 → Direct HDMI-to-HDMI → Kite27-UHD60 (HDMI)
+2. Mode & Feature Load: 3840x2160@60 (594 MHz / 17.82 Gbps) · HDR10:No · VRR:No · DSC:No
+3. Trigger & Timing: Sleep / Standby resume (SRC RESUME) · Frequency: Auto (not specified — repeat 5x if intermittent)
+4. Expected Failure Signature: R9 Source Graphics Driver Reset (DISPLAY_DRIVER_RESET)
+5. A/B Isolation Step: Check the graphics driver version and whether it changed recently",
+              "type": "text",
+            },
+          ],
+          "type": "codeBlock",
+        },
+        {
+          "content": [
+            {
+              "marks": [
+                {
+                  "type": "em",
+                },
+              ],
+              "text": "Created by HDMI Log Analyzer. Open the HDMI Analysis panel from the app menu next to the issue title to see the analysis (click it once the first time).",
+              "type": "text",
+            },
+          ],
+          "type": "paragraph",
+        },
+      ],
+      "type": "doc",
+      "version": 1,
+    },
+    "labels": [
+      "hdmi",
+      "display-evidence",
+      "stage-video",
+      "rule-r9",
+    ],
+    "priority": "High",
+    "summary": "[HDMI R9] VIDEO: Source Graphics Driver Reset (HDMI)",
+  },
+}
+`;

@@ -131,6 +131,29 @@ const normal = `# source=Laptop-Wren14 gpu=iGPU fw=31.0.101
 09:20:03.100 SNK HDCP_AUTH version=2.3 result=OK
 09:20:03.300 SNK VIDEO state=ON mode=3840x2160@120 clk_det=HIGH`;
 
+const wren14Edid = synthesizeEdidHex({
+  manufacturer: 'ZZK',
+  productCode: 0x2711,
+  modelName: 'Kite27-UHD60',
+  year: 2026,
+  week: 8,
+  width: 3840,
+  height: 2160,
+  pixelClockMhz: 594,
+  maxFrl: null,
+  hdmiMaxTmdsMhz: 600,
+});
+
+/** Windows PC report: only what Windows records (sleep resume, display driver reset) plus specs and EDID */
+const pcDriverReset = `# capture=pc-windows
+# source="Laptop-Wren14" os="Windows 11 Home (build 26100)" gpu="Fictional GPU 4060" driver=32.0.15.6000
+# sink="Kite27-UHD60" port=HDMI mode=3840x2160@60
+# edid=${wren14Edid}
+23:58:10.420 SRC RESUME
+23:58:12.910 SRC ERROR code=DISPLAY_DRIVER_RESET
+23:58:41.300 SRC RESUME
+23:58:43.870 SRC ERROR code=DISPLAY_DRIVER_RESET`;
+
 /**
  * 샘플 목록 [{ id, title, symptom, kind, log, text }].
  * log 는 화면에 보이는 로그(증상 없음), symptom 은 목록에 보이는 증상 문장입니다.
@@ -154,6 +177,11 @@ export const SAMPLES = [
   },
   { id: 'hpd-storm', symptom: 'The screen turns off and on about once a second', log: hpdStorm },
   { id: 'normal', symptom: 'Check after updating to firmware 1.09', log: normal },
+  {
+    id: 'pc-driver-reset',
+    symptom: 'No picture after waking the Windows PC from sleep',
+    log: pcDriverReset,
+  },
 ].map((sample) => ({
   ...sample,
   title: sample.symptom,
