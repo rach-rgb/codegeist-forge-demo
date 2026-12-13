@@ -45,7 +45,7 @@ const UNCHECKED_ASSIGNEE =
   'The chosen assignee is not on a team of this project, so the ticket was left unassigned.';
 const NO_LOG = 'Paste a log or pick a sample.';
 const EMPTY_PC_REPORT =
-  'This PC report has no display details or events to analyze. Connect the display, turn it on, run the PC report tool again and paste the new report.';
+  'This PC report has no display details or events to analyze. Connect the display, turn it on, run the script again and paste the new report.';
 const NO_ISSUE = 'Could not find the issue context.';
 /** 프로젝트 페이지 context 의 프로젝트 ({ key, id }), 없으면 null */
 const projectOf = (context) =>

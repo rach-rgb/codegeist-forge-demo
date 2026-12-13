@@ -19,7 +19,7 @@ import { applyHardwareContextOverrides } from '../core/analysis/signalTelemetry'
 import { NO_HARDWARE_PICKS } from '../core/constant/hardware';
 import { INVOKE } from '../core/constant/invoke';
 import { VERDICT } from '../core/constant/verdict';
-import { PC_LOG } from './constant/logSource';
+import { LOG_TABS } from './constant/logSource';
 import { AnalysisView } from './AnalysisView';
 import { CaseConfirmation } from './CaseConfirmation';
 import { DecisionGate } from './DecisionGate';
@@ -172,8 +172,12 @@ function buildConfirmationPayload({
 
 const App = () => {
   const [samples, setSamples] = useState([]);
-  const [choice, setChoice] = useState(null);
-  const [text, setText] = useState('');
+  const [tab, setTab] = useState(LOG_TABS.PC);
+  // 탭마다 글을 따로 두어, 탭을 오가도 붙여넣은 PC 리포트가 남습니다.
+  const [pcText, setPcText] = useState('');
+  const [sampleText, setSampleText] = useState('');
+  const [sampleId, setSampleId] = useState(null);
+  const text = tab === LOG_TABS.PC ? pcText : sampleText;
   const [result, setResult] = useState(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [error, setError] = useState(null);
@@ -265,19 +269,24 @@ const App = () => {
 
   const pickSample = (sample) => {
     if (!sample) return;
-    setChoice(sample.id);
-    setText(sample.text);
+    setSampleId(sample.id);
+    setSampleText(sample.text);
     reset();
   };
 
-  const pickPcLog = () => {
-    // 이미 PC 로그를 골랐거나 직접 붙여넣은 글이 있으면 글과 분석 결과를 지우지 않습니다. 샘플 글만 비웁니다.
-    if (choice === PC_LOG) return;
-    setChoice(PC_LOG);
-    if (samples.some((s) => s.id === choice)) {
-      setText('');
-      reset();
+  const pickTab = (next) => {
+    if (next === tab) return;
+    setTab(next);
+    reset();
+  };
+
+  const changeText = (value) => {
+    if (tab === LOG_TABS.PC) setPcText(value);
+    else {
+      setSampleText(value);
+      setSampleId(null);
     }
+    reset();
   };
 
   const analyze = async () => {
@@ -318,18 +327,15 @@ const App = () => {
         <Heading as="h3">1. Log input</Heading>
         <LogInput
           samples={samples}
-          choice={choice}
+          tab={tab}
+          sampleId={sampleId}
           text={text}
           analyzing={analyzing}
           analyzed={Boolean(result)}
           error={error}
+          onPickTab={pickTab}
           onPickSample={pickSample}
-          onPickPcLog={pickPcLog}
-          onTextChange={(value) => {
-            setText(value);
-            if (choice !== PC_LOG) setChoice(null);
-            reset();
-          }}
+          onTextChange={changeText}
           onAnalyze={analyze}
         />
       </Stack>

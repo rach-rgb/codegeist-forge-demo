@@ -1,4 +1,5 @@
 import { synthesizeEdidHex } from '../core/analysis/edid';
+import { parseLog } from '../core/analysis/parser';
 
 /**
  * Sample logs built into the app. All of them are synthetic (Simulated) data.
@@ -130,18 +131,14 @@ const normal = `# source=Laptop-Wren14 gpu=iGPU fw=31.0.101
 09:20:03.100 SNK HDCP_AUTH version=2.3 result=OK
 09:20:03.300 SNK VIDEO state=ON mode=3840x2160@120 clk_det=HIGH`;
 
-/** 샘플 목록 [{ id, title, kind, text }] */
+/** 샘플 목록 [{ id, title, kind, text }]. 선택지 이름은 로그 머리줄의 증상 문장입니다. */
 export const SAMPLES = [
-  {
-    id: 'frl-fallback',
-    title: 'Lower resolution after the link failed to train',
-    text: frlFallback,
-  },
-  { id: 'frl-black', title: 'Black screen after the link failed to train', text: frlBlack },
-  { id: 'edid-fail', title: 'Display details could not be read', text: edidFail },
-  { id: 'hpd-storm', title: 'Screen flickers (hot-plug storm)', text: hpdStorm },
-  { id: 'normal', title: 'Normal wake from sleep', text: normal },
-].map((sample) => ({ ...sample, kind: 'Simulated' }));
+  { id: 'frl-fallback', text: frlFallback },
+  { id: 'frl-black', text: frlBlack },
+  { id: 'edid-fail', text: edidFail },
+  { id: 'hpd-storm', text: hpdStorm },
+  { id: 'normal', text: normal },
+].map((sample) => ({ ...sample, title: parseLog(sample.text).header.symptom, kind: 'Simulated' }));
 
 export const SAMPLE_IDS = SAMPLES.map((s) => s.id);
 /** 원클릭 데모가 쓰는 기본 샘플 */

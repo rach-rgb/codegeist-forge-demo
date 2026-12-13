@@ -16,7 +16,7 @@ HDMI Display Evidence Agent: an Atlassian Forge app (Jira project page + issue p
 - `src/data/` — static input values: `samples.js` (built-in Simulated sample logs).
 - `src/frontend/` — UI Kit screens (`constant/` holds UI color mappings): `ProjectPage.jsx` (`jira:projectPage`), `IssuePanel.jsx` (`jira:issuePanel`), shared components.
 - `test/` — Jest tests, one file per area; `test/forgeApiMock.js` mocks `@forge/api`.
-- `tools/hdmi-collector/` — standalone Windows tool in Go (`hdmi-collector.exe`, built and attached to a GitHub release by `.github/workflows/collector-release.yml`). Reads the PC and display specs, EDID and recent display events, and copies a report in the app's log format (`# capture=pc-windows`) for **Check my PC**. Not part of the Forge bundle.
+- `tools/pc-report/` — standalone PowerShell script (`Check-MyPC.ps1`) that reads the PC and display specs, EDID and recent display events, and copies a report in the app's log format (`# capture=pc-windows`) for **Check my PC**. The project page links to it and shows the run command. Not part of the Forge bundle.
 - `docs/` — design documents (Korean).
 
 ## Coding rules

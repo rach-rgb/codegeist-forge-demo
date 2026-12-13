@@ -1,7 +1,7 @@
 import { synthesizeEdidHex } from '../../src/core/analysis/edid';
 
 /**
- * Windows PC 리포트: 수집 프로그램(tools/hdmi-collector)이 만드는 것과 같은 형식입니다.
+ * Windows PC 리포트: PC 리포트 스크립트(tools/pc-report)이 만드는 것과 같은 형식입니다.
  * 기기 이름, 시각, EDID 는 지어낸 값입니다.
  */
 export const PC_REPORT_HEADER =

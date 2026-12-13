@@ -1,11 +1,16 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import {
-  Button,
+  Box,
   Inline,
   Label,
   LoadingButton,
+  Lozenge,
   SectionMessage,
   Stack,
+  Tab,
+  TabList,
+  TabPanel,
+  Tabs,
   Text,
   TextArea,
 } from '@forge/react';
@@ -13,73 +18,71 @@ import { edidOnlyHex } from '../core/analysis/edid';
 import { parseLog } from '../core/analysis/parser';
 import { isPcWindowsCapture } from '../core/analysis/stages';
 import { STORED_LOG_CHARS } from '../core/constant/storage';
-import { PC_LOG } from './constant/logSource';
+import { LOG_TABS } from './constant/logSource';
 import { ErrorMessage } from './ErrorMessage';
-import { LogSource } from './LogSource';
+import { PcLogSteps, SamplePicker } from './LogSource';
 
 /**
- * 프로젝트 페이지 "1. Log input": 내 PC 확인 버튼, 샘플 목록, 로그 입력 칸, 입력 경고, Analyze 버튼.
- * 샘플을 고르면 증상 한 줄만 보여 주고 로그는 접어 둡니다. 선택값과 글은 부모가 갖습니다.
+ * 프로젝트 페이지 "1. Log input": Check my PC / Try sample 탭, 로그 입력 칸, 입력 경고, Analyze 버튼.
+ * 탭, 샘플 선택값, 글은 부모가 갖습니다.
  */
 export const LogInput = ({
   samples,
-  choice,
+  tab,
+  sampleId,
   text,
   analyzing,
   analyzed,
   error,
+  onPickTab,
   onPickSample,
-  onPickPcLog,
   onTextChange,
   onAnalyze,
 }) => {
-  // 샘플 로그는 접어 두고, 사용자가 펼친 샘플 id 를 기억합니다.
-  const [openSample, setOpenSample] = useState(null);
   const header = useMemo(() => parseLog(text).header, [text]);
-  const isSample = samples.some((s) => s.id === choice);
-  const showLog = !isSample || openSample === choice;
+  const isPc = tab === LOG_TABS.PC;
   const notPcReport =
-    choice === PC_LOG && text.trim() && !isPcWindowsCapture(header.capture) && !edidOnlyHex(text);
+    isPc && text.trim() && !isPcWindowsCapture(header.capture) && !edidOnlyHex(text);
 
   return (
     <Stack space="space.100">
-      <LogSource
-        samples={samples}
-        choice={choice}
-        onPickSample={(sample) => {
-          setOpenSample(null);
-          onPickSample(sample);
-        }}
-        onPickPcLog={onPickPcLog}
-      />
-      {isSample && header.symptom && <Text>Scenario: {header.symptom}</Text>}
-      {isSample && (
-        <Inline>
-          <Button appearance="subtle" onClick={() => setOpenSample(showLog ? null : choice)}>
-            {showLog ? 'Hide log' : 'Show log'}
-          </Button>
-        </Inline>
-      )}
-      {showLog && (
-        <Stack space="space.050">
-          <Label labelFor="log-text">Log</Label>
-          <TextArea
-            id="log-text"
-            value={text}
-            isMonospaced
-            minimumRows={12}
-            placeholder={
-              choice === PC_LOG
-                ? 'Paste the PC report here'
-                : 'Paste an HDMI log, or choose a sample above'
-            }
-            onChange={(e) => onTextChange(e.target.value)}
-          />
-        </Stack>
-      )}
+      <Tabs id="log-input-tabs" selected={tab} onChange={onPickTab} shouldUnmountTabPanelOnChange>
+        <TabList>
+          <Tab>
+            <Inline space="space.075" alignBlock="center">
+              <Text>Check my PC</Text>
+              <Lozenge appearance="new" isBold>
+                Windows only
+              </Lozenge>
+            </Inline>
+          </Tab>
+          <Tab>Try sample</Tab>
+        </TabList>
+        <TabPanel>
+          <Box paddingBlockStart="space.150">
+            <PcLogSteps />
+          </Box>
+        </TabPanel>
+        <TabPanel>
+          <Box paddingBlockStart="space.150">
+            <SamplePicker samples={samples} choice={sampleId} onPickSample={onPickSample} />
+          </Box>
+        </TabPanel>
+      </Tabs>
+      <Stack space="space.050">
+        <Label labelFor="log-text">Log</Label>
+        <TextArea
+          id="log-text"
+          value={text}
+          isMonospaced
+          minimumRows={12}
+          placeholder={isPc ? 'Paste the PC report here' : 'Choose a symptom or paste an HDMI log'}
+          onChange={(e) => onTextChange(e.target.value)}
+        />
+      </Stack>
       {notPcReport && (
         <SectionMessage appearance="warning" title="This doesn't look like a PC report">
-          <Text>Run the PC report tool again and paste exactly what it copies.</Text>
+          <Text>Run the script again and paste exactly what it copies.</Text>
         </SectionMessage>
       )}
       {text.length > STORED_LOG_CHARS && (
