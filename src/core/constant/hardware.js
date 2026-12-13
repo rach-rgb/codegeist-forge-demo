@@ -23,14 +23,23 @@ export const FREQUENCY_OPTIONS = [
   { value: 'Only after thermal warm-up (>15 min)', label: 'Only after thermal warm-up (>15 min)' },
 ];
 
+/** 고객사 예시 (데모 이력의 가상 회사). 목록에 없는 회사는 직접 입력합니다. */
+export const CUSTOMER_EXAMPLES = ['Bluefin Retail', 'Harbor Hotels', 'Pinecrest Schools'];
+
 /** 고객사 입력 길이 한도 */
 export const CUSTOMER_MAX_CHARS = 60;
 
 /** Check my PC 의 증상 입력 길이 한도 */
 export const SYMPTOM_MAX_CHARS = 200;
 
-/** customer 는 자유 입력이라 빈 문자열이 "입력 없음" 입니다. */
-export const NO_HARDWARE_PICKS = { cable: AUTO, adapter: AUTO, frequency: AUTO, customer: '' };
+/** customer 는 빈 문자열이 "입력 없음" 이고, customerTyped 는 직접 입력을 고른 상태입니다. */
+export const NO_HARDWARE_PICKS = {
+  cable: AUTO,
+  adapter: AUTO,
+  frequency: AUTO,
+  customer: '',
+  customerTyped: false,
+};
 
 /** 케이블 판정 상태 */
 export const CABLE_STATUS = {

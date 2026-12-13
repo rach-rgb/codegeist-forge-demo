@@ -199,7 +199,6 @@ const App = () => {
   const [hardware, setHardware] = useState(NO_HARDWARE_PICKS);
   const [confirmation, setConfirmation] = useState(null);
   const [expertMode, setExpertMode] = useState(true);
-  const [setupChanged, setSetupChanged] = useState(false);
   // The log exactly as it was analyzed. Everything shown after Analyze (steps 2 to 4) uses this, never a later pick.
   const [analyzedText, setAnalyzedText] = useState('');
   const gateSeq = useRef(0);
@@ -225,7 +224,6 @@ const App = () => {
   /** A new log starts over, including the setup picks. */
   const reset = () => {
     clearResults();
-    setSetupChanged(false);
     setHardware(NO_HARDWARE_PICKS);
   };
 
@@ -258,6 +256,9 @@ const App = () => {
   // Picks are appended to the header without moving lines, so evidence line numbers match `text`.
   // A bare EDID has no header to write into, and an added line would stop it from being read as an EDID.
   const effectiveText = edidOnlyHex(text) ? text : applyHardwareContextOverrides(text, hardware);
+
+  // The result on screen stays as analyzed; a note asks for a new Analyze when the picks change it.
+  const setupChanged = Boolean(result) && effectiveText !== analyzedText;
 
   /**
    * Demo tickets were deleted or created: the open gate may list tickets that no longer exist
@@ -292,18 +293,15 @@ const App = () => {
     }
     // Editing the log keeps the setup picks; only a new tab or sample starts over.
     clearResults();
-    setSetupChanged(false);
   };
 
   const changeSymptom = (value) => {
     setSymptom(value);
     clearResults();
-    setSetupChanged(false);
   };
 
   const analyze = async () => {
     setAnalyzing(true);
-    setSetupChanged(false);
     clearResults();
     const submitted = effectiveText;
     setAnalyzedText(submitted);
@@ -361,11 +359,7 @@ const App = () => {
                 picks={hardware}
                 text={rawText}
                 isDisabled={analyzing}
-                onChange={(picks) => {
-                  setHardware(picks);
-                  // The result on screen stays as analyzed; the note below asks for a new Analyze.
-                  if (result) setSetupChanged(true);
-                }}
+                onChange={setHardware}
               />
             )
           }
