@@ -47,7 +47,7 @@ describe('confirmGate (쓰기 직전 서버 판정 게이트)', () => {
 
   it('권고와 다르면 override 없이는 막고 새 판정 결과를 돌려준다', async () => {
     const result = await confirmGate({ ...input, chosen: 'add' });
-    expect(result.error).toMatch('File a new ticket');
+    expect(result.error).toMatch('Open a new ticket');
     expect(result.gate.recommendation.decision).toBe('new');
     expect(result.analysis).toBeUndefined();
   });

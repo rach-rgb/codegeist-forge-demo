@@ -270,7 +270,7 @@ describe('overrideError', () => {
 
   it('권고와 다른데 override 가 없으면 권고 이름을 담아 막는다 (키 이름은 보이지 않음)', () => {
     const message = overrideError({ decision: 'add' }, 'new', undefined);
-    expect(message).toMatch('Add evidence to an existing ticket');
+    expect(message).toMatch('Add to an existing ticket');
     expect(message).not.toMatch('"add"');
   });
 

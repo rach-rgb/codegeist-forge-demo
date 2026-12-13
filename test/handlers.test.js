@@ -292,10 +292,10 @@ describe('createTicket 담당자 검증', () => {
 describe('createTicket: 서버 판정 게이트', () => {
   it('서버가 막으면(권고가 바뀜) 쓰지 않고 새 판정 결과를 돌려준다', async () => {
     const gate = serverGate('add');
-    confirmGate.mockResolvedValueOnce({ error: 'The decision gate now recommends …', gate });
+    confirmGate.mockResolvedValueOnce({ error: 'The recommended next step is now …', gate });
 
     const result = await createTicket({ payload: { text: demoLog }, ...projectContext });
-    expect(result).toEqual({ error: 'The decision gate now recommends …', gate });
+    expect(result).toEqual({ error: 'The recommended next step is now …', gate });
     expect(requestJira).not.toHaveBeenCalled();
     expect(confirmGate).toHaveBeenCalledWith(
       expect.objectContaining({ chosen: 'new', override: false, projectKey: 'NQ' }),

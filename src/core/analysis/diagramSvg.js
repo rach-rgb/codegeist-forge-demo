@@ -6,7 +6,7 @@ import { STAGE_LABELS, STAGE_STATUS, STATUS_TEXT } from '../constant/stages';
  * Produces compact, dependency-free SVG markup and a utf8 Data URI.
  */
 
-function escapeXml(value = '') {
+export function escapeXml(value = '') {
   return String(value)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')

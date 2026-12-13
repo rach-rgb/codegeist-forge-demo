@@ -362,7 +362,7 @@ export function nextAfterAnalyze(analysis, logInput) {
  */
 export function nextAfterContext(gate, { logInput, projectKey, gateUrl }) {
   const { decision, duplicateKey, reasons = [] } = gate.recommendation;
-  const review = `A person can also review this in the decision gate on the project page (${gateUrl}).`;
+  const review = `A person can also review this in the Next step section of the project page (${gateUrl}).`;
   if (decision === 'new')
     return {
       tool: ACTION_KEYS.write,

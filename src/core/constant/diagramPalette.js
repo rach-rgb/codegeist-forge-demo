@@ -12,3 +12,12 @@ export const STATUS_PALETTE = {
 
 /** 단계 사이 화살표 색 */
 export const ARROW_COLOR = '#758195';
+
+/** 판정 게이트 흐름 그림(SVG)의 색 */
+export const GATE_FLOW_PALETTE = {
+  filled: { bg: '#E9F2FF', border: '#357DE8', text: '#09326C', label: '#0C66E4' },
+  empty: { bg: '#F7F8F9', border: '#8590A2', text: '#44546F', label: '#44546F' },
+  result: { bg: '#FFFFFF', border: '#0C66E4', text: '#09326C', label: '#0C66E4' },
+  highlight: '#0C66E4',
+  surface: { bg: '#FFFFFF', border: '#DCDFE4' },
+};

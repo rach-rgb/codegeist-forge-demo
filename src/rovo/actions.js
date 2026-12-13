@@ -197,7 +197,7 @@ async function gateLink(projectKey) {
 }
 
 const gateHint = (url) =>
-  `Open ${url}, then the "HDMI Log Analyzer" tab of the project, paste the same log and use the decision gate.`;
+  `Open ${url}, then the "HDMI Log Analyzer" tab of the project, paste the same log and follow the next step.`;
 
 /** 판정 게이트 action 에 로그 대신 EDID 만 왔으면 고쳐 부르라는 오류, 아니면 null */
 function edidInsteadOfLog(payload) {
@@ -393,7 +393,7 @@ export async function createOrAddEvidence(payload, context, env = process.env) {
   const { decision, duplicateKey, reasons = [] } = gate.recommendation;
   if (decision === 'add')
     return notWritten(
-      `An open ticket already covers this (${duplicateKey}). Call ${ACTION_KEYS.write} again with targetIssueKey "${duplicateKey}" to add evidence instead of creating a duplicate.`,
+      `An open ticket already covers this (${duplicateKey}). Call ${ACTION_KEYS.write} again with targetIssueKey "${duplicateKey}" to add to it instead of creating a duplicate.`,
       gateUrl,
       {
         nextRecommendedAction: {
@@ -403,7 +403,7 @@ export async function createOrAddEvidence(payload, context, env = process.env) {
     );
   if (decision !== 'new')
     return notWritten(
-      `The decision gate recommends "${decision}", so nothing was written. ${reasons.join(' ')}`.trim(),
+      `The recommended next step is "${decision}", so nothing was written. ${reasons.join(' ')}`.trim(),
       gateUrl,
       { collectBeforeRetry: gate.holdHints ?? [], verdict: analysis.verdict },
     );

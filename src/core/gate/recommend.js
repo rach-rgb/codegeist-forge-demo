@@ -13,9 +13,9 @@ import { STAGE_STATUS } from '../constant/stages';
 
 /** 결정 키 → 이름 */
 export const DECISION_LABELS = {
-  new: 'File a new ticket',
-  add: 'Add evidence to an existing ticket',
-  hold: 'Hold (request more logs)',
+  new: 'Open a new ticket',
+  add: 'Add to an existing ticket',
+  hold: 'Wait for more logs',
   normal: 'Normal (no ticket needed)',
 };
 export const DECISION_KEYS = Object.keys(DECISION_LABELS);
@@ -138,7 +138,7 @@ export function ruleRecommendation(analysis, duplicates = []) {
 export function overrideError(recommendation, chosen, override) {
   const recommended = recommendation?.decision;
   if (!recommended || recommended === chosen || override === true) return null;
-  return `The decision gate now recommends "${DECISION_LABELS[recommended] ?? recommended}". Review it, then confirm your choice again.`;
+  return `The recommended next step is now "${DECISION_LABELS[recommended] ?? recommended}". Review it, then confirm your choice again.`;
 }
 
 /** 규칙 추천에 담당 팀 후보(첫째가 추천)와 최적 담당자(Teamwork Graph 기준)를 붙여 화면이 쓰는 추천 모양으로 만듭니다. */

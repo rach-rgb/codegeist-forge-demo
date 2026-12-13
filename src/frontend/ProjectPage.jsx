@@ -386,18 +386,17 @@ const App = () => {
         </Stack>
       )}
 
-      {gateLoading && <Spinner label={'Preparing the decision gate'} />}
+      {gateLoading && <Spinner label={'Preparing the next step'} />}
       {gateError && (
         <SectionMessage appearance="warning">
-          <Text>
-            Could not load the decision gate, so continuing on the rules alone ({gateError}).
-          </Text>
+          <Text>Could not load the next step, so continuing on the rules alone ({gateError}).</Text>
         </SectionMessage>
       )}
 
       {gate && !confirmation && !setupChanged && (
         <DecisionGate
           text={analyzedText}
+          analysis={result.analysis}
           gate={gate}
           decision={decision}
           onDecisionChange={setDecision}
@@ -419,7 +418,8 @@ const App = () => {
       )}
       {result?.analysis && !result.draft && decision === 'new' && (
         <Text>
-          No rule matched in this log, so a new ticket cannot be created. Pick hold instead.
+          No rule matched in this log, so a new ticket cannot be created. Choose &quot;Wait for more
+          logs&quot; instead.
         </Text>
       )}
 
