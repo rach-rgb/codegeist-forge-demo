@@ -69,7 +69,7 @@
         "source_fw": "31.0.101",
         "sink": "Monitor-Kite27",
         "sink_fw": "1.08",
-        "cable": "Other or unlabeled cable",
+        "cable": "No label or not sure",
         "customer": "Bluefin Retail"
       },
       "symptom": "Laptop-Wren14 → Monitor-Kite27 (fw 1.08): after resuming from sleep the screen flickers and drops to 1080p",
@@ -88,7 +88,7 @@
         "source_fw": "4.2.7",
         "sink": "Monitor-Kite27",
         "sink_fw": "1.09",
-        "cable": "Other or unlabeled cable",
+        "cable": "No label or not sure",
         "customer": "Harbor Hotels"
       },
       "symptom": "Desktop-Finch → Monitor-Kite27: at 4K144 the link intermittently drops to TMDS",
@@ -108,7 +108,7 @@
         "source_fw": "24.10",
         "sink": "TV-Heron65",
         "sink_fw": "03.21.15",
-        "cable": "Came in the box with a device",
+        "cable": "No label or not sure",
         "customer": "Harbor Hotels"
       },
       "symptom": "Console-Tern → TV-Heron65: no picture after switching to 4K120",
@@ -127,7 +127,7 @@
         "source_fw": "24.10",
         "sink": "TV-Heron65",
         "sink_fw": "03.21.15",
-        "cable": "Labeled Ultra High Speed",
+        "cable": "Ultra High Speed",
         "customer": "Pinecrest Schools"
       },
       "symptom": "Console-Tern → TV-Heron65: black screen when outputting 8K60",
@@ -156,7 +156,8 @@
         "source_fw": "4.2.7",
         "sink": "Monitor-Robin24",
         "sink_fw": "2.01",
-        "cable": "Long cable (3 m or more)",
+        "cable": "High Speed",
+        "cable_length": "3 m or more",
         "customer": "Pinecrest Schools"
       },
       "symptom": "Monitor-Robin24 shows up as Generic PnP Monitor with only a few resolutions to pick",
@@ -174,7 +175,8 @@
       "devices": {
         "sink": "Monitor-Robin24",
         "sink_fw": "2.01",
-        "cable": "Long cable (3 m or more)",
+        "cable": "High Speed",
+        "cable_length": "3 m or more",
         "customer": "Harbor Hotels"
       },
       "symptom": "EDID reads time out repeatedly with the 5 m meeting-room cable",
@@ -212,7 +214,8 @@
         "source_fw": "1.2.0",
         "sink": "Monitor-Plover32",
         "sink_fw": "1.15",
-        "cable": "Long cable (3 m or more)",
+        "cable": "High Speed",
+        "cable_length": "3 m or more",
         "customer": "Pinecrest Schools"
       },
       "symptom": "Monitor-Plover32 turns off and on about once a second",
@@ -265,7 +268,7 @@
         "source_fw": "31.0.101",
         "sink": "Monitor-Kite27",
         "sink_fw": "1.08",
-        "cable": "Labeled Ultra High Speed",
+        "cable": "Ultra High Speed",
         "customer": "Pinecrest Schools"
       },
       "symptom": "Laptop-Wren14 → Monitor-Kite27 (fw 1.08) at a second site: the picture flickers and drops to 1080p after waking from sleep",

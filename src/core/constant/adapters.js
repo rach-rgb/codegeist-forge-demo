@@ -6,6 +6,7 @@ export const ADAPTER_ID = {
   DOCK: 'dock',
   AVR: 'avr',
   SPLITTER: 'splitter',
+  EXTENDER: 'extender',
   OTHER: 'other',
   HDMI_TO_DP: 'hdmi-to-dp',
   REPEATER: 'repeater',
@@ -40,6 +41,7 @@ export const ADAPTER_KINDS = [
   { id: ADAPTER_ID.DOCK, label: 'Dock', chain: CHAIN_KIND.ADAPTER },
   { id: ADAPTER_ID.AVR, label: 'Soundbar or AV receiver', chain: CHAIN_KIND.REPEATER },
   { id: ADAPTER_ID.SPLITTER, label: 'Splitter or switch', chain: CHAIN_KIND.REPEATER },
+  { id: ADAPTER_ID.EXTENDER, label: 'Extender or coupler', chain: CHAIN_KIND.ADAPTER },
   { id: ADAPTER_ID.OTHER, label: 'Other adapter', chain: CHAIN_KIND.ADAPTER },
   {
     id: ADAPTER_ID.HDMI_TO_DP,

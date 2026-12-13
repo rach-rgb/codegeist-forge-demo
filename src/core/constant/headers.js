@@ -17,6 +17,7 @@ export const HEADER_LABELS = {
   port: 'Port',
   mode: 'Current video mode',
   cable: 'Cable',
+  cable_length: 'Cable length',
   adapter: 'Adapter',
   pcon: 'Adapter hint',
   frequency: 'Frequency',

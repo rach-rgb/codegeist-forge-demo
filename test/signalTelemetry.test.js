@@ -222,15 +222,17 @@ describe('applyHardwareContextOverrides', () => {
     );
 
     const updated = applyHardwareContextOverrides(original, {
-      cable: 'Long Copper HDMI (>= 3m)',
+      cable: 'High Speed',
+      cableLength: '3 m or more',
       adapter: 'hdmi-to-dp',
       frequency: 'Sometimes',
       timing: 'After sleep',
     });
     expect(updated.split('\n')).toHaveLength(origLineCount);
     const { header } = parseLog(updated);
-    expect(header.cable).toBe('Long Copper HDMI (>= 3m)');
+    expect(header.cable).toBe('High Speed');
     expect(header.adapter).toBe(ADAPTER_ID.HDMI_TO_DP);
+    expect(header.cable_length).toBe('3 m or more');
     expect(header.frequency).toBe('Sometimes');
     expect(header.timing).toBe('After sleep');
   });
@@ -241,14 +243,14 @@ describe('applyHardwareContextOverrides', () => {
       .filter((line) => !line.startsWith('#'))
       .join('\n');
     const updated = applyHardwareContextOverrides(original, {
-      cable: 'Long Copper HDMI (>= 3m)',
+      cable: 'High Speed',
       adapter: 'none',
     });
 
     const evidence = (text) => analyzeLog(text).hits.flatMap((h) => h.evidence.map((e) => e.line));
     expect(evidence(updated)).toEqual(evidence(original));
     expect(updated.startsWith(original)).toBe(true);
-    expect(parseLog(updated).header.cable).toBe('Long Copper HDMI (>= 3m)');
+    expect(parseLog(updated).header.cable).toBe('High Speed');
   });
 });
 
@@ -289,5 +291,29 @@ describe('adapter choices', () => {
   it('reads labels that saved logs wrote before the rename', () => {
     expect(adapterKindOf('Direct HDMI-to-HDMI (No adapter)').id).toBe(ADAPTER_ID.NONE);
     expect(adapterKindOf('USB-C / DP-to-HDMI Active Adapter (PCON)').id).toBe(ADAPTER_ID.PCON);
+  });
+});
+
+describe('cable wording', () => {
+  // Nothing in a log says what the cable is made of, so the text must not claim it.
+  it('never claims a copper or passive cable, whatever was picked', () => {
+    for (const sample of SAMPLES) {
+      for (const cable of ['auto', 'High Speed', 'No label or not sure']) {
+        const text = applyHardwareContextOverrides(sample.text, { cable });
+        const { header, events } = parseLog(text);
+        const edid = extractEdidFromEvents(events);
+        const topology = deriveTopologyAndCable(header, events, edid, analyzeLog(text));
+        expect(`${topology.cable.badge} ${topology.cable.summary}`).not.toMatch(/passive|copper/i);
+      }
+    }
+  });
+
+  it('shows the grade and the length together', () => {
+    const { header, events } = parseLog(
+      '# cable="High Speed" cable_length="3 m or more"\n09:00:00.000 SNK HPD state=HIGH',
+    );
+    expect(deriveTopologyAndCable(header, events, null, {}).cable.summary).toContain(
+      'High Speed, 3 m or more',
+    );
   });
 });

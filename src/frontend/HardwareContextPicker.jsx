@@ -5,6 +5,7 @@ import { adapterKindOf } from '../core/analysis/signalTelemetry';
 import { ADAPTER_KINDS } from '../core/constant/adapters';
 import {
   AUTO,
+  CABLE_LENGTH_OPTIONS,
   CABLE_OPTIONS,
   CUSTOMER_EXAMPLES,
   CUSTOMER_MAX_CHARS,
@@ -49,13 +50,21 @@ const PickerSelect = ({ id, label, options, value, onChange, isDisabled }) => (
 );
 
 /**
- * @param {{ picks: { cable, adapter, frequency, timing, customer, customerTyped }, text: string, onChange: (picks) => void, isDisabled?: boolean }} props
- *   adapter is an ADAPTER_KINDS id; cable, frequency and timing are header text values; customer is a company name, typed when customerTyped.
+ * @param {{ picks: { cable, cableLength, adapter, frequency, timing, customer, customerTyped }, text: string, onChange: (picks) => void, isDisabled?: boolean, expertMode?: boolean }} props
+ *   The customer company is for support teams, so it shows only in expert mode.
+ *   adapter is an ADAPTER_KINDS id; cable, cableLength, frequency and timing are header text values; customer is a company name, typed when customerTyped.
  *   text is the log as typed, used only to show the values the log already holds.
  */
-export const HardwareContextPicker = ({ picks, text, onChange, isDisabled = false }) => {
+export const HardwareContextPicker = ({
+  picks,
+  text,
+  onChange,
+  isDisabled = false,
+  expertMode = false,
+}) => {
   const header = useMemo(() => parseLog(text).header ?? {}, [text]);
   const cableOptions = [autoOption(header.cable), ...CABLE_OPTIONS];
+  const lengthOptions = [autoOption(header.cable_length), ...CABLE_LENGTH_OPTIONS];
   // Raw log hints (for example a pcon code) are not shown; only a known adapter name or a plain note.
   const loggedAdapter = header.adapter ?? header.pcon;
   const adapterOptions = [
@@ -79,11 +88,19 @@ export const HardwareContextPicker = ({ picks, text, onChange, isDisabled = fals
         <Heading as="h4">Connection details (optional)</Heading>
         <PickerSelect
           id="hw-cable-select"
-          label="HDMI cable type"
+          label="Label on the HDMI cable"
           options={cableOptions}
           value={picks.cable}
           isDisabled={isDisabled}
           onChange={(cable) => onChange({ ...picks, cable })}
+        />
+        <PickerSelect
+          id="hw-length-select"
+          label="Cable length"
+          options={lengthOptions}
+          value={picks.cableLength}
+          isDisabled={isDisabled}
+          onChange={(cableLength) => onChange({ ...picks, cableLength })}
         />
         <PickerSelect
           id="hw-adapter-select"
@@ -109,31 +126,33 @@ export const HardwareContextPicker = ({ picks, text, onChange, isDisabled = fals
           isDisabled={isDisabled}
           onChange={(timing) => onChange({ ...picks, timing })}
         />
-        <Stack space="space.075">
-          <PickerSelect
-            id="hw-customer-select"
-            label="Customer company"
-            options={customerOptions}
-            value={picks.customerTyped ? TYPE_CUSTOMER : picks.customer}
-            isDisabled={isDisabled}
-            onChange={pickCustomer}
-          />
-          {picks.customerTyped && (
-            <Stack space="space.025">
-              <Label labelFor="hw-customer">Company name</Label>
-              <Textfield
-                id="hw-customer"
-                value={picks.customer}
-                maxLength={CUSTOMER_MAX_CHARS}
-                isDisabled={isDisabled}
-                onChange={(e) => onChange({ ...picks, customer: e.target.value })}
-              />
-            </Stack>
-          )}
-          <HelperMessage>
-            The company that has this problem. We use it to find past cases from the same company.
-          </HelperMessage>
-        </Stack>
+        {expertMode && (
+          <Stack space="space.075">
+            <PickerSelect
+              id="hw-customer-select"
+              label="Customer company"
+              options={customerOptions}
+              value={picks.customerTyped ? TYPE_CUSTOMER : picks.customer}
+              isDisabled={isDisabled}
+              onChange={pickCustomer}
+            />
+            {picks.customerTyped && (
+              <Stack space="space.025">
+                <Label labelFor="hw-customer">Company name</Label>
+                <Textfield
+                  id="hw-customer"
+                  value={picks.customer}
+                  maxLength={CUSTOMER_MAX_CHARS}
+                  isDisabled={isDisabled}
+                  onChange={(e) => onChange({ ...picks, customer: e.target.value })}
+                />
+              </Stack>
+            )}
+            <HelperMessage>
+              The company that has this problem. We use it to find past cases from the same company.
+            </HelperMessage>
+          </Stack>
+        )}
       </Stack>
     </Box>
   );

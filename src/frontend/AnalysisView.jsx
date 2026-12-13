@@ -13,6 +13,7 @@ import {
 import { invoke } from '@forge/bridge';
 import { deriveEnrichedAnalysis, errorLocationText } from '../core/analysis/enriched';
 import { parseLog } from '../core/analysis/parser';
+import { declaredCableOf } from '../core/analysis/signalTelemetry';
 import { ruleById } from '../core/analysis/rules';
 import { isPcWindowsCapture } from '../core/analysis/stages';
 import { INVOKE } from '../core/constant/invoke';
@@ -361,7 +362,10 @@ export const AnalysisView = ({ analysis, rawText = '', expertMode = false }) => 
     hypotheses,
     validation,
   } = deriveEnrichedAnalysis(analysis, rawText);
-  const declaredCable = useMemo(() => parseLog(effectiveLog).header?.cable ?? null, [effectiveLog]);
+  const declaredCable = useMemo(
+    () => declaredCableOf(parseLog(effectiveLog).header),
+    [effectiveLog],
+  );
   // EDID only (no events): show the display sections right away instead of inside the details.
   const edidOnly = !analysis.eventCount && Boolean(edid);
 

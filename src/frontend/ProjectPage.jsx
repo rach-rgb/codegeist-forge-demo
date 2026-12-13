@@ -255,7 +255,9 @@ const App = () => {
 
   // Picks are appended to the header without moving lines, so evidence line numbers match `text`.
   // A bare EDID has no header to write into, and an added line would stop it from being read as an EDID.
-  const effectiveText = edidOnlyHex(text) ? text : applyHardwareContextOverrides(text, hardware);
+  // A company picked in expert mode is not written while its field is hidden.
+  const picks = expertMode ? hardware : { ...hardware, customer: '' };
+  const effectiveText = edidOnlyHex(text) ? text : applyHardwareContextOverrides(text, picks);
 
   // The result on screen stays as analyzed; a note asks for a new Analyze when the picks change it.
   const setupChanged = Boolean(result) && effectiveText !== analyzedText;
@@ -358,6 +360,7 @@ const App = () => {
               <HardwareContextPicker
                 picks={hardware}
                 text={rawText}
+                expertMode={expertMode}
                 isDisabled={analyzing}
                 onChange={setHardware}
               />

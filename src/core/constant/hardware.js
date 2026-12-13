@@ -8,13 +8,16 @@ export const AUTO = 'auto';
 
 const options = (...texts) => texts.map((text) => ({ value: text, label: text }));
 
+/** 케이블에 적힌 등급 (`cable=`) */
 export const CABLE_OPTIONS = options(
-  'Labeled Ultra High Speed',
-  'Came in the box with a device',
-  'Other or unlabeled cable',
-  'Long cable (3 m or more)',
-  'Optical or powered cable',
+  'Ultra High Speed',
+  'Premium High Speed',
+  'High Speed',
+  'No label or not sure',
 );
+
+/** 케이블 길이 (`cable_length=`) */
+export const CABLE_LENGTH_OPTIONS = options('Under 3 m', '3 m or more');
 
 /** 얼마나 자주 (`frequency=`) */
 export const FREQUENCY_OPTIONS = options('Every time', 'Sometimes', 'Only once');
@@ -24,7 +27,10 @@ export const TIMING_OPTIONS = options(
   'After sleep',
   'After using it for a while',
   'When plugging in',
-  'Any time',
+  'At startup',
+  'When changing resolution or refresh rate',
+  'When playing protected video',
+  'No clear pattern',
 );
 
 /** 고객사 예시 (데모 이력의 가상 회사). 목록에 없는 회사는 직접 입력합니다. */
@@ -39,6 +45,7 @@ export const SYMPTOM_MAX_CHARS = 200;
 /** customer 는 빈 문자열이 "입력 없음" 이고, customerTyped 는 직접 입력을 고른 상태입니다. */
 export const NO_HARDWARE_PICKS = {
   cable: AUTO,
+  cableLength: AUTO,
   adapter: AUTO,
   frequency: AUTO,
   timing: AUTO,
