@@ -1,5 +1,6 @@
 import React from 'react';
-import { Heading, Link, List, ListItem, SectionMessage, Stack, Text } from '@forge/react';
+import { Heading, Link, SectionMessage, Stack, Text } from '@forge/react';
+import { CollectChecklist } from './CollectChecklist';
 import { GateProblems } from './GateProblems';
 import { GUIDE_KIND, GUIDE_TITLES } from '../core/constant/gateGuide';
 
@@ -48,16 +49,6 @@ const FixCard = ({ guide }) => {
   );
 };
 
-const ListCard = ({ guide, items, appearance }) => (
-  <SectionMessage appearance={appearance} title={GUIDE_TITLES[guide.kind]}>
-    <List type="unordered">
-      {items.map((item) => (
-        <ListItem key={item}>{item}</ListItem>
-      ))}
-    </List>
-  </SectionMessage>
-);
-
 const RouteText = ({ route }) => {
   // 기존 티켓에 합류하면 그 티켓의 담당과 상태를 그대로 따르므로 팀 배정 문구를 쓰지 않습니다.
   if (route.decision === 'add' && route.duplicateKey) {
@@ -91,9 +82,7 @@ export const GateGuide = ({ guide }) => (
       <FixCard guide={guide} />
     )}
     {guide.kind === GUIDE_KIND.NO_FIX && <Text>{GUIDE_TITLES[GUIDE_KIND.NO_FIX]}.</Text>}
-    {guide.kind === GUIDE_KIND.NEED_INFO && (
-      <ListCard guide={guide} items={guide.hints} appearance="warning" />
-    )}
+    {guide.kind === GUIDE_KIND.NEED_INFO && <CollectChecklist items={guide.hints} />}
     {guide.kind === GUIDE_KIND.NORMAL && <Text>{GUIDE_TITLES[GUIDE_KIND.NORMAL]}.</Text>}
     {guide.kind !== GUIDE_KIND.NORMAL && guide.kind !== GUIDE_KIND.NEED_INFO && (
       <Stack space="space.100">

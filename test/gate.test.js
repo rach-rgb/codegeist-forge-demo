@@ -104,7 +104,11 @@ describe('ruleRecommendation', () => {
   it('보류 안내는 빈 목록이 아니다', () => {
     expect(holdHints(demo).length).toBeGreaterThan(0);
     expect(holdHints(analyzeLog('09:00:00 SNK HPD state=HIGH')).join(' ')).toMatch(
-      'Stages not in the log',
+      'a log that covers this step',
+    );
+    const hints = holdHints(analyzeLog('09:00:00 SNK HPD state=HIGH'));
+    expect(hints.every((h) => !h.includes('header line') && !h.includes('MODE_REQUEST'))).toBe(
+      true,
     );
   });
 });

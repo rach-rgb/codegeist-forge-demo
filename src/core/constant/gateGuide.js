@@ -15,14 +15,14 @@ export const GUIDE_TITLES = {
   [GUIDE_KIND.FIXED]: 'Similar tickets were fixed like this',
   [GUIDE_KIND.NO_FIX]: 'No known fix for this symptom yet',
   [GUIDE_KIND.NORMAL]: 'No problem found in this log',
-  [GUIDE_KIND.NEED_INFO]: 'We need a bit more information',
+  [GUIDE_KIND.NEED_INFO]: 'Collect more logs',
 };
 
 /** 흐름 그림의 결정 배지 */
 export const ROUTE_BADGES = {
   new: 'New ticket',
   add: 'Join ticket',
-  hold: 'Wait',
+  hold: 'Collect logs',
   normal: 'Normal',
 };
 

@@ -141,6 +141,14 @@ function buildDescription(analysis, logText = '') {
   return doc(content);
 }
 
+/** 티켓 설명에 들어가는 절의 이름들 (화면의 미리보기 안내용) */
+export function descriptionSections(draft) {
+  return (draft?.description?.content ?? [])
+    .filter((node) => node.type === 'heading')
+    .map((node) => node.content?.[0]?.text)
+    .filter(Boolean);
+}
+
 /**
  * 티켓 초안. 이슈가 아니면 null.
  * @param {string} logText 분석한 원본 로그 (설명의 대역폭 판정·재현 레시피용)

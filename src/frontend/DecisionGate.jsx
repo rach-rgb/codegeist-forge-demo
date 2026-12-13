@@ -12,6 +12,7 @@ import {
   Text,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
+import { CollectChecklist } from './CollectChecklist';
 import { ErrorMessage } from './ErrorMessage';
 import { GateFlow } from './GateFlow';
 import { GateGuide } from './GateGuide';
@@ -126,13 +127,8 @@ export const DecisionGate = ({
           onGateChanged={onGateChanged}
         />
       )}
-      {decision === 'hold' && (
-        <Stack space="space.050">
-          <Text>Nothing is written to Jira. Logs still needed:</Text>
-          {gate.holdHints.map((hint) => (
-            <Text key={hint}>· {hint}</Text>
-          ))}
-        </Stack>
+      {decision === 'hold' && rec.decision !== 'hold' && (
+        <CollectChecklist items={gate.holdHints} />
       )}
     </Stack>
   );

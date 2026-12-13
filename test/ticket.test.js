@@ -1,6 +1,10 @@
 import { analyzeLog } from '../src/core/analysis';
 import { deriveEnrichedAnalysis } from '../src/core/analysis/enriched';
-import { buildTicketDraft, environmentLines } from '../src/core/analysis/ticket';
+import {
+  buildTicketDraft,
+  descriptionSections,
+  environmentLines,
+} from '../src/core/analysis/ticket';
 import { sampleById } from '../src/data/samples';
 
 const sample = (id) => sampleById(id).text;
@@ -83,5 +87,19 @@ describe('environmentLines', () => {
       'Sink: M',
       'foo: bar',
     ]);
+  });
+});
+
+describe('descriptionSections', () => {
+  it('lists the section names of the ticket description in order', () => {
+    const text = sample('frl-fallback');
+    const draft = buildTicketDraft(analyzeLog(text), text);
+    const sections = descriptionSections(draft);
+    expect(sections.slice(0, 3)).toEqual(['Symptom', 'Stage progress', 'Candidate causes']);
+    expect(sections).toContain('Suggested reproduction');
+  });
+
+  it('returns an empty list without a draft', () => {
+    expect(descriptionSections(null)).toEqual([]);
   });
 });
