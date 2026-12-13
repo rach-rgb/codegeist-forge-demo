@@ -13,7 +13,9 @@ export const ExpertModeToggle = ({ isChecked, onChange }) => (
           onChange={(e) => onChange(e.target.checked)}
         />
       </Inline>
-      <Text size="small">Shows technical names, log lines and failure codes in the report.</Text>
+      <Text size="small">
+        Shows technical step names, and log lines and failure codes in the report.
+      </Text>
     </Stack>
   </Inline>
 );

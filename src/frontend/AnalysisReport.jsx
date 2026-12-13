@@ -1,11 +1,10 @@
 import React from 'react';
 import { CodeBlock, Heading, Inline, Lozenge, Stack, Text } from '@forge/react';
-import { errorLocationText, shortLogLine } from '../core/analysis/enriched';
+import { shortLogLine } from '../core/analysis/enriched';
 import { ruleById } from '../core/analysis/rules';
 import { CABLE_STATUS } from '../core/constant/hardware';
 import { SIGNAL_BASIS, SIGNAL_BASIS_LABELS, STAGE_STATUS } from '../core/constant/stages';
 import { EdidSection } from './EdidCheck';
-import { StageDiagram } from './StageDiagram';
 import {
   BASIS_APPEARANCE,
   CABLE_APPEARANCE,
@@ -14,8 +13,8 @@ import {
 } from './constant/appearance';
 
 /**
- * The report behind "Show report": connection steps, what the log shows, and how to reproduce it.
- * expert adds technical step names, matched rule titles, log lines and failure codes.
+ * The report behind "Show report": what the log shows, the display and how to reproduce the result.
+ * expert adds matched rule titles, log lines, signal states and failure codes.
  */
 
 const count = (n, noun) => `${n} ${noun}${n === 1 ? '' : 's'}`;
@@ -112,16 +111,16 @@ const LogFindings = ({ analysis, enriched, expert }) => {
   return (
     <Stack space="space.150">
       <Heading as="h4">What the log shows</Heading>
-      {expert && (
+      {expert && Boolean(unknown || validation.droppedLines) && (
         <Text size="small">
-          {count(analysis.eventCount, 'log event')} read
-          {unknown ? ` · ${count(unknown, 'line')} not understood` : ''}
-          {validation.verifiedLines
-            ? ` · ${count(validation.verifiedLines, 'line')} support the result`
-            : ''}
-          {validation.droppedLines
-            ? ` · ${count(validation.droppedLines, 'line')} removed because they did not match`
-            : ''}
+          {[
+            unknown ? `${count(unknown, 'line')} not understood` : null,
+            validation.droppedLines
+              ? `${count(validation.droppedLines, 'cited line')} removed because they did not match`
+              : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         </Text>
       )}
       {!analysis.hits.length && <Text>No known problem was found in the log.</Text>}
@@ -154,15 +153,6 @@ const ReproRecipeSection = ({ recipe, expert }) => {
 
 export const AnalysisReport = ({ analysis, enriched, expert }) => (
   <Stack space="space.300">
-    {analysis.stages?.length > 0 && (
-      <Stack space="space.075">
-        <Heading as="h4">Connection steps</Heading>
-        <StageDiagram stages={analysis.stages} firstFail={analysis.firstFail} plain={!expert} />
-        {expert && enriched.errorLocation && (
-          <Text>{errorLocationText(enriched.errorLocation)}</Text>
-        )}
-      </Stack>
-    )}
     <LogFindings analysis={analysis} enriched={enriched} expert={expert} />
     <EdidSection edid={enriched.edid} />
     <ReproRecipeSection recipe={enriched.reproRecipe} expert={expert} />

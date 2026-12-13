@@ -13,7 +13,7 @@ const SHOWN_VALUE_CHARS = 32;
 /** 실패 직전의 계기로 보는 이벤트 → 문구 (가까운 계기 하나를 고릅니다) */
 const TRIGGER_LABELS = {
   RESUME: 'resume from sleep',
-  HPD: 'hot-plug',
+  HPD: 'display connected',
   MODE_REQUEST: 'mode request',
 };
 
@@ -53,15 +53,6 @@ export function locateFirstFailure(hits = [], events = [], totalLines = 0) {
         }
       : null,
   };
-}
-
-/** 오류 위치 한 줄 문구 (화면·티켓 공용). 위치가 없으면 null */
-export function errorLocationText(location) {
-  if (!location) return null;
-  const since = location.trigger
-    ? `, ${location.trigger.seconds} s after the ${location.trigger.label} on line ${location.trigger.line}`
-    : '';
-  return `First failure: line ${location.line} of ${location.totalLines} (${location.time}${since}) · ${location.stageLabel} stage`;
 }
 
 /**

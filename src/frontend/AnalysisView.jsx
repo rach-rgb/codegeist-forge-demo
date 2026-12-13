@@ -7,12 +7,13 @@ import { isCertifiedCable } from '../core/constant/hardware';
 import { VERDICT } from '../core/constant/verdict';
 import { AnalysisReport } from './AnalysisReport';
 import { EdidSection } from './EdidCheck';
+import { StageDiagram } from './StageDiagram';
 import { VERDICT_APPEARANCE } from './constant/appearance';
 
 /**
  * Shared analysis presenter used by both the Project Page and the Issue Panel.
- * Shows the cause and what to do; everything behind that is in the report.
- * expertMode only changes how much technical detail the report shows.
+ * Shows the cause, what to do, the connection steps and what that is based on; the rest is in the report.
+ * expertMode changes the step names and how much technical detail the report shows.
  */
 
 /** Summary title and message per analysis verdict */
@@ -70,6 +71,16 @@ const SummarySection = ({ analysis, edidOnly }) => {
   );
 };
 
+/** How much of the log was read and where it first went wrong, in one line. */
+const basisLine = ({ eventCount }, location) => {
+  const read = `Based on ${eventCount} log ${eventCount === 1 ? 'line' : 'lines'}`;
+  if (!location) return read;
+  const since = location.trigger
+    ? ` (${location.trigger.seconds} s after the ${location.trigger.label})`
+    : '';
+  return `${read} · first problem at line ${location.line}${since}`;
+};
+
 export const AnalysisView = ({ analysis, rawText = '', expertMode = false }) => {
   const [showReport, setShowReport] = useState(false);
   const enriched = deriveEnrichedAnalysis(analysis, rawText);
@@ -79,6 +90,16 @@ export const AnalysisView = ({ analysis, rawText = '', expertMode = false }) => 
   return (
     <Stack space="space.200">
       <SummarySection analysis={analysis} edidOnly={edidOnly} />
+      {!edidOnly && analysis.eventCount > 0 && (
+        <Stack space="space.075">
+          <StageDiagram
+            stages={analysis.stages}
+            firstFail={analysis.firstFail}
+            plain={!expertMode}
+          />
+          <Text>{basisLine(analysis, enriched.errorLocation)}</Text>
+        </Stack>
+      )}
       {edidOnly ? (
         <EdidSection edid={enriched.edid} />
       ) : (

@@ -37,41 +37,38 @@ function shownText(sample, { report = false, expertMode = false } = {}) {
 const edidSample = SAMPLES.find((s) => s.id === 'edid-fail');
 
 describe('AnalysisView', () => {
-  it('shows only the cause and the next step at first, in both modes', () => {
-    for (const expertMode of [false, true]) {
+  it('shows the cause, next step, steps and basis at first', () => {
+    for (const [expertMode, step] of [
+      [false, 'Display detected'],
+      [true, 'HPD'],
+    ]) {
       const text = shownText(edidSample, { expertMode });
-      expect(text).toContain('What is happening on your PC');
       expect(text).toContain('Next step: Try another');
+      expect(text).toContain(step);
+      expect(text).toMatch(/Based on \d+ log lines · first problem at line \d+ \(/);
       expect(text).toContain('Show report');
-      expect(text).not.toMatch(/Connection steps|What the log shows|How to reproduce|EDID|HPD/);
+      expect(text).not.toMatch(/What the log shows|How to reproduce|EDID_READ/);
     }
   });
 
-  it('keeps the report plain with Expert mode off', () => {
+  it('keeps the report plain with Expert mode off and does not repeat the basic screen', () => {
     const text = shownText(edidSample, { report: true });
     for (const part of [
-      'Connection steps',
-      'Display detected',
       'What the log shows',
       'Found on log line',
       'Display information',
       'How to reproduce',
     ])
       expect(text).toContain(part);
+    expect(text.match(/Connection steps:/g)).toHaveLength(1);
     expect(text).not.toMatch(
       /HPD|EDID_READ|CHECKSUM_FAIL|Typical causes|signal states|events? read/,
     );
   });
 
-  it('adds technical names, log lines and codes with Expert mode on', () => {
+  it('adds log lines, codes and signal states with Expert mode on', () => {
     const text = shownText(edidSample, { report: true, expertMode: true });
-    for (const part of [
-      'HPD',
-      'First failure',
-      'log events read',
-      'CHECKSUM_FAIL',
-      'Reported signal states',
-    ])
+    for (const part of ['CHECKSUM_FAIL', 'Typical causes', 'Reported signal states'])
       expect(text).toContain(part);
     expect(text).not.toMatch(
       /Other possibilities|Evidence check|unsupported claim|Connected devices/,

@@ -344,7 +344,7 @@ exports[`golden sample edid-fail enriched diagnostics 1`] = `
     "time": "10:30:00.180",
     "totalLines": 9,
     "trigger": {
-      "label": "hot-plug",
+      "label": "display connected",
       "line": 4,
       "seconds": 0.18,
     },
@@ -440,14 +440,14 @@ exports[`golden sample edid-fail enriched diagnostics 1`] = `
     "lines": [
       "1. Connection: Desktop-Finch → USB-C / DP-to-HDMI PCON → Robin24-FHD (HDMI2) · FW 2.01",
       "2. Video mode: 1024x768@60 (56.48 MHz, about 1.7 Gbps at 8-bit RGB)",
-      "3. When: Display mode or refresh rate change · Fails 0.18s after the hot-plug",
+      "3. When: Display mode or refresh rate change · Fails 0.18s after the display connected",
       "4. Expected result: EDID Read Failure (CHECKSUM_FAIL, TIMEOUT)",
       "5. Compare: Read the EDID of the same display from another PC or player and compare",
     ],
     "plainLines": [
       "1. Connection: Desktop-Finch → USB-C / DP-to-HDMI PCON → Robin24-FHD (HDMI2) · FW 2.01",
       "2. Video mode: 1024x768@60 (56.48 MHz, about 1.7 Gbps at 8-bit RGB)",
-      "3. When: Display mode or refresh rate change · Fails 0.18s after the hot-plug",
+      "3. When: Display mode or refresh rate change · Fails 0.18s after the display connected",
       "4. Expected result: Your PC can’t read the display’s information",
       "5. Compare: Read the EDID of the same display from another PC or player and compare",
     ],
@@ -1292,7 +1292,7 @@ L7  10:30:00.700 SNK EDID_READ result=TIMEOUT block=0",
             {
               "text": "1. Connection: Desktop-Finch → USB-C / DP-to-HDMI PCON → Robin24-FHD (HDMI2) · FW 2.01
 2. Video mode: 1024x768@60 (56.48 MHz, about 1.7 Gbps at 8-bit RGB)
-3. When: Display mode or refresh rate change · Fails 0.18s after the hot-plug
+3. When: Display mode or refresh rate change · Fails 0.18s after the display connected
 4. Expected result: EDID Read Failure (CHECKSUM_FAIL, TIMEOUT)
 5. Compare: Read the EDID of the same display from another PC or player and compare",
               "type": "text",
