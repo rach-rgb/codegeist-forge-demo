@@ -58,7 +58,8 @@ describe('shared constants', () => {
     expect(Object.keys(OUTCOME_LABELS)).toEqual(Object.values(OUTCOME));
     expect(ADAPTER_KINDS.map((k) => k.id)).toEqual(Object.values(ADAPTER_ID));
     // keys the hardware picker writes into the log header must have a label
-    for (const key of ['cable', 'adapter', 'frequency']) expect(HEADER_LABELS[key]).toBeTruthy();
+    for (const key of ['cable', 'adapter', 'frequency', 'timing'])
+      expect(HEADER_LABELS[key]).toBeTruthy();
     expect(CABLE_OPTIONS.length).toBeGreaterThan(1);
     expect(FREQUENCY_OPTIONS.length).toBeGreaterThan(1);
   });

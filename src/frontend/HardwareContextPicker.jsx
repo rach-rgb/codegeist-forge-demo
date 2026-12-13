@@ -9,15 +9,19 @@ import {
   CUSTOMER_EXAMPLES,
   CUSTOMER_MAX_CHARS,
   FREQUENCY_OPTIONS,
+  TIMING_OPTIONS,
 } from '../core/constant/hardware';
 
-/** Step 1 setup: optional cable / adapter / frequency / customer picks, written into the log header before the log is analyzed. */
+/** Step 1 setup: optional cable / adapter / frequency / timing / customer picks, written into the log header before the log is analyzed. */
 
-const ADAPTER_CHOICES = ADAPTER_KINDS.map((kind) => ({ value: kind.id, label: kind.label }));
+const ADAPTER_CHOICES = ADAPTER_KINDS.filter((kind) => kind.offered !== false).map((kind) => ({
+  value: kind.id,
+  label: kind.label,
+}));
 
 /**
  * The unpicked option; shows what the log already says. emptyLabel is for a log that says nothing:
- * only the adapter is worked out from the log events, so cable and frequency stay unspecified.
+ * only the adapter is worked out from the log events, so the others stay unspecified.
  */
 const autoOption = (detected, emptyLabel = 'Not specified') => ({
   value: AUTO,
@@ -45,8 +49,8 @@ const PickerSelect = ({ id, label, options, value, onChange, isDisabled }) => (
 );
 
 /**
- * @param {{ picks: { cable, adapter, frequency, customer, customerTyped }, text: string, onChange: (picks) => void, isDisabled?: boolean }} props
- *   adapter is an ADAPTER_KINDS id; cable and frequency are header text values; customer is a company name, typed when customerTyped.
+ * @param {{ picks: { cable, adapter, frequency, timing, customer, customerTyped }, text: string, onChange: (picks) => void, isDisabled?: boolean }} props
+ *   adapter is an ADAPTER_KINDS id; cable, frequency and timing are header text values; customer is a company name, typed when customerTyped.
  *   text is the log as typed, used only to show the values the log already holds.
  */
 export const HardwareContextPicker = ({ picks, text, onChange, isDisabled = false }) => {
@@ -67,6 +71,7 @@ export const HardwareContextPicker = ({ picks, text, onChange, isDisabled = fals
     const customerTyped = choice === TYPE_CUSTOMER;
     onChange({ ...picks, customerTyped, customer: customerTyped ? '' : choice });
   };
+  const timingOptions = [autoOption(header.timing), ...TIMING_OPTIONS];
   return (
     // One field per row, so each list is as wide as the log field and its options are not cut off.
     <Box paddingBlockStart="space.200">
@@ -95,6 +100,14 @@ export const HardwareContextPicker = ({ picks, text, onChange, isDisabled = fals
           value={picks.frequency}
           isDisabled={isDisabled}
           onChange={(frequency) => onChange({ ...picks, frequency })}
+        />
+        <PickerSelect
+          id="hw-timing-select"
+          label="When it happens"
+          options={timingOptions}
+          value={picks.timing}
+          isDisabled={isDisabled}
+          onChange={(timing) => onChange({ ...picks, timing })}
         />
         <Stack space="space.075">
           <PickerSelect

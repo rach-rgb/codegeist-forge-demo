@@ -51,7 +51,9 @@ function isRepeaterCecAddress(cecAddr) {
  * 적었으므로, 라벨도 같은 종류로 읽습니다.
  */
 export const adapterKindOf = (value) =>
-  ADAPTER_KINDS.find((kind) => kind.id === value || kind.label === value) ?? null;
+  (value &&
+    ADAPTER_KINDS.find((kind) => [kind.id, kind.label, kind.formerLabel].includes(value))) ||
+  null;
 
 /** 로그의 `pcon=` 힌트 문자열(예: USB-C_DP_TO_HDMI)을 PCON / HDMI→DP 변환기로 구분하고 라벨을 만듭니다. */
 function adapterStepFromHint(hint) {
@@ -458,16 +460,23 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
 }
 
 /**
- * Writes the user's cable / adapter / frequency picks into the log's `#` header.
+ * Writes the user's cable / adapter / frequency / timing picks into the log's `#` header.
  * Existing lines are never moved, so evidence line numbers stay the same as in the log the user
  * analyzed: values go into an existing header line, or into a new header line after the last line.
- * @param {{ cable?: string, adapter?: string, frequency?: string, customer?: string }} picks
- *   cable and frequency are header text (AUTO = no change); adapter is an ADAPTER_KINDS id and is written as that id;
+ * @param {{ cable?: string, adapter?: string, frequency?: string, timing?: string, customer?: string }} picks
+ *   cable, frequency and timing are header text (AUTO = no change); adapter is an ADAPTER_KINDS id and is written as that id;
  *   customer is free text (empty = no change).
  */
 export function applyHardwareContextOverrides(
   rawText = '',
-  { cable = AUTO, adapter = AUTO, frequency = AUTO, customer = '', symptom = '' } = {},
+  {
+    cable = AUTO,
+    adapter = AUTO,
+    frequency = AUTO,
+    timing = AUTO,
+    customer = '',
+    symptom = '',
+  } = {},
 ) {
   const adapterId = ADAPTER_KINDS.some((kind) => kind.id === adapter) ? adapter : null;
   const customerText = String(customer ?? '')
@@ -482,6 +491,7 @@ export function applyHardwareContextOverrides(
     ['cable', cable && cable !== AUTO ? cable : null, /\bcable=("[^"]*"|\S+)/i],
     ['adapter', adapterId, /\b(?:adapter|pcon)=("[^"]*"|\S+)/i],
     ['frequency', frequency && frequency !== AUTO ? frequency : null, /\bfrequency=("[^"]*"|\S+)/i],
+    ['timing', timing && timing !== AUTO ? timing : null, /\btiming=("[^"]*"|\S+)/i],
     ['customer', customerText || null, /\bcustomer=("[^"]*"|\S+)/i],
     ['symptom', symptomText || null, /\bsymptom=("[^"]*"|\S+)/i],
   ].filter(([, value]) => value);
