@@ -1,6 +1,8 @@
+import { analyzeAndValidate } from '../src/core/analysis';
 import { applyHardwareContextOverrides } from '../src/core/analysis/signalTelemetry';
 import { parseLog } from '../src/core/analysis/parser';
-import { SAMPLES } from '../src/data/samples';
+import { STAGE_STATUS } from '../src/core/constant/stages';
+import { sampleById, SAMPLES } from '../src/data/samples';
 
 describe('built-in samples', () => {
   test('every sample has a distinct symptom for the sample list', () => {
@@ -16,5 +18,11 @@ describe('built-in samples', () => {
         sample.text,
       );
     }
+  });
+
+  test('the Windows sample is diagnosed from what Windows records', () => {
+    const analysis = analyzeAndValidate(sampleById('pc-driver-reset').text);
+    expect(analysis.hits.map((h) => h.id)).toEqual(['R9']);
+    expect(analysis.stages.every((s) => s.status === STAGE_STATUS.UNOBSERVED)).toBe(true);
   });
 });

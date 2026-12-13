@@ -132,6 +132,18 @@ const normal = `# source=Laptop-Wren14 gpu=iGPU fw=31.0.101
 09:20:03.300 SNK VIDEO state=ON mode=3840x2160@120 clk_det=HIGH`;
 
 /**
+ * A Windows PC report (simulated) in the same shape the PC report script writes: the display driver
+ * stopped responding twice after a resume. It holds only what Windows records, so every connection
+ * stage shows as not visible.
+ */
+const pcDriverReset = `# capture=pc-windows
+# source=Laptop-Wren14 gpu=iGPU driver=31.0.101
+# sink=Monitor-Kite27 port=HDMI
+23:58:10.420 SRC RESUME
+23:58:12.910 SRC ERROR code=DISPLAY_DRIVER_RESET
+23:58:21.300 SRC ERROR code=DISPLAY_DRIVER_RESET`;
+
+/**
  * 샘플 목록 [{ id, title, symptom, kind, log, text }].
  * log 는 화면에 보이는 로그(증상 없음), symptom 은 목록에 보이는 증상 문장입니다.
  * text 는 log 머리줄에 증상을 붙인 것으로, 서버가 분석하고 저장하는 글입니다. title 은 symptom 과 같습니다.
@@ -153,6 +165,7 @@ export const SAMPLES = [
     log: edidFail,
   },
   { id: 'hpd-storm', symptom: 'The screen turns off and on about once a second', log: hpdStorm },
+  { id: 'pc-driver-reset', symptom: 'No picture after waking from sleep', log: pcDriverReset },
   { id: 'normal', symptom: 'Check after updating to firmware 1.09', log: normal },
 ].map((sample) => ({
   ...sample,
