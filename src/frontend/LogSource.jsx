@@ -8,7 +8,6 @@ import {
   SectionMessage,
   Select,
   Stack,
-  Text,
 } from '@forge/react';
 
 /**
@@ -71,7 +70,6 @@ export const SamplePicker = ({ samples, choice, onPickSample }) => {
           if (option) onPickSample(samples.find((s) => s.id === option.value));
         }}
       />
-      <Text>Sample logs are simulated.</Text>
     </Stack>
   );
 };

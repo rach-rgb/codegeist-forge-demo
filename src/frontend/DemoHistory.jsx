@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { Heading, Link, SectionMessage, Stack, Text } from '@forge/react';
+import { Heading, Link, List, ListItem, SectionMessage, Stack, Text } from '@forge/react';
 import { DemoActionButton } from './DemoActionButton';
 import { INVOKE } from '../core/constant/invoke';
 
 /**
- * 프로젝트 페이지 맨 아래: 데모 이력(가상 과거 티켓) 불러오기.
+ * 프로젝트 페이지 맨 위: 데모 이력(가상 과거 티켓) 불러오기.
  * 판정 게이트의 중복 후보·해결 이력·담당 팀 추천이 빈 사이트에서도 보이게 합니다.
  */
 
@@ -22,7 +22,22 @@ export const DemoHistory = ({ onChanged }) => {
   return (
     <Stack space="space.100">
       <Heading as="h3">Demo history</Heading>
-      <Text>Create simulated past tickets so the decision gate has history to show.</Text>
+      <Text>Run this once before you start the scenario below.</Text>
+      <List type="unordered">
+        <ListItem>
+          What it does: creates simulated past tickets in this project. Most are already resolved,
+          with the cause and the fix, and each is assigned to a member of the teams linked to the
+          project. It also creates tickets for the known causes behind them.
+        </ListItem>
+        <ListItem>
+          Why it is needed: the decision gate checks past tickets to find duplicates, to show how
+          similar problems were fixed and to suggest a team. In a new project there is no history,
+          so the gate would show nothing.
+        </ListItem>
+        <ListItem>
+          If you run it again, the earlier demo tickets are deleted first and created again.
+        </ListItem>
+      </List>
       <DemoActionButton
         label="Load demo history"
         action={INVOKE.LOAD_DEMO_HISTORY}

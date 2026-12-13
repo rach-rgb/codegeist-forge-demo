@@ -56,7 +56,12 @@ export const LogInput = ({
               </Lozenge>
             </Inline>
           </Tab>
-          <Tab>Try sample</Tab>
+          <Tab>
+            <Inline space="space.075" alignBlock="center">
+              <Text>Try sample</Text>
+              <Lozenge appearance="default">Preset</Lozenge>
+            </Inline>
+          </Tab>
         </TabList>
         <TabPanel>
           <Box paddingBlockStart="space.150">
