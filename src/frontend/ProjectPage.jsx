@@ -201,6 +201,7 @@ const App = () => {
   const [expertMode, setExpertMode] = useState(true);
   // The log exactly as it was analyzed. Everything shown after Analyze (steps 2 to 4) uses this, never a later pick.
   const [analyzedText, setAnalyzedText] = useState('');
+  const [analyzedCustomer, setAnalyzedCustomer] = useState('');
   const gateSeq = useRef(0);
 
   useEffect(() => {
@@ -259,8 +260,12 @@ const App = () => {
   const picks = expertMode ? hardware : { ...hardware, customer: '' };
   const effectiveText = edidOnlyHex(text) ? text : applyHardwareContextOverrides(text, picks);
 
-  // The result on screen stays as analyzed; a note asks for a new Analyze when the picks change it.
-  const setupChanged = Boolean(result) && effectiveText !== analyzedText;
+  // The result on screen stays as analyzed; toggling Expert mode only changes the view, not the analyzed setup.
+  const comparablePicks = expertMode ? picks : { ...picks, customer: analyzedCustomer };
+  const comparableText = edidOnlyHex(text)
+    ? text
+    : applyHardwareContextOverrides(text, comparablePicks);
+  const setupChanged = Boolean(result) && comparableText !== analyzedText;
 
   /**
    * Demo tickets were deleted or created: the open gate may list tickets that no longer exist
@@ -307,6 +312,7 @@ const App = () => {
     clearResults();
     const submitted = effectiveText;
     setAnalyzedText(submitted);
+    setAnalyzedCustomer(picks.customer ?? '');
     try {
       const data = await invoke(INVOKE.ANALYZE_LOG, { text: submitted });
       if (data.error) setError(data.error);
