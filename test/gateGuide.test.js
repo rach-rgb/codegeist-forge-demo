@@ -5,7 +5,6 @@ import { buildGateGuide } from '../src/core/gate/guide';
 import { sampleById } from '../src/data/samples';
 
 const analysis = analyzeAndValidate(sampleById('frl-fallback').text);
-const normal = analyzeAndValidate(sampleById('normal').text);
 
 const cause = (over = {}) => ({
   title: 'Sink firmware below 1.09',
@@ -59,7 +58,7 @@ const gate = (over = {}) => ({
 
 describe('buildGateGuide', () => {
   it('shows a verified fix first, with who fixed it and the route', () => {
-    const guide = buildGateGuide(analysis, gate());
+    const guide = buildGateGuide(gate());
     expect(guide).toMatchObject({
       kind: GUIDE_KIND.PROVEN,
       fix: 'Update the sink firmware to 1.09',
@@ -81,31 +80,26 @@ describe('buildGateGuide', () => {
 
   it('marks a recorded but unverified fix as such', () => {
     const guide = buildGateGuide(
-      analysis,
       gate({ knownCauses: { causes: 1, cases: 2, items: [cause({ verified: 0, cases: 2 })] } }),
     );
     expect(guide).toMatchObject({ kind: GUIDE_KIND.FIXED, fixedCount: 2 });
   });
 
-  it('falls back to quick checks from the rule when no cause is known', () => {
-    const guide = buildGateGuide(analysis, gate({ knownCauses: { items: [], causes: 0 } }));
-    expect(guide.kind).toBe(GUIDE_KIND.CHECKS);
-    expect(guide.checks.length).toBeGreaterThan(0);
-    expect(guide.checks.length).toBeLessThanOrEqual(3);
+  it('says there is no known fix when no cause is recorded', () => {
+    const guide = buildGateGuide(gate({ knownCauses: { items: [], causes: 0 } }));
+    expect(guide.kind).toBe(GUIDE_KIND.NO_FIX);
+    expect(guide.fix).toBeNull();
   });
 
   it('asks for more information on hold and shows nothing to do for a normal log', () => {
-    const hold = buildGateGuide(analysis, gate({ recommendation: { decision: 'hold' } }));
+    const hold = buildGateGuide(gate({ recommendation: { decision: 'hold' } }));
     expect(hold).toMatchObject({ kind: GUIDE_KIND.NEED_INFO, hints: ['Add a symptom.'] });
-    const ok = buildGateGuide(normal, gate({ recommendation: { decision: 'normal' } }));
-    expect(ok).toMatchObject({ kind: GUIDE_KIND.NORMAL, checks: [] });
+    const ok = buildGateGuide(gate({ recommendation: { decision: 'normal' } }));
+    expect(ok.kind).toBe(GUIDE_KIND.NORMAL);
   });
 
   it('routes to no team when none is linked', () => {
-    const guide = buildGateGuide(
-      analysis,
-      gate({ teams: [], recommendation: { decision: 'new' } }),
-    );
+    const guide = buildGateGuide(gate({ teams: [], recommendation: { decision: 'new' } }));
     expect(guide.route).toMatchObject({ teamName: null, assigneeName: null, duplicateKey: null });
   });
 });
@@ -121,14 +115,8 @@ describe('buildGateFlow', () => {
       sub: 'In Progress · Join ticket',
       kind: 'result',
     });
-    expect(flow.captions[0]).toContain('2 open tickets');
-    expect(flow.captions[0]).toContain('via Teamwork Graph');
-    expect(flow.captions).toContain('7 resolved tickets were found for the same step.');
-    expect(flow.captions).toContain('Kim fixed 4 similar tickets before.');
-    expect(flow.captions).toContain('The closest known cause is Sink firmware below 1.09.');
-    expect(flow.captions.at(-1)).toBe(
-      'Recommended: Join ticket NQ-12. It keeps its current owner.',
-    );
+    expect(flow.headline).toBe('Recommended: Add to an existing ticket');
+    expect(flow.detail).toBe('NQ-12 (In Progress) keeps its current owner.');
     expect(flow.reason).toBe('An open ticket exists.');
     expect(flow.evidence.map((g) => g.title)).toEqual([
       'Open tickets',
@@ -156,7 +144,6 @@ describe('buildGateFlow', () => {
     );
     expect(flow.boxes.slice(1, 4).every((b) => b.kind === 'empty')).toBe(true);
     expect(flow.boxes[4].big).toBe('No team linked');
-    expect(flow.captions[0]).toContain('No similar ticket');
     expect(flow.evidence).toEqual([]);
   });
 
@@ -187,11 +174,10 @@ describe('failed searches and cause choice', () => {
   });
 
   it('reports failed searches in both tabs instead of showing them as nothing found', () => {
-    const guide = buildGateGuide(analysis, failed);
+    const guide = buildGateGuide(failed);
     const flow = buildGateFlow(analysis, failed);
     expect(guide.problems).toHaveLength(3);
     expect(flow.problems).toEqual(guide.problems);
-    expect(flow.captions.join(' ')).not.toContain('No similar ticket');
   });
 
   it('does not report an empty but successful search', () => {
@@ -200,13 +186,13 @@ describe('failed searches and cause choice', () => {
       history: { items: [], resolvers: [], note: null },
       knownCauses: { items: [], causes: 0, note: null },
     });
-    expect(buildGateGuide(analysis, none).problems).toEqual([]);
+    expect(buildGateGuide(none).problems).toEqual([]);
   });
 
   it('counts the other open tickets without the one being joined', () => {
-    expect(buildGateGuide(analysis, gate()).route.otherOpenCount).toBe(1);
+    expect(buildGateGuide(gate()).route.otherOpenCount).toBe(1);
     const single = gate({ duplicates: { source: 'twg', items: [{ key: 'NQ-12' }] } });
-    expect(buildGateGuide(analysis, single).route.otherOpenCount).toBe(0);
+    expect(buildGateGuide(single).route.otherOpenCount).toBe(0);
   });
 
   it('prefers a verified cause on the same firmware over the first one', () => {
@@ -215,10 +201,9 @@ describe('failed searches and cause choice', () => {
       cause({ causeKey: 'B', title: 'Verified', verified: 2, sameFirmware: false }),
       cause({ causeKey: 'C', title: 'Same firmware', verified: 1, sameFirmware: true }),
     ];
-    const guide = buildGateGuide(analysis, gate({ knownCauses: { causes: 3, cases: 3, items } }));
+    const guide = buildGateGuide(gate({ knownCauses: { causes: 3, cases: 3, items } }));
     expect(guide).toMatchObject({ kind: GUIDE_KIND.PROVEN, sameFirmware: true, fixedCount: 1 });
-    expect(buildGateFlow(analysis, gate({ knownCauses: { causes: 3, items } })).captions).toContain(
-      'The closest known cause is Same firmware.',
-    );
+    const flow = buildGateFlow(analysis, gate({ knownCauses: { causes: 3, items } }));
+    expect(flow.evidence.at(-1).items[0].text).toBe('Same firmware');
   });
 });

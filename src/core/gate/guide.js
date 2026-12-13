@@ -1,20 +1,11 @@
-import { GUIDE_KIND, ROUTE_TEXT } from '../constant/gateGuide';
+import { GUIDE_KIND } from '../constant/gateGuide';
 
 /**
- * 판정 게이트 결과(gate)와 분석(analysis)에서 일반 사용자에게 보여 줄 안내를 만듭니다. 순수 함수입니다.
- * 해결책이 있으면 그것을, 없으면 가벼운 점검을, 그리고 올리고 나면 어디로 가는지를 알려 줍니다.
+ * 판정 게이트 결과(gate)에서 일반 사용자에게 보여 줄 안내를 만듭니다. 순수 함수입니다.
+ * 해결책이 있으면 그것을, 그리고 올리고 나면 어디로 가는지를 알려 줍니다.
  */
 
-const MAX_CHECKS = 3;
 const MAX_FIX_TICKETS = 3;
-
-/** 규칙이 제안하는 간단한 점검 (중복 없이 앞에서 MAX_CHECKS 개) */
-export function quickChecks(analysis) {
-  return [...new Set((analysis?.hits ?? []).flatMap((hit) => hit.repro ?? []))].slice(
-    0,
-    MAX_CHECKS,
-  );
-}
 
 /** 검색에 실패해 빈 결과로 보이는 항목의 안내 (실패를 "없음"으로 보여 주지 않으려고) */
 export function gateProblems(gate) {
@@ -51,7 +42,6 @@ export function ticketRoute(gate) {
   const target = (gate.duplicates?.items ?? []).find((item) => item.key === rec.duplicateKey);
   return {
     decision: rec.decision,
-    text: ROUTE_TEXT[rec.decision] ?? '',
     teamName: team?.name ?? null,
     assigneeName: rec.assignee?.name ?? null,
     duplicateKey: rec.duplicateKey ?? null,
@@ -65,10 +55,10 @@ export function ticketRoute(gate) {
 
 /**
  * @returns {{ kind, fix: string|null, fixedCount: number, sameFirmware: boolean,
- *   fixedBy: string|null, fixTickets: Array<{ key, url }>, checks: string[], hints: string[],
+ *   fixedBy: string|null, fixTickets: Array<{ key, url }>, hints: string[],
  *   problems: string[], route }}
  */
-export function buildGateGuide(analysis, gate) {
+export function buildGateGuide(gate) {
   const decision = gate.recommendation?.decision;
   const best = pickBestCause(gate.knownCauses?.items);
   const base = {
@@ -77,16 +67,15 @@ export function buildGateGuide(analysis, gate) {
     sameFirmware: false,
     fixedBy: null,
     fixTickets: [],
-    checks: quickChecks(analysis),
     hints: [],
     problems: gateProblems(gate),
     route: ticketRoute(gate),
   };
-  if (decision === 'normal') return { ...base, kind: GUIDE_KIND.NORMAL, checks: [] };
+  if (decision === 'normal') return { ...base, kind: GUIDE_KIND.NORMAL };
   if (decision === 'hold') {
     return { ...base, kind: GUIDE_KIND.NEED_INFO, hints: gate.holdHints ?? [] };
   }
-  if (!best) return { ...base, kind: GUIDE_KIND.CHECKS };
+  if (!best) return { ...base, kind: GUIDE_KIND.NO_FIX };
   return {
     ...base,
     kind: best.verified > 0 ? GUIDE_KIND.PROVEN : GUIDE_KIND.FIXED,

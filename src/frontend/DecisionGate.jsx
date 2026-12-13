@@ -103,7 +103,7 @@ export const DecisionGate = ({
           <Tab>How we decided</Tab>
         </TabList>
         <TabPanel>
-          <GateGuide guide={buildGateGuide(analysis, gate)} />
+          <GateGuide guide={buildGateGuide(gate)} />
         </TabPanel>
         <TabPanel>
           <GateFlow analysis={analysis} gate={gate} />

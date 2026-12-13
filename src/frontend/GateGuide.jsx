@@ -1,16 +1,7 @@
 import React from 'react';
-import {
-  Heading,
-  Link,
-  List,
-  ListItem,
-  ProgressTracker,
-  SectionMessage,
-  Stack,
-  Text,
-} from '@forge/react';
+import { Heading, Link, List, ListItem, SectionMessage, Stack, Text } from '@forge/react';
 import { GateProblems } from './GateProblems';
-import { GUIDE_KIND, GUIDE_TITLES, PROGRESS_STEPS } from '../core/constant/gateGuide';
+import { GUIDE_KIND, GUIDE_TITLES } from '../core/constant/gateGuide';
 
 /**
  * 판정 게이트의 "What to do" 탭: 일반 사용자에게 어떻게 해결할 수 있는지와,
@@ -67,17 +58,8 @@ const ListCard = ({ guide, items, appearance }) => (
   </SectionMessage>
 );
 
-/** 처리 단계 미리보기: 아직 올리기 전이므로 첫 단계만 현재로 표시합니다. */
-const progressItems = (route) =>
-  PROGRESS_STEPS.map((step, i) => ({
-    id: step,
-    label: step === 'Assigned' && route.teamName ? `Assigned to ${route.teamName}` : step,
-    percentageComplete: 0,
-    status: i === 0 ? 'current' : 'unvisited',
-  }));
-
-const Progress = ({ route }) => {
-  // 기존 티켓에 합류하면 그 티켓의 담당과 상태를 그대로 따르므로 새 처리 단계를 보여 주지 않습니다.
+const RouteText = ({ route }) => {
+  // 기존 티켓에 합류하면 그 티켓의 담당과 상태를 그대로 따르므로 팀 배정 문구를 쓰지 않습니다.
   if (route.decision === 'add' && route.duplicateKey) {
     return (
       <Stack space="space.100">
@@ -94,15 +76,11 @@ const Progress = ({ route }) => {
     );
   }
   return (
-    <Stack space="space.100">
-      <ProgressTracker label="How your report is handled" items={progressItems(route)} />
-      <Text>{route.text}.</Text>
-      <Text>
-        {route.teamName
-          ? `It goes to ${route.teamName}${route.assigneeName ? `, most likely to ${route.assigneeName}` : ''}.`
-          : 'No team is linked to this project yet.'}
-      </Text>
-    </Stack>
+    <Text>
+      {route.teamName
+        ? `A new ticket will be opened and assigned to ${route.teamName}${route.assigneeName ? `, most likely to ${route.assigneeName}` : ''}.`
+        : 'A new ticket will be opened. No team is linked to this project yet.'}
+    </Text>
   );
 };
 
@@ -112,19 +90,15 @@ export const GateGuide = ({ guide }) => (
     {(guide.kind === GUIDE_KIND.PROVEN || guide.kind === GUIDE_KIND.FIXED) && (
       <FixCard guide={guide} />
     )}
-    {guide.kind === GUIDE_KIND.CHECKS && (
-      <ListCard guide={guide} items={guide.checks} appearance="information" />
-    )}
+    {guide.kind === GUIDE_KIND.NO_FIX && <Text>{GUIDE_TITLES[GUIDE_KIND.NO_FIX]}.</Text>}
     {guide.kind === GUIDE_KIND.NEED_INFO && (
       <ListCard guide={guide} items={guide.hints} appearance="warning" />
     )}
     {guide.kind === GUIDE_KIND.NORMAL && <Text>{GUIDE_TITLES[GUIDE_KIND.NORMAL]}.</Text>}
-    {guide.kind !== GUIDE_KIND.NORMAL && (
+    {guide.kind !== GUIDE_KIND.NORMAL && guide.kind !== GUIDE_KIND.NEED_INFO && (
       <Stack space="space.100">
-        <Heading as="h4">
-          {guide.kind === GUIDE_KIND.NEED_INFO ? 'After you add it' : 'If it still happens'}
-        </Heading>
-        <Progress route={guide.route} />
+        <Heading as="h4">If it still happens</Heading>
+        <RouteText route={guide.route} />
       </Stack>
     )}
   </Stack>
