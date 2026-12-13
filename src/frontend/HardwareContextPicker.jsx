@@ -14,10 +14,13 @@ import {
 
 const ADAPTER_CHOICES = ADAPTER_KINDS.map((kind) => ({ value: kind.id, label: kind.label }));
 
-/** Auto option text; shows what the log already says so the user can see what Auto means. */
-const autoOption = (detected) => ({
+/**
+ * The unpicked option; shows what the log already says. emptyLabel is for a log that says nothing:
+ * only the adapter is worked out from the log events, so cable and frequency stay unspecified.
+ */
+const autoOption = (detected, emptyLabel = 'Not specified') => ({
   value: AUTO,
-  label: detected ? `Auto (from log: ${detected})` : 'Auto-detect',
+  label: detected ? `Auto (from log: ${detected})` : emptyLabel,
 });
 
 const PickerSelect = ({ id, label, options, value, onChange }) => (
@@ -39,19 +42,22 @@ const PickerSelect = ({ id, label, options, value, onChange }) => (
  */
 export const HardwareContextPicker = ({ picks, text, onChange }) => {
   const header = useMemo(() => parseLog(text).header ?? {}, [text]);
-  const cableOptions = [autoOption(header.cable), ...CABLE_OPTIONS.slice(1)];
+  const cableOptions = [autoOption(header.cable), ...CABLE_OPTIONS];
   // Raw log hints (for example a pcon code) are not shown; only a known adapter name or a plain note.
   const loggedAdapter = header.adapter ?? header.pcon;
   const adapterOptions = [
-    autoOption(loggedAdapter ? (adapterKindOf(loggedAdapter)?.label ?? 'an adapter') : null),
+    autoOption(
+      loggedAdapter ? (adapterKindOf(loggedAdapter)?.label ?? 'an adapter') : null,
+      'Auto-detect',
+    ),
     ...ADAPTER_CHOICES,
   ];
-  const frequencyOptions = [autoOption(header.frequency), ...FREQUENCY_OPTIONS.slice(1)];
+  const frequencyOptions = [autoOption(header.frequency), ...FREQUENCY_OPTIONS];
   return (
     <Stack space="space.075">
       <Heading as="h4">Your setup (optional)</Heading>
       <Text size="small">
-        Leave on Auto to use what the log says. Picking a value replaces it for this report.
+        Anything you do not pick comes from the log. Picking a value replaces it for this report.
       </Text>
       <Inline space="space.150" alignBlock="end" shouldWrap>
         <PickerSelect
