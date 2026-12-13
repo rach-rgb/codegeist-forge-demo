@@ -47,7 +47,7 @@ describe('AnalysisView plain and expert views', () => {
     expect(text).toContain('Show details');
   });
 
-  it('does not show the raw adapter code in the setup line', () => {
+  it('does not show the raw adapter code', () => {
     expect(shownText(edidSample)).not.toContain('DP_TO_HDMI_PASSIVE');
   });
   it('keeps the summary the same in both modes and drops internal names', () => {

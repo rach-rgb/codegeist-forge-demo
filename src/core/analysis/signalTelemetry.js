@@ -70,7 +70,7 @@ function adapterStepFromHint(hint) {
 }
 
 /** What the header says about the cable (grade and length), or null. */
-export const declaredCableOf = (header = {}) =>
+const declaredCableOf = (header = {}) =>
   [header.cable, header.cable_length].filter(Boolean).join(', ') || null;
 
 /**

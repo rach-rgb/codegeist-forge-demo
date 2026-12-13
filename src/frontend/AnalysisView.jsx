@@ -12,8 +12,6 @@ import {
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { deriveEnrichedAnalysis, errorLocationText, shortLogLine } from '../core/analysis/enriched';
-import { parseLog } from '../core/analysis/parser';
-import { declaredCableOf } from '../core/analysis/signalTelemetry';
 import { ruleById } from '../core/analysis/rules';
 import { isPcWindowsCapture } from '../core/analysis/stages';
 import { INVOKE } from '../core/constant/invoke';
@@ -32,7 +30,7 @@ import {
 
 /**
  * Shared analysis presenter used by both the Project Page and the Issue Panel.
- * Order: summary, connection steps, setup, then (expert mode) possible causes and a details block.
+ * Order: summary, connection steps, then (expert mode) possible causes and a details block.
  */
 
 /** Summary title and message per analysis verdict */
@@ -144,22 +142,6 @@ const TopologySection = ({ topology }) => {
         <Lozenge appearance={cableAppearance}>{topology.cable.badge}</Lozenge>
         <Text>{topology.cable.summary}</Text>
       </Inline>
-    </Stack>
-  );
-};
-
-/** One line for the user: the connection and cable as understood from the log and step 1. */
-const SetupLine = ({ topology, cable }) => {
-  if (!topology) return null;
-  // Drop the raw log hint in brackets, e.g. "... PCON (DP_TO_HDMI_PASSIVE)".
-  const path = topology.connectionPath.replace(/\s*\([^)]*\)$/, '');
-  const { source, sink } = topology;
-  return (
-    <Stack space="space.025">
-      <Text weight="bold">Your connection</Text>
-      <Text>
-        {source.name} → {path} → {sink.name} {cable ? ` · Cable: ${cable}` : ''}
-      </Text>
     </Stack>
   );
 };
@@ -327,7 +309,7 @@ const ValidatorSection = ({ logText, baseValidation }) => {
 };
 
 /**
- * expertMode off: plain summary, connection steps and setup only.
+ * expertMode off: plain summary and connection steps only.
  * expertMode on: also the matched rule, evidence lines, possible causes and the details block.
  */
 export const AnalysisView = ({ analysis, rawText = '', expertMode = false }) => {
@@ -343,7 +325,6 @@ export const AnalysisView = ({ analysis, rawText = '', expertMode = false }) => 
     hypotheses,
     validation,
   } = deriveEnrichedAnalysis(analysis, rawText);
-  const declaredCable = declaredCableOf(parseLog(effectiveLog).header);
   // EDID only (no events): show the display sections right away instead of inside the details.
   const edidOnly = !analysis.eventCount && Boolean(edid);
 
@@ -378,8 +359,6 @@ export const AnalysisView = ({ analysis, rawText = '', expertMode = false }) => 
           )}
         </Stack>
       )}
-
-      {!edidOnly && <SetupLine topology={topology} cable={declaredCable} />}
 
       {expertMode && analysis.hits.length > 0 && (
         <Stack space="space.150">
