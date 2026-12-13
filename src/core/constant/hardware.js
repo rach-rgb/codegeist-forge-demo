@@ -25,6 +25,9 @@ export const FREQUENCY_OPTIONS = [
 /** 고객사 입력 길이 한도 */
 export const CUSTOMER_MAX_CHARS = 60;
 
+/** Check my PC 의 증상 입력 길이 한도 */
+export const SYMPTOM_MAX_CHARS = 200;
+
 /** customer 는 자유 입력이라 빈 문자열이 "입력 없음" 입니다. */
 export const NO_HARDWARE_PICKS = { cable: AUTO, adapter: AUTO, frequency: AUTO, customer: '' };
 

@@ -13,10 +13,12 @@ import {
   Tabs,
   Text,
   TextArea,
+  Textfield,
 } from '@forge/react';
 import { edidOnlyHex } from '../core/analysis/edid';
 import { parseLog } from '../core/analysis/parser';
 import { isPcWindowsCapture } from '../core/analysis/stages';
+import { SYMPTOM_MAX_CHARS } from '../core/constant/hardware';
 import { STORED_LOG_CHARS } from '../core/constant/storage';
 import { LOG_TABS } from './constant/logSource';
 import { ErrorMessage } from './ErrorMessage';
@@ -31,12 +33,14 @@ export const LogInput = ({
   tab,
   sampleId,
   text,
+  symptom,
   analyzing,
   analyzed,
   error,
   onPickTab,
   onPickSample,
   onTextChange,
+  onSymptomChange,
   onAnalyze,
 }) => {
   const header = useMemo(() => parseLog(text).header, [text]);
@@ -85,6 +89,18 @@ export const LogInput = ({
           onChange={(e) => onTextChange(e.target.value)}
         />
       </Stack>
+      {isPc && (
+        <Stack space="space.050">
+          <Label labelFor="log-symptom">Symptom</Label>
+          <Textfield
+            id="log-symptom"
+            value={symptom}
+            maxLength={SYMPTOM_MAX_CHARS}
+            placeholder="For example: screen flickers after waking from sleep"
+            onChange={(e) => onSymptomChange(e.target.value)}
+          />
+        </Stack>
+      )}
       {notPcReport && (
         <SectionMessage appearance="warning" title="This doesn't look like a PC report">
           <Text>Run the script again and paste exactly what it copies.</Text>

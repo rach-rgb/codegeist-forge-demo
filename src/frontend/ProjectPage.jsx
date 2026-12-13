@@ -177,7 +177,13 @@ const App = () => {
   const [pcText, setPcText] = useState('');
   const [sampleText, setSampleText] = useState('');
   const [sampleId, setSampleId] = useState(null);
-  const text = tab === LOG_TABS.PC ? pcText : sampleText;
+  // PC 리포트에는 증상이 없어 따로 받아 머리줄에 붙입니다. 샘플은 로그에 증상이 들어 있습니다.
+  const [symptom, setSymptom] = useState('');
+  const rawText = tab === LOG_TABS.PC ? pcText : sampleText;
+  const text =
+    tab === LOG_TABS.PC && pcText.trim()
+      ? applyHardwareContextOverrides(pcText, { symptom })
+      : rawText;
   const [result, setResult] = useState(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [error, setError] = useState(null);
@@ -289,6 +295,11 @@ const App = () => {
     reset();
   };
 
+  const changeSymptom = (value) => {
+    setSymptom(value);
+    reset();
+  };
+
   const analyze = async () => {
     setAnalyzing(true);
     reset();
@@ -329,13 +340,15 @@ const App = () => {
           samples={samples}
           tab={tab}
           sampleId={sampleId}
-          text={text}
+          text={rawText}
+          symptom={symptom}
           analyzing={analyzing}
           analyzed={Boolean(result)}
           error={error}
           onPickTab={pickTab}
           onPickSample={pickSample}
           onTextChange={changeText}
+          onSymptomChange={changeSymptom}
           onAnalyze={analyze}
         />
       </Stack>
