@@ -86,6 +86,7 @@ export function deriveEnrichedAnalysis(analysis = {}, rawText = '') {
     analysis,
     events: parsed.events,
     edid,
+    header: mergedHeader,
   });
   const reproRecipe = buildLabReproRecipe({
     analysis,
@@ -94,6 +95,7 @@ export function deriveEnrichedAnalysis(analysis = {}, rawText = '') {
     topology,
     bandwidth,
     edid,
+    errorLocation: locateFirstFailure(analysis.hits, parsed.events),
   });
   const hypotheses =
     Array.isArray(analysis.hypotheses) && analysis.hypotheses.length > 0

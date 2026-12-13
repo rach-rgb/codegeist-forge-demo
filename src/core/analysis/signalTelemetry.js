@@ -1,6 +1,12 @@
 import { ADAPTER_KINDS, CHAIN_KIND } from '../constant/adapters';
 import { DEFAULT_CEC_ADDRESS } from '../constant/hdmi';
-import { AUTO, CABLE_STATUS, CUSTOMER_MAX_CHARS, SYMPTOM_MAX_CHARS } from '../constant/hardware';
+import {
+  AUTO,
+  CABLE_STATUS,
+  CUSTOMER_MAX_CHARS,
+  isCertifiedCable,
+  SYMPTOM_MAX_CHARS,
+} from '../constant/hardware';
 import { RULE_ID } from '../constant/rules';
 import { SIGNAL_BASIS, STAGE_STATUS } from '../constant/stages';
 import { findHpdStorm, hpdToggles } from './rules';
@@ -148,7 +154,7 @@ export function deriveTopologyAndCable(header = {}, events = [], edid = null, an
     cableAssessment = {
       status: CABLE_STATUS.SUSPECT,
       badge: 'Suspected Bandwidth Limit',
-      summary: `${declaredCable ? `Declared: ${declaredCable} · ` : ''}No Cable ID in the log; sink advertises FRL capability, but high-rate link training failed—uncertified or degraded cable suspected.`,
+      summary: `${declaredCable ? `Declared: ${declaredCable} · ` : ''}No Cable ID in the log; sink advertises FRL capability, but high-rate link training failed—${isCertifiedCable(header) ? 'check the cable, port or adapter' : 'uncertified or degraded cable suspected'}.`,
     };
   } else if (hitIds.includes(RULE_ID.HPD_STORM) || hitIds.includes(RULE_ID.EDID_FAIL)) {
     cableAssessment = {
@@ -374,7 +380,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       level: `${laneText ?? 'FRL not locked'}${videoOn ? ' → TMDS' : ''}`,
       status: videoOn ? STAGE_STATUS.DEGRADED : STAGE_STATUS.FAIL,
       basis: SIGNAL_BASIS.OBSERVED,
-      detail: `${videoOn ? 'FRL link training failed and the link stepped down to TMDS.' : 'FRL link training failed and no video followed.'}${cedText}`,
+      detail: `${videoOn ? 'FRL link training failed.' : 'FRL link training failed and no video followed.'}${cedText}`,
     };
   } else if (clkDet === 'HIGH' || clkDet === 'YES') {
     pinLanes = {

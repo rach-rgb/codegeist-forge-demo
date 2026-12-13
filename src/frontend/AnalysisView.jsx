@@ -14,6 +14,7 @@ import { invoke } from '@forge/bridge';
 import { deriveEnrichedAnalysis, errorLocationText, shortLogLine } from '../core/analysis/enriched';
 import { ruleById } from '../core/analysis/rules';
 import { isPcWindowsCapture } from '../core/analysis/stages';
+import { isCertifiedCable } from '../core/constant/hardware';
 import { INVOKE } from '../core/constant/invoke';
 import { SIGNAL_BASIS_LABELS, STAGE_STATUS } from '../core/constant/stages';
 import { VERDICT } from '../core/constant/verdict';
@@ -66,8 +67,8 @@ const EDID_ONLY_SUMMARY = {
 function hypothesisBadge(h, verdict) {
   if (h.kind === 'pc-blindspot') {
     return h.canRuleOut
-      ? { appearance: 'success', text: 'Source device OK' }
-      : { appearance: 'moved', text: 'Source device unchecked' };
+      ? { appearance: 'success', text: 'PC side OK' }
+      : { appearance: 'moved', text: 'PC side unchecked' };
   }
   if (verdict === VERDICT.NORMAL) return { appearance: 'success', text: 'No fault' };
   return h.canRuleOut
@@ -86,7 +87,8 @@ const SummarySection = ({ analysis, edidOnly }) => {
       : (VERDICT_SUMMARY[analysis.verdict] ?? VERDICT_SUMMARY.unknown);
   const primary = analysis.hits?.[0];
   const rule = primary ? ruleById(primary.id) : null;
-  const nextStep = rule?.userText?.tryFirst ?? primary?.repro?.[0] ?? rule?.repro?.[0] ?? null;
+  const certified = isCertifiedCable(analysis.header) && rule?.whenCertified;
+  const nextStep = certified?.tryFirst ?? rule?.userText?.tryFirst ?? primary?.repro?.[0] ?? null;
 
   return (
     <Stack space="space.075">
@@ -180,13 +182,16 @@ const PinSignalSection = ({ pinChecks = [] }) => {
   );
 };
 
-const BandwidthSection = ({ bandwidth }) => {
-  if (!bandwidth) return null;
+/** adviceShown: the summary already says what to do about this, so it is not repeated here. */
+const BandwidthSection = ({ bandwidth, adviceShown = false }) => {
+  if (!bandwidth?.requested) return null;
   return (
     <Stack space="space.075">
       <Heading as="h5">Video mode check</Heading>
       <Text weight="bold">{bandwidth.verdictHeadline}</Text>
-      {bandwidth.actionAdvice && <Text>Suggested next step: {bandwidth.actionAdvice}</Text>}
+      {!adviceShown && bandwidth.actionAdvice && (
+        <Text>Suggested next step: {bandwidth.actionAdvice}</Text>
+      )}
     </Stack>
   );
 };
@@ -386,7 +391,12 @@ export const AnalysisView = ({ analysis, rawText = '', expertMode = false }) => 
           <TopologySection topology={topology} />
           <PinSignalSection pinChecks={pinChecks} />
           {!edidOnly && <EdidSection edid={edid} />}
-          {!edidOnly && <BandwidthSection bandwidth={bandwidth} />}
+          {!edidOnly && (
+            <BandwidthSection
+              bandwidth={bandwidth}
+              adviceShown={Boolean(ruleById(analysis.hits[0]?.id)?.whenCertified?.tryFirst)}
+            />
+          )}
           <ReproRecipeSection recipe={reproRecipe} />
           <HypothesesSection hypotheses={hypotheses} verdict={analysis.verdict} />
           {effectiveLog && <ValidatorSection logText={effectiveLog} baseValidation={validation} />}

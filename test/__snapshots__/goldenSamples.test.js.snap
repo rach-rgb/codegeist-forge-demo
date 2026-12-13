@@ -58,7 +58,7 @@ exports[`golden sample edid-fail analysis 1`] = `
     {
       "causes": [
         "Degraded DDC signal quality",
-        "Corrupted sink EDID",
+        "Corrupted display EDID",
       ],
       "condition": "No EDID_READ result is OK (CHECKSUM_FAIL, TIMEOUT, ...)",
       "evidence": [
@@ -85,7 +85,7 @@ exports[`golden sample edid-fail analysis 1`] = `
       "minEvidence": 3,
       "priority": "High",
       "repro": [
-        "Read the same sink EDID from a different source device and compare",
+        "Read the EDID of the same display from another PC or player and compare",
         "Check DDC signal quality with a shorter cable",
       ],
       "stage": "edid",
@@ -97,7 +97,7 @@ exports[`golden sample edid-fail analysis 1`] = `
       "canRuleOut": false,
       "causes": [
         "Degraded DDC signal quality",
-        "Corrupted sink EDID",
+        "Corrupted display EDID",
       ],
       "evidenceLines": [
         5,
@@ -119,8 +119,8 @@ exports[`golden sample edid-fail analysis 1`] = `
       ],
       "id": "H-PC-BLINDSPOT",
       "kind": "pc-blindspot",
-      "summary": "Source actively negotiated mode transitions across the handshake, ruling out a full host OS hang or unresponsive GPU driver.",
-      "title": "PC / Source Hang Ruled Out by Active Host Transitions",
+      "summary": "The PC kept changing modes after the failure, so it was not frozen and its graphics driver was still responding.",
+      "title": "The PC did not freeze",
     },
     {
       "canRuleOut": true,
@@ -131,8 +131,8 @@ exports[`golden sample edid-fail analysis 1`] = `
       ],
       "id": "H-NULL-CHECK",
       "kind": "null-check",
-      "summary": "Repeated failure events (3 verified lines) without full-mode video recovery rule out a normal handshake.",
-      "title": "Benign / Normal Handshake Ruled Out",
+      "summary": "Repeated failure events (3 log lines), and the picture did not come back in full.",
+      "title": "This is not a normal connection",
     },
   ],
   "lastOk": "hpd",
@@ -354,7 +354,7 @@ exports[`golden sample edid-fail enriched diagnostics 1`] = `
       "canRuleOut": false,
       "causes": [
         "Degraded DDC signal quality",
-        "Corrupted sink EDID",
+        "Corrupted display EDID",
       ],
       "evidenceLines": [
         5,
@@ -376,8 +376,8 @@ exports[`golden sample edid-fail enriched diagnostics 1`] = `
       ],
       "id": "H-PC-BLINDSPOT",
       "kind": "pc-blindspot",
-      "summary": "Source actively negotiated mode transitions across the handshake, ruling out a full host OS hang or unresponsive GPU driver.",
-      "title": "PC / Source Hang Ruled Out by Active Host Transitions",
+      "summary": "The PC kept changing modes after the failure, so it was not frozen and its graphics driver was still responding.",
+      "title": "The PC did not freeze",
     },
     {
       "canRuleOut": true,
@@ -388,8 +388,8 @@ exports[`golden sample edid-fail enriched diagnostics 1`] = `
       ],
       "id": "H-NULL-CHECK",
       "kind": "null-check",
-      "summary": "Repeated failure events (3 verified lines) without full-mode video recovery rule out a normal handshake.",
-      "title": "Benign / Normal Handshake Ruled Out",
+      "summary": "Repeated failure events (3 log lines), and the picture did not come back in full.",
+      "title": "This is not a normal connection",
     },
   ],
   "pinChecks": [
@@ -436,15 +436,15 @@ exports[`golden sample edid-fail enriched diagnostics 1`] = `
   ],
   "reproRecipe": {
     "failOffsetSec": 0.18,
-    "frequency": "Not specified (repeat 5x if intermittent)",
+    "frequency": null,
     "lines": [
-      "1. Target Chain: Desktop-Finch → USB-C / DP-to-HDMI PCON → Robin24-FHD (HDMI2) · FW 2.01",
-      "2. Mode & Feature Load: 1024x768@60 (56.48 MHz / 1.7 Gbps) · HDR10:No · VRR:No · DSC:No",
-      "3. Trigger & Timing: Display mode / refresh switch (1024x768@60) · Frequency: Not specified (repeat 5x if intermittent) · Fails 0.18s after sequence start",
-      "4. Expected Failure Signature: EDID Read Failure (CHECKSUM_FAIL, TIMEOUT)",
-      "5. A/B Isolation Step: Read the same sink EDID from a different source device and compare",
+      "1. Connection: Desktop-Finch → USB-C / DP-to-HDMI PCON → Robin24-FHD (HDMI2) · FW 2.01",
+      "2. Video mode: 1024x768@60 (56.48 MHz, about 1.7 Gbps at 8-bit RGB)",
+      "3. When: Display mode or refresh rate change · Fails 0.18s after the hot-plug",
+      "4. Expected result: EDID Read Failure (CHECKSUM_FAIL, TIMEOUT)",
+      "5. Compare: Read the EDID of the same display from another PC or player and compare",
     ],
-    "trigger": "Display mode / refresh switch (1024x768@60)",
+    "trigger": "Display mode or refresh rate change",
   },
   "topology": {
     "cable": {
@@ -992,7 +992,7 @@ L7  10:30:00.700 SNK EDID_READ result=TIMEOUT block=0",
                 {
                   "content": [
                     {
-                      "text": "Corrupted sink EDID",
+                      "text": "Corrupted display EDID",
                       "type": "text",
                     },
                   ],
@@ -1239,7 +1239,7 @@ L7  10:30:00.700 SNK EDID_READ result=TIMEOUT block=0",
                 {
                   "content": [
                     {
-                      "text": "Read the same sink EDID from a different source device and compare",
+                      "text": "Read the EDID of the same display from another PC or player and compare",
                       "type": "text",
                     },
                   ],
@@ -1283,11 +1283,11 @@ L7  10:30:00.700 SNK EDID_READ result=TIMEOUT block=0",
           },
           "content": [
             {
-              "text": "1. Target Chain: Desktop-Finch → USB-C / DP-to-HDMI PCON → Robin24-FHD (HDMI2) · FW 2.01
-2. Mode & Feature Load: 1024x768@60 (56.48 MHz / 1.7 Gbps) · HDR10:No · VRR:No · DSC:No
-3. Trigger & Timing: Display mode / refresh switch (1024x768@60) · Frequency: Not specified (repeat 5x if intermittent) · Fails 0.18s after sequence start
-4. Expected Failure Signature: EDID Read Failure (CHECKSUM_FAIL, TIMEOUT)
-5. A/B Isolation Step: Read the same sink EDID from a different source device and compare",
+              "text": "1. Connection: Desktop-Finch → USB-C / DP-to-HDMI PCON → Robin24-FHD (HDMI2) · FW 2.01
+2. Video mode: 1024x768@60 (56.48 MHz, about 1.7 Gbps at 8-bit RGB)
+3. When: Display mode or refresh rate change · Fails 0.18s after the hot-plug
+4. Expected result: EDID Read Failure (CHECKSUM_FAIL, TIMEOUT)
+5. Compare: Read the EDID of the same display from another PC or player and compare",
               "type": "text",
             },
           ],
@@ -1418,7 +1418,7 @@ exports[`golden sample frl-black analysis 1`] = `
       "priority": "Highest",
       "repro": [
         "Retry with a certified Ultra High Speed HDMI cable",
-        "Lower the source output to 4K60 and check whether video appears without FRL",
+        "Lower the output to 4K60 and check whether video appears without FRL",
         "Repeat sleep/resume 5 times and record the reproduction rate",
       ],
       "stage": "link",
@@ -1452,8 +1452,8 @@ exports[`golden sample frl-black analysis 1`] = `
       ],
       "id": "H-PC-BLINDSPOT",
       "kind": "pc-blindspot",
-      "summary": "Source initiated the mode request, but no post-failure host recovery telemetry is present; source TX PHY margin or GPU driver state remains open.",
-      "title": "PC / Source TX Margin or Post-Failure Driver State Unverified",
+      "summary": "The PC asked for the mode, but nothing shows what it did after the failure. Its output signal or graphics driver could still be the cause.",
+      "title": "The PC side is still open",
     },
     {
       "canRuleOut": true,
@@ -1464,8 +1464,8 @@ exports[`golden sample frl-black analysis 1`] = `
       ],
       "id": "H-NULL-CHECK",
       "kind": "null-check",
-      "summary": "Repeated failure events (3 verified lines) without full-mode video recovery rule out a normal handshake.",
-      "title": "Benign / Normal Handshake Ruled Out",
+      "summary": "Repeated failure events (3 log lines), and the picture did not come back in full.",
+      "title": "This is not a normal connection",
     },
   ],
   "lastOk": "edid",
@@ -1611,7 +1611,7 @@ exports[`golden sample frl-black analysis 1`] = `
 exports[`golden sample frl-black enriched diagnostics 1`] = `
 {
   "bandwidth": {
-    "actionAdvice": "Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.",
+    "actionAdvice": "Try a certified Ultra High Speed HDMI cable (48 Gbps).",
     "deepColorOffSuspect": false,
     "features": {
       "dsc1p2": false,
@@ -1654,7 +1654,7 @@ exports[`golden sample frl-black enriched diagnostics 1`] = `
       "maxClockMhz": 600,
       "maxGbps": 48,
     },
-    "verdictHeadline": "Requested 3840x2160@120 (1188 MHz, 35.64 Gbps) requires HDMI 2.1 (>18 Gbps). Sink supports HDMI 2.1 FRL (12G×4, 48 Gbps), but link failed at FRL training.",
+    "verdictHeadline": "Requested 3840x2160@120 needs HDMI 2.1: about 35.64 Gbps, estimated for 8-bit RGB. The display supports HDMI 2.1 FRL (12G×4, 48 Gbps).",
   },
   "edid": {
     "baseChecksumOk": true,
@@ -1748,8 +1748,8 @@ exports[`golden sample frl-black enriched diagnostics 1`] = `
       ],
       "id": "H-PC-BLINDSPOT",
       "kind": "pc-blindspot",
-      "summary": "Source initiated the mode request, but no post-failure host recovery telemetry is present; source TX PHY margin or GPU driver state remains open.",
-      "title": "PC / Source TX Margin or Post-Failure Driver State Unverified",
+      "summary": "The PC asked for the mode, but nothing shows what it did after the failure. Its output signal or graphics driver could still be the cause.",
+      "title": "The PC side is still open",
     },
     {
       "canRuleOut": true,
@@ -1760,8 +1760,8 @@ exports[`golden sample frl-black enriched diagnostics 1`] = `
       ],
       "id": "H-NULL-CHECK",
       "kind": "null-check",
-      "summary": "Repeated failure events (3 verified lines) without full-mode video recovery rule out a normal handshake.",
-      "title": "Benign / Normal Handshake Ruled Out",
+      "summary": "Repeated failure events (3 log lines), and the picture did not come back in full.",
+      "title": "This is not a normal connection",
     },
   ],
   "pinChecks": [
@@ -1807,16 +1807,16 @@ exports[`golden sample frl-black enriched diagnostics 1`] = `
     },
   ],
   "reproRecipe": {
-    "failOffsetSec": 0.89,
-    "frequency": "Not specified (repeat 5x if intermittent)",
+    "failOffsetSec": 0.48,
+    "frequency": null,
     "lines": [
-      "1. Target Chain: Console-Tern → AVR / Splitter Repeater (CEC 1.1.0.0) → Heron65-OLED (HDMI3) · FW 03.21.15",
-      "2. Mode & Feature Load: 3840x2160@120 (1188 MHz / 35.64 Gbps) · HDR10:Yes · VRR:40-120Hz · DSC:No",
-      "3. Trigger & Timing: Display mode / refresh switch (3840x2160@120) · Frequency: Not specified (repeat 5x if intermittent) · Fails 0.89s after sequence start",
-      "4. Expected Failure Signature: No Video After FRL Training Failure (LTS3_TIMEOUT, NO_SIGNAL)",
-      "5. A/B Isolation Step: Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.",
+      "1. Connection: Console-Tern → AVR / Splitter Repeater (CEC 1.1.0.0) → Heron65-OLED (HDMI3) · FW 03.21.15",
+      "2. Video mode: 3840x2160@120 (1188 MHz, about 35.64 Gbps at 8-bit RGB) · Display supports HDR10, VRR 40-120 Hz",
+      "3. When: Display mode or refresh rate change · Fails 0.48s after the mode request",
+      "4. Expected result: No Video After FRL Training Failure (LTS3_TIMEOUT, NO_SIGNAL)",
+      "5. Compare: Repeat with another certified Ultra High Speed cable and change nothing else.",
     ],
-    "trigger": "Display mode / refresh switch (3840x2160@120)",
+    "trigger": "Display mode or refresh rate change",
   },
   "topology": {
     "cable": {
@@ -2150,7 +2150,7 @@ L9  21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT l
               {
                 "content": [
                   {
-                    "text": "Requested 3840x2160@120 (1188 MHz, 35.64 Gbps) requires HDMI 2.1 (>18 Gbps). Sink supports HDMI 2.1 FRL (12G×4, 48 Gbps), but link failed at FRL training.",
+                    "text": "Requested 3840x2160@120 needs HDMI 2.1: about 35.64 Gbps, estimated for 8-bit RGB. The display supports HDMI 2.1 FRL (12G×4, 48 Gbps).",
                     "type": "text",
                   },
                 ],
@@ -2164,7 +2164,7 @@ L9  21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT l
               {
                 "content": [
                   {
-                    "text": "Recommendation: Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.",
+                    "text": "Recommendation: Try a certified Ultra High Speed HDMI cable (48 Gbps).",
                     "type": "text",
                   },
                 ],
@@ -2415,7 +2415,7 @@ L9  21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT l
                 {
                   "content": [
                     {
-                      "text": "Requested 3840x2160@120 (1188 MHz, 35.64 Gbps) requires HDMI 2.1 (>18 Gbps). Sink supports HDMI 2.1 FRL (12G×4, 48 Gbps), but link failed at FRL training.",
+                      "text": "Requested 3840x2160@120 needs HDMI 2.1: about 35.64 Gbps, estimated for 8-bit RGB. The display supports HDMI 2.1 FRL (12G×4, 48 Gbps).",
                       "type": "text",
                     },
                   ],
@@ -2429,7 +2429,7 @@ L9  21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT l
                 {
                   "content": [
                     {
-                      "text": "Recommendation: Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.",
+                      "text": "Recommendation: Try a certified Ultra High Speed HDMI cable (48 Gbps).",
                       "type": "text",
                     },
                   ],
@@ -2603,7 +2603,7 @@ L9  21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT l
                 {
                   "content": [
                     {
-                      "text": "Lower the source output to 4K60 and check whether video appears without FRL",
+                      "text": "Lower the output to 4K60 and check whether video appears without FRL",
                       "type": "text",
                     },
                   ],
@@ -2647,11 +2647,11 @@ L9  21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT l
           },
           "content": [
             {
-              "text": "1. Target Chain: Console-Tern → AVR / Splitter Repeater (CEC 1.1.0.0) → Heron65-OLED (HDMI3) · FW 03.21.15
-2. Mode & Feature Load: 3840x2160@120 (1188 MHz / 35.64 Gbps) · HDR10:Yes · VRR:40-120Hz · DSC:No
-3. Trigger & Timing: Display mode / refresh switch (3840x2160@120) · Frequency: Not specified (repeat 5x if intermittent) · Fails 0.89s after sequence start
-4. Expected Failure Signature: No Video After FRL Training Failure (LTS3_TIMEOUT, NO_SIGNAL)
-5. A/B Isolation Step: Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.",
+              "text": "1. Connection: Console-Tern → AVR / Splitter Repeater (CEC 1.1.0.0) → Heron65-OLED (HDMI3) · FW 03.21.15
+2. Video mode: 3840x2160@120 (1188 MHz, about 35.64 Gbps at 8-bit RGB) · Display supports HDR10, VRR 40-120 Hz
+3. When: Display mode or refresh rate change · Fails 0.48s after the mode request
+4. Expected result: No Video After FRL Training Failure (LTS3_TIMEOUT, NO_SIGNAL)
+5. Compare: Repeat with another certified Ultra High Speed cable and change nothing else.",
               "type": "text",
             },
           ],
@@ -2756,7 +2756,7 @@ exports[`golden sample frl-fallback analysis 1`] = `
     {
       "causes": [
         "Insufficient cable bandwidth (not Ultra High Speed certified)",
-        "Source FRL settings",
+        "FRL settings on the PC or player",
       ],
       "condition": "FRL_TRAIN failed → TMDS_FALLBACK → VIDEO ON in a lower mode",
       "evidence": [
@@ -2796,7 +2796,7 @@ exports[`golden sample frl-fallback analysis 1`] = `
       "priority": "Medium",
       "repro": [
         "Retry with a certified Ultra High Speed HDMI cable",
-        "Lower the source to 4K60 and check without FRL",
+        "Lower the output to 4K60 and check without FRL",
         "Repeat sleep/resume 5 times and record the reproduction rate",
       ],
       "stage": "link",
@@ -2808,7 +2808,7 @@ exports[`golden sample frl-fallback analysis 1`] = `
       "canRuleOut": false,
       "causes": [
         "Insufficient cable bandwidth (not Ultra High Speed certified)",
-        "Source FRL settings",
+        "FRL settings on the PC or player",
       ],
       "evidenceLines": [
         7,
@@ -2834,8 +2834,8 @@ exports[`golden sample frl-fallback analysis 1`] = `
       ],
       "id": "H-PC-BLINDSPOT",
       "kind": "pc-blindspot",
-      "summary": "Source actively negotiated mode transitions across the handshake, ruling out a full host OS hang or unresponsive GPU driver.",
-      "title": "PC / Source Hang Ruled Out by Active Host Transitions",
+      "summary": "The PC kept changing modes after the failure, so it was not frozen and its graphics driver was still responding.",
+      "title": "The PC did not freeze",
     },
     {
       "canRuleOut": false,
@@ -2848,8 +2848,8 @@ exports[`golden sample frl-fallback analysis 1`] = `
       ],
       "id": "H-NULL-CHECK",
       "kind": "null-check",
-      "summary": "Video output succeeded via TMDS fallback. If an uncertified or HDMI 2.0 cable is attached, stepping down from FRL is expected protocol recovery rather than a device bug.",
-      "title": "Expected Bandwidth Fallback on Non-Certified Cable",
+      "summary": "When the cable, port or adapter cannot carry the full speed, stepping down is expected and is not by itself a device fault.",
+      "title": "A lower mode can be normal",
     },
   ],
   "lastOk": "video",
@@ -3010,7 +3010,7 @@ exports[`golden sample frl-fallback analysis 1`] = `
 exports[`golden sample frl-fallback enriched diagnostics 1`] = `
 {
   "bandwidth": {
-    "actionAdvice": "Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.",
+    "actionAdvice": "Try a certified Ultra High Speed HDMI cable (48 Gbps).",
     "deepColorOffSuspect": false,
     "features": {
       "dsc1p2": true,
@@ -3053,7 +3053,7 @@ exports[`golden sample frl-fallback enriched diagnostics 1`] = `
       "maxClockMhz": 600,
       "maxGbps": 48,
     },
-    "verdictHeadline": "Requested 3840x2160@120 (1188 MHz, 35.64 Gbps) requires HDMI 2.1 (>18 Gbps). Sink supports HDMI 2.1 FRL (12G×4, 48 Gbps), but link failed at FRL training.",
+    "verdictHeadline": "Requested 3840x2160@120 needs HDMI 2.1: about 35.64 Gbps, estimated for 8-bit RGB. The display supports HDMI 2.1 FRL (12G×4, 48 Gbps).",
   },
   "edid": {
     "baseChecksumOk": true,
@@ -3126,7 +3126,7 @@ exports[`golden sample frl-fallback enriched diagnostics 1`] = `
       "canRuleOut": false,
       "causes": [
         "Insufficient cable bandwidth (not Ultra High Speed certified)",
-        "Source FRL settings",
+        "FRL settings on the PC or player",
       ],
       "evidenceLines": [
         7,
@@ -3152,8 +3152,8 @@ exports[`golden sample frl-fallback enriched diagnostics 1`] = `
       ],
       "id": "H-PC-BLINDSPOT",
       "kind": "pc-blindspot",
-      "summary": "Source actively negotiated mode transitions across the handshake, ruling out a full host OS hang or unresponsive GPU driver.",
-      "title": "PC / Source Hang Ruled Out by Active Host Transitions",
+      "summary": "The PC kept changing modes after the failure, so it was not frozen and its graphics driver was still responding.",
+      "title": "The PC did not freeze",
     },
     {
       "canRuleOut": false,
@@ -3166,8 +3166,8 @@ exports[`golden sample frl-fallback enriched diagnostics 1`] = `
       ],
       "id": "H-NULL-CHECK",
       "kind": "null-check",
-      "summary": "Video output succeeded via TMDS fallback. If an uncertified or HDMI 2.0 cable is attached, stepping down from FRL is expected protocol recovery rather than a device bug.",
-      "title": "Expected Bandwidth Fallback on Non-Certified Cable",
+      "summary": "When the cable, port or adapter cannot carry the full speed, stepping down is expected and is not by itself a device fault.",
+      "title": "A lower mode can be normal",
     },
   ],
   "pinChecks": [
@@ -3197,7 +3197,7 @@ exports[`golden sample frl-fallback enriched diagnostics 1`] = `
     },
     {
       "basis": "observed",
-      "detail": "FRL link training failed and the link stepped down to TMDS. Character errors reported: 192.",
+      "detail": "FRL link training failed. Character errors reported: 192.",
       "id": "pin1-12-lanes",
       "level": "2 of 3 lanes locked (L2 not locked) → TMDS",
       "pin": "Pin 1–12 (Clock and data lanes)",
@@ -3213,16 +3213,16 @@ exports[`golden sample frl-fallback enriched diagnostics 1`] = `
     },
   ],
   "reproRecipe": {
-    "failOffsetSec": 1.1,
-    "frequency": "Not specified (repeat 5x if intermittent)",
+    "failOffsetSec": 0.29,
+    "frequency": null,
     "lines": [
-      "1. Target Chain: Laptop-Wren14 → USB-C / DP-to-HDMI PCON → Kite27-UHD120 (HDMI1) · FW 1.08",
-      "2. Mode & Feature Load: 3840x2160@120 (1188 MHz / 35.64 Gbps) · HDR10:Yes · VRR:48-120Hz · DSC:Yes",
-      "3. Trigger & Timing: Sleep / Standby resume · Frequency: Not specified (repeat 5x if intermittent) · Fails 1.1s after sequence start",
-      "4. Expected Failure Signature: TMDS Fallback After FRL Failure (LTS3_TIMEOUT)",
-      "5. A/B Isolation Step: Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.",
+      "1. Connection: Laptop-Wren14 → USB-C / DP-to-HDMI PCON → Kite27-UHD120 (HDMI1) · FW 1.08",
+      "2. Video mode: 3840x2160@120 (1188 MHz, about 35.64 Gbps at 8-bit RGB) · Display supports HDR10, VRR 48-120 Hz, DSC",
+      "3. When: Resume from sleep · Fails 0.29s after the mode request",
+      "4. Expected result: TMDS Fallback After FRL Failure (LTS3_TIMEOUT)",
+      "5. Compare: Repeat with another certified Ultra High Speed cable and change nothing else.",
     ],
-    "trigger": "Sleep / Standby resume",
+    "trigger": "Resume from sleep",
   },
   "topology": {
     "cable": {
@@ -3590,7 +3590,7 @@ L12  09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH",
               {
                 "content": [
                   {
-                    "text": "Requested 3840x2160@120 (1188 MHz, 35.64 Gbps) requires HDMI 2.1 (>18 Gbps). Sink supports HDMI 2.1 FRL (12G×4, 48 Gbps), but link failed at FRL training.",
+                    "text": "Requested 3840x2160@120 needs HDMI 2.1: about 35.64 Gbps, estimated for 8-bit RGB. The display supports HDMI 2.1 FRL (12G×4, 48 Gbps).",
                     "type": "text",
                   },
                 ],
@@ -3604,7 +3604,7 @@ L12  09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH",
               {
                 "content": [
                   {
-                    "text": "Recommendation: Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.",
+                    "text": "Recommendation: Try a certified Ultra High Speed HDMI cable (48 Gbps).",
                     "type": "text",
                   },
                 ],
@@ -3810,7 +3810,7 @@ L12  09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH",
                 {
                   "content": [
                     {
-                      "text": "Source FRL settings",
+                      "text": "FRL settings on the PC or player",
                       "type": "text",
                     },
                   ],
@@ -3857,7 +3857,7 @@ L12  09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH",
                 {
                   "content": [
                     {
-                      "text": "Requested 3840x2160@120 (1188 MHz, 35.64 Gbps) requires HDMI 2.1 (>18 Gbps). Sink supports HDMI 2.1 FRL (12G×4, 48 Gbps), but link failed at FRL training.",
+                      "text": "Requested 3840x2160@120 needs HDMI 2.1: about 35.64 Gbps, estimated for 8-bit RGB. The display supports HDMI 2.1 FRL (12G×4, 48 Gbps).",
                       "type": "text",
                     },
                   ],
@@ -3871,7 +3871,7 @@ L12  09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH",
                 {
                   "content": [
                     {
-                      "text": "Recommendation: Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.",
+                      "text": "Recommendation: Try a certified Ultra High Speed HDMI cable (48 Gbps).",
                       "type": "text",
                     },
                   ],
@@ -4073,7 +4073,7 @@ L12  09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH",
                 {
                   "content": [
                     {
-                      "text": "Lower the source to 4K60 and check without FRL",
+                      "text": "Lower the output to 4K60 and check without FRL",
                       "type": "text",
                     },
                   ],
@@ -4117,11 +4117,11 @@ L12  09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH",
           },
           "content": [
             {
-              "text": "1. Target Chain: Laptop-Wren14 → USB-C / DP-to-HDMI PCON → Kite27-UHD120 (HDMI1) · FW 1.08
-2. Mode & Feature Load: 3840x2160@120 (1188 MHz / 35.64 Gbps) · HDR10:Yes · VRR:48-120Hz · DSC:Yes
-3. Trigger & Timing: Sleep / Standby resume · Frequency: Not specified (repeat 5x if intermittent) · Fails 1.1s after sequence start
-4. Expected Failure Signature: TMDS Fallback After FRL Failure (LTS3_TIMEOUT)
-5. A/B Isolation Step: Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.",
+              "text": "1. Connection: Laptop-Wren14 → USB-C / DP-to-HDMI PCON → Kite27-UHD120 (HDMI1) · FW 1.08
+2. Video mode: 3840x2160@120 (1188 MHz, about 35.64 Gbps at 8-bit RGB) · Display supports HDR10, VRR 48-120 Hz, DSC
+3. When: Resume from sleep · Fails 0.29s after the mode request
+4. Expected result: TMDS Fallback After FRL Failure (LTS3_TIMEOUT)
+5. Compare: Repeat with another certified Ultra High Speed cable and change nothing else.",
               "type": "text",
             },
           ],
@@ -4215,7 +4215,7 @@ exports[`golden sample hpd-storm analysis 1`] = `
       "causes": [
         "Poor connector contact",
         "Faulty cable",
-        "Unstable sink power",
+        "Unstable display power",
       ],
       "condition": "HPD state changes 6 or more times within 2s",
       "evidence": [
@@ -4273,8 +4273,8 @@ exports[`golden sample hpd-storm analysis 1`] = `
       "priority": "High",
       "repro": [
         "Retry with a different certified cable",
-        "Retry on another HDMI port of the sink",
-        "Plug the sink directly into a wall outlet and retry",
+        "Retry on another HDMI port of the display",
+        "Plug the display directly into a wall outlet and retry",
       ],
       "stage": "hpd",
       "title": "HPD Storm",
@@ -4286,7 +4286,7 @@ exports[`golden sample hpd-storm analysis 1`] = `
       "causes": [
         "Poor connector contact",
         "Faulty cable",
-        "Unstable sink power",
+        "Unstable display power",
       ],
       "evidenceLines": [
         4,
@@ -4311,8 +4311,8 @@ exports[`golden sample hpd-storm analysis 1`] = `
       "evidenceLines": [],
       "id": "H-PC-BLINDSPOT",
       "kind": "pc-blindspot",
-      "summary": "Zero SRC events were captured in this log. A host GPU driver reset (TDR), source TX timeout, or OS display mode-set failure cannot be ruled out from sink logs alone.",
-      "title": "PC / Source Blind Spot (GPU TDR or OS Mode-Set Unverified)",
+      "summary": "Nothing from the PC or player is in this log, so a graphics driver reset or a failed mode change there cannot be ruled out.",
+      "title": "The log does not show what the PC did",
     },
     {
       "canRuleOut": true,
@@ -4328,8 +4328,8 @@ exports[`golden sample hpd-storm analysis 1`] = `
       ],
       "id": "H-NULL-CHECK",
       "kind": "null-check",
-      "summary": "Repeated failure events (8 verified lines) without full-mode video recovery rule out a normal handshake.",
-      "title": "Benign / Normal Handshake Ruled Out",
+      "summary": "Repeated failure events (8 log lines), and the picture did not come back in full.",
+      "title": "This is not a normal connection",
     },
   ],
   "lastOk": null,
@@ -4508,7 +4508,7 @@ exports[`golden sample hpd-storm enriched diagnostics 1`] = `
 {
   "bandwidth": {
     "actionAdvice": null,
-    "deepColorOffSuspect": false,
+    "deepColorOffSuspect": null,
     "features": {
       "dsc1p2": false,
       "hdr10": false,
@@ -4516,30 +4516,8 @@ exports[`golden sample hpd-storm enriched diagnostics 1`] = `
       "modelName": "Plover32-QHD",
       "vrr": null,
     },
-    "requested": {
-      "bpc": 8,
-      "colorFormat": "RGB",
-      "height": 1440,
-      "hz": 60,
-      "mode": "2560x1440@60",
-      "payloadGbps": 5.84,
-      "pixelClockMhz": 243.17,
-      "requiredSpec": "HDMI 1.4",
-      "tmdsGbps": 7.3,
-      "width": 2560,
-    },
-    "requested10bpc": {
-      "bpc": 10,
-      "colorFormat": "RGB",
-      "height": 1440,
-      "hz": 60,
-      "mode": "2560x1440@60",
-      "payloadGbps": 7.3,
-      "pixelClockMhz": 243.17,
-      "requiredSpec": "HDMI 1.4",
-      "tmdsGbps": 9.13,
-      "width": 2560,
-    },
+    "requested": null,
+    "requested10bpc": null,
     "sinkSpec": {
       "fromEdid": false,
       "id": "unknown",
@@ -4547,7 +4525,7 @@ exports[`golden sample hpd-storm enriched diagnostics 1`] = `
       "maxClockMhz": null,
       "maxGbps": null,
     },
-    "verdictHeadline": "Not enough display information to check this video mode.",
+    "verdictHeadline": "The log does not show which video mode was requested.",
   },
   "edid": {
     "baseChecksumOk": true,
@@ -4606,7 +4584,7 @@ exports[`golden sample hpd-storm enriched diagnostics 1`] = `
       "causes": [
         "Poor connector contact",
         "Faulty cable",
-        "Unstable sink power",
+        "Unstable display power",
       ],
       "evidenceLines": [
         4,
@@ -4631,8 +4609,8 @@ exports[`golden sample hpd-storm enriched diagnostics 1`] = `
       "evidenceLines": [],
       "id": "H-PC-BLINDSPOT",
       "kind": "pc-blindspot",
-      "summary": "Zero SRC events were captured in this log. A host GPU driver reset (TDR), source TX timeout, or OS display mode-set failure cannot be ruled out from sink logs alone.",
-      "title": "PC / Source Blind Spot (GPU TDR or OS Mode-Set Unverified)",
+      "summary": "Nothing from the PC or player is in this log, so a graphics driver reset or a failed mode change there cannot be ruled out.",
+      "title": "The log does not show what the PC did",
     },
     {
       "canRuleOut": true,
@@ -4648,8 +4626,8 @@ exports[`golden sample hpd-storm enriched diagnostics 1`] = `
       ],
       "id": "H-NULL-CHECK",
       "kind": "null-check",
-      "summary": "Repeated failure events (8 verified lines) without full-mode video recovery rule out a normal handshake.",
-      "title": "Benign / Normal Handshake Ruled Out",
+      "summary": "Repeated failure events (8 log lines), and the picture did not come back in full.",
+      "title": "This is not a normal connection",
     },
   ],
   "pinChecks": [
@@ -4696,15 +4674,15 @@ exports[`golden sample hpd-storm enriched diagnostics 1`] = `
   ],
   "reproRecipe": {
     "failOffsetSec": null,
-    "frequency": "Not specified (repeat 5x if intermittent)",
+    "frequency": null,
     "lines": [
-      "1. Target Chain: MiniPC-Quail → CEC-Blocking Gender / Pin 13 Open → Plover32-QHD (HDMI1) · FW 1.15",
-      "2. Mode & Feature Load: 2560x1440@60 (243.17 MHz / 7.3 Gbps) · HDR10:No · VRR:No · DSC:No",
-      "3. Trigger & Timing: Cold boot / Hot-plug attach · Frequency: Not specified (repeat 5x if intermittent)",
-      "4. Expected Failure Signature: HPD Storm",
-      "5. A/B Isolation Step: Retry with a different certified cable",
+      "1. Connection: MiniPC-Quail → CEC-Blocking Gender / Pin 13 Open → Plover32-QHD (HDMI1) · FW 1.15",
+      "2. Video mode: Not in the log",
+      "3. When: Display connected",
+      "4. Expected result: HPD Storm",
+      "5. Compare: Retry with a different certified cable",
     ],
-    "trigger": "Cold boot / Hot-plug attach",
+    "trigger": "Display connected",
   },
   "topology": {
     "cable": {
@@ -5083,7 +5061,7 @@ L12  14:05:01.600 SNK HPD state=LOW pwr_5v=LOW",
               {
                 "content": [
                   {
-                    "text": "Not enough display information to check this video mode.",
+                    "text": "The log does not show which video mode was requested.",
                     "type": "text",
                   },
                 ],
@@ -5303,7 +5281,7 @@ L12  14:05:01.600 SNK HPD state=LOW pwr_5v=LOW",
                 {
                   "content": [
                     {
-                      "text": "Unstable sink power",
+                      "text": "Unstable display power",
                       "type": "text",
                     },
                   ],
@@ -5353,7 +5331,7 @@ L12  14:05:01.600 SNK HPD state=LOW pwr_5v=LOW",
                 {
                   "content": [
                     {
-                      "text": "Not enough display information to check this video mode.",
+                      "text": "The log does not show which video mode was requested.",
                       "type": "text",
                     },
                   ],
@@ -5555,7 +5533,7 @@ L12  14:05:01.600 SNK HPD state=LOW pwr_5v=LOW",
                 {
                   "content": [
                     {
-                      "text": "Retry on another HDMI port of the sink",
+                      "text": "Retry on another HDMI port of the display",
                       "type": "text",
                     },
                   ],
@@ -5569,7 +5547,7 @@ L12  14:05:01.600 SNK HPD state=LOW pwr_5v=LOW",
                 {
                   "content": [
                     {
-                      "text": "Plug the sink directly into a wall outlet and retry",
+                      "text": "Plug the display directly into a wall outlet and retry",
                       "type": "text",
                     },
                   ],
@@ -5599,11 +5577,11 @@ L12  14:05:01.600 SNK HPD state=LOW pwr_5v=LOW",
           },
           "content": [
             {
-              "text": "1. Target Chain: MiniPC-Quail → CEC-Blocking Gender / Pin 13 Open → Plover32-QHD (HDMI1) · FW 1.15
-2. Mode & Feature Load: 2560x1440@60 (243.17 MHz / 7.3 Gbps) · HDR10:No · VRR:No · DSC:No
-3. Trigger & Timing: Cold boot / Hot-plug attach · Frequency: Not specified (repeat 5x if intermittent)
-4. Expected Failure Signature: HPD Storm
-5. A/B Isolation Step: Retry with a different certified cable",
+              "text": "1. Connection: MiniPC-Quail → CEC-Blocking Gender / Pin 13 Open → Plover32-QHD (HDMI1) · FW 1.15
+2. Video mode: Not in the log
+3. When: Display connected
+4. Expected result: HPD Storm
+5. Compare: Retry with a different certified cable",
               "type": "text",
             },
           ],
@@ -5713,16 +5691,16 @@ exports[`golden sample normal analysis 1`] = `
       ],
       "id": "H-PC-BLINDSPOT",
       "kind": "pc-blindspot",
-      "summary": "Source actively negotiated mode transitions across the handshake, ruling out a full host OS hang or unresponsive GPU driver.",
-      "title": "PC / Source Hang Ruled Out by Active Host Transitions",
+      "summary": "The PC kept changing modes after the failure, so it was not frozen and its graphics driver was still responding.",
+      "title": "The PC did not freeze",
     },
     {
       "canRuleOut": false,
       "evidenceLines": [],
       "id": "H-NULL-CHECK",
       "kind": "null-check",
-      "summary": "Connection reached stable VIDEO ON with zero rule violations; no hardware or firmware defect is indicated.",
-      "title": "Normal Handshake (No Protocol Fault)",
+      "summary": "The picture came on and stayed on. Nothing points to a hardware or firmware fault.",
+      "title": "No problem found",
     },
   ],
   "lastOk": "video",
@@ -5958,16 +5936,16 @@ exports[`golden sample normal enriched diagnostics 1`] = `
       ],
       "id": "H-PC-BLINDSPOT",
       "kind": "pc-blindspot",
-      "summary": "Source actively negotiated mode transitions across the handshake, ruling out a full host OS hang or unresponsive GPU driver.",
-      "title": "PC / Source Hang Ruled Out by Active Host Transitions",
+      "summary": "The PC kept changing modes after the failure, so it was not frozen and its graphics driver was still responding.",
+      "title": "The PC did not freeze",
     },
     {
       "canRuleOut": false,
       "evidenceLines": [],
       "id": "H-NULL-CHECK",
       "kind": "null-check",
-      "summary": "Connection reached stable VIDEO ON with zero rule violations; no hardware or firmware defect is indicated.",
-      "title": "Normal Handshake (No Protocol Fault)",
+      "summary": "The picture came on and stayed on. Nothing points to a hardware or firmware fault.",
+      "title": "No problem found",
     },
   ],
   "pinChecks": [
@@ -6014,15 +5992,15 @@ exports[`golden sample normal enriched diagnostics 1`] = `
   ],
   "reproRecipe": {
     "failOffsetSec": null,
-    "frequency": "Not specified (repeat 5x if intermittent)",
+    "frequency": null,
     "lines": [
-      "1. Target Chain: Laptop-Wren14 → Direct HDMI-to-HDMI → Kite27-UHD120 (HDMI1) · FW 1.09",
-      "2. Mode & Feature Load: 3840x2160@120 (1188 MHz / 35.64 Gbps) · HDR10:Yes · VRR:48-120Hz · DSC:Yes",
-      "3. Trigger & Timing: Sleep / Standby resume · Frequency: Not specified (repeat 5x if intermittent)",
-      "4. Expected Failure Signature: normal",
-      "5. A/B Isolation Step: Compare certified HDMI 2.1 cable vs 4K60 8bpc fallback.",
+      "1. Connection: Laptop-Wren14 → Direct HDMI-to-HDMI → Kite27-UHD120 (HDMI1) · FW 1.09",
+      "2. Video mode: 3840x2160@120 (1188 MHz, about 35.64 Gbps at 8-bit RGB) · Display supports HDR10, VRR 48-120 Hz, DSC",
+      "3. When: Resume from sleep",
+      "4. Expected result: normal",
+      "5. Compare: Repeat with another cable and change nothing else.",
     ],
-    "trigger": "Sleep / Standby resume",
+    "trigger": "Resume from sleep",
   },
   "topology": {
     "cable": {
@@ -6397,8 +6375,8 @@ exports[`golden sample pc-driver-reset analysis 1`] = `
   "hits": [
     {
       "causes": [
-        "Graphics driver reset or timeout on the source",
-        "Source driver or firmware regression",
+        "Graphics driver reset or timeout on the PC",
+        "Driver or firmware regression on the PC or player",
       ],
       "condition": "A source (SRC) ERROR followed within 5s by video off or hot-plug low, or the same source error twice",
       "evidence": [
@@ -6431,8 +6409,8 @@ exports[`golden sample pc-driver-reset analysis 1`] = `
     {
       "canRuleOut": false,
       "causes": [
-        "Graphics driver reset or timeout on the source",
-        "Source driver or firmware regression",
+        "Graphics driver reset or timeout on the PC",
+        "Driver or firmware regression on the PC or player",
       ],
       "evidenceLines": [
         5,
@@ -6454,8 +6432,8 @@ exports[`golden sample pc-driver-reset analysis 1`] = `
       ],
       "id": "H-PC-BLINDSPOT",
       "kind": "pc-blindspot",
-      "summary": "The source logged a graphics driver error right before the picture or connection dropped, so the source side is implicated rather than ruled out.",
-      "title": "Source Reported the Failure (Graphics Driver Error)",
+      "summary": "The error came right before the picture or connection dropped, so the PC side is a likely cause.",
+      "title": "The PC reported a graphics driver error",
     },
     {
       "canRuleOut": true,
@@ -6465,8 +6443,8 @@ exports[`golden sample pc-driver-reset analysis 1`] = `
       ],
       "id": "H-NULL-CHECK",
       "kind": "null-check",
-      "summary": "Repeated failure events (2 verified lines) without full-mode video recovery rule out a normal handshake.",
-      "title": "Benign / Normal Handshake Ruled Out",
+      "summary": "Repeated failure events (2 log lines), and the picture did not come back in full.",
+      "title": "This is not a normal connection",
     },
   ],
   "lastOk": null,
@@ -6564,30 +6542,8 @@ exports[`golden sample pc-driver-reset enriched diagnostics 1`] = `
       "modelName": null,
       "vrr": null,
     },
-    "requested": {
-      "bpc": 8,
-      "colorFormat": "RGB",
-      "height": 2160,
-      "hz": 60,
-      "mode": "3840x2160@60",
-      "payloadGbps": 14.26,
-      "pixelClockMhz": 594,
-      "requiredSpec": "HDMI 2.0",
-      "tmdsGbps": 17.82,
-      "width": 3840,
-    },
-    "requested10bpc": {
-      "bpc": 10,
-      "colorFormat": "RGB",
-      "height": 2160,
-      "hz": 60,
-      "mode": "3840x2160@60",
-      "payloadGbps": 17.82,
-      "pixelClockMhz": 594,
-      "requiredSpec": "HDMI 2.1 (FRL)",
-      "tmdsGbps": 22.27,
-      "width": 3840,
-    },
+    "requested": null,
+    "requested10bpc": null,
     "sinkSpec": {
       "fromEdid": false,
       "id": "unknown",
@@ -6595,7 +6551,7 @@ exports[`golden sample pc-driver-reset enriched diagnostics 1`] = `
       "maxClockMhz": null,
       "maxGbps": null,
     },
-    "verdictHeadline": "Not enough display information to check this video mode.",
+    "verdictHeadline": "The log does not show which video mode was requested.",
   },
   "edid": null,
   "effectiveLog": "# capture=pc-windows
@@ -6620,8 +6576,8 @@ exports[`golden sample pc-driver-reset enriched diagnostics 1`] = `
     {
       "canRuleOut": false,
       "causes": [
-        "Graphics driver reset or timeout on the source",
-        "Source driver or firmware regression",
+        "Graphics driver reset or timeout on the PC",
+        "Driver or firmware regression on the PC or player",
       ],
       "evidenceLines": [
         5,
@@ -6643,8 +6599,8 @@ exports[`golden sample pc-driver-reset enriched diagnostics 1`] = `
       ],
       "id": "H-PC-BLINDSPOT",
       "kind": "pc-blindspot",
-      "summary": "The source logged a graphics driver error right before the picture or connection dropped, so the source side is implicated rather than ruled out.",
-      "title": "Source Reported the Failure (Graphics Driver Error)",
+      "summary": "The error came right before the picture or connection dropped, so the PC side is a likely cause.",
+      "title": "The PC reported a graphics driver error",
     },
     {
       "canRuleOut": true,
@@ -6654,8 +6610,8 @@ exports[`golden sample pc-driver-reset enriched diagnostics 1`] = `
       ],
       "id": "H-NULL-CHECK",
       "kind": "null-check",
-      "summary": "Repeated failure events (2 verified lines) without full-mode video recovery rule out a normal handshake.",
-      "title": "Benign / Normal Handshake Ruled Out",
+      "summary": "Repeated failure events (2 log lines), and the picture did not come back in full.",
+      "title": "This is not a normal connection",
     },
   ],
   "pinChecks": [
@@ -6701,16 +6657,16 @@ exports[`golden sample pc-driver-reset enriched diagnostics 1`] = `
     },
   ],
   "reproRecipe": {
-    "failOffsetSec": null,
-    "frequency": "Not specified (repeat 5x if intermittent)",
+    "failOffsetSec": 2.49,
+    "frequency": null,
     "lines": [
-      "1. Target Chain: Laptop-Wren14 → Direct HDMI-to-HDMI → Monitor-Kite27 (HDMI)",
-      "2. Mode & Feature Load: 3840x2160@60 (594 MHz / 17.82 Gbps) · HDR10:No · VRR:No · DSC:No",
-      "3. Trigger & Timing: Sleep / Standby resume · Frequency: Not specified (repeat 5x if intermittent)",
-      "4. Expected Failure Signature: Source Graphics Driver Reset (DISPLAY_DRIVER_RESET)",
-      "5. A/B Isolation Step: Check the graphics driver version and whether it changed recently",
+      "1. Connection: Laptop-Wren14 → Direct HDMI-to-HDMI → Monitor-Kite27 (HDMI)",
+      "2. Video mode: Not in the log",
+      "3. When: Resume from sleep · Fails 2.49s after the resume from sleep",
+      "4. Expected result: Source Graphics Driver Reset (DISPLAY_DRIVER_RESET)",
+      "5. Compare: Check the graphics driver version and whether it changed recently",
     ],
-    "trigger": "Sleep / Standby resume",
+    "trigger": "Resume from sleep",
   },
   "topology": {
     "cable": {
@@ -6963,7 +6919,7 @@ L6  23:58:21.300 SRC ERROR code=DISPLAY_DRIVER_RESET",
               {
                 "content": [
                   {
-                    "text": "Not enough display information to check this video mode.",
+                    "text": "The log does not show which video mode was requested.",
                     "type": "text",
                   },
                 ],
@@ -7155,7 +7111,7 @@ L6  23:58:21.300 SRC ERROR code=DISPLAY_DRIVER_RESET",
                 {
                   "content": [
                     {
-                      "text": "Graphics driver reset or timeout on the source",
+                      "text": "Graphics driver reset or timeout on the PC",
                       "type": "text",
                     },
                   ],
@@ -7169,7 +7125,7 @@ L6  23:58:21.300 SRC ERROR code=DISPLAY_DRIVER_RESET",
                 {
                   "content": [
                     {
-                      "text": "Source driver or firmware regression",
+                      "text": "Driver or firmware regression on the PC or player",
                       "type": "text",
                     },
                   ],
@@ -7213,7 +7169,7 @@ L6  23:58:21.300 SRC ERROR code=DISPLAY_DRIVER_RESET",
                 {
                   "content": [
                     {
-                      "text": "Not enough display information to check this video mode.",
+                      "text": "The log does not show which video mode was requested.",
                       "type": "text",
                     },
                   ],
@@ -7431,11 +7387,11 @@ L6  23:58:21.300 SRC ERROR code=DISPLAY_DRIVER_RESET",
           },
           "content": [
             {
-              "text": "1. Target Chain: Laptop-Wren14 → Direct HDMI-to-HDMI → Monitor-Kite27 (HDMI)
-2. Mode & Feature Load: 3840x2160@60 (594 MHz / 17.82 Gbps) · HDR10:No · VRR:No · DSC:No
-3. Trigger & Timing: Sleep / Standby resume · Frequency: Not specified (repeat 5x if intermittent)
-4. Expected Failure Signature: Source Graphics Driver Reset (DISPLAY_DRIVER_RESET)
-5. A/B Isolation Step: Check the graphics driver version and whether it changed recently",
+              "text": "1. Connection: Laptop-Wren14 → Direct HDMI-to-HDMI → Monitor-Kite27 (HDMI)
+2. Video mode: Not in the log
+3. When: Resume from sleep · Fails 2.49s after the resume from sleep
+4. Expected result: Source Graphics Driver Reset (DISPLAY_DRIVER_RESET)
+5. Compare: Check the graphics driver version and whether it changed recently",
               "type": "text",
             },
           ],

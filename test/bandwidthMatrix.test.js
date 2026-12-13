@@ -8,6 +8,8 @@ import {
 import { extractEdidFromEvents, parseEdidHex, synthesizeEdidHex } from '../src/core/analysis/edid';
 import { parseLog } from '../src/core/analysis/parser';
 import { deriveTopologyAndCable } from '../src/core/analysis/signalTelemetry';
+import { analyzeAndValidate } from '../src/core/analysis';
+import { deriveEnrichedAnalysis } from '../src/core/analysis/enriched';
 import { SAMPLES } from '../src/data/samples';
 
 describe('calculateModeBandwidth', () => {
@@ -74,7 +76,7 @@ describe('evaluateBandwidthAndCompatibility', () => {
       topology,
     });
 
-    expect(bw.actionAdvice).toContain('Ultra High Speed HDMI 2.1');
+    expect(bw.actionAdvice).toContain('certified Ultra High Speed');
   });
 
   it('warns that cable swap will not fix an HDMI 1.4-capped port and flags Deep Color OSD when 4K EDID lacks HF-VSDB', () => {
@@ -131,11 +133,51 @@ describe('buildLabReproRecipe', () => {
       edid,
     });
 
-    expect(recipe.trigger).toContain('Sleep / Standby resume');
+    expect(recipe.trigger).toContain('Resume from sleep');
     expect(recipe.lines).toHaveLength(5);
     expect(recipe.lines[0]).toContain('Kite27-UHD120');
-    expect(recipe.lines[1]).toContain('HDR10:Yes');
-    expect(recipe.lines[1]).toContain('VRR:48-120Hz');
-    expect(recipe.lines[2]).toContain('Fails 1.1s after sequence start');
+    expect(recipe.lines[1]).toContain('Display supports HDR10');
+    expect(recipe.lines[1]).toContain('VRR 48-120 Hz');
+    // No starting point was passed in, so no timing is claimed.
+    expect(recipe.lines[2]).not.toContain('Fails');
+  });
+});
+
+describe('values without a basis', () => {
+  const failing = SAMPLES.find((s) => s.id === 'frl-fallback').log;
+  const derive = (log) => deriveEnrichedAnalysis(analyzeAndValidate(log), log);
+
+  it('does not tell a user with a certified cable to buy one', () => {
+    const log = failing.replace(/cable="[^"]*"/, 'cable="Ultra High Speed"');
+    const analysis = analyzeAndValidate(log);
+    const enriched = deriveEnrichedAnalysis(analysis, log);
+    const said = [
+      enriched.bandwidth.actionAdvice,
+      enriched.topology.cable.summary,
+      ...analysis.hits.flatMap((hit) => [...hit.causes, ...hit.repro]),
+      ...enriched.hypotheses.map((h) => h.title),
+    ].join(' | ');
+    expect(said).toContain('second certified cable');
+    expect(said).not.toMatch(/not Ultra High Speed certified|Non-Certified|uncertified/i);
+  });
+
+  it('does not assume a video mode or a repeat count the log does not give', () => {
+    const log = failing
+      .split('\n')
+      .filter((line) => !line.includes('MODE_REQUEST'))
+      .join('\n');
+    const { bandwidth, reproRecipe } = derive(log);
+    expect(bandwidth.requested).toBeNull();
+    expect(bandwidth.actionAdvice).toBeNull();
+    expect(reproRecipe.lines[1]).toContain('Video mode: Not in the log');
+    expect(reproRecipe.lines.join(' ')).not.toMatch(/3840x2160@60|repeat 5x/);
+  });
+
+  it('times the failure from the same starting point as the first failure line', () => {
+    const analysis = analyzeAndValidate(failing);
+    const { errorLocation, reproRecipe } = deriveEnrichedAnalysis(analysis, failing);
+    expect(reproRecipe.lines[2]).toContain(
+      `Fails ${errorLocation.trigger.seconds}s after the ${errorLocation.trigger.label}`,
+    );
   });
 });

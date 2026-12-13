@@ -55,3 +55,6 @@ export const CABLE_STATUS = {
   SUSPECT: 'suspect',
   OK: 'ok',
 };
+
+/** The cable the user (or the log) declares is already a certified Ultra High Speed one. */
+export const isCertifiedCable = (header) => /ultra high speed/i.test(header?.cable ?? '');

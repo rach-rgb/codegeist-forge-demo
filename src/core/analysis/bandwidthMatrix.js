@@ -1,3 +1,4 @@
+import { isCertifiedCable } from '../constant/hardware';
 import { DEFAULT_MODE, FRL_GBPS, FRL_MAX_GBPS, HDMI_ID, TMDS_LIMIT } from '../constant/hdmi';
 import { RULE_ID } from '../constant/rules';
 
@@ -173,6 +174,18 @@ export function evaluateEdidModes(edid) {
   return { sinkSpec, modes };
 }
 
+/** The log records no video mode request, so none is assumed. */
+const NO_MODE_HEADLINE = 'The log does not show which video mode was requested.';
+
+/** What to do about the cable after a failed high-speed link, going by what is declared about it. */
+function cableAdviceFor(header) {
+  if (isCertifiedCable(header))
+    return 'The cable is labeled Ultra High Speed. Try a second certified cable and another port, and remove any adapter.';
+  if (/high speed/i.test(header.cable ?? ''))
+    return `The cable is labeled ${header.cable}, which is not rated for this mode. Use a certified Ultra High Speed HDMI cable.`;
+  return 'Try a certified Ultra High Speed HDMI cable (48 Gbps).';
+}
+
 /**
  * Evaluates whether the requested video mode fits the display's advertised limits.
  * actionAdvice is null when no change is needed.
@@ -181,18 +194,15 @@ export function evaluateBandwidthAndCompatibility({
   analysis = {},
   events = [],
   edid = null,
+  header = {},
 } = {}) {
-  const modeStr =
-    analysis.requestedMode ||
-    (edid?.preferredTiming
-      ? `${edid.preferredTiming.width}x${edid.preferredTiming.height}@60`
-      : DEFAULT_MODE);
+  const modeStr = analysis.requestedMode ?? null;
 
   const hdrActive = Boolean(edid?.hdr?.hdr10 || edid?.hdr?.hlg);
   const dscSupported = Boolean(edid?.dsc1p2);
 
-  const req8 = calculateModeBandwidth({ mode: modeStr, bpc: 8, colorFormat: 'RGB' });
-  const req10 = calculateModeBandwidth({ mode: modeStr, bpc: 10, colorFormat: 'RGB' });
+  const req8 = modeStr && calculateModeBandwidth({ mode: modeStr, bpc: 8, colorFormat: 'RGB' });
+  const req10 = modeStr && calculateModeBandwidth({ mode: modeStr, bpc: 10, colorFormat: 'RGB' });
   const sinkSpec = inferSinkSpec(edid, events);
   const hitIds = (analysis.hits ?? []).map((h) => h.id);
 
@@ -203,7 +213,7 @@ export function evaluateBandwidthAndCompatibility({
     sinkSpec.id === HDMI_ID.V1_4;
 
   const fits = fitsSink(req8, sinkSpec);
-  let verdictHeadline = DEFAULT_HEADLINE[fits];
+  let verdictHeadline = req8 ? DEFAULT_HEADLINE[fits] : NO_MODE_HEADLINE;
   let actionAdvice = null;
 
   if (req8) {
@@ -220,9 +230,8 @@ export function evaluateBandwidthAndCompatibility({
       sinkSpec.id === HDMI_ID.V2_1 &&
       req8.tmdsGbps > LIM20.gbps
     ) {
-      verdictHeadline = `Requested ${req8.mode} (${req8.pixelClockMhz} MHz, ${req8.tmdsGbps} Gbps) requires HDMI 2.1 (>18 Gbps). Sink supports ${sinkSpec.label}, but link failed at FRL training.`;
-      actionAdvice =
-        'Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.';
+      verdictHeadline = `Requested ${req8.mode} needs HDMI 2.1: about ${req8.tmdsGbps} Gbps, estimated for 8-bit RGB. The display supports ${sinkSpec.label}.`;
+      actionAdvice = cableAdviceFor(header);
     } else if (
       hdrActive &&
       req10 &&
@@ -262,27 +271,20 @@ export function buildLabReproRecipe({
   topology = null,
   bandwidth = null,
   edid = null,
+  errorLocation = null,
 } = {}) {
   const hasResume = events.some((e) => e.type === 'RESUME');
   const hasHdcp = events.some((e) => e.type === 'HDCP_AUTH');
   const hasModeReq = events.some((e) => e.type === 'MODE_REQUEST');
 
-  let trigger = 'Cold boot / Hot-plug attach';
-  if (hasResume) trigger = 'Sleep / Standby resume';
-  else if (hasHdcp) trigger = 'Protected content / HDCP handshake start';
-  else if (hasModeReq)
-    trigger = `Display mode / refresh switch (${analysis.requestedMode ?? 'requested timing'})`;
+  let trigger = events.some((e) => e.type === 'HPD') ? 'Display connected' : 'Not in the log';
+  if (hasResume) trigger = 'Resume from sleep';
+  else if (hasHdcp) trigger = 'Protected content start';
+  else if (hasModeReq) trigger = 'Display mode or refresh rate change';
 
-  let failOffsetSec = null;
-  if (events.length >= 2) {
-    const firstMs = events[0].timeMs;
-    const failEvt = events.find(
-      (e) => e.attrs?.result && String(e.attrs.result).toUpperCase() !== 'OK',
-    );
-    if (failEvt && failEvt.timeMs >= firstMs) {
-      failOffsetSec = Number(((failEvt.timeMs - firstMs) / 1000).toFixed(2));
-    }
-  }
+  // The same moment and starting point as the "First failure" line on the screen.
+  const since = errorLocation?.trigger;
+  const failsAfter = since ? ` · Fails ${since.seconds}s after the ${since.label}` : '';
 
   const sinkModel = edid?.modelName || topology?.sink?.name || 'Unspecified Sink';
   const primary = analysis.hits?.[0];
@@ -299,18 +301,39 @@ export function buildLabReproRecipe({
     ),
   ].slice(0, 4);
 
-  const frequency = header.frequency || 'Not specified (repeat 5x if intermittent)';
+  const frequency = header.frequency || null;
+
+  const requested = bandwidth?.requested;
+  const features = bandwidth?.features;
+  const supported = [
+    features?.hdr10 ? 'HDR10' : null,
+    features?.vrr ? `VRR ${features.vrr.minHz}-${features.vrr.maxHz} Hz` : null,
+    features?.dsc1p2 ? 'DSC' : null,
+  ].filter(Boolean);
+  const modeText = requested
+    ? `${requested.mode} (${requested.pixelClockMhz} MHz, about ${requested.tmdsGbps} Gbps at 8-bit RGB)`
+    : 'Not in the log';
+
+  // After a failed high-speed link the advice is already the next step, so the recipe asks for a comparison.
+  const linkFailed = (analysis.hits ?? []).some(
+    (h) => h.id === RULE_ID.NO_VIDEO_AFTER_FRL || h.id === RULE_ID.TMDS_FALLBACK,
+  );
+  const compare = linkFailed
+    ? 'Repeat with another certified Ultra High Speed cable and change nothing else.'
+    : (bandwidth?.actionAdvice ??
+      primary?.repro?.[0] ??
+      'Repeat with another cable and change nothing else.');
 
   return {
     trigger,
     frequency,
-    failOffsetSec,
+    failOffsetSec: since?.seconds ?? null,
     lines: [
-      `1. Target Chain: ${topology?.source?.name ?? 'Source'} → ${topology?.connectionPath ?? 'Direct'} → ${sinkModel}${header.port ? ` (${header.port})` : ''}${header.sink_fw ? ` · FW ${header.sink_fw}` : ''}`,
-      `2. Mode & Feature Load: ${bandwidth?.requested?.mode ?? analysis.requestedMode ?? 'Default'} (${bandwidth?.requested?.pixelClockMhz ?? '?'} MHz / ${bandwidth?.requested?.tmdsGbps ?? '?'} Gbps) · HDR10:${bandwidth?.features?.hdr10 ? 'Yes' : 'No'} · VRR:${bandwidth?.features?.vrr ? `${bandwidth.features.vrr.minHz}-${bandwidth.features.vrr.maxHz}Hz` : 'No'} · DSC:${bandwidth?.features?.dsc1p2 ? 'Yes' : 'No'}`,
-      `3. Trigger & Timing: ${trigger} · Frequency: ${frequency}${header.timing ? ` · When: ${header.timing}` : ''}${failOffsetSec !== null ? ` · Fails ${failOffsetSec}s after sequence start` : ''}`,
-      `4. Expected Failure Signature: ${primary?.title ?? analysis.verdict}${failCodes.length ? ` (${failCodes.join(', ')})` : ''}`,
-      `5. A/B Isolation Step: ${bandwidth?.actionAdvice ?? primary?.repro?.[0] ?? 'Compare certified HDMI 2.1 cable vs 4K60 8bpc fallback.'}`,
+      `1. Connection: ${topology?.source?.name ?? 'Source'} → ${topology?.connectionPath ?? 'Direct'} → ${sinkModel}${header.port ? ` (${header.port})` : ''}${header.sink_fw ? ` · FW ${header.sink_fw}` : ''}`,
+      `2. Video mode: ${modeText}${supported.length ? ` · Display supports ${supported.join(', ')}` : ''}`,
+      `3. When: ${trigger}${frequency ? ` · How often: ${frequency}` : ''}${header.timing ? ` · Usually: ${header.timing}` : ''}${failsAfter}`,
+      `4. Expected result: ${primary?.title ?? analysis.verdict}${failCodes.length ? ` (${failCodes.join(', ')})` : ''}`,
+      `5. Compare: ${compare}`,
     ],
   };
 }
