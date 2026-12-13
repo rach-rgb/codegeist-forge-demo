@@ -9,6 +9,7 @@ import {
   Stack,
   Text,
 } from '@forge/react';
+import { GateProblems } from './GateProblems';
 import { GUIDE_KIND, GUIDE_TITLES, PROGRESS_STEPS } from '../core/constant/gateGuide';
 
 /**
@@ -75,27 +76,39 @@ const progressItems = (route) =>
     status: i === 0 ? 'current' : 'unvisited',
   }));
 
-const Progress = ({ route }) => (
-  <Stack space="space.100">
-    <ProgressTracker label="How your report is handled" items={progressItems(route)} />
-    {route.decision === 'add' && route.duplicateKey ? (
-      <Text>
-        Your report joins {ticketLink(route.duplicateKey, route.duplicateUrl)}, which is already
-        open with {plural(route.duplicateCount, 'similar ticket')}.
-      </Text>
-    ) : (
+const Progress = ({ route }) => {
+  // 기존 티켓에 합류하면 그 티켓의 담당과 상태를 그대로 따르므로 새 처리 단계를 보여 주지 않습니다.
+  if (route.decision === 'add' && route.duplicateKey) {
+    return (
+      <Stack space="space.100">
+        <Text>
+          Your report joins {ticketLink(route.duplicateKey, route.duplicateUrl)}
+          {route.duplicateStatus ? ` (${route.duplicateStatus})` : ''}. It keeps its current owner.
+        </Text>
+        {route.otherOpenCount > 0 && (
+          <Text>
+            {`${plural(route.otherOpenCount, 'other similar ticket')} ${route.otherOpenCount === 1 ? 'is' : 'are'} open too.`}
+          </Text>
+        )}
+      </Stack>
+    );
+  }
+  return (
+    <Stack space="space.100">
+      <ProgressTracker label="How your report is handled" items={progressItems(route)} />
       <Text>{route.text}.</Text>
-    )}
-    <Text>
-      {route.teamName
-        ? `It goes to ${route.teamName}${route.assigneeName ? `, most likely to ${route.assigneeName}` : ''}.`
-        : "No team is linked to this project, so it goes to the project's triage queue."}
-    </Text>
-  </Stack>
-);
+      <Text>
+        {route.teamName
+          ? `It goes to ${route.teamName}${route.assigneeName ? `, most likely to ${route.assigneeName}` : ''}.`
+          : 'No team is linked to this project yet.'}
+      </Text>
+    </Stack>
+  );
+};
 
 export const GateGuide = ({ guide }) => (
   <Stack space="space.200">
+    <GateProblems problems={guide.problems} />
     {(guide.kind === GUIDE_KIND.PROVEN || guide.kind === GUIDE_KIND.FIXED) && (
       <FixCard guide={guide} />
     )}

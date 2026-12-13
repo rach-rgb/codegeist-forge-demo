@@ -73,7 +73,8 @@ describe('buildGateGuide', () => {
         assigneeName: 'Kim',
         duplicateKey: 'NQ-12',
         duplicateUrl: 'https://x/NQ-12',
-        duplicateCount: 2,
+        duplicateStatus: 'In Progress',
+        otherOpenCount: 1,
       },
     });
   });
@@ -115,10 +116,19 @@ describe('buildGateFlow', () => {
     expect(flow.boxes.map((b) => b.id)).toEqual(['log', 'similar', 'causes', 'fixers', 'route']);
     expect(flow.boxes[1]).toMatchObject({ big: '2 open', kind: 'filled' });
     expect(flow.boxes[3]).toMatchObject({ big: 'Kim', sub: 'Kim ×4 · Lee ×2' });
-    expect(flow.boxes[4]).toMatchObject({ big: 'Display Firmware Team', kind: 'result' });
+    expect(flow.boxes[4]).toMatchObject({
+      big: 'NQ-12',
+      sub: 'In Progress · Join ticket',
+      kind: 'result',
+    });
     expect(flow.captions[0]).toContain('2 open tickets');
     expect(flow.captions[0]).toContain('via Teamwork Graph');
-    expect(flow.captions.at(-1)).toContain('Join ticket');
+    expect(flow.captions).toContain('7 resolved tickets were found for the same step.');
+    expect(flow.captions).toContain('Kim fixed 4 similar tickets before.');
+    expect(flow.captions).toContain('The closest known cause is Sink firmware below 1.09.');
+    expect(flow.captions.at(-1)).toBe(
+      'Recommended: Join ticket NQ-12. It keeps its current owner.',
+    );
     expect(flow.reason).toBe('An open ticket exists.');
     expect(flow.evidence.map((g) => g.title)).toEqual([
       'Open tickets',
@@ -153,11 +163,62 @@ describe('buildGateFlow', () => {
   it('escapes names in the SVG', () => {
     const flow = buildGateFlow(
       analysis,
-      gate({ teams: [{ id: 't1', name: '<b>"Team" & co</b>' }] }),
+      gate({
+        recommendation: { decision: 'new', teamId: 't1' },
+        teams: [{ id: 't1', name: '<b>"Team" & co</b>' }],
+      }),
     );
     const svg = buildGateFlowSvg(flow);
     expect(svg).toContain('&lt;b&gt;');
     expect(svg).not.toContain('<b>');
     expect(svg.startsWith('<svg')).toBe(true);
+  });
+});
+
+describe('failed searches and cause choice', () => {
+  const failed = gate({
+    duplicates: {
+      source: null,
+      items: [],
+      note: 'Could not check this project for open duplicates.',
+    },
+    history: { items: [], resolvers: [], note: 'Could not load the resolution history.' },
+    knownCauses: { items: [], causes: 0, cases: 0, note: 'Could not load the known causes.' },
+  });
+
+  it('reports failed searches in both tabs instead of showing them as nothing found', () => {
+    const guide = buildGateGuide(analysis, failed);
+    const flow = buildGateFlow(analysis, failed);
+    expect(guide.problems).toHaveLength(3);
+    expect(flow.problems).toEqual(guide.problems);
+    expect(flow.captions.join(' ')).not.toContain('No similar ticket');
+  });
+
+  it('does not report an empty but successful search', () => {
+    const none = gate({
+      duplicates: { source: 'jql', items: [], note: 'Checked open issues' },
+      history: { items: [], resolvers: [], note: null },
+      knownCauses: { items: [], causes: 0, note: null },
+    });
+    expect(buildGateGuide(analysis, none).problems).toEqual([]);
+  });
+
+  it('counts the other open tickets without the one being joined', () => {
+    expect(buildGateGuide(analysis, gate()).route.otherOpenCount).toBe(1);
+    const single = gate({ duplicates: { source: 'twg', items: [{ key: 'NQ-12' }] } });
+    expect(buildGateGuide(analysis, single).route.otherOpenCount).toBe(0);
+  });
+
+  it('prefers a verified cause on the same firmware over the first one', () => {
+    const items = [
+      cause({ causeKey: 'A', title: 'First', verified: 0, sameFirmware: false }),
+      cause({ causeKey: 'B', title: 'Verified', verified: 2, sameFirmware: false }),
+      cause({ causeKey: 'C', title: 'Same firmware', verified: 1, sameFirmware: true }),
+    ];
+    const guide = buildGateGuide(analysis, gate({ knownCauses: { causes: 3, cases: 3, items } }));
+    expect(guide).toMatchObject({ kind: GUIDE_KIND.PROVEN, sameFirmware: true, fixedCount: 1 });
+    expect(buildGateFlow(analysis, gate({ knownCauses: { causes: 3, items } })).captions).toContain(
+      'The closest known cause is Same firmware.',
+    );
   });
 });

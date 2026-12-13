@@ -405,7 +405,8 @@ const App = () => {
       )}
       {result?.analysis && !result.draft && decision === 'new' && (
         <Text>
-          No rule matched in this log, so a new ticket cannot be created. Pick hold instead.
+          No rule matched in this log, so a new ticket cannot be created. Choose &quot;Wait for more
+          logs&quot; instead.
         </Text>
       )}
 

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Image, Link, Stack, Text } from '@forge/react';
+import { GateProblems } from './GateProblems';
 import { buildGateFlow, buildGateFlowSvg } from '../core/gate/gateFlow';
 import { toSvgDataUri } from '../core/analysis/diagramSvg';
 
@@ -25,6 +26,7 @@ export const GateFlow = ({ analysis, gate }) => {
   const flow = buildGateFlow(analysis, gate);
   return (
     <Stack space="space.150">
+      <GateProblems problems={flow.problems} />
       <Image
         src={toSvgDataUri(buildGateFlowSvg(flow))}
         alt="From this log to similar tickets, known causes, who fixed them and where the ticket goes"

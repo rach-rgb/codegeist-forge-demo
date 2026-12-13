@@ -2,6 +2,7 @@ import { escapeXml } from '../analysis/diagramSvg';
 import { GATE_FLOW_PALETTE } from '../constant/diagramPalette';
 import { FLOW_TITLES, ROUTE_BADGES, SOURCE_TEXT } from '../constant/gateGuide';
 import { STAGE_LABELS } from '../constant/stages';
+import { gateProblems, pickBestCause, ticketRoute } from './guide';
 
 /**
  * 판정 게이트가 어떻게 결정에 이르렀는지를 다섯 칸 흐름으로 만듭니다. 순수 함수입니다.
@@ -49,7 +50,7 @@ function fixerNames(gate) {
 }
 
 /**
- * @returns {{ boxes: Array<{ id, title, big, sub, kind }>, captions: string[], reason: string,
+ * @returns {{ boxes: Array<{ id, title, big, sub, kind }>, captions: string[], problems: string[], reason: string,
  *   evidence: Array<{ title, items: Array<{ key, url, text }> }>, decision }}
  *   kind: filled | empty | result
  */
@@ -61,7 +62,11 @@ export function buildGateFlow(analysis, gate) {
   const resolved = gate.history?.total ?? gate.history?.items?.length ?? 0;
   const source = SOURCE_TEXT[gate.duplicates?.source] ?? '';
   const causes = gate.knownCauses?.causes ?? 0;
-  const best = gate.knownCauses?.items?.[0] ?? null;
+  const best = pickBestCause(gate.knownCauses?.items);
+  const problems = gateProblems(gate);
+  const route = ticketRoute(gate);
+  const dupFailed = problems.includes(gate.duplicates?.note);
+  const joining = rec.decision === 'add' && route.duplicateKey;
   const fixers = fixerNames(gate);
   const team = (gate.teams ?? []).find((t) => t.id === rec.teamId) ?? gate.teams?.[0] ?? null;
 
@@ -100,8 +105,11 @@ export function buildGateFlow(analysis, gate) {
     {
       id: 'route',
       title: FLOW_TITLES.route,
-      big: team?.name ?? 'No team linked',
-      sub: `${rec.assignee?.name ? `${rec.assignee.name} · ` : ''}${ROUTE_BADGES[rec.decision] ?? ''}`,
+      // 기존 티켓에 합류할 때는 담당 팀이 바뀌지 않으므로 그 티켓을 보여 줍니다.
+      big: joining ? route.duplicateKey : (team?.name ?? 'No team linked'),
+      sub: joining
+        ? [route.duplicateStatus, ROUTE_BADGES[rec.decision]].filter(Boolean).join(' · ')
+        : `${rec.assignee?.name ? `${rec.assignee.name} · ` : ''}${ROUTE_BADGES[rec.decision] ?? ''}`,
       kind: 'result',
     },
   ];
@@ -111,17 +119,25 @@ export function buildGateFlow(analysis, gate) {
     captions.push(
       `Found ${plural(open, 'open ticket')} with the same failure${source ? ` ${source}` : ''}.`,
     );
-  } else if (resolved > 0) {
-    captions.push(`No open ticket matches, but ${resolved} resolved ones have the same failure.`);
-  } else {
+  } else if (problems.length === 0 && resolved === 0) {
     captions.push('No similar ticket was found in this project yet.');
+  } else if (!dupFailed) {
+    captions.push('No open ticket has the same failure.');
   }
-  if (fixers.length) {
+  if (resolved > 0) {
     captions.push(
-      `${fixers[0].name} fixed ${plural(fixers[0].count, 'similar ticket')} before${best ? `, so ${best.title} is the closest known cause` : ''}.`,
+      `${plural(resolved, 'resolved ticket')} ${resolved === 1 ? 'was' : 'were'} found for the same step.`,
     );
   }
-  if (team) {
+  if (fixers.length) {
+    captions.push(`${fixers[0].name} fixed ${plural(fixers[0].count, 'similar ticket')} before.`);
+  }
+  if (best) captions.push(`The closest known cause is ${best.title}.`);
+  if (joining) {
+    captions.push(
+      `Recommended: ${ROUTE_BADGES[rec.decision]} ${route.duplicateKey}. It keeps its current owner.`,
+    );
+  } else if (team) {
     captions.push(
       `Recommended: ${ROUTE_BADGES[rec.decision] ?? rec.decision}, owned by ${team.name}${rec.assignee?.name ? ` (${rec.assignee.name})` : ''}.`,
     );
@@ -155,6 +171,7 @@ export function buildGateFlow(analysis, gate) {
   return {
     boxes,
     captions,
+    problems,
     reason: (gate.rule?.reasons ?? []).join(' '),
     evidence,
     decision: rec.decision ?? null,
