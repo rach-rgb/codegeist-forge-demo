@@ -408,6 +408,16 @@ describe('getIssueAnalysis', () => {
 describe('loadSampleAnalysis', () => {
   const notFound = { ok: false, status: 404, json: async () => ({}) };
 
+  it('완료된 이슈면 저장 직후 결과에도 done 을 담는다', async () => {
+    requestJira
+      .mockResolvedValueOnce(notFound)
+      .mockResolvedValueOnce(notFound)
+      .mockResolvedValueOnce(ok({}))
+      .mockResolvedValueOnce(ok({ fields: { status: { statusCategory: { key: 'done' } } } }));
+    const result = await loadSampleAnalysis({ payload: {}, ...issueContext });
+    expect(result.done).toBe(true);
+  });
+
   it('이슈 컨텍스트가 없거나 모르는 샘플이면 오류', async () => {
     expect((await loadSampleAnalysis({ payload: {}, context: {} })).error).toBe(
       'Could not find the issue context.',

@@ -79,6 +79,13 @@ beforeEach(() => {
 });
 
 describe('restoreLineBreaks', () => {
+  it('splits a flattened report that has a header and a single event', () => {
+    const flat = '# capture=pc-windows # sink=Monitor-Kite27 port=HDMI 09:14:02.000 SRC RESUME';
+    expect(restoreLineBreaks(flat)).toBe(
+      '# capture=pc-windows\n# sink=Monitor-Kite27 port=HDMI\n09:14:02.000 SRC RESUME',
+    );
+  });
+
   it('한 줄로 뭉개진 로그를 이벤트마다 줄바꿈으로 되돌린다', () => {
     const flat = demoLog.replace(/\n/g, ' ');
     expect(restoreLineBreaks(flat)).toBe(demoLog);
