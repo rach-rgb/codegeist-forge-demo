@@ -200,6 +200,8 @@ const App = () => {
   const [confirmation, setConfirmation] = useState(null);
   const [judgeView, setJudgeView] = useState(false);
   const [setupChanged, setSetupChanged] = useState(false);
+  // The log exactly as it was analyzed. Everything shown after Analyze (steps 2 to 4) uses this, never a later pick.
+  const [analyzedText, setAnalyzedText] = useState('');
   const gateSeq = useRef(0);
 
   useEffect(() => {
@@ -254,7 +256,8 @@ const App = () => {
   }, []);
 
   // Picks are appended to the header without moving lines, so evidence line numbers match `text`.
-  const effectiveText = applyHardwareContextOverrides(text, hardware);
+  // A bare EDID has no header to write into, and an added line would stop it from being read as an EDID.
+  const effectiveText = edidOnlyHex(text) ? text : applyHardwareContextOverrides(text, hardware);
 
   /**
    * Demo tickets were deleted or created: the open gate may list tickets that no longer exist
@@ -264,7 +267,7 @@ const App = () => {
     if (!result?.analysis || [VERDICT.NORMAL, VERDICT.EMPTY].includes(result.analysis.verdict))
       return;
     setConfirmation(null);
-    loadGate(effectiveText);
+    loadGate(analyzedText);
   };
 
   const pickSample = (sample) => {
@@ -287,25 +290,30 @@ const App = () => {
       setSampleText(value);
       setSampleId(null);
     }
-    reset();
+    // Editing the log keeps the setup picks; only a new tab or sample starts over.
+    clearResults();
+    setSetupChanged(false);
   };
 
   const changeSymptom = (value) => {
     setSymptom(value);
-    reset();
+    clearResults();
+    setSetupChanged(false);
   };
 
   const analyze = async () => {
     setAnalyzing(true);
     setSetupChanged(false);
     clearResults();
+    const submitted = effectiveText;
+    setAnalyzedText(submitted);
     try {
-      const data = await invoke(INVOKE.ANALYZE_LOG, { text: effectiveText });
+      const data = await invoke(INVOKE.ANALYZE_LOG, { text: submitted });
       if (data.error) setError(data.error);
       else {
         setResult(data);
         if (data.analysis && ![VERDICT.NORMAL, VERDICT.EMPTY].includes(data.analysis.verdict))
-          loadGate(effectiveText);
+          loadGate(submitted);
       }
     } catch (err) {
       setError(err.message);
@@ -319,7 +327,7 @@ const App = () => {
       kind,
       apiResult,
       analysis: result?.analysis,
-      effectiveText,
+      effectiveText: analyzedText,
       gate,
       draftSummary: result?.draft?.summary,
     });
@@ -352,9 +360,10 @@ const App = () => {
               <HardwareContextPicker
                 picks={hardware}
                 text={rawText}
+                isDisabled={analyzing}
                 onChange={(picks) => {
                   setHardware(picks);
-                  // Keep what is on screen (a ticket confirmation, a gate being read); the result is only marked old.
+                  // The result on screen stays as analyzed; the note below asks for a new Analyze.
                   if (result) setSetupChanged(true);
                 }}
               />
@@ -370,7 +379,7 @@ const App = () => {
       {result?.analysis && (
         <Stack space="space.100">
           <Heading as="h3">2. Analysis</Heading>
-          <AnalysisView analysis={result.analysis} rawText={effectiveText} judgeView={judgeView} />
+          <AnalysisView analysis={result.analysis} rawText={analyzedText} judgeView={judgeView} />
         </Stack>
       )}
 
@@ -383,9 +392,9 @@ const App = () => {
         </SectionMessage>
       )}
 
-      {gate && !confirmation && (
+      {gate && !confirmation && !setupChanged && (
         <DecisionGate
-          text={effectiveText}
+          text={analyzedText}
           gate={gate}
           decision={decision}
           onDecisionChange={setDecision}
@@ -394,10 +403,10 @@ const App = () => {
         />
       )}
 
-      {result?.draft && decision === 'new' && !confirmation && (
+      {result?.draft && decision === 'new' && !confirmation && !setupChanged && (
         <TicketPreview
-          key={text}
-          text={effectiveText}
+          key={analyzedText}
+          text={analyzedText}
           draft={result.draft}
           priorities={result.priorities}
           gate={gate}

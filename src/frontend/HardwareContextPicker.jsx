@@ -23,11 +23,12 @@ const autoOption = (detected, emptyLabel = 'Not specified') => ({
   label: detected ? `Auto (from log: ${detected})` : emptyLabel,
 });
 
-const PickerSelect = ({ id, label, options, value, onChange }) => (
+const PickerSelect = ({ id, label, options, value, onChange, isDisabled }) => (
   <Stack space="space.025">
     <Label labelFor={id}>{label}</Label>
     <Select
       inputId={id}
+      isDisabled={isDisabled}
       options={options}
       value={options.find((o) => o.value === value) ?? options[0]}
       onChange={(opt) => opt && onChange(opt.value)}
@@ -36,11 +37,11 @@ const PickerSelect = ({ id, label, options, value, onChange }) => (
 );
 
 /**
- * @param {{ picks: { cable, adapter, frequency, customer }, text: string, onChange: (picks) => void }} props
+ * @param {{ picks: { cable, adapter, frequency, customer }, text: string, onChange: (picks) => void, isDisabled?: boolean }} props
  *   adapter is an ADAPTER_KINDS id; cable and frequency are header text values; customer is free text.
  *   text is the log as typed, used only to show the values the log already holds.
  */
-export const HardwareContextPicker = ({ picks, text, onChange }) => {
+export const HardwareContextPicker = ({ picks, text, onChange, isDisabled = false }) => {
   const header = useMemo(() => parseLog(text).header ?? {}, [text]);
   const cableOptions = [autoOption(header.cable), ...CABLE_OPTIONS];
   // Raw log hints (for example a pcon code) are not shown; only a known adapter name or a plain note.
@@ -62,6 +63,7 @@ export const HardwareContextPicker = ({ picks, text, onChange }) => {
       <Inline space="space.150" alignBlock="end" shouldWrap>
         <PickerSelect
           id="hw-cable-select"
+          isDisabled={isDisabled}
           label="HDMI cable type"
           options={cableOptions}
           value={picks.cable}
@@ -69,6 +71,7 @@ export const HardwareContextPicker = ({ picks, text, onChange }) => {
         />
         <PickerSelect
           id="hw-adapter-select"
+          isDisabled={isDisabled}
           label="Adapter / gender / repeater"
           options={adapterOptions}
           value={picks.adapter}
@@ -76,6 +79,7 @@ export const HardwareContextPicker = ({ picks, text, onChange }) => {
         />
         <PickerSelect
           id="hw-freq-select"
+          isDisabled={isDisabled}
           label="How often it happens"
           options={frequencyOptions}
           value={picks.frequency}
@@ -86,6 +90,7 @@ export const HardwareContextPicker = ({ picks, text, onChange }) => {
         <Label labelFor="hw-customer">Customer (optional)</Label>
         <Textfield
           id="hw-customer"
+          isDisabled={isDisabled}
           value={picks.customer ?? ''}
           maxLength={CUSTOMER_MAX_CHARS}
           onChange={(e) => onChange({ ...picks, customer: e.target.value })}
