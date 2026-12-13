@@ -31,7 +31,7 @@ const fullWidth = xcss({ width: '100%' });
 /**
  * 프로젝트 페이지 "1. Log input": Check my PC / Try sample 탭, 로그 입력 칸, 입력 경고, Analyze 버튼.
  * 두 탭 모두 탭 안의 Symptom 칸 바로 아래에 Log 칸이 옵니다.
- * 탭, 샘플 선택값, 글은 부모가 갖습니다.
+ * 탭, 샘플 선택값, 글은 부모가 갖습니다. setup 은 Analyze 버튼 위에 놓을 내용(케이블 등 설정 선택)입니다.
  */
 export const LogInput = ({
   samples,
@@ -47,6 +47,7 @@ export const LogInput = ({
   onTextChange,
   onSymptomChange,
   onAnalyze,
+  setup = null,
 }) => {
   const header = useMemo(() => parseLog(text).header, [text]);
   const isPc = tab === LOG_TABS.PC;
@@ -106,6 +107,7 @@ export const LogInput = ({
           onChange={(e) => onTextChange(e.target.value)}
         />
       </Stack>
+      {setup}
       {notPcReport && (
         <SectionMessage appearance="warning" title="This doesn't look like a PC report">
           <Text>Run the script again and paste exactly what it copies.</Text>

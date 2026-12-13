@@ -1,10 +1,12 @@
-/** 프로젝트 페이지의 케이블·발생 빈도 선택값. 선택값(value)은 로그 머리줄에 그대로 기록됩니다. */
+/**
+ * 프로젝트 페이지의 케이블·발생 빈도 선택값. 선택값(value)은 로그 머리줄에 그대로 기록됩니다.
+ * 알려진 원인의 "같은 케이블" 비교는 글자 비교이므로 샘플 로그와 데모 이력도 이 값을 씁니다.
+ */
 
 /** 선택하지 않음 (자동 감지) */
 export const AUTO = 'auto';
 
 export const CABLE_OPTIONS = [
-  { value: AUTO, label: 'Auto-detect / Unknown (no manual input needed)' },
   { value: 'HDMI 2.1 Ultra High Speed (Certified)', label: 'Certified Ultra High Speed HDMI 2.1' },
   {
     value: 'Standard / Bundled HDMI (Uncertified)',
@@ -15,7 +17,6 @@ export const CABLE_OPTIONS = [
 ];
 
 export const FREQUENCY_OPTIONS = [
-  { value: AUTO, label: 'Auto / Unknown (no manual input needed)' },
   { value: 'Every time (100% reproducible)', label: 'Every time (100% reproducible)' },
   { value: 'Intermittent (1 in 5–10 attempts)', label: 'Intermittent (1 in 5–10 attempts)' },
   { value: 'Only after Sleep / Standby resume', label: 'Only after Sleep / Standby resume' },

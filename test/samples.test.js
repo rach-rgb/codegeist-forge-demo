@@ -1,8 +1,10 @@
 import { analyzeAndValidate } from '../src/core/analysis';
 import { applyHardwareContextOverrides } from '../src/core/analysis/signalTelemetry';
 import { parseLog } from '../src/core/analysis/parser';
+import { CABLE_OPTIONS } from '../src/core/constant/hardware';
 import { STAGE_STATUS } from '../src/core/constant/stages';
 import { sampleById, SAMPLES } from '../src/data/samples';
+import HISTORY from '../src/demo/history.json';
 
 describe('built-in samples', () => {
   test('every sample has a distinct symptom for the sample list', () => {
@@ -24,5 +26,18 @@ describe('built-in samples', () => {
     const analysis = analyzeAndValidate(sampleById('pc-driver-reset').text);
     expect(analysis.hits.map((h) => h.id)).toEqual(['R9']);
     expect(analysis.stages.every((s) => s.status === STAGE_STATUS.UNOBSERVED)).toBe(true);
+  });
+});
+
+describe('cable values', () => {
+  // Known causes compare the cable text, so written data has to use what the picker offers.
+  test('samples and demo history only use the cable values the picker offers', () => {
+    const offered = CABLE_OPTIONS.map((o) => o.value);
+    const written = [
+      ...SAMPLES.map((s) => parseLog(s.log).header.cable),
+      ...HISTORY.items.map((item) => item.context?.cable),
+    ].filter(Boolean);
+    expect(written.length).toBeGreaterThan(0);
+    for (const cable of written) expect(offered).toContain(cable);
   });
 });

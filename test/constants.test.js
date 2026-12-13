@@ -10,6 +10,7 @@ import {
   STAGE,
   STAGE_IDS,
   STAGE_LABELS,
+  STAGE_PLAIN_LABELS,
   STAGE_STATUS,
   STATUS_TEXT,
 } from '../src/core/constant/stages';
@@ -19,6 +20,7 @@ describe('shared constants', () => {
   it('keeps the stage ids, labels and event mapping in step', () => {
     expect(STAGE_IDS).toEqual(Object.values(STAGE));
     expect(Object.keys(STAGE_LABELS)).toEqual(Object.values(STAGE));
+    expect(Object.keys(STAGE_PLAIN_LABELS)).toEqual(Object.values(STAGE));
     for (const stage of Object.values(EVENT_STAGE)) expect(STAGE_IDS).toContain(stage);
   });
 
@@ -33,6 +35,14 @@ describe('shared constants', () => {
   it('defines every rule id once and every rule uses one of them', () => {
     expect(new Set(Object.values(RULE_ID)).size).toBe(Object.values(RULE_ID).length);
     expect(RULES.map((r) => r.id).sort()).toEqual(Object.values(RULE_ID).sort());
+  });
+
+  it('gives every rule plain wording for the user view', () => {
+    for (const rule of RULES) {
+      expect(rule.userText?.headline).toBeTruthy();
+      expect(rule.userText?.explanation).toBeTruthy();
+      expect(rule.userText?.tryFirst).toBeTruthy();
+    }
   });
 
   it('derives the FRL tables from one list', () => {

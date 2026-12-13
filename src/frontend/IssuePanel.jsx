@@ -225,7 +225,7 @@ const App = () => {
           ))}
         </Stack>
       )}
-      <AnalysisView analysis={analysis} rawText={analysis.log ?? ''} />
+      <AnalysisView analysis={analysis} rawText={analysis.log ?? ''} judgeView />
       {verdictSection}
       {analysis.hits?.length > 0 && (
         <RootCause

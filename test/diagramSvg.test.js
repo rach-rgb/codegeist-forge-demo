@@ -20,7 +20,7 @@ jest.mock('@forge/react', () => {
 });
 
 import { buildStageDiagramSvg, toSvgDataUri } from '../src/core/analysis/diagramSvg';
-import { STAGE_STATUS, STATUS_TEXT } from '../src/core/constant/stages';
+import { STAGE_PLAIN_LABELS, STAGE_STATUS, STATUS_TEXT } from '../src/core/constant/stages';
 import { StageDiagram } from '../src/frontend/StageDiagram';
 
 const sampleStages = [
@@ -32,6 +32,12 @@ const sampleStages = [
 ];
 
 describe('buildStageDiagramSvg & toSvgDataUri', () => {
+  it('uses the given step names instead of the technical ones', () => {
+    const svg = buildStageDiagramSvg(sampleStages, { labels: STAGE_PLAIN_LABELS });
+    expect(svg).toContain('Display information');
+    expect(svg).not.toContain('>EDID<');
+  });
+
   it('renders valid SVG containing all 5 stages and status badges', () => {
     const svg = buildStageDiagramSvg(sampleStages, { firstFail: 'link' });
     expect(svg.startsWith('<svg ')).toBe(true);

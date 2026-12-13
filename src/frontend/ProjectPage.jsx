@@ -28,11 +28,10 @@ import { DemoHistory } from './DemoHistory';
 import { EdidOnlyResult } from './EdidCheck';
 import { ErrorMessage } from './ErrorMessage';
 import { HardwareContextPicker } from './HardwareContextPicker';
+import { JudgeToggle } from './JudgeToggle';
 import { LogInput } from './LogInput';
 
-/** Project page: demo history, log/EDID input, analysis, decision gate, and case confirmation */
-
-const HARDWARE_GATE_DEBOUNCE_MS = 350;
+/** Project page: demo history, log/EDID input with setup, analysis, decision gate, and case confirmation */
 
 const TicketPreview = ({ text, draft, priorities, gate, onCreated, onGateChanged }) => {
   const [summary, setSummary] = useState(draft.summary);
@@ -124,12 +123,13 @@ const TicketPreview = ({ text, draft, priorities, gate, onCreated, onGateChanged
       <Text>
         The description includes the symptom, stage progress, candidate causes with verified
         evidence lines, the bandwidth and cable assessment, hardware environment, suggested
-        reproduction steps and a lab reproduction recipe. Submitting issues a Case Confirmation.
+        reproduction steps and a lab reproduction recipe. Submitting also creates a case
+        confirmation.
       </Text>
       {error && <ErrorMessage>{error}</ErrorMessage>}
       <Inline>
         <LoadingButton appearance="primary" isLoading={creating} onClick={create}>
-          {error ? 'Try again' : 'Create Jira ticket & issue Case Confirmation'}
+          {error ? 'Try again' : 'Create Jira ticket and confirm case'}
         </LoadingButton>
       </Inline>
     </Stack>
@@ -198,8 +198,11 @@ const App = () => {
   const [decision, setDecision] = useState(null);
   const [hardware, setHardware] = useState(NO_HARDWARE_PICKS);
   const [confirmation, setConfirmation] = useState(null);
+  const [judgeView, setJudgeView] = useState(false);
+  const [setupChanged, setSetupChanged] = useState(false);
+  // The log exactly as it was analyzed. Everything shown after Analyze (steps 2 to 4) uses this, never a later pick.
+  const [analyzedText, setAnalyzedText] = useState('');
   const gateSeq = useRef(0);
-  const lastGateText = useRef('');
 
   useEffect(() => {
     invoke(INVOKE.GET_SAMPLES)
@@ -207,9 +210,9 @@ const App = () => {
       .catch(() => setSamples([]));
   }, []);
 
-  const reset = () => {
+  /** Clears the analysis and everything after it; the log and the setup picks stay. */
+  const clearResults = () => {
     gateSeq.current += 1;
-    lastGateText.current = '';
     setResult(null);
     setConfirmation(null);
     setError(null);
@@ -217,18 +220,20 @@ const App = () => {
     setGateLoading(false);
     setGateError(null);
     setDecision(null);
+  };
+
+  /** A new log starts over, including the setup picks. */
+  const reset = () => {
+    clearResults();
+    setSetupChanged(false);
     setHardware(NO_HARDWARE_PICKS);
   };
 
-  /**
-   * Decision gate: Teamwork Graph context + known causes.
-   * preserveDecision keeps the current gate & user-selected decision mounted while refreshing for hardware picks.
-   */
-  const loadGate = useCallback(async (logToCheck, { preserveDecision = false } = {}) => {
+  /** Decision gate: Teamwork Graph context + known causes. */
+  const loadGate = useCallback(async (logToCheck) => {
     const seq = ++gateSeq.current;
-    lastGateText.current = logToCheck;
-    // Drop the previous gate on full reloads so deleted ticket keys cannot be used while reloading.
-    if (!preserveDecision) setGate(null);
+    // Drop the previous gate on reloads so deleted ticket keys cannot be used while reloading.
+    setGate(null);
     setGateError(null);
     setGateLoading(true);
     try {
@@ -236,36 +241,23 @@ const App = () => {
       if (seq !== gateSeq.current) return;
       if (data.error) {
         setGateError(data.error);
-        if (!preserveDecision) setDecision('new');
+        setDecision('new');
       } else {
         setGate(data.gate);
-        if (!preserveDecision) setDecision(data.gate.recommendation.decision);
+        setDecision(data.gate.recommendation.decision);
       }
     } catch (err) {
       if (seq !== gateSeq.current) return;
       setGateError(err.message);
-      if (!preserveDecision) setDecision('new');
+      setDecision('new');
     } finally {
       if (seq === gateSeq.current) setGateLoading(false);
     }
   }, []);
 
   // Picks are appended to the header without moving lines, so evidence line numbers match `text`.
-  const effectiveText = applyHardwareContextOverrides(text, hardware);
-
-  useEffect(() => {
-    if (
-      !result?.analysis ||
-      confirmation ||
-      [VERDICT.NORMAL, VERDICT.EMPTY].includes(result.analysis.verdict)
-    )
-      return;
-    if (effectiveText === lastGateText.current) return;
-    const timer = setTimeout(() => {
-      loadGate(effectiveText, { preserveDecision: true });
-    }, HARDWARE_GATE_DEBOUNCE_MS);
-    return () => clearTimeout(timer);
-  }, [effectiveText, result, confirmation, loadGate]);
+  // A bare EDID has no header to write into, and an added line would stop it from being read as an EDID.
+  const effectiveText = edidOnlyHex(text) ? text : applyHardwareContextOverrides(text, hardware);
 
   /**
    * Demo tickets were deleted or created: the open gate may list tickets that no longer exist
@@ -275,7 +267,7 @@ const App = () => {
     if (!result?.analysis || [VERDICT.NORMAL, VERDICT.EMPTY].includes(result.analysis.verdict))
       return;
     setConfirmation(null);
-    loadGate(effectiveText);
+    loadGate(analyzedText);
   };
 
   const pickSample = (sample) => {
@@ -298,24 +290,30 @@ const App = () => {
       setSampleText(value);
       setSampleId(null);
     }
-    reset();
+    // Editing the log keeps the setup picks; only a new tab or sample starts over.
+    clearResults();
+    setSetupChanged(false);
   };
 
   const changeSymptom = (value) => {
     setSymptom(value);
-    reset();
+    clearResults();
+    setSetupChanged(false);
   };
 
   const analyze = async () => {
     setAnalyzing(true);
-    reset();
+    setSetupChanged(false);
+    clearResults();
+    const submitted = effectiveText;
+    setAnalyzedText(submitted);
     try {
-      const data = await invoke(INVOKE.ANALYZE_LOG, { text });
+      const data = await invoke(INVOKE.ANALYZE_LOG, { text: submitted });
       if (data.error) setError(data.error);
       else {
         setResult(data);
         if (data.analysis && ![VERDICT.NORMAL, VERDICT.EMPTY].includes(data.analysis.verdict))
-          loadGate(text);
+          loadGate(submitted);
       }
     } catch (err) {
       setError(err.message);
@@ -329,7 +327,7 @@ const App = () => {
       kind,
       apiResult,
       analysis: result?.analysis,
-      effectiveText,
+      effectiveText: analyzedText,
       gate,
       draftSummary: result?.draft?.summary,
     });
@@ -338,6 +336,7 @@ const App = () => {
 
   return (
     <Stack space="space.300">
+      <JudgeToggle isChecked={judgeView} onChange={setJudgeView} />
       <DemoHistory onChanged={onDemoChanged} />
 
       <Stack space="space.100">
@@ -356,14 +355,31 @@ const App = () => {
           onTextChange={changeText}
           onSymptomChange={changeSymptom}
           onAnalyze={analyze}
+          setup={
+            confirmation ? null : (
+              <HardwareContextPicker
+                picks={hardware}
+                text={rawText}
+                isDisabled={analyzing}
+                onChange={(picks) => {
+                  setHardware(picks);
+                  // The result on screen stays as analyzed; the note below asks for a new Analyze.
+                  if (result) setSetupChanged(true);
+                }}
+              />
+            )
+          }
         />
+        {setupChanged && (
+          <Text size="small">Setup changed. Analyze again to update the result.</Text>
+        )}
       </Stack>
 
       {result?.edidOnly && <EdidOnlyResult edidOnly={result.edidOnly} />}
       {result?.analysis && (
         <Stack space="space.100">
           <Heading as="h3">2. Analysis</Heading>
-          <AnalysisView analysis={result.analysis} rawText={effectiveText} />
+          <AnalysisView analysis={result.analysis} rawText={analyzedText} judgeView={judgeView} />
         </Stack>
       )}
 
@@ -376,13 +392,9 @@ const App = () => {
         </SectionMessage>
       )}
 
-      {result?.analysis && !confirmation && (decision === 'new' || decision === 'add') && (
-        <HardwareContextPicker picks={hardware} onChange={setHardware} />
-      )}
-
-      {gate && !confirmation && (
+      {gate && !confirmation && !setupChanged && (
         <DecisionGate
-          text={effectiveText}
+          text={analyzedText}
           gate={gate}
           decision={decision}
           onDecisionChange={setDecision}
@@ -391,10 +403,10 @@ const App = () => {
         />
       )}
 
-      {result?.draft && decision === 'new' && !confirmation && (
+      {result?.draft && decision === 'new' && !confirmation && !setupChanged && (
         <TicketPreview
-          key={text}
-          text={effectiveText}
+          key={analyzedText}
+          text={analyzedText}
           draft={result.draft}
           priorities={result.priorities}
           gate={gate}

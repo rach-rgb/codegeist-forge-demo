@@ -299,7 +299,7 @@ export function buildLabReproRecipe({
     ),
   ].slice(0, 4);
 
-  const frequency = header.frequency || 'Auto (not specified — repeat 5x if intermittent)';
+  const frequency = header.frequency || 'Not specified (repeat 5x if intermittent)';
 
   return {
     trigger,

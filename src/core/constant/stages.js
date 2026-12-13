@@ -18,6 +18,15 @@ export const STAGE_LABELS = {
 };
 export const STAGE_IDS = Object.keys(STAGE_LABELS);
 
+/** 단계 id → 일반 사용자에게 보여 주는 쉬운 이름 (약어 없이) */
+export const STAGE_PLAIN_LABELS = {
+  [STAGE.HPD]: 'Display detected',
+  [STAGE.EDID]: 'Display information',
+  [STAGE.LINK]: 'Connection',
+  [STAGE.HDCP]: 'Copy protection',
+  [STAGE.VIDEO]: 'Picture',
+};
+
 /**
  * 단계 상태 값
  *   ok        성공
