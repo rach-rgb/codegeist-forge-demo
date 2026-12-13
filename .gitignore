@@ -7,6 +7,3 @@ coverage/
 !data/log/**/*.log
 .DS_Store
 plan.md
-
-# Windows PC report tool build output
-tools/hdmi-collector/*.exe

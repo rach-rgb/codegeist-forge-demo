@@ -16,19 +16,3 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run verify
-
-  collector:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: tools/hdmi-collector
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: tools/hdmi-collector/go.mod
-          cache-dependency-path: tools/hdmi-collector/go.sum
-      - run: test -z "$(gofmt -l .)"
-      - run: go vet ./... && GOOS=windows GOARCH=amd64 go vet ./...
-      - run: go test ./...
-      - run: GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o hdmi-collector.exe .
