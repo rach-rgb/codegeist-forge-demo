@@ -384,7 +384,8 @@ const App = () => {
         </SectionMessage>
       )}
 
-      {gate && !confirmation && !setupChanged && (
+      {/* Forge can render between two state updates, so the gate may outlive the result for one render. */}
+      {result?.analysis && gate && !confirmation && !setupChanged && (
         <DecisionGate
           text={analyzedText}
           analysis={result.analysis}
