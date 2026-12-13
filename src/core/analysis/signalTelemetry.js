@@ -212,10 +212,19 @@ const laneLockText = (value) => {
 
 const lastAttr = (events, key) => [...events].reverse().find((e) => e.attrs?.[key])?.attrs[key];
 
+/** Table wording of one line; the expert pair falls back to the plain one. */
+const shownAs = (plainState, plainNote = '', state = plainState, note = plainNote) => ({
+  plain: { state: plainState, note: plainNote },
+  expert: { state, note },
+});
+
+const counted = (n, noun) => `${n} ${noun}${n === 1 ? '' : 's'}`;
+
 /**
  * Signal-state checks for the five HDMI line groups, from values the log reports.
  * Nothing here is an electrical measurement: each item says whether its state was reported in the
  * log (observed), deduced from other events (inferred), or absent (not observed).
+ * shown is the table wording on screen: plain { state, note } and expert { state, note }.
  */
 export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
   const hpdEvents = events.filter((e) => e.type === 'HPD');
@@ -230,6 +239,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
     status,
     basis: SIGNAL_BASIS.NOT_OBSERVED,
     detail,
+    shown: shownAs('Not checked', 'Not in this log'),
   });
 
   // A single drop anywhere in the capture counts, even if the rail was reported present earlier.
@@ -249,6 +259,12 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       basis: SIGNAL_BASIS.OBSERVED,
       detail:
         'The capture reports the +5V supply dropping (common with unpowered USB-C dongles or splitters).',
+      shown: shownAs(
+        'Failed',
+        'Power to the display dropped.',
+        'Dropped',
+        'Check adapter or splitter power',
+      ),
     };
   } else if (pwrAttr) {
     pin5v = {
@@ -258,6 +274,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       status: STAGE_STATUS.OK,
       basis: SIGNAL_BASIS.OBSERVED,
       detail: 'The capture reports the +5V supply as present.',
+      shown: shownAs('OK', '', 'Present'),
     };
   } else if (hasHpdHigh) {
     // HPD HIGH 만 근거로 씁니다. HPD LOW 뿐이거나 EDID 읽기만 있으면(디스플레이가 자기 전원으로 답할 수 있음) 추정하지 않습니다.
@@ -269,6 +286,12 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       basis: SIGNAL_BASIS.INFERRED,
       detail:
         'The display raised hot-plug, which the HDMI spec allows only while it sees +5V from the source.',
+      shown: shownAs(
+        'OK',
+        'From the display connecting (inferred)',
+        'Present',
+        'From hot-plug (inferred)',
+      ),
     };
   } else {
     pin5v = notObserved(
@@ -296,6 +319,12 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       status: STAGE_STATUS.FAIL,
       basis: SIGNAL_BASIS.OBSERVED,
       detail: `Unstable hot-plug transitions${minPulseMs !== null ? ` (shortest interval ${minPulseMs} ms)` : ''}; check connector seating, adapter power, or the display's power state.`,
+      shown: shownAs(
+        'Unstable',
+        'The connection kept dropping and coming back.',
+        'Toggling',
+        `${counted(storm.length, 'change')}${minPulseMs !== null ? ` · shortest ${minPulseMs} ms` : ''}`,
+      ),
     };
   } else if (hasHpdHigh) {
     pinHpd = {
@@ -305,6 +334,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       status: STAGE_STATUS.OK,
       basis: SIGNAL_BASIS.OBSERVED,
       detail: 'The display signaled it is connected.',
+      shown: shownAs('OK', '', 'Connected', counted(toggles.length, 'transition')),
     };
   } else if (hpdEvents.length > 0) {
     pinHpd = {
@@ -314,6 +344,12 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       status: STAGE_STATUS.FAIL,
       basis: SIGNAL_BASIS.OBSERVED,
       detail: 'The display did not signal a connection; it may be off or in deep standby.',
+      shown: shownAs(
+        'Failed',
+        'The display did not signal a connection.',
+        'Not connected',
+        'Off or in deep standby',
+      ),
     };
   } else {
     pinHpd = notObserved('pin19-hpd', pinHpdName, 'No hot-plug events in this log.');
@@ -332,6 +368,12 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
           status: STAGE_STATUS.DEGRADED,
           basis: SIGNAL_BASIS.OBSERVED,
           detail: 'Hot-plug was asserted, but the log has no EDID read after it.',
+          shown: shownAs(
+            'Failed',
+            'The display information was never read.',
+            'No read',
+            'No EDID read after hot-plug',
+          ),
         }
       : notObserved('pin15-16-ddc', pinDdcName, 'No EDID reads in this log.');
   } else if (!edidOk || edid?.checksumOk === false) {
@@ -344,6 +386,12 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       status: STAGE_STATUS.FAIL,
       basis: SIGNAL_BASIS.OBSERVED,
       detail: 'Reading the display EDID failed; check the cable, any adapter, or the display EDID.',
+      shown: shownAs(
+        'Failed',
+        'The display information could not be read.',
+        'Read failed',
+        reasons,
+      ),
     };
   } else {
     pinDdc = {
@@ -353,6 +401,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       status: STAGE_STATUS.OK,
       basis: SIGNAL_BASIS.OBSERVED,
       detail: `EDID read succeeded${edid ? ` (${edid.rawBytes} bytes, checksum valid)` : ''}.`,
+      shown: shownAs('OK', '', 'Read OK', edid ? `${edid.rawBytes} bytes, checksum valid` : ''),
     };
   }
 
@@ -360,6 +409,13 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
   const clkDet = upper(lastAttr(events, 'clk_det') ?? '');
   const cedErr = lastAttr(events, 'ced_err') ?? null;
   const cedText = cedErr ? ` Character errors reported: ${cedErr}.` : '';
+  const errorNote = cedErr ? counted(Number(cedErr), 'error') : '';
+  const { locked, unlocked } = parseLaneLock(lastAttr(events, 'lane_lock'));
+  const partly = locked.length > 0 && unlocked.length > 0;
+  const lanesShort =
+    locked.length || unlocked.length
+      ? `${locked.length} of ${locked.length + unlocked.length} locked`
+      : null;
   const frlOk = frlEvents.some((e) => upper(e.attrs?.result) === 'OK');
   const frlFail = frlEvents.some((e) => e.attrs?.result && upper(e.attrs?.result) !== 'OK');
   const pinLanesName = 'Pin 1–12 (Clock and data lanes)';
@@ -372,6 +428,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       status: STAGE_STATUS.OK,
       basis: SIGNAL_BASIS.OBSERVED,
       detail: `FRL link training succeeded.${cedText}`,
+      shown: shownAs('OK', '', lanesShort ?? 'FRL locked', errorNote),
     };
   } else if (frlFail) {
     pinLanes = {
@@ -381,6 +438,20 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       status: videoOn ? STAGE_STATUS.DEGRADED : STAGE_STATUS.FAIL,
       basis: SIGNAL_BASIS.OBSERVED,
       detail: `${videoOn ? 'FRL link training failed.' : 'FRL link training failed and no video followed.'}${cedText}`,
+      shown: shownAs(
+        partly ? 'Partly locked' : 'Failed',
+        videoOn
+          ? 'The fast link failed, so the picture runs in a basic mode.'
+          : 'The fast link failed and no picture followed.',
+        lanesShort ?? 'Not locked',
+        [
+          unlocked.length ? `${unlocked.join(', ')} not locked` : null,
+          errorNote,
+          videoOn ? 'stepped down to TMDS' : 'no video followed',
+        ]
+          .filter(Boolean)
+          .join(' · '),
+      ),
     };
   } else if (clkDet === 'HIGH' || clkDet === 'YES') {
     pinLanes = {
@@ -390,6 +461,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       status: STAGE_STATUS.OK,
       basis: SIGNAL_BASIS.OBSERVED,
       detail: 'The display reports a TMDS clock.',
+      shown: shownAs('OK', '', 'Clock detected'),
     };
   } else if (videoOn) {
     pinLanes = {
@@ -399,6 +471,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       status: STAGE_STATUS.OK,
       basis: SIGNAL_BASIS.INFERRED,
       detail: 'Video turned on, so the link carried a signal.',
+      shown: shownAs('OK', 'From video turning on (inferred)', 'Link up'),
     };
   } else {
     pinLanes = notObserved(
@@ -429,6 +502,15 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
         cecRaw === 'LOW_STUCK'
           ? 'The CEC bus is reported stuck; a faulty device in the chain may block it.'
           : 'A CEC standby command was reported; another TV or receiver may be turning the display off.',
+      shown:
+        cecRaw === 'LOW_STUCK'
+          ? shownAs('Failed', 'Another device may be blocking control signals.', 'Bus stuck', 'CEC')
+          : shownAs(
+              'Standby sent',
+              'Another device may be turning the display off.',
+              'Standby command',
+              'CEC',
+            ),
     };
   } else if (cecRaw === 'BLOCKED' || cecRaw === 'OPEN' || cecRaw === 'NO_ACK') {
     pinCec = {
@@ -438,6 +520,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       status: STAGE_STATUS.OK,
       basis: SIGNAL_BASIS.OBSERVED,
       detail: 'No CEC response (CEC turned off on the display, or blocked by an adapter).',
+      shown: shownAs('No response', 'Turned off on the display, or blocked by an adapter'),
     };
   } else if (cecRaw === 'IDLE' || cecRaw === 'OK') {
     pinCec = {
@@ -447,6 +530,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       status: STAGE_STATUS.OK,
       basis: SIGNAL_BASIS.OBSERVED,
       detail: 'The CEC bus is reported idle with no stray power commands.',
+      shown: shownAs('OK', '', 'Idle', 'No stray power commands'),
     };
   } else if (edid?.cecPhysicalAddress) {
     pinCec = {
@@ -456,6 +540,12 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       status: STAGE_STATUS.OK,
       basis: SIGNAL_BASIS.INFERRED,
       detail: 'The EDID assigns a CEC address; bus activity is not in this log.',
+      shown: shownAs(
+        'Listed',
+        'From EDID (inferred)',
+        `Address ${edid.cecPhysicalAddress}`,
+        'From EDID (inferred)',
+      ),
     };
   } else {
     pinCec = notObserved(

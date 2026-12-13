@@ -399,6 +399,16 @@ exports[`golden sample edid-fail enriched diagnostics 1`] = `
       "id": "pin18-5v",
       "level": "Present",
       "pin": "Pin 18 (+5V)",
+      "shown": {
+        "expert": {
+          "note": "",
+          "state": "Present",
+        },
+        "plain": {
+          "note": "",
+          "state": "OK",
+        },
+      },
       "status": "ok",
     },
     {
@@ -407,6 +417,16 @@ exports[`golden sample edid-fail enriched diagnostics 1`] = `
       "id": "pin19-hpd",
       "level": "Asserted",
       "pin": "Pin 19 (Hot-plug detect)",
+      "shown": {
+        "expert": {
+          "note": "1 transition",
+          "state": "Connected",
+        },
+        "plain": {
+          "note": "",
+          "state": "OK",
+        },
+      },
       "status": "ok",
     },
     {
@@ -415,6 +435,16 @@ exports[`golden sample edid-fail enriched diagnostics 1`] = `
       "id": "pin15-16-ddc",
       "level": "EDID read failed (CHECKSUM_FAIL, TIMEOUT)",
       "pin": "Pin 15/16 (DDC, EDID)",
+      "shown": {
+        "expert": {
+          "note": "CHECKSUM_FAIL, TIMEOUT",
+          "state": "Read failed",
+        },
+        "plain": {
+          "note": "The display information could not be read.",
+          "state": "Failed",
+        },
+      },
       "status": "fail",
     },
     {
@@ -423,6 +453,16 @@ exports[`golden sample edid-fail enriched diagnostics 1`] = `
       "id": "pin1-12-lanes",
       "level": "TMDS clock detected",
       "pin": "Pin 1–12 (Clock and data lanes)",
+      "shown": {
+        "expert": {
+          "note": "",
+          "state": "Clock detected",
+        },
+        "plain": {
+          "note": "",
+          "state": "OK",
+        },
+      },
       "status": "ok",
     },
     {
@@ -431,6 +471,16 @@ exports[`golden sample edid-fail enriched diagnostics 1`] = `
       "id": "pin13-cec",
       "level": "No data",
       "pin": "Pin 13 (CEC)",
+      "shown": {
+        "expert": {
+          "note": "Not in this log",
+          "state": "Not checked",
+        },
+        "plain": {
+          "note": "Not in this log",
+          "state": "Not checked",
+        },
+      },
       "status": "skipped",
     },
   ],
@@ -1778,6 +1828,16 @@ exports[`golden sample frl-black enriched diagnostics 1`] = `
       "id": "pin18-5v",
       "level": "Present",
       "pin": "Pin 18 (+5V)",
+      "shown": {
+        "expert": {
+          "note": "",
+          "state": "Present",
+        },
+        "plain": {
+          "note": "",
+          "state": "OK",
+        },
+      },
       "status": "ok",
     },
     {
@@ -1786,6 +1846,16 @@ exports[`golden sample frl-black enriched diagnostics 1`] = `
       "id": "pin19-hpd",
       "level": "Asserted",
       "pin": "Pin 19 (Hot-plug detect)",
+      "shown": {
+        "expert": {
+          "note": "1 transition",
+          "state": "Connected",
+        },
+        "plain": {
+          "note": "",
+          "state": "OK",
+        },
+      },
       "status": "ok",
     },
     {
@@ -1794,6 +1864,16 @@ exports[`golden sample frl-black enriched diagnostics 1`] = `
       "id": "pin15-16-ddc",
       "level": "EDID read OK",
       "pin": "Pin 15/16 (DDC, EDID)",
+      "shown": {
+        "expert": {
+          "note": "256 bytes, checksum valid",
+          "state": "Read OK",
+        },
+        "plain": {
+          "note": "",
+          "state": "OK",
+        },
+      },
       "status": "ok",
     },
     {
@@ -1802,6 +1882,16 @@ exports[`golden sample frl-black enriched diagnostics 1`] = `
       "id": "pin1-12-lanes",
       "level": "2 of 4 lanes locked (L2, L3 not locked)",
       "pin": "Pin 1–12 (Clock and data lanes)",
+      "shown": {
+        "expert": {
+          "note": "L2, L3 not locked · 445 errors · no video followed",
+          "state": "2 of 4 locked",
+        },
+        "plain": {
+          "note": "The fast link failed and no picture followed.",
+          "state": "Partly locked",
+        },
+      },
       "status": "fail",
     },
     {
@@ -1810,6 +1900,16 @@ exports[`golden sample frl-black enriched diagnostics 1`] = `
       "id": "pin13-cec",
       "level": "Idle",
       "pin": "Pin 13 (CEC)",
+      "shown": {
+        "expert": {
+          "note": "No stray power commands",
+          "state": "Idle",
+        },
+        "plain": {
+          "note": "",
+          "state": "OK",
+        },
+      },
       "status": "ok",
     },
   ],
@@ -3191,6 +3291,16 @@ exports[`golden sample frl-fallback enriched diagnostics 1`] = `
       "id": "pin18-5v",
       "level": "Present",
       "pin": "Pin 18 (+5V)",
+      "shown": {
+        "expert": {
+          "note": "",
+          "state": "Present",
+        },
+        "plain": {
+          "note": "",
+          "state": "OK",
+        },
+      },
       "status": "ok",
     },
     {
@@ -3199,6 +3309,16 @@ exports[`golden sample frl-fallback enriched diagnostics 1`] = `
       "id": "pin19-hpd",
       "level": "Asserted",
       "pin": "Pin 19 (Hot-plug detect)",
+      "shown": {
+        "expert": {
+          "note": "1 transition",
+          "state": "Connected",
+        },
+        "plain": {
+          "note": "",
+          "state": "OK",
+        },
+      },
       "status": "ok",
     },
     {
@@ -3207,6 +3327,16 @@ exports[`golden sample frl-fallback enriched diagnostics 1`] = `
       "id": "pin15-16-ddc",
       "level": "EDID read OK",
       "pin": "Pin 15/16 (DDC, EDID)",
+      "shown": {
+        "expert": {
+          "note": "256 bytes, checksum valid",
+          "state": "Read OK",
+        },
+        "plain": {
+          "note": "",
+          "state": "OK",
+        },
+      },
       "status": "ok",
     },
     {
@@ -3215,6 +3345,16 @@ exports[`golden sample frl-fallback enriched diagnostics 1`] = `
       "id": "pin1-12-lanes",
       "level": "2 of 3 lanes locked (L2 not locked) → TMDS",
       "pin": "Pin 1–12 (Clock and data lanes)",
+      "shown": {
+        "expert": {
+          "note": "L2 not locked · 192 errors · stepped down to TMDS",
+          "state": "2 of 3 locked",
+        },
+        "plain": {
+          "note": "The fast link failed, so the picture runs in a basic mode.",
+          "state": "Partly locked",
+        },
+      },
       "status": "degraded",
     },
     {
@@ -3223,6 +3363,16 @@ exports[`golden sample frl-fallback enriched diagnostics 1`] = `
       "id": "pin13-cec",
       "level": "Address 1.0.0.0",
       "pin": "Pin 13 (CEC)",
+      "shown": {
+        "expert": {
+          "note": "From EDID (inferred)",
+          "state": "Address 1.0.0.0",
+        },
+        "plain": {
+          "note": "From EDID (inferred)",
+          "state": "Listed",
+        },
+      },
       "status": "ok",
     },
   ],
@@ -4658,6 +4808,16 @@ exports[`golden sample hpd-storm enriched diagnostics 1`] = `
       "id": "pin18-5v",
       "level": "Dropped",
       "pin": "Pin 18 (+5V)",
+      "shown": {
+        "expert": {
+          "note": "Check adapter or splitter power",
+          "state": "Dropped",
+        },
+        "plain": {
+          "note": "Power to the display dropped.",
+          "state": "Failed",
+        },
+      },
       "status": "fail",
     },
     {
@@ -4666,6 +4826,16 @@ exports[`golden sample hpd-storm enriched diagnostics 1`] = `
       "id": "pin19-hpd",
       "level": "Toggling (8x)",
       "pin": "Pin 19 (Hot-plug detect)",
+      "shown": {
+        "expert": {
+          "note": "8 changes · shortest 120 ms",
+          "state": "Toggling",
+        },
+        "plain": {
+          "note": "The connection kept dropping and coming back.",
+          "state": "Unstable",
+        },
+      },
       "status": "fail",
     },
     {
@@ -4674,6 +4844,16 @@ exports[`golden sample hpd-storm enriched diagnostics 1`] = `
       "id": "pin15-16-ddc",
       "level": "EDID read OK",
       "pin": "Pin 15/16 (DDC, EDID)",
+      "shown": {
+        "expert": {
+          "note": "128 bytes, checksum valid",
+          "state": "Read OK",
+        },
+        "plain": {
+          "note": "",
+          "state": "OK",
+        },
+      },
       "status": "ok",
     },
     {
@@ -4682,6 +4862,16 @@ exports[`golden sample hpd-storm enriched diagnostics 1`] = `
       "id": "pin1-12-lanes",
       "level": "No data",
       "pin": "Pin 1–12 (Clock and data lanes)",
+      "shown": {
+        "expert": {
+          "note": "Not in this log",
+          "state": "Not checked",
+        },
+        "plain": {
+          "note": "Not in this log",
+          "state": "Not checked",
+        },
+      },
       "status": "missing",
     },
     {
@@ -4690,6 +4880,16 @@ exports[`golden sample hpd-storm enriched diagnostics 1`] = `
       "id": "pin13-cec",
       "level": "No response",
       "pin": "Pin 13 (CEC)",
+      "shown": {
+        "expert": {
+          "note": "Turned off on the display, or blocked by an adapter",
+          "state": "No response",
+        },
+        "plain": {
+          "note": "Turned off on the display, or blocked by an adapter",
+          "state": "No response",
+        },
+      },
       "status": "ok",
     },
   ],
@@ -5983,6 +6183,16 @@ exports[`golden sample normal enriched diagnostics 1`] = `
       "id": "pin18-5v",
       "level": "Present",
       "pin": "Pin 18 (+5V)",
+      "shown": {
+        "expert": {
+          "note": "",
+          "state": "Present",
+        },
+        "plain": {
+          "note": "",
+          "state": "OK",
+        },
+      },
       "status": "ok",
     },
     {
@@ -5991,6 +6201,16 @@ exports[`golden sample normal enriched diagnostics 1`] = `
       "id": "pin19-hpd",
       "level": "Asserted",
       "pin": "Pin 19 (Hot-plug detect)",
+      "shown": {
+        "expert": {
+          "note": "1 transition",
+          "state": "Connected",
+        },
+        "plain": {
+          "note": "",
+          "state": "OK",
+        },
+      },
       "status": "ok",
     },
     {
@@ -5999,6 +6219,16 @@ exports[`golden sample normal enriched diagnostics 1`] = `
       "id": "pin15-16-ddc",
       "level": "EDID read OK",
       "pin": "Pin 15/16 (DDC, EDID)",
+      "shown": {
+        "expert": {
+          "note": "256 bytes, checksum valid",
+          "state": "Read OK",
+        },
+        "plain": {
+          "note": "",
+          "state": "OK",
+        },
+      },
       "status": "ok",
     },
     {
@@ -6007,6 +6237,16 @@ exports[`golden sample normal enriched diagnostics 1`] = `
       "id": "pin1-12-lanes",
       "level": "All 4 lanes locked",
       "pin": "Pin 1–12 (Clock and data lanes)",
+      "shown": {
+        "expert": {
+          "note": "0 errors",
+          "state": "4 of 4 locked",
+        },
+        "plain": {
+          "note": "",
+          "state": "OK",
+        },
+      },
       "status": "ok",
     },
     {
@@ -6015,6 +6255,16 @@ exports[`golden sample normal enriched diagnostics 1`] = `
       "id": "pin13-cec",
       "level": "Address 1.0.0.0",
       "pin": "Pin 13 (CEC)",
+      "shown": {
+        "expert": {
+          "note": "From EDID (inferred)",
+          "state": "Address 1.0.0.0",
+        },
+        "plain": {
+          "note": "From EDID (inferred)",
+          "state": "Listed",
+        },
+      },
       "status": "ok",
     },
   ],
@@ -6656,6 +6906,16 @@ exports[`golden sample pc-driver-reset enriched diagnostics 1`] = `
       "id": "pin18-5v",
       "level": "No data",
       "pin": "Pin 18 (+5V)",
+      "shown": {
+        "expert": {
+          "note": "Not in this log",
+          "state": "Not checked",
+        },
+        "plain": {
+          "note": "Not in this log",
+          "state": "Not checked",
+        },
+      },
       "status": "missing",
     },
     {
@@ -6664,6 +6924,16 @@ exports[`golden sample pc-driver-reset enriched diagnostics 1`] = `
       "id": "pin19-hpd",
       "level": "No data",
       "pin": "Pin 19 (Hot-plug detect)",
+      "shown": {
+        "expert": {
+          "note": "Not in this log",
+          "state": "Not checked",
+        },
+        "plain": {
+          "note": "Not in this log",
+          "state": "Not checked",
+        },
+      },
       "status": "missing",
     },
     {
@@ -6672,6 +6942,16 @@ exports[`golden sample pc-driver-reset enriched diagnostics 1`] = `
       "id": "pin15-16-ddc",
       "level": "No data",
       "pin": "Pin 15/16 (DDC, EDID)",
+      "shown": {
+        "expert": {
+          "note": "Not in this log",
+          "state": "Not checked",
+        },
+        "plain": {
+          "note": "Not in this log",
+          "state": "Not checked",
+        },
+      },
       "status": "missing",
     },
     {
@@ -6680,6 +6960,16 @@ exports[`golden sample pc-driver-reset enriched diagnostics 1`] = `
       "id": "pin1-12-lanes",
       "level": "No data",
       "pin": "Pin 1–12 (Clock and data lanes)",
+      "shown": {
+        "expert": {
+          "note": "Not in this log",
+          "state": "Not checked",
+        },
+        "plain": {
+          "note": "Not in this log",
+          "state": "Not checked",
+        },
+      },
       "status": "missing",
     },
     {
@@ -6688,6 +6978,16 @@ exports[`golden sample pc-driver-reset enriched diagnostics 1`] = `
       "id": "pin13-cec",
       "level": "No data",
       "pin": "Pin 13 (CEC)",
+      "shown": {
+        "expert": {
+          "note": "Not in this log",
+          "state": "Not checked",
+        },
+        "plain": {
+          "note": "Not in this log",
+          "state": "Not checked",
+        },
+      },
       "status": "skipped",
     },
   ],

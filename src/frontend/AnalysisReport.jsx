@@ -3,18 +3,13 @@ import { CodeBlock, Heading, Inline, Lozenge, Stack, Text } from '@forge/react';
 import { shortLogLine } from '../core/analysis/enriched';
 import { ruleById } from '../core/analysis/rules';
 import { CABLE_STATUS } from '../core/constant/hardware';
-import { SIGNAL_BASIS, SIGNAL_BASIS_LABELS, STAGE_STATUS } from '../core/constant/stages';
 import { EdidSection } from './EdidCheck';
-import {
-  BASIS_APPEARANCE,
-  CABLE_APPEARANCE,
-  PRIORITY_APPEARANCE,
-  STATUS_APPEARANCE,
-} from './constant/appearance';
+import { SignalTable } from './SignalTable';
+import { CABLE_APPEARANCE, PRIORITY_APPEARANCE } from './constant/appearance';
 
 /**
  * The report behind "Show report": what the log shows, the display and how to reproduce the result.
- * expert adds matched rule titles, log lines, signal states and failure codes.
+ * expert adds matched rule titles, log lines, signal values and failure codes.
  */
 
 const count = (n, noun) => `${n} ${noun}${n === 1 ? '' : 's'}`;
@@ -49,39 +44,6 @@ const HitCard = ({ hit, expert }) => (
     )}
   </Stack>
 );
-
-/** Only the states the log gives something about. */
-const PinSignalSection = ({ pinChecks = [] }) => {
-  const known = pinChecks.filter((item) => item.basis !== SIGNAL_BASIS.NOT_OBSERVED);
-  if (!known.length) return null;
-  return (
-    <Stack space="space.075">
-      <Heading as="h5">Reported signal states</Heading>
-      <Text>From values in the log, not electrical measurements.</Text>
-      <Stack space="space.050">
-        {known.map((item) => (
-          <Stack key={item.id} space="space.025">
-            <Inline space="space.100" alignBlock="center" shouldWrap>
-              <Lozenge
-                appearance={STATUS_APPEARANCE[item.status] ?? 'default'}
-                isBold={item.status === STAGE_STATUS.FAIL}
-              >
-                {item.level}
-              </Lozenge>
-              <Text weight="bold">{item.pin}</Text>
-              {item.basis && (
-                <Lozenge appearance={BASIS_APPEARANCE[item.basis] ?? 'default'}>
-                  {SIGNAL_BASIS_LABELS[item.basis] ?? item.basis}
-                </Lozenge>
-              )}
-            </Inline>
-            <Text>{item.detail}</Text>
-          </Stack>
-        ))}
-      </Stack>
-    </Stack>
-  );
-};
 
 /** What the requested video mode needs, when the log says which one was requested. */
 const VideoModeLines = ({ bandwidth, adviceShown }) => {
@@ -132,7 +94,7 @@ const LogFindings = ({ analysis, enriched, expert }) => {
         adviceShown={Boolean(ruleById(analysis.hits[0]?.id)?.whenCertified)}
       />
       <CableLine cable={topology?.cable} />
-      {expert && <PinSignalSection pinChecks={pinChecks} />}
+      <SignalTable pinChecks={pinChecks} expert={expert} />
     </Stack>
   );
 };

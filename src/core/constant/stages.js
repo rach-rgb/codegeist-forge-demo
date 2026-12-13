@@ -90,8 +90,11 @@ export const SIGNAL_BASIS = {
   INFERRED: 'inferred',
   NOT_OBSERVED: 'not-observed',
 };
-export const SIGNAL_BASIS_LABELS = {
-  [SIGNAL_BASIS.OBSERVED]: 'Observed',
-  [SIGNAL_BASIS.INFERRED]: 'Inferred',
-  [SIGNAL_BASIS.NOT_OBSERVED]: 'Not observed',
+/** Signal line id → name shown in the table, with its connector pins. */
+export const SIGNAL_NAMES = {
+  'pin18-5v': 'Power (pin 18)',
+  'pin19-hpd': 'Display connection (pin 19)',
+  'pin15-16-ddc': 'Display data (pins 15/16)',
+  'pin1-12-lanes': 'Data lanes (pins 1–12)',
+  'pin13-cec': 'Device control (pin 13)',
 };

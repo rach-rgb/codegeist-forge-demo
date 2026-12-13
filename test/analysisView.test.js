@@ -7,9 +7,19 @@ import { AnalysisView } from '../src/frontend/AnalysisView';
 
 jest.mock('@forge/react', () => {
   const React = require('react');
-  // Titles and alternative texts are shown (or read out) too, so they count as text.
-  const box = ({ title, alt, text, children }) =>
-    React.createElement('div', null, title, alt, text, children);
+  // Titles, alternative and code texts and table cells are shown too, so they count as text.
+  const box = ({ title, alt, text, head, rows, children }) => {
+    const cells = [head, ...(rows ?? [])].flatMap((row) => row?.cells ?? []);
+    return React.createElement(
+      'div',
+      null,
+      title,
+      alt,
+      text,
+      ...cells.map((c) => c.content),
+      children,
+    );
+  };
   return new Proxy({ __esModule: true }, { get: (target, name) => target[name] ?? box });
 });
 jest.mock('@forge/bridge', () => ({ invoke: jest.fn() }));
@@ -61,18 +71,25 @@ describe('AnalysisView', () => {
     ])
       expect(text).toContain(part);
     expect(text.match(/Connection steps:/g)).toHaveLength(1);
-    expect(text).not.toMatch(
-      /HPD|EDID_READ|CHECKSUM_FAIL|Typical causes|signal states|events? read/,
-    );
+    expect(text).not.toMatch(/HPD|EDID_READ|CHECKSUM_FAIL|Typical causes|events? read/);
   });
 
   it('adds log lines, codes and signal states with Expert mode on', () => {
     const text = shownText(edidSample, { report: true, expertMode: true });
-    for (const part of ['CHECKSUM_FAIL', 'Typical causes', 'Reported signal states'])
-      expect(text).toContain(part);
+    for (const part of ['CHECKSUM_FAIL', 'Typical causes', 'Signals']) expect(text).toContain(part);
     expect(text).not.toMatch(
       /Other possibilities|Evidence check|unsupported claim|Connected devices/,
     );
+  });
+
+  it('lists the signal with a problem first, in plain words unless Expert mode is on', () => {
+    const sample = SAMPLES.find((s) => s.id === 'frl-fallback');
+    const plain = shownText(sample, { report: true });
+    const expert = shownText(sample, { report: true, expertMode: true });
+    expect(plain).toMatch(/Signal State Note Data lanes \(pins 1–12\) Partly locked The fast link/);
+    expect(expert).toMatch(/Data lanes \(pins 1–12\) 2 of 3 locked L2 not locked · 192 errors/);
+    expect(plain).not.toMatch(/192 errors|checksum valid/);
+    expect(plain + expert).not.toMatch(/Observed|PC graphics outputs/);
   });
 
   it('does not show internal names or the raw adapter code', () => {
