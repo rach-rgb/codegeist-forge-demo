@@ -501,7 +501,7 @@ export function applyHardwareContextOverrides(
     const idx = headerIndexes.find((i) => pattern.test(lines[i]));
     if (idx !== undefined) lines[idx] = lines[idx].replace(pattern, `${key}=${quoted(value)}`);
     else {
-      // "# edid=" 줄은 16진수만 두고, 새 키는 다른 머리줄에 붙입니다, so new keys go on another header line.
+      // "# edid=" 줄은 16진수만 두어야 EDID 입력으로 읽히므로, 새 키는 다른 머리줄에 붙입니다.
       const target = headerIndexes.findLast((i) => !/\bedid=/i.test(lines[i])) ?? headerIndexes[0];
       lines[target] += ` ${key}=${quoted(value)}`;
     }
