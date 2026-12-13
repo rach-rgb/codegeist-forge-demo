@@ -36,7 +36,7 @@ const CUSTOMER_CHOICES = [
   { value: TYPE_CUSTOMER, label: 'Enter another company' },
 ];
 
-const PickerSelect = ({ id, label, options, value, onChange, isDisabled }) => (
+const PickerSelect = ({ id, label, hint, options, value, onChange, isDisabled }) => (
   <Stack space="space.025">
     <Label labelFor={id}>{label}</Label>
     <Select
@@ -46,6 +46,7 @@ const PickerSelect = ({ id, label, options, value, onChange, isDisabled }) => (
       value={options.find((o) => o.value === value) ?? options[0]}
       onChange={(opt) => opt && onChange(opt.value)}
     />
+    {hint && <HelperMessage>{hint}</HelperMessage>}
   </Stack>
 );
 
@@ -88,7 +89,8 @@ export const HardwareContextPicker = ({
         <Heading as="h4">Connection details (optional)</Heading>
         <PickerSelect
           id="hw-cable-select"
-          label="Label on the HDMI cable"
+          label="HDMI cable type"
+          hint="Printed on the cable or its box."
           options={cableOptions}
           value={picks.cable}
           isDisabled={isDisabled}
