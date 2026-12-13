@@ -6324,10 +6324,12 @@ exports[`golden sample pc-driver-reset analysis 1`] = `
   },
   "edid": null,
   "eventCount": 3,
-  "firstFail": "video",
+  "firstFail": null,
   "header": {
     "capture": "pc-windows",
-    "port": "HDMI1",
+    "driver": "31.0.101",
+    "gpu": "iGPU",
+    "port": "HDMI",
     "sink": "Monitor-Kite27",
     "source": "Laptop-Wren14",
     "symptom": "No picture after waking from sleep",
@@ -6341,15 +6343,15 @@ exports[`golden sample pc-driver-reset analysis 1`] = `
       "condition": "A source (SRC) ERROR followed within 5s by video off or hot-plug low, or the same source error twice",
       "evidence": [
         {
-          "line": 3,
+          "line": 5,
           "raw": "23:58:12.910 SRC ERROR code=DISPLAY_DRIVER_RESET",
           "time": "23:58:12.910",
           "verified": true,
         },
         {
-          "line": 4,
-          "raw": "23:58:13.050 SRC VIDEO state=OFF",
-          "time": "23:58:13.050",
+          "line": 6,
+          "raw": "23:58:21.300 SRC ERROR code=DISPLAY_DRIVER_RESET",
+          "time": "23:58:21.300",
           "verified": true,
         },
       ],
@@ -6373,8 +6375,8 @@ exports[`golden sample pc-driver-reset analysis 1`] = `
         "Source driver or firmware regression",
       ],
       "evidenceLines": [
-        3,
-        4,
+        5,
+        6,
       ],
       "id": "H-R9",
       "kind": "rule",
@@ -6387,8 +6389,8 @@ exports[`golden sample pc-driver-reset analysis 1`] = `
     {
       "canRuleOut": false,
       "evidenceLines": [
-        3,
-        4,
+        5,
+        6,
       ],
       "id": "H-PC-BLINDSPOT",
       "kind": "pc-blindspot",
@@ -6398,8 +6400,8 @@ exports[`golden sample pc-driver-reset analysis 1`] = `
     {
       "canRuleOut": true,
       "evidenceLines": [
-        3,
-        4,
+        5,
+        6,
       ],
       "id": "H-NULL-CHECK",
       "kind": "null-check",
@@ -6433,14 +6435,14 @@ exports[`golden sample pc-driver-reset analysis 1`] = `
     {
       "id": "video",
       "label": "VIDEO",
-      "status": "missing",
+      "status": "unobserved",
     },
   ],
   "timeline": {
     "events": [
       {
         "detail": null,
-        "line": 2,
+        "line": 4,
         "offsetMs": 0,
         "rules": [],
         "source": "SRC",
@@ -6451,7 +6453,7 @@ exports[`golden sample pc-driver-reset analysis 1`] = `
       },
       {
         "detail": "code=DISPLAY_DRIVER_RESET",
-        "line": 3,
+        "line": 5,
         "offsetMs": 2490,
         "rules": [
           "R9",
@@ -6463,17 +6465,17 @@ exports[`golden sample pc-driver-reset analysis 1`] = `
         "type": "ERROR",
       },
       {
-        "detail": null,
-        "line": 4,
-        "offsetMs": 2630,
+        "detail": "code=DISPLAY_DRIVER_RESET",
+        "line": 6,
+        "offsetMs": 10880,
         "rules": [
           "R9",
         ],
         "source": "SRC",
-        "stage": "video",
-        "status": "OFF",
-        "time": "23:58:13.050",
-        "type": "VIDEO",
+        "stage": null,
+        "status": null,
+        "time": "23:58:21.300",
+        "type": "ERROR",
       },
     ],
     "startTime": "23:58:10.420",
@@ -6536,19 +6538,21 @@ exports[`golden sample pc-driver-reset enriched diagnostics 1`] = `
     "verdictHeadline": "Not enough display information to check this video mode.",
   },
   "edid": null,
-  "effectiveLog": "# capture=pc-windows source=Laptop-Wren14 sink=Monitor-Kite27 port=HDMI1 symptom="No picture after waking from sleep"
+  "effectiveLog": "# capture=pc-windows
+# source=Laptop-Wren14 gpu=iGPU driver=31.0.101
+# sink=Monitor-Kite27 port=HDMI symptom="No picture after waking from sleep"
 23:58:10.420 SRC RESUME
 23:58:12.910 SRC ERROR code=DISPLAY_DRIVER_RESET
-23:58:13.050 SRC VIDEO state=OFF",
+23:58:21.300 SRC ERROR code=DISPLAY_DRIVER_RESET",
   "errorLocation": {
-    "line": 3,
+    "line": 5,
     "stage": "video",
     "stageLabel": "VIDEO",
     "time": "23:58:12.910",
-    "totalLines": 4,
+    "totalLines": 6,
     "trigger": {
       "label": "resume from sleep",
-      "line": 2,
+      "line": 4,
       "seconds": 2.49,
     },
   },
@@ -6560,8 +6564,8 @@ exports[`golden sample pc-driver-reset enriched diagnostics 1`] = `
         "Source driver or firmware regression",
       ],
       "evidenceLines": [
-        3,
-        4,
+        5,
+        6,
       ],
       "id": "H-R9",
       "kind": "rule",
@@ -6574,8 +6578,8 @@ exports[`golden sample pc-driver-reset enriched diagnostics 1`] = `
     {
       "canRuleOut": false,
       "evidenceLines": [
-        3,
-        4,
+        5,
+        6,
       ],
       "id": "H-PC-BLINDSPOT",
       "kind": "pc-blindspot",
@@ -6585,8 +6589,8 @@ exports[`golden sample pc-driver-reset enriched diagnostics 1`] = `
     {
       "canRuleOut": true,
       "evidenceLines": [
-        3,
-        4,
+        5,
+        6,
       ],
       "id": "H-NULL-CHECK",
       "kind": "null-check",
@@ -6640,7 +6644,7 @@ exports[`golden sample pc-driver-reset enriched diagnostics 1`] = `
     "failOffsetSec": null,
     "frequency": "Auto (not specified — repeat 5x if intermittent)",
     "lines": [
-      "1. Target Chain: Laptop-Wren14 → Direct HDMI-to-HDMI → Monitor-Kite27 (HDMI1)",
+      "1. Target Chain: Laptop-Wren14 → Direct HDMI-to-HDMI → Monitor-Kite27 (HDMI)",
       "2. Mode & Feature Load: 3840x2160@60 (594 MHz / 17.82 Gbps) · HDR10:No · VRR:No · DSC:No",
       "3. Trigger & Timing: Sleep / Standby resume (SRC RESUME) · Frequency: Auto (not specified — repeat 5x if intermittent)",
       "4. Expected Failure Signature: R9 Source Graphics Driver Reset (DISPLAY_DRIVER_RESET)",
@@ -6658,12 +6662,12 @@ exports[`golden sample pc-driver-reset enriched diagnostics 1`] = `
     "hasAdapterOrRepeater": false,
     "sink": {
       "cecPhysicalAddress": null,
-      "detail": "HDMI1",
+      "detail": "HDMI",
       "kind": "Monitor",
       "name": "Monitor-Kite27",
     },
     "source": {
-      "detail": "",
+      "detail": "iGPU",
       "kind": "Laptop",
       "name": "Laptop-Wren14",
     },
@@ -6684,7 +6688,7 @@ exports[`golden sample pc-driver-reset parse result 1`] = `
   "events": [
     {
       "attrs": {},
-      "line": 2,
+      "line": 4,
       "raw": "23:58:10.420 SRC RESUME",
       "source": "SRC",
       "time": "23:58:10.420",
@@ -6695,7 +6699,7 @@ exports[`golden sample pc-driver-reset parse result 1`] = `
       "attrs": {
         "code": "DISPLAY_DRIVER_RESET",
       },
-      "line": 3,
+      "line": 5,
       "raw": "23:58:12.910 SRC ERROR code=DISPLAY_DRIVER_RESET",
       "source": "SRC",
       "time": "23:58:12.910",
@@ -6704,19 +6708,21 @@ exports[`golden sample pc-driver-reset parse result 1`] = `
     },
     {
       "attrs": {
-        "state": "OFF",
+        "code": "DISPLAY_DRIVER_RESET",
       },
-      "line": 4,
-      "raw": "23:58:13.050 SRC VIDEO state=OFF",
+      "line": 6,
+      "raw": "23:58:21.300 SRC ERROR code=DISPLAY_DRIVER_RESET",
       "source": "SRC",
-      "time": "23:58:13.050",
-      "timeMs": 86293050,
-      "type": "VIDEO",
+      "time": "23:58:21.300",
+      "timeMs": 86301300,
+      "type": "ERROR",
     },
   ],
   "header": {
     "capture": "pc-windows",
-    "port": "HDMI1",
+    "driver": "31.0.101",
+    "gpu": "iGPU",
+    "port": "HDMI",
     "sink": "Monitor-Kite27",
     "source": "Laptop-Wren14",
     "symptom": "No picture after waking from sleep",
@@ -6791,6 +6797,34 @@ exports[`golden sample pc-driver-reset ticket text 1`] = `
               {
                 "content": [
                   {
+                    "text": "GPU: iGPU",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Graphics driver: 31.0.101",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
                     "text": "Sink: Monitor-Kite27",
                     "type": "text",
                   },
@@ -6805,7 +6839,7 @@ exports[`golden sample pc-driver-reset ticket text 1`] = `
               {
                 "content": [
                   {
-                    "text": "Port: HDMI1",
+                    "text": "Port: HDMI",
                     "type": "text",
                   },
                 ],
@@ -6841,8 +6875,8 @@ exports[`golden sample pc-driver-reset ticket text 1`] = `
         },
         "content": [
           {
-            "text": "L3  23:58:12.910 SRC ERROR code=DISPLAY_DRIVER_RESET
-L4  23:58:13.050 SRC VIDEO state=OFF",
+            "text": "L5  23:58:12.910 SRC ERROR code=DISPLAY_DRIVER_RESET
+L6  23:58:21.300 SRC ERROR code=DISPLAY_DRIVER_RESET",
             "type": "text",
           },
         ],
@@ -7012,7 +7046,7 @@ L4  23:58:13.050 SRC VIDEO state=OFF",
                 {
                   "content": [
                     {
-                      "text": "VIDEO: Not reached",
+                      "text": "VIDEO: Not visible in this log type",
                       "type": "text",
                     },
                   ],
@@ -7093,8 +7127,8 @@ L4  23:58:13.050 SRC VIDEO state=OFF",
           },
           "content": [
             {
-              "text": "L3  23:58:12.910 SRC ERROR code=DISPLAY_DRIVER_RESET
-L4  23:58:13.050 SRC VIDEO state=OFF",
+              "text": "L5  23:58:12.910 SRC ERROR code=DISPLAY_DRIVER_RESET
+L6  23:58:21.300 SRC ERROR code=DISPLAY_DRIVER_RESET",
               "type": "text",
             },
           ],
@@ -7206,6 +7240,34 @@ L4  23:58:13.050 SRC VIDEO state=OFF",
                 {
                   "content": [
                     {
+                      "text": "GPU: iGPU",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Graphics driver: 31.0.101",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
                       "text": "Sink: Monitor-Kite27",
                       "type": "text",
                     },
@@ -7220,7 +7282,7 @@ L4  23:58:13.050 SRC VIDEO state=OFF",
                 {
                   "content": [
                     {
-                      "text": "Port: HDMI1",
+                      "text": "Port: HDMI",
                       "type": "text",
                     },
                   ],
@@ -7309,7 +7371,7 @@ L4  23:58:13.050 SRC VIDEO state=OFF",
           },
           "content": [
             {
-              "text": "1. Target Chain: Laptop-Wren14 → Direct HDMI-to-HDMI → Monitor-Kite27 (HDMI1)
+              "text": "1. Target Chain: Laptop-Wren14 → Direct HDMI-to-HDMI → Monitor-Kite27 (HDMI)
 2. Mode & Feature Load: 3840x2160@60 (594 MHz / 17.82 Gbps) · HDR10:No · VRR:No · DSC:No
 3. Trigger & Timing: Sleep / Standby resume (SRC RESUME) · Frequency: Auto (not specified — repeat 5x if intermittent)
 4. Expected Failure Signature: R9 Source Graphics Driver Reset (DISPLAY_DRIVER_RESET)
@@ -7344,7 +7406,7 @@ L4  23:58:13.050 SRC VIDEO state=OFF",
       "rule-r9",
     ],
     "priority": "High",
-    "summary": "[HDMI R9] VIDEO: Source Graphics Driver Reset (HDMI1)",
+    "summary": "[HDMI R9] VIDEO: Source Graphics Driver Reset (HDMI)",
   },
 }
 `;

@@ -82,7 +82,7 @@ modules:
           title: Built-in sample id
           type: string
           required: false
-          description: 'Built-in simulated sample instead of a real log. Allowed values: frl-fallback, frl-black, edid-fail, hpd-storm, normal, pc-driver-reset. Use when the user has no log or asks for a demo; say the result is simulated.'
+          description: 'Built-in simulated sample instead of a real log. Allowed values: frl-fallback, frl-black, edid-fail, hpd-storm, normal. Use when the user has no log or asks for a demo; say the result is simulated.'
         issueKey:
           title: Jira issue key
           type: string
@@ -108,7 +108,7 @@ modules:
           title: Built-in sample id
           type: string
           required: false
-          description: 'Built-in simulated sample instead of a real log. Allowed values: frl-fallback, frl-black, edid-fail, hpd-storm, normal, pc-driver-reset. Use when the user has no log or asks for a demo; say the result is simulated.'
+          description: 'Built-in simulated sample instead of a real log. Allowed values: frl-fallback, frl-black, edid-fail, hpd-storm, normal. Use when the user has no log or asks for a demo; say the result is simulated.'
         issueKey:
           title: Jira issue key
           type: string
@@ -139,7 +139,7 @@ modules:
           title: Built-in sample id
           type: string
           required: false
-          description: 'Built-in simulated sample instead of a real log. Allowed values: frl-fallback, frl-black, edid-fail, hpd-storm, normal, pc-driver-reset. Use when the user has no log or asks for a demo; say the result is simulated.'
+          description: 'Built-in simulated sample instead of a real log. Allowed values: frl-fallback, frl-black, edid-fail, hpd-storm, normal. Use when the user has no log or asks for a demo; say the result is simulated.'
         issueKey:
           title: Source issue key
           type: string

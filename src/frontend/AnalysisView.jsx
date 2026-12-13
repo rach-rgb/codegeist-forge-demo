@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Button,
   CodeBlock,
@@ -14,6 +14,7 @@ import { invoke } from '@forge/bridge';
 import { deriveEnrichedAnalysis, errorLocationText } from '../core/analysis/enriched';
 import { parseLog } from '../core/analysis/parser';
 import { ruleById } from '../core/analysis/rules';
+import { isPcWindowsCapture } from '../core/analysis/stages';
 import { INVOKE } from '../core/constant/invoke';
 import { SIGNAL_BASIS_LABELS, STAGE_STATUS } from '../core/constant/stages';
 import { VERDICT } from '../core/constant/verdict';
@@ -47,6 +48,12 @@ const VERDICT_SUMMARY = {
   empty: { badge: 'No events', text: 'No events were recognized. Check the log format.' },
 };
 
+/** Windows PC reports record no video state, so an unknown verdict is not "video never started". */
+const PC_REPORT_UNKNOWN_SUMMARY = {
+  badge: 'Not enough to judge',
+  text: 'No problem was matched. A Windows PC report cannot show whether video came on, so this is not a clean result.',
+};
+
 /** Summary when the input holds only a display's EDID and no connection events */
 const EDID_ONLY_SUMMARY = {
   badge: 'Display only',
@@ -70,9 +77,13 @@ function hypothesisBadge(h, verdict) {
 }
 
 const SummarySection = ({ analysis, verifiedLines, errorLocation, edidOnly, judgeView }) => {
+  const pcUnknown =
+    analysis.verdict === VERDICT.UNKNOWN && isPcWindowsCapture(analysis.header?.capture);
   const summary = edidOnly
     ? EDID_ONLY_SUMMARY
-    : (VERDICT_SUMMARY[analysis.verdict] ?? VERDICT_SUMMARY.unknown);
+    : pcUnknown
+      ? PC_REPORT_UNKNOWN_SUMMARY
+      : (VERDICT_SUMMARY[analysis.verdict] ?? VERDICT_SUMMARY.unknown);
   const hits = analysis.hits ?? [];
   const primary = hits[0];
   const rule = primary ? ruleById(primary.id) : null;
@@ -92,7 +103,9 @@ const SummarySection = ({ analysis, verifiedLines, errorLocation, edidOnly, judg
       {primary && (
         <>
           {rule?.userText && <Text>{rule.userText.explanation}</Text>}
-          <Text>Next step: {rule?.userText?.tryFirst ?? nextStep}</Text>
+          {(rule?.userText?.tryFirst ?? nextStep) && (
+            <Text>Next step: {rule?.userText?.tryFirst ?? nextStep}</Text>
+          )}
           {judgeView && nextStep && <Text size="small">Engineering step: {nextStep}</Text>}
           {judgeView && (
             <>
@@ -163,7 +176,7 @@ const SetupLine = ({ topology, cable }) => {
     <Stack space="space.025">
       <Text weight="bold">Your setup</Text>
       <Text>
-        {source.name} → {path} → {sink.name} · Cable: {cable ?? 'not specified'}
+        {source.name} → {path} → {sink.name} {cable ? ` · Cable: ${cable}` : ''}
       </Text>
     </Stack>
   );
@@ -348,6 +361,7 @@ export const AnalysisView = ({ analysis, rawText = '', judgeView = false }) => {
     hypotheses,
     validation,
   } = deriveEnrichedAnalysis(analysis, rawText);
+  const declaredCable = useMemo(() => parseLog(effectiveLog).header?.cable ?? null, [effectiveLog]);
   // EDID only (no events): show the display sections right away instead of inside the details.
   const edidOnly = !analysis.eventCount && Boolean(edid);
 
@@ -389,7 +403,7 @@ export const AnalysisView = ({ analysis, rawText = '', judgeView = false }) => {
         </Stack>
       )}
 
-      {!edidOnly && <SetupLine topology={topology} cable={parseLog(effectiveLog).header?.cable} />}
+      {!edidOnly && <SetupLine topology={topology} cable={declaredCable} />}
 
       {judgeView && analysis.hits.length > 0 && (
         <Stack space="space.150">

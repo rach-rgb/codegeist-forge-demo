@@ -7,13 +7,19 @@ import { STAGE_LABELS, STAGE_PLAIN_LABELS, STAGE_STATUS } from '../core/constant
 
 /** Plain-language lines under the diagram. Same wording for every outcome. */
 function captionLines({ stages, lastOk, firstFail, labelOf }) {
+  const visible = stages.filter((s) => s.status !== STAGE_STATUS.UNOBSERVED);
+  // A log type that records no connection step (Windows PC report) must not read as "passed" or "completed".
+  if (visible.length === 0) return ['This log type does not show any connection step.'];
   const lines = [`Last step passed: ${lastOk ? labelOf(lastOk) : 'None'}`];
   const stopped = stages.find((s) => s.id === firstFail);
   if (stopped?.status === STAGE_STATUS.FAIL) lines.push(`Failed at: ${labelOf(stopped.id)}`);
   else if (stopped) lines.push(`Not reached: ${labelOf(stopped.id)}`);
   const reduced = stages.filter((s) => s.status === STAGE_STATUS.DEGRADED);
   reduced.forEach((s) => lines.push(`Reduced quality at: ${labelOf(s.id)}`));
-  if (!stopped && reduced.length === 0) lines.push('All steps completed');
+  if (!stopped && reduced.length === 0)
+    lines.push(
+      visible.length === stages.length ? 'All steps completed' : 'All visible steps completed',
+    );
   return lines;
 }
 

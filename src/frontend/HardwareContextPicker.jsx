@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Heading, Inline, Label, Select, Stack, Text, Textfield } from '@forge/react';
 import { parseLog } from '../core/analysis/parser';
 import { adapterKindOf } from '../core/analysis/signalTelemetry';
@@ -38,7 +38,7 @@ const PickerSelect = ({ id, label, options, value, onChange }) => (
  *   text is the log as typed, used only to show the values the log already holds.
  */
 export const HardwareContextPicker = ({ picks, text, onChange }) => {
-  const header = parseLog(text).header ?? {};
+  const header = useMemo(() => parseLog(text).header ?? {}, [text]);
   const cableOptions = [autoOption(header.cable), ...CABLE_OPTIONS.slice(1)];
   // Raw log hints (for example a pcon code) are not shown; only a known adapter name or a plain note.
   const loggedAdapter = header.adapter ?? header.pcon;

@@ -11,17 +11,16 @@ import ForgeReconciler, {
   Tag,
   TagGroup,
   Text,
-  TextArea,
   Textfield,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { deriveEnrichedAnalysis } from '../core/analysis/enriched';
+import { edidOnlyHex } from '../core/analysis/edid';
 import { applyHardwareContextOverrides } from '../core/analysis/signalTelemetry';
 import { NO_HARDWARE_PICKS } from '../core/constant/hardware';
 import { INVOKE } from '../core/constant/invoke';
-import { STORED_LOG_CHARS } from '../core/constant/storage';
 import { VERDICT } from '../core/constant/verdict';
-import { RANDOM_LOG } from './constant/logSource';
+import { LOG_TABS } from './constant/logSource';
 import { AnalysisView } from './AnalysisView';
 import { CaseConfirmation } from './CaseConfirmation';
 import { DecisionGate } from './DecisionGate';
@@ -30,8 +29,7 @@ import { EdidOnlyResult } from './EdidCheck';
 import { ErrorMessage } from './ErrorMessage';
 import { HardwareContextPicker } from './HardwareContextPicker';
 import { JudgeToggle } from './JudgeToggle';
-import { LogSource } from './LogSource';
-import { RealDeviceHelper } from './RealDeviceHelper';
+import { LogInput } from './LogInput';
 
 /** Project page: demo history, log/EDID input with setup, analysis, decision gate, and case confirmation */
 
@@ -175,8 +173,22 @@ function buildConfirmationPayload({
 
 const App = () => {
   const [samples, setSamples] = useState([]);
-  const [choice, setChoice] = useState(null);
-  const [text, setText] = useState('');
+  const [tab, setTab] = useState(LOG_TABS.PC);
+  // 탭마다 글을 따로 두어, 탭을 오가도 붙여넣은 PC 리포트가 남습니다.
+  const [pcText, setPcText] = useState('');
+  const [sampleText, setSampleText] = useState('');
+  const [sampleId, setSampleId] = useState(null);
+  // 증상은 로그 글에 넣지 않고 따로 받아 머리줄에 붙입니다. PC 리포트는 사용자가 적고, 샘플은 고른 샘플의 증상입니다.
+  const [symptom, setSymptom] = useState('');
+  const [sampleSymptom, setSampleSymptom] = useState('');
+  const rawText = tab === LOG_TABS.PC ? pcText : sampleText;
+  // A bare EDID has no log to describe, and an added line would stop it from being read as an EDID.
+  const text =
+    rawText.trim() && !edidOnlyHex(rawText)
+      ? applyHardwareContextOverrides(rawText, {
+          symptom: tab === LOG_TABS.PC ? symptom : sampleSymptom,
+        })
+      : rawText;
   const [result, setResult] = useState(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [error, setError] = useState(null);
@@ -257,14 +269,29 @@ const App = () => {
 
   const pickSample = (sample) => {
     if (!sample) return;
-    setChoice(sample.id);
-    setText(sample.text);
+    setSampleId(sample.id);
+    setSampleText(sample.log);
+    setSampleSymptom(sample.symptom);
     reset();
   };
 
-  const pickRandom = () => {
-    setChoice(RANDOM_LOG);
-    setText('');
+  const pickTab = (next) => {
+    if (next === tab) return;
+    setTab(next);
+    reset();
+  };
+
+  const changeText = (value) => {
+    if (tab === LOG_TABS.PC) setPcText(value);
+    else {
+      setSampleText(value);
+      setSampleId(null);
+    }
+    reset();
+  };
+
+  const changeSymptom = (value) => {
+    setSymptom(value);
     reset();
   };
 
@@ -306,62 +333,37 @@ const App = () => {
 
       <Stack space="space.100">
         <Heading as="h3">1. Log input</Heading>
-        <Text>Paste an HDMI log or choose a sample.</Text>
-        <LogSource
+        <LogInput
           samples={samples}
-          choice={choice}
+          tab={tab}
+          sampleId={sampleId}
+          text={rawText}
+          symptom={symptom}
+          analyzing={analyzing}
+          analyzed={Boolean(result)}
+          error={error}
+          onPickTab={pickTab}
           onPickSample={pickSample}
-          onPickRandom={pickRandom}
-          onGenerated={(generated) => {
-            setText(generated);
-            reset();
-          }}
+          onTextChange={changeText}
+          onSymptomChange={changeSymptom}
+          onAnalyze={analyze}
+          setup={
+            confirmation ? null : (
+              <HardwareContextPicker
+                picks={hardware}
+                text={rawText}
+                onChange={(picks) => {
+                  setHardware(picks);
+                  // Keep what is on screen (a ticket confirmation, a gate being read); the result is only marked old.
+                  if (result) setSetupChanged(true);
+                }}
+              />
+            )
+          }
         />
-        <RealDeviceHelper />
-        <TextArea
-          value={text}
-          isMonospaced
-          minimumRows={12}
-          placeholder="09:14:02.120 SNK HPD state=HIGH pwr_5v=HIGH"
-          onChange={(e) => {
-            setText(e.target.value);
-            if (choice !== RANDOM_LOG) setChoice(null);
-            reset();
-          }}
-        />
-        <HardwareContextPicker
-          picks={hardware}
-          text={text}
-          onChange={(picks) => {
-            setHardware(picks);
-            if (result) setSetupChanged(true);
-            clearResults();
-          }}
-        />
-        {text.length > STORED_LOG_CHARS && (
-          <SectionMessage appearance="warning">
-            <Text>
-              This log is {text.length.toLocaleString()} characters. Verified rule evidence lines
-              are still saved in the Jira ticket, but the raw log archive in the issue panel is
-              capped at {STORED_LOG_CHARS.toLocaleString()} characters—trim idle lines around the
-              failure if tail events matter.
-            </Text>
-          </SectionMessage>
-        )}
-        <Inline>
-          <LoadingButton
-            appearance="primary"
-            isLoading={analyzing}
-            isDisabled={!text.trim()}
-            onClick={analyze}
-          >
-            Analyze
-          </LoadingButton>
-        </Inline>
         {setupChanged && (
           <Text size="small">Setup changed. Analyze again to update the result.</Text>
         )}
-        {error && <ErrorMessage>{error}</ErrorMessage>}
       </Stack>
 
       {result?.edidOnly && <EdidOnlyResult edidOnly={result.edidOnly} />}
