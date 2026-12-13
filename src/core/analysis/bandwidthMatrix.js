@@ -272,6 +272,7 @@ export function buildLabReproRecipe({
   bandwidth = null,
   edid = null,
   errorLocation = null,
+  plainResult = null,
 } = {}) {
   const hasResume = events.some((e) => e.type === 'RESUME');
   const hasHdcp = events.some((e) => e.type === 'HDCP_AUTH');
@@ -324,7 +325,7 @@ export function buildLabReproRecipe({
       primary?.repro?.[0] ??
       'Repeat with another cable and change nothing else.');
 
-  return {
+  const recipe = {
     trigger,
     frequency,
     failOffsetSec: since?.seconds ?? null,
@@ -336,4 +337,7 @@ export function buildLabReproRecipe({
       `5. Compare: ${compare}`,
     ],
   };
+  // The same lines with the result in everyday words and without failure codes.
+  const plainResultLine = `4. Expected result: ${plainResult ?? 'No known problem'}`;
+  return { ...recipe, plainLines: recipe.lines.map((l, i) => (i === 3 ? plainResultLine : l)) };
 }

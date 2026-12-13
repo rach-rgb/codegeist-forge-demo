@@ -160,7 +160,7 @@ export function deriveTopologyAndCable(header = {}, events = [], edid = null, an
     cableAssessment = {
       status: CABLE_STATUS.SUSPECT,
       badge: 'Check Physical Cable / Gender',
-      summary: `${declaredCable ? `Declared: ${declaredCable} · ` : ''}No Cable ID in the log; HPD/DDC instability often points to a loose connector, a worn cable, or an unpowered dongle.`,
+      summary: `${declaredCable ? `Declared: ${declaredCable} · ` : ''}No Cable ID in the log; an unstable connection often points to a loose connector, a worn cable, or an unpowered dongle.`,
     };
   } else {
     cableAssessment = {

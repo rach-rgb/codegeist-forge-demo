@@ -444,13 +444,20 @@ exports[`golden sample edid-fail enriched diagnostics 1`] = `
       "4. Expected result: EDID Read Failure (CHECKSUM_FAIL, TIMEOUT)",
       "5. Compare: Read the EDID of the same display from another PC or player and compare",
     ],
+    "plainLines": [
+      "1. Connection: Desktop-Finch → USB-C / DP-to-HDMI PCON → Robin24-FHD (HDMI2) · FW 2.01",
+      "2. Video mode: 1024x768@60 (56.48 MHz, about 1.7 Gbps at 8-bit RGB)",
+      "3. When: Display mode or refresh rate change · Fails 0.18s after the hot-plug",
+      "4. Expected result: Your PC can’t read the display’s information",
+      "5. Compare: Read the EDID of the same display from another PC or player and compare",
+    ],
     "trigger": "Display mode or refresh rate change",
   },
   "topology": {
     "cable": {
       "badge": "Check Physical Cable / Gender",
       "status": "suspect",
-      "summary": "Declared: High Speed, 3 m or more · No Cable ID in the log; HPD/DDC instability often points to a loose connector, a worn cable, or an unpowered dongle.",
+      "summary": "Declared: High Speed, 3 m or more · No Cable ID in the log; an unstable connection often points to a loose connector, a worn cable, or an unpowered dongle.",
     },
     "connectionPath": "USB-C / DP-to-HDMI PCON",
     "hasAdapterOrRepeater": true,
@@ -814,7 +821,7 @@ L7  10:30:00.700 SNK EDID_READ result=TIMEOUT block=0",
               {
                 "content": [
                   {
-                    "text": "Cable: Check Physical Cable / Gender · Declared: High Speed, 3 m or more · No Cable ID in the log; HPD/DDC instability often points to a loose connector, a worn cable, or an unpowered dongle.",
+                    "text": "Cable: Check Physical Cable / Gender · Declared: High Speed, 3 m or more · No Cable ID in the log; an unstable connection often points to a loose connector, a worn cable, or an unpowered dongle.",
                     "type": "text",
                   },
                 ],
@@ -1065,7 +1072,7 @@ L7  10:30:00.700 SNK EDID_READ result=TIMEOUT block=0",
                 {
                   "content": [
                     {
-                      "text": "Cable: Check Physical Cable / Gender · Declared: High Speed, 3 m or more · No Cable ID in the log; HPD/DDC instability often points to a loose connector, a worn cable, or an unpowered dongle.",
+                      "text": "Cable: Check Physical Cable / Gender · Declared: High Speed, 3 m or more · No Cable ID in the log; an unstable connection often points to a loose connector, a worn cable, or an unpowered dongle.",
                       "type": "text",
                     },
                   ],
@@ -1814,6 +1821,13 @@ exports[`golden sample frl-black enriched diagnostics 1`] = `
       "2. Video mode: 3840x2160@120 (1188 MHz, about 35.64 Gbps at 8-bit RGB) · Display supports HDR10, VRR 40-120 Hz",
       "3. When: Display mode or refresh rate change · Fails 0.48s after the mode request",
       "4. Expected result: No Video After FRL Training Failure (LTS3_TIMEOUT, NO_SIGNAL)",
+      "5. Compare: Repeat with another certified Ultra High Speed cable and change nothing else.",
+    ],
+    "plainLines": [
+      "1. Connection: Console-Tern → AVR / Splitter Repeater (CEC 1.1.0.0) → Heron65-OLED (HDMI3) · FW 03.21.15",
+      "2. Video mode: 3840x2160@120 (1188 MHz, about 35.64 Gbps at 8-bit RGB) · Display supports HDR10, VRR 40-120 Hz",
+      "3. When: Display mode or refresh rate change · Fails 0.48s after the mode request",
+      "4. Expected result: The screen stays black after the high-speed link failed",
       "5. Compare: Repeat with another certified Ultra High Speed cable and change nothing else.",
     ],
     "trigger": "Display mode or refresh rate change",
@@ -3220,6 +3234,13 @@ exports[`golden sample frl-fallback enriched diagnostics 1`] = `
       "2. Video mode: 3840x2160@120 (1188 MHz, about 35.64 Gbps at 8-bit RGB) · Display supports HDR10, VRR 48-120 Hz, DSC",
       "3. When: Resume from sleep · Fails 0.29s after the mode request",
       "4. Expected result: TMDS Fallback After FRL Failure (LTS3_TIMEOUT)",
+      "5. Compare: Repeat with another certified Ultra High Speed cable and change nothing else.",
+    ],
+    "plainLines": [
+      "1. Connection: Laptop-Wren14 → USB-C / DP-to-HDMI PCON → Kite27-UHD120 (HDMI1) · FW 1.08",
+      "2. Video mode: 3840x2160@120 (1188 MHz, about 35.64 Gbps at 8-bit RGB) · Display supports HDR10, VRR 48-120 Hz, DSC",
+      "3. When: Resume from sleep · Fails 0.29s after the mode request",
+      "4. Expected result: The connection fell back to a slower mode",
       "5. Compare: Repeat with another certified Ultra High Speed cable and change nothing else.",
     ],
     "trigger": "Resume from sleep",
@@ -4682,13 +4703,20 @@ exports[`golden sample hpd-storm enriched diagnostics 1`] = `
       "4. Expected result: HPD Storm",
       "5. Compare: Retry with a different certified cable",
     ],
+    "plainLines": [
+      "1. Connection: MiniPC-Quail → CEC-Blocking Gender / Pin 13 Open → Plover32-QHD (HDMI1) · FW 1.15",
+      "2. Video mode: Not in the log",
+      "3. When: Display connected",
+      "4. Expected result: The connection keeps dropping and reconnecting",
+      "5. Compare: Retry with a different certified cable",
+    ],
     "trigger": "Display connected",
   },
   "topology": {
     "cable": {
       "badge": "Check Physical Cable / Gender",
       "status": "suspect",
-      "summary": "Declared: High Speed, 3 m or more · No Cable ID in the log; HPD/DDC instability often points to a loose connector, a worn cable, or an unpowered dongle.",
+      "summary": "Declared: High Speed, 3 m or more · No Cable ID in the log; an unstable connection often points to a loose connector, a worn cable, or an unpowered dongle.",
     },
     "connectionPath": "CEC-Blocking Gender / Pin 13 Open",
     "hasAdapterOrRepeater": true,
@@ -5089,7 +5117,7 @@ L12  14:05:01.600 SNK HPD state=LOW pwr_5v=LOW",
               {
                 "content": [
                   {
-                    "text": "Cable: Check Physical Cable / Gender · Declared: High Speed, 3 m or more · No Cable ID in the log; HPD/DDC instability often points to a loose connector, a worn cable, or an unpowered dongle.",
+                    "text": "Cable: Check Physical Cable / Gender · Declared: High Speed, 3 m or more · No Cable ID in the log; an unstable connection often points to a loose connector, a worn cable, or an unpowered dongle.",
                     "type": "text",
                   },
                 ],
@@ -5359,7 +5387,7 @@ L12  14:05:01.600 SNK HPD state=LOW pwr_5v=LOW",
                 {
                   "content": [
                     {
-                      "text": "Cable: Check Physical Cable / Gender · Declared: High Speed, 3 m or more · No Cable ID in the log; HPD/DDC instability often points to a loose connector, a worn cable, or an unpowered dongle.",
+                      "text": "Cable: Check Physical Cable / Gender · Declared: High Speed, 3 m or more · No Cable ID in the log; an unstable connection often points to a loose connector, a worn cable, or an unpowered dongle.",
                       "type": "text",
                     },
                   ],
@@ -5998,6 +6026,13 @@ exports[`golden sample normal enriched diagnostics 1`] = `
       "2. Video mode: 3840x2160@120 (1188 MHz, about 35.64 Gbps at 8-bit RGB) · Display supports HDR10, VRR 48-120 Hz, DSC",
       "3. When: Resume from sleep",
       "4. Expected result: normal",
+      "5. Compare: Repeat with another cable and change nothing else.",
+    ],
+    "plainLines": [
+      "1. Connection: Laptop-Wren14 → Direct HDMI-to-HDMI → Kite27-UHD120 (HDMI1) · FW 1.09",
+      "2. Video mode: 3840x2160@120 (1188 MHz, about 35.64 Gbps at 8-bit RGB) · Display supports HDR10, VRR 48-120 Hz, DSC",
+      "3. When: Resume from sleep",
+      "4. Expected result: No known problem",
       "5. Compare: Repeat with another cable and change nothing else.",
     ],
     "trigger": "Resume from sleep",
@@ -6664,6 +6699,13 @@ exports[`golden sample pc-driver-reset enriched diagnostics 1`] = `
       "2. Video mode: Not in the log",
       "3. When: Resume from sleep · Fails 2.49s after the resume from sleep",
       "4. Expected result: Source Graphics Driver Reset (DISPLAY_DRIVER_RESET)",
+      "5. Compare: Check the graphics driver version and whether it changed recently",
+    ],
+    "plainLines": [
+      "1. Connection: Laptop-Wren14 → Direct HDMI-to-HDMI → Monitor-Kite27 (HDMI)",
+      "2. Video mode: Not in the log",
+      "3. When: Resume from sleep · Fails 2.49s after the resume from sleep",
+      "4. Expected result: Your PC’s graphics driver reset",
       "5. Compare: Check the graphics driver version and whether it changed recently",
     ],
     "trigger": "Resume from sleep",

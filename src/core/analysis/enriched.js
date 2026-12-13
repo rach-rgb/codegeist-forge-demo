@@ -1,3 +1,4 @@
+import { ruleById } from './rules';
 import { buildLabReproRecipe, evaluateBandwidthAndCompatibility } from './bandwidthMatrix';
 import { validateReport } from './causalValidator';
 import { extractEdidFromEvents } from './edid';
@@ -96,6 +97,7 @@ export function deriveEnrichedAnalysis(analysis = {}, rawText = '') {
     bandwidth,
     edid,
     errorLocation: locateFirstFailure(analysis.hits, parsed.events),
+    plainResult: ruleById(analysis.hits?.[0]?.id)?.userText?.headline,
   });
   const hypotheses =
     Array.isArray(analysis.hypotheses) && analysis.hypotheses.length > 0

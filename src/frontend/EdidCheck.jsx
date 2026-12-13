@@ -38,18 +38,18 @@ export const EdidSection = ({ edid }) => {
           {edid.checksumOk ? 'Data check passed' : 'Data check failed'}
         </Lozenge>
         {!edid.validHeader && <Lozenge appearance="removed">Invalid header</Lozenge>}
-        {edid.modelName && <Lozenge appearance="default">{edid.modelName}</Lozenge>}
-        {hdrLabels.length > 0 && <Lozenge appearance="default">{hdrLabels.join(' / ')}</Lozenge>}
-        {edid.vrr && (
-          <Lozenge appearance="default">{`VRR ${edid.vrr.minHz}–${edid.vrr.maxHz} Hz`}</Lozenge>
-        )}
-        {edid.dsc1p2 && <Lozenge appearance="default">DSC</Lozenge>}
       </Inline>
-      <Text>
-        Manufacturer: {edid.manufacturer} · Product: {edid.productCode} · Preferred mode: {timing}
-        {edid.maxTmdsClockMhz ? ` · Max pixel rate: ${edid.maxTmdsClockMhz} MHz` : ''}
-        {` · Max link speed: ${edid.maxFrl ?? 'not listed'}`}
-      </Text>
+      <Stack space="space.025">
+        {edid.modelName && <Text>Model: {edid.modelName}</Text>}
+        <Text>Manufacturer: {edid.manufacturer}</Text>
+        <Text>Product code: {edid.productCode}</Text>
+        <Text>Preferred mode: {timing}</Text>
+        {edid.maxTmdsClockMhz && <Text>Max pixel rate: {edid.maxTmdsClockMhz} MHz</Text>}
+        <Text>Max link speed: {edid.maxFrl ?? 'not listed'}</Text>
+        {hdrLabels.length > 0 && <Text>HDR: {hdrLabels.join(', ')}</Text>}
+        {edid.vrr && <Text>{`VRR: ${edid.vrr.minHz}–${edid.vrr.maxHz} Hz`}</Text>}
+        {edid.dsc1p2 && <Text>Compression (DSC): supported</Text>}
+      </Stack>
       {blockNotes.length > 0 && <Text>Extra data blocks: {blockNotes.join(', ')}</Text>}
     </Stack>
   );

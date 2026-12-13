@@ -1,37 +1,18 @@
 import React, { useState } from 'react';
-import {
-  Button,
-  CodeBlock,
-  Heading,
-  Inline,
-  LoadingButton,
-  Lozenge,
-  SectionMessage,
-  Stack,
-  Text,
-} from '@forge/react';
-import { invoke } from '@forge/bridge';
-import { deriveEnrichedAnalysis, errorLocationText, shortLogLine } from '../core/analysis/enriched';
+import { Button, Heading, Inline, SectionMessage, Stack, Text } from '@forge/react';
+import { deriveEnrichedAnalysis } from '../core/analysis/enriched';
 import { ruleById } from '../core/analysis/rules';
 import { isPcWindowsCapture } from '../core/analysis/stages';
 import { isCertifiedCable } from '../core/constant/hardware';
-import { INVOKE } from '../core/constant/invoke';
-import { SIGNAL_BASIS_LABELS, STAGE_STATUS } from '../core/constant/stages';
 import { VERDICT } from '../core/constant/verdict';
+import { AnalysisReport } from './AnalysisReport';
 import { EdidSection } from './EdidCheck';
-import { ErrorMessage } from './ErrorMessage';
-import { StageDiagram } from './StageDiagram';
-import {
-  BASIS_APPEARANCE,
-  CABLE_APPEARANCE,
-  PRIORITY_APPEARANCE,
-  STATUS_APPEARANCE,
-  VERDICT_APPEARANCE,
-} from './constant/appearance';
+import { VERDICT_APPEARANCE } from './constant/appearance';
 
 /**
  * Shared analysis presenter used by both the Project Page and the Issue Panel.
- * Order: summary, connection steps, then (expert mode) possible causes and a details block.
+ * Shows the cause and what to do; everything behind that is in the report.
+ * expertMode only changes how much technical detail the report shows.
  */
 
 /** Summary title and message per analysis verdict */
@@ -60,23 +41,7 @@ const EDID_ONLY_SUMMARY = {
   text: 'Display information was read. Add the connection log to check the connection steps.',
 };
 
-/**
- * Badge for a hypothesis. Same color direction everywhere:
- * green = no problem, amber = not conclusive, red = problem indicated.
- */
-function hypothesisBadge(h, verdict) {
-  if (h.kind === 'pc-blindspot') {
-    return h.canRuleOut
-      ? { appearance: 'success', text: 'PC side OK' }
-      : { appearance: 'moved', text: 'PC side unchecked' };
-  }
-  if (verdict === VERDICT.NORMAL) return { appearance: 'success', text: 'No fault' };
-  return h.canRuleOut
-    ? { appearance: 'removed', text: 'Fault indicated' }
-    : { appearance: 'moved', text: 'Not conclusive' };
-}
-
-/** Diagnosis and next step in one box, the same in both modes. */
+/** Diagnosis and next step in one box. */
 const SummarySection = ({ analysis, edidOnly }) => {
   const pcUnknown =
     analysis.verdict === VERDICT.UNKNOWN && isPcWindowsCapture(analysis.header?.capture);
@@ -105,302 +70,26 @@ const SummarySection = ({ analysis, edidOnly }) => {
   );
 };
 
-const HitCard = ({ hit }) => (
-  <Stack space="space.050">
-    <Inline space="space.100" alignBlock="center" shouldWrap>
-      <Lozenge appearance={PRIORITY_APPEARANCE[hit.priority] ?? 'default'}>
-        {hit.priority} priority
-      </Lozenge>
-      <Text weight="bold">{hit.title}</Text>
-    </Inline>
-    <Text>Typical causes: {hit.causes.join(', ')}</Text>
-    <CodeBlock
-      language="text"
-      showLineNumbers={false}
-      text={hit.evidence.map((e) => `L${e.line}  ${shortLogLine(e.raw)}`).join('\n')}
-    />
-  </Stack>
-);
-
-const TopologySection = ({ topology }) => {
-  if (!topology) return null;
-  const cableAppearance = CABLE_APPEARANCE[topology.cable.status] ?? 'default';
-
-  return (
-    <Stack space="space.075">
-      <Heading as="h5">Connected devices</Heading>
-      <Inline space="space.075" alignBlock="center" shouldWrap>
-        <Lozenge appearance="default">{topology.source.kind}</Lozenge>
-        <Text weight="bold">{topology.source.name}</Text>
-        <Text>→</Text>
-        <Lozenge appearance={topology.hasAdapterOrRepeater ? 'moved' : 'default'}>
-          {topology.connectionPath}
-        </Lozenge>
-        <Text>→</Text>
-        <Lozenge appearance="default">{topology.sink.kind}</Lozenge>
-        <Text weight="bold">{topology.sink.name}</Text>
-      </Inline>
-      <Inline space="space.100" alignBlock="center" shouldWrap>
-        <Lozenge appearance={cableAppearance}>{topology.cable.badge}</Lozenge>
-        <Text>{topology.cable.summary}</Text>
-      </Inline>
-    </Stack>
-  );
-};
-
-const PinSignalSection = ({ pinChecks = [] }) => {
-  if (!pinChecks.length) return null;
-  return (
-    <Stack space="space.075">
-      <Heading as="h5">Reported signal states</Heading>
-      <Text>
-        From values in the log, not electrical measurements. Each line shows whether its state was
-        reported, inferred from other events, or not in the log.
-      </Text>
-      <Stack space="space.050">
-        {pinChecks.map((item) => (
-          <Stack key={item.id} space="space.025">
-            <Inline space="space.100" alignBlock="center" shouldWrap>
-              <Lozenge
-                appearance={STATUS_APPEARANCE[item.status] ?? 'default'}
-                isBold={item.status === STAGE_STATUS.FAIL}
-              >
-                {item.level}
-              </Lozenge>
-              <Text weight="bold">{item.pin}</Text>
-              {item.basis && (
-                <Lozenge appearance={BASIS_APPEARANCE[item.basis] ?? 'default'}>
-                  {SIGNAL_BASIS_LABELS[item.basis] ?? item.basis}
-                </Lozenge>
-              )}
-            </Inline>
-            <Text>{item.detail}</Text>
-          </Stack>
-        ))}
-      </Stack>
-    </Stack>
-  );
-};
-
-/** adviceShown: the summary already says what to do about this, so it is not repeated here. */
-const BandwidthSection = ({ bandwidth, adviceShown = false }) => {
-  if (!bandwidth?.requested) return null;
-  return (
-    <Stack space="space.075">
-      <Heading as="h5">Video mode check</Heading>
-      <Text weight="bold">{bandwidth.verdictHeadline}</Text>
-      {!adviceShown && bandwidth.actionAdvice && (
-        <Text>Suggested next step: {bandwidth.actionAdvice}</Text>
-      )}
-    </Stack>
-  );
-};
-
-const ReproRecipeSection = ({ recipe }) => {
-  if (!recipe?.lines?.length) return null;
-  return (
-    <Stack space="space.050">
-      <Heading as="h5">How to reproduce</Heading>
-      <CodeBlock language="text" showLineNumbers={false} text={recipe.lines.join('\n')} />
-    </Stack>
-  );
-};
-
-const HypothesesSection = ({ hypotheses = [], verdict }) => {
-  // Rule candidates are already listed under "Possible causes".
-  const others = hypotheses.filter((h) => h.kind !== 'rule');
-  if (!others.length) return null;
-  return (
-    <Stack space="space.100">
-      <Heading as="h5">Other possibilities</Heading>
-      {others.map((h) => {
-        const badge = hypothesisBadge(h, verdict);
-        return (
-          <Stack key={h.id} space="space.025">
-            <Inline space="space.100" alignBlock="center" shouldWrap>
-              <Lozenge appearance={badge.appearance}>{badge.text}</Lozenge>
-              <Text weight="bold">{h.title}</Text>
-            </Inline>
-            <Text>
-              {h.summary}
-              {h.evidenceLines?.length
-                ? ` (Lines: ${h.evidenceLines.map((n) => `L${n}`).join(', ')})`
-                : ''}
-            </Text>
-          </Stack>
-        );
-      })}
-    </Stack>
-  );
-};
-
-const ValidatorView = ({ baseValidation, injected, busy, error, onInject, onClear }) => (
-  <Stack space="space.100">
-    <Heading as="h5">Evidence check</Heading>
-    <Inline space="space.100" alignBlock="center" shouldWrap>
-      <Lozenge appearance={baseValidation.passed ? 'success' : 'moved'}>
-        {baseValidation.passed ? 'Matches log' : 'Some lines removed'}
-      </Lozenge>
-      <Text>
-        {baseValidation.verifiedLines} cited line(s) found in your log
-        {baseValidation.droppedLines
-          ? ` · ${baseValidation.droppedLines} line(s) removed because they did not match`
-          : ''}
-        {baseValidation.uncertainContext
-          ? ' · Evidence is limited, so strong conclusions are blocked'
-          : ''}
-      </Text>
-    </Inline>
-    <Inline space="space.100" alignBlock="center">
-      <LoadingButton isLoading={busy} onClick={onInject}>
-        Test an unsupported claim
-      </LoadingButton>
-      {injected && (
-        <Button appearance="subtle" onClick={onClear}>
-          Clear test claim
-        </Button>
-      )}
-    </Inline>
-    {error && <ErrorMessage>{error}</ErrorMessage>}
-    {injected && (
-      <Stack space="space.075">
-        <CodeBlock language="text" showLineNumbers={false} text={injected.injectedClaim} />
-        <SectionMessage appearance="warning" title="Claim blocked by the evidence check">
-          {injected.validation.violations.map((v) => (
-            <Text key={v}>· {v}</Text>
-          ))}
-        </SectionMessage>
-      </Stack>
-    )}
-  </Stack>
-);
-
-/** Runs the server-side claim validator (validateClaim) on demand and shows the result. */
-const ValidatorSection = ({ logText, baseValidation }) => {
-  const [injected, setInjected] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
-
-  const inject = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      const response = await invoke(INVOKE.VALIDATE_CLAIM, { text: logText });
-      if (response?.error) setError(response.error);
-      else if (response?.validation) setInjected(response);
-      else setError('The check returned an unexpected response.');
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const clear = () => {
-    setInjected(null);
-    setError(null);
-  };
-
-  return (
-    <ValidatorView
-      baseValidation={baseValidation}
-      injected={injected}
-      busy={busy}
-      error={error}
-      onInject={inject}
-      onClear={clear}
-    />
-  );
-};
-
-/**
- * expertMode off: plain summary and connection steps only.
- * expertMode on: also the matched rule, evidence lines, possible causes and the details block.
- */
 export const AnalysisView = ({ analysis, rawText = '', expertMode = false }) => {
-  const [showDetails, setShowDetails] = useState(false);
-  const {
-    effectiveLog,
-    errorLocation,
-    edid,
-    topology,
-    pinChecks,
-    bandwidth,
-    reproRecipe,
-    hypotheses,
-    validation,
-  } = deriveEnrichedAnalysis(analysis, rawText);
-  // EDID only (no events): show the display sections right away instead of inside the details.
-  const edidOnly = !analysis.eventCount && Boolean(edid);
+  const [showReport, setShowReport] = useState(false);
+  const enriched = deriveEnrichedAnalysis(analysis, rawText);
+  // EDID only (no events): there is nothing to report on, so the display information is shown directly.
+  const edidOnly = !analysis.eventCount && Boolean(enriched.edid);
 
   return (
     <Stack space="space.200">
       <SummarySection analysis={analysis} edidOnly={edidOnly} />
-
-      {edidOnly && (
-        <Stack space="space.200">
-          <EdidSection edid={edid} />
-          <BandwidthSection bandwidth={bandwidth} />
-        </Stack>
-      )}
-
-      {analysis.stages?.length > 0 && (
-        <Stack space="space.075">
-          <Heading as="h4">Connection steps</Heading>
-          <StageDiagram
-            stages={analysis.stages}
-            firstFail={analysis.firstFail}
-            hits={expertMode ? analysis.hits : []}
-            plain={!expertMode}
-          />
-          {expertMode && errorLocation && <Text>{errorLocationText(errorLocation)}</Text>}
-          {expertMode && (
-            <Text size="small">
-              Events read: {analysis.eventCount}
-              {analysis.unknownLines?.length
-                ? ` · Lines not understood: ${analysis.unknownLines.length}`
-                : ''}
-            </Text>
-          )}
-        </Stack>
-      )}
-
-      {expertMode && analysis.hits.length > 0 && (
-        <Stack space="space.150">
-          <Heading as="h4">Possible causes</Heading>
-          <Text size="small">
-            Based on {validation.verifiedLines} log{' '}
-            {validation.verifiedLines === 1 ? 'line' : 'lines'}
-          </Text>
-          {analysis.hits.map((hit) => (
-            <HitCard key={hit.id} hit={hit} />
-          ))}
-        </Stack>
-      )}
-
-      {expertMode && (
+      {edidOnly ? (
+        <EdidSection edid={enriched.edid} />
+      ) : (
         <Inline>
-          <Button appearance="subtle" onClick={() => setShowDetails((v) => !v)}>
-            {showDetails ? 'Hide details' : 'Show details'}
+          <Button appearance="subtle" onClick={() => setShowReport((v) => !v)}>
+            {showReport ? 'Hide report' : 'Show report'}
           </Button>
         </Inline>
       )}
-
-      {expertMode && showDetails && (
-        <Stack space="space.200">
-          <TopologySection topology={topology} />
-          <PinSignalSection pinChecks={pinChecks} />
-          {!edidOnly && <EdidSection edid={edid} />}
-          {!edidOnly && (
-            <BandwidthSection
-              bandwidth={bandwidth}
-              adviceShown={Boolean(ruleById(analysis.hits[0]?.id)?.whenCertified?.tryFirst)}
-            />
-          )}
-          <ReproRecipeSection recipe={reproRecipe} />
-          <HypothesesSection hypotheses={hypotheses} verdict={analysis.verdict} />
-          {effectiveLog && <ValidatorSection logText={effectiveLog} baseValidation={validation} />}
-        </Stack>
+      {!edidOnly && showReport && (
+        <AnalysisReport analysis={analysis} enriched={enriched} expert={expertMode} />
       )}
     </Stack>
   );
