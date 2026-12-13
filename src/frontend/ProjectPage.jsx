@@ -179,8 +179,9 @@ const App = () => {
   const [sampleText, setSampleText] = useState('');
   const [sampleId, setSampleId] = useState(null);
   // 증상은 로그 글에 넣지 않고 따로 받아 머리줄에 붙입니다. PC 리포트는 사용자가 적고, 샘플은 고른 샘플의 증상입니다.
+  // 샘플 글을 고치면 선택이 풀려(sampleId) 증상도 빠지므로, 붙여넣은 다른 로그에 따라붙지 않습니다.
   const [symptom, setSymptom] = useState('');
-  const [sampleSymptom, setSampleSymptom] = useState('');
+  const sampleSymptom = samples.find((s) => s.id === sampleId)?.symptom ?? '';
   const rawText = tab === LOG_TABS.PC ? pcText : sampleText;
   // A bare EDID has no log to describe, and an added line would stop it from being read as an EDID.
   const text =
@@ -275,7 +276,6 @@ const App = () => {
     if (!sample) return;
     setSampleId(sample.id);
     setSampleText(sample.log);
-    setSampleSymptom(sample.symptom);
     reset();
   };
 

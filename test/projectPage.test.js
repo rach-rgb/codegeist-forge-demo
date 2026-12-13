@@ -2,6 +2,7 @@ import TestRenderer, { act } from 'react-test-renderer';
 import { SAMPLES } from '../src/data/samples';
 
 let mockApp;
+let mockAnalyzedText;
 jest.mock('@forge/react', () => {
   const React = require('react');
   return new Proxy(
@@ -19,7 +20,10 @@ jest.mock('@forge/bridge', () => ({
   invoke: (name, payload) => {
     const { INVOKE } = require('../src/core/constant/invoke');
     const { analyzeLog } = require('../src/resolvers/handlers');
-    if (name === INVOKE.ANALYZE_LOG) return analyzeLog({ payload, context: {} });
+    if (name === INVOKE.ANALYZE_LOG) {
+      mockAnalyzedText = payload.text;
+      return analyzeLog({ payload, context: {} });
+    }
     if (name === INVOKE.GET_DECISION)
       return Promise.resolve({ gate: { recommendation: { decision: 'wait' } } });
     return Promise.resolve({ samples: require('../src/data/samples').SAMPLES });
@@ -71,5 +75,22 @@ describe('ProjectPage after an analysis', () => {
     await flush();
     await flush();
     expect(shown()).toContain('1. Log input');
+  });
+
+  it('adds the sample symptom only while the sample log is unchanged', async () => {
+    const sample = SAMPLES.find((s) => s.id !== FAILING.id);
+    const analyze = async () => {
+      find('LoadingButton', (p) => p.children === 'Analyze').props.onClick();
+      await flush();
+      await flush();
+    };
+    find('Select', (p) => p.inputId === 'log-sample').props.onChange({ value: sample.id });
+    await analyze();
+    expect(mockAnalyzedText).toContain(sample.symptom);
+
+    const own = '# symptom="Own words"\n10:00:00.000 SNK HPD state=HIGH';
+    find('TextArea').props.onChange({ target: { value: own } });
+    await analyze();
+    expect(mockAnalyzedText).toBe(own);
   });
 });
