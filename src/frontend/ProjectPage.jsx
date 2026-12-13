@@ -312,6 +312,8 @@ const App = () => {
 
   return (
     <Stack space="space.300">
+      <DemoHistory onChanged={onDemoChanged} />
+
       <Stack space="space.100">
         <Heading as="h3">1. Log input</Heading>
         <LogInput
@@ -382,8 +384,6 @@ const App = () => {
       )}
 
       {confirmation && <CaseConfirmation confirmation={confirmation} />}
-
-      <DemoHistory onChanged={onDemoChanged} />
     </Stack>
   );
 };
