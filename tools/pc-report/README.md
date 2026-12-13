@@ -12,12 +12,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\Downloads\
 
 ## 리포트에 들어가는 것
 
-| 줄                                                 | 내용                                                                             |
-| -------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `# capture=pc-windows ...`                         | PC 모델, Windows 버전, 그래픽 카드와 드라이버, 모니터 이름, 연결 단자, 화면 모드 |
-| `# edid=<hex>`                                     | Windows가 보관한 EDID. 시리얼 번호와 시리얼 문자열은 지우고 체크섬을 다시 계산   |
-| `HH:MM:SS.mmm SRC RESUME`                          | 절전 복귀 (Kernel-Power 107)                                                     |
-| `HH:MM:SS.mmm SRC ERROR code=DISPLAY_DRIVER_RESET` | 디스플레이 드라이버 복구 (Display 4101)                                          |
+| 줄                                                 | 내용                                                                           |
+| -------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `# capture=pc-windows`                             | 로그 종류 표시                                                                 |
+| `# source=...`                                     | PC 모델, Windows 버전, 그래픽 카드와 드라이버                                  |
+| `# sink=...`                                       | 모니터 이름, 연결 단자, 화면 모드                                              |
+| `# edid=<hex>`                                     | Windows가 보관한 EDID. 시리얼 번호와 시리얼 문자열은 지우고 체크섬을 다시 계산 |
+| `HH:MM:SS.mmm SRC RESUME`                          | 절전 복귀 (Kernel-Power 107)                                                   |
+| `HH:MM:SS.mmm SRC ERROR code=DISPLAY_DRIVER_RESET` | 디스플레이 드라이버 복구 (Display 4101)                                        |
 
 - 이벤트는 최근 24시간, 최대 50줄입니다.
 - 외장 디스플레이를 못 찾았거나 EDID도 최근 이벤트도 없으면 리포트를 만들지 않고 알려 줍니다.

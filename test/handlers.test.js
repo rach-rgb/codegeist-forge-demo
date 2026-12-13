@@ -129,7 +129,7 @@ describe('analyzeLog: EDID 만 넣은 경우', () => {
     expect(result.analysis).toBeUndefined();
     expect(result.edidOnly.specs).toMatchObject({
       capture: 'pc-windows',
-      sink: 'Kite27',
+      sink: 'LG HDR 4K',
       mode: '3840x2160@60',
     });
     expect(result.edidOnly.specs.edid).toBeUndefined();
@@ -502,7 +502,10 @@ describe('이슈 설명·코멘트에 붙인 로그', () => {
   it('설명에 붙인 이벤트 없는 PC 리포트는 사양과 함께 디스플레이 점검 결과를 돌려준다', async () => {
     issueWith(`Screen flickers.\n${pcReport()}`);
     const result = await analyzeIssueLog(issueContext);
-    expect(result.edidOnly.specs).toMatchObject({ gpu: 'Contoso Graphics', port: 'HDMI' });
+    expect(result.edidOnly.specs).toMatchObject({
+      gpu: 'NVIDIA GeForce RTX 2080 SUPER',
+      port: 'HDMI',
+    });
     expect(writes()).toHaveLength(0);
   });
 

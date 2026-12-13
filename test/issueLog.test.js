@@ -105,7 +105,7 @@ describe('수집 프로그램이 만든 PC 리포트', () => {
   it('이벤트가 없으면 EDID 와 기기 정보를 돌려준다', () => {
     const found = findLogInText(prose(pcReport()));
     expect(found.edidHex).toEqual(expect.any(String));
-    expect(found.specs).toMatchObject({ capture: 'pc-windows', sink: 'Kite27' });
+    expect(found.specs).toMatchObject({ capture: 'pc-windows', sink: 'LG HDR 4K' });
   });
 });
 

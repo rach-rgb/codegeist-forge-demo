@@ -15,6 +15,7 @@ import ForgeReconciler, {
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { deriveEnrichedAnalysis } from '../core/analysis/enriched';
+import { edidOnlyHex } from '../core/analysis/edid';
 import { applyHardwareContextOverrides } from '../core/analysis/signalTelemetry';
 import { NO_HARDWARE_PICKS } from '../core/constant/hardware';
 import { INVOKE } from '../core/constant/invoke';
@@ -177,12 +178,16 @@ const App = () => {
   const [pcText, setPcText] = useState('');
   const [sampleText, setSampleText] = useState('');
   const [sampleId, setSampleId] = useState(null);
-  // PC 리포트에는 증상이 없어 따로 받아 머리줄에 붙입니다. 샘플은 로그에 증상이 들어 있습니다.
+  // 증상은 로그 글에 넣지 않고 따로 받아 머리줄에 붙입니다. PC 리포트는 사용자가 적고, 샘플은 고른 샘플의 증상입니다.
   const [symptom, setSymptom] = useState('');
+  const [sampleSymptom, setSampleSymptom] = useState('');
   const rawText = tab === LOG_TABS.PC ? pcText : sampleText;
+  // A bare EDID has no log to describe, and an added line would stop it from being read as an EDID.
   const text =
-    tab === LOG_TABS.PC && pcText.trim()
-      ? applyHardwareContextOverrides(pcText, { symptom })
+    rawText.trim() && !edidOnlyHex(rawText)
+      ? applyHardwareContextOverrides(rawText, {
+          symptom: tab === LOG_TABS.PC ? symptom : sampleSymptom,
+        })
       : rawText;
   const [result, setResult] = useState(null);
   const [analyzing, setAnalyzing] = useState(false);
@@ -276,7 +281,8 @@ const App = () => {
   const pickSample = (sample) => {
     if (!sample) return;
     setSampleId(sample.id);
-    setSampleText(sample.text);
+    setSampleText(sample.log);
+    setSampleSymptom(sample.symptom);
     reset();
   };
 

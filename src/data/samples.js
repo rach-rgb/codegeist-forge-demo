@@ -1,5 +1,5 @@
 import { synthesizeEdidHex } from '../core/analysis/edid';
-import { parseLog } from '../core/analysis/parser';
+import { applyHardwareContextOverrides } from '../core/analysis/signalTelemetry';
 
 /**
  * Sample logs built into the app. All of them are synthetic (Simulated) data.
@@ -73,7 +73,7 @@ const plover32Edid = synthesizeEdidHex({
 
 const frlFallback = `# source=Laptop-Wren14 gpu=iGPU fw=31.0.101 pcon=USB-C_DP_TO_HDMI
 # sink=Monitor-Kite27 fw=1.08 port=HDMI1
-# cable="HDMI 2.1 (unverified)" symptom="After resuming from sleep the screen flickers, then drops to 1080p"
+# cable="HDMI 2.1 (unverified)"
 09:14:01.800 SRC RESUME
 09:14:02.120 SNK HPD state=HIGH pwr_5v=HIGH
 09:14:02.340 SNK EDID_READ result=OK blocks=2 max_frl=12G edid=${kite27Edid}
@@ -86,7 +86,7 @@ const frlFallback = `# source=Laptop-Wren14 gpu=iGPU fw=31.0.101 pcon=USB-C_DP_T
 
 const frlBlack = `# source=Console-Tern fw=24.10
 # sink=TV-Heron65 fw=03.21.15 port=HDMI3
-# cable="HDMI 2.0 (bundled)" symptom="No picture on TV via soundbar after switching to 4K120"
+# cable="HDMI 2.0 (bundled)"
 21:02:10.010 SNK HPD state=HIGH pwr_5v=HIGH cec=IDLE
 21:02:10.200 SNK EDID_READ result=OK blocks=2 max_frl=12G repeater=YES edid=${heron65Edid}
 21:02:10.420 SRC MODE_REQUEST mode=3840x2160@120 link=FRL
@@ -98,7 +98,7 @@ const frlBlack = `# source=Console-Tern fw=24.10
 
 const edidFail = `# source=Desktop-Finch gpu=dGPU fw=4.2.7 pcon=DP_TO_HDMI_PASSIVE
 # sink=Monitor-Robin24 fw=2.01 port=HDMI2
-# cable="HDMI 1.4 (3m)" symptom="The monitor shows up as Generic PnP Monitor with only a few resolutions to pick"
+# cable="HDMI 1.4 (3m)"
 10:30:00.000 SNK HPD state=HIGH pwr_5v=HIGH
 10:30:00.180 SNK EDID_READ result=CHECKSUM_FAIL block=0 edid=${robin24BadEdid}
 10:30:00.420 SNK EDID_READ result=CHECKSUM_FAIL block=0
@@ -108,7 +108,7 @@ const edidFail = `# source=Desktop-Finch gpu=dGPU fw=4.2.7 pcon=DP_TO_HDMI_PASSI
 
 const hpdStorm = `# source=MiniPC-Quail fw=1.2.0
 # sink=Monitor-Plover32 fw=1.15 port=HDMI1 cec=BLOCKED
-# cable="HDMI 2.0 (5m)" symptom="The screen turns off and on about once a second"
+# cable="HDMI 2.0 (5m)"
 14:05:00.000 SNK HPD state=HIGH pwr_5v=LOW
 14:05:00.150 SNK HPD state=LOW pwr_5v=LOW
 14:05:00.400 SNK HPD state=HIGH pwr_5v=HIGH
@@ -122,7 +122,7 @@ const hpdStorm = `# source=MiniPC-Quail fw=1.2.0
 
 const normal = `# source=Laptop-Wren14 gpu=iGPU fw=31.0.101
 # sink=Monitor-Kite27 fw=1.09 port=HDMI1
-# cable="HDMI 2.1 Ultra High Speed (certified)" symptom="Check after updating to firmware 1.09"
+# cable="HDMI 2.1 Ultra High Speed (certified)"
 09:20:01.800 SRC RESUME
 09:20:02.110 SNK HPD state=HIGH pwr_5v=HIGH
 09:20:02.330 SNK EDID_READ result=OK blocks=2 max_frl=12G edid=${kite27Edid}
@@ -131,14 +131,35 @@ const normal = `# source=Laptop-Wren14 gpu=iGPU fw=31.0.101
 09:20:03.100 SNK HDCP_AUTH version=2.3 result=OK
 09:20:03.300 SNK VIDEO state=ON mode=3840x2160@120 clk_det=HIGH`;
 
-/** 샘플 목록 [{ id, title, kind, text }]. 선택지 이름은 로그 머리줄의 증상 문장입니다. */
+/**
+ * 샘플 목록 [{ id, title, symptom, kind, log, text }].
+ * log 는 화면에 보이는 로그(증상 없음), symptom 은 목록에 보이는 증상 문장입니다.
+ * text 는 log 머리줄에 증상을 붙인 것으로, 서버가 분석하고 저장하는 글입니다. title 은 symptom 과 같습니다.
+ */
 export const SAMPLES = [
-  { id: 'frl-fallback', text: frlFallback },
-  { id: 'frl-black', text: frlBlack },
-  { id: 'edid-fail', text: edidFail },
-  { id: 'hpd-storm', text: hpdStorm },
-  { id: 'normal', text: normal },
-].map((sample) => ({ ...sample, title: parseLog(sample.text).header.symptom, kind: 'Simulated' }));
+  {
+    id: 'frl-fallback',
+    symptom: 'After resuming from sleep the screen flickers, then drops to 1080p',
+    log: frlFallback,
+  },
+  {
+    id: 'frl-black',
+    symptom: 'No picture on TV via soundbar after switching to 4K120',
+    log: frlBlack,
+  },
+  {
+    id: 'edid-fail',
+    symptom: 'The monitor shows up as Generic PnP Monitor with only a few resolutions to pick',
+    log: edidFail,
+  },
+  { id: 'hpd-storm', symptom: 'The screen turns off and on about once a second', log: hpdStorm },
+  { id: 'normal', symptom: 'Check after updating to firmware 1.09', log: normal },
+].map((sample) => ({
+  ...sample,
+  title: sample.symptom,
+  text: applyHardwareContextOverrides(sample.log, { symptom: sample.symptom }),
+  kind: 'Simulated',
+}));
 
 export const SAMPLE_IDS = SAMPLES.map((s) => s.id);
 /** 원클릭 데모가 쓰는 기본 샘플 */

@@ -269,9 +269,9 @@ describe('로그 출처(# capture=): 볼 수 없는 단계는 실패로 세지 �
     expect(a.firstFail).toBeNull();
     expect(hitIds(a)).toEqual(['R9']);
     expect(a.header).toMatchObject({
-      sink: 'Kite27',
+      sink: 'LG HDR 4K',
       mode: '3840x2160@60',
-      driver: '31.0.15.5222',
+      driver: '32.0.15.6109',
     });
     expect(a.edid?.validHeader).toBe(true);
   });

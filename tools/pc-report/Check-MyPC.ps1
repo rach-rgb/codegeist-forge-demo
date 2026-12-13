@@ -161,15 +161,21 @@ if (-not $edidClean -and $events.Count -eq 0) {
     return
 }
 
-# Build the report in the app's log format.
-$header = '# capture=pc-windows'
-foreach ($kv in @(
-        @('source', $model), @('os', $osName), @('gpu', $gpu.Name), @('driver', $gpu.DriverVersion),
-        @('sink', $name), @('port', $pick.Port), @('mode', $mode))) {
-    $v = Get-HeaderValue ([string]$kv[1])
-    if ($v) { $header += ' ' + $kv[0] + '=' + $v }
+# Build the report in the app's log format: one header line for the PC (source) and one for the
+# display (sink), like the sample logs, then the EDID and the events.
+function Get-HeaderLine([string]$first, $pairs) {
+    $line = $first
+    foreach ($kv in $pairs) {
+        $v = Get-HeaderValue ([string]$kv[1])
+        if ($v) { $line += ' ' + $kv[0] + '=' + $v }
+    }
+    return $line
 }
-$lines = @($header)
+$lines = @('# capture=pc-windows')
+$sourceLine = Get-HeaderLine '#' @(@('source', $model), @('os', $osName), @('gpu', $gpu.Name), @('driver', $gpu.DriverVersion))
+if ($sourceLine -ne '#') { $lines += $sourceLine }
+$sinkLine = Get-HeaderLine '#' @(@('sink', $name), @('port', $pick.Port), @('mode', $mode))
+if ($sinkLine -ne '#') { $lines += $sinkLine }
 if ($edidClean) { $lines += '# edid=' + (($edidClean | ForEach-Object { $_.ToString('x2') }) -join '') }
 foreach ($e in $events) { $lines += $e.Time.ToString('HH:mm:ss.fff') + ' ' + $e.Line }
 $report = ($lines -join "`n") + "`n"
