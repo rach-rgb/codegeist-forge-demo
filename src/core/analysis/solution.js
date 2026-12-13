@@ -1,7 +1,7 @@
 import { HOST_EXONERATION_PATTERN, OVERCLAIM_PATTERNS } from './causalValidator';
 import { deriveEnrichedAnalysis } from './enriched';
 import { parseLog } from './parser';
-import { stageLabel } from './stages';
+import { isPcWindowsCapture, stageLabel } from './stages';
 import { CAPTURE_HINTS } from '../constant/stages';
 import { VERDICT } from '../constant/verdict';
 import { holdHints } from '../gate/recommend';
@@ -31,6 +31,14 @@ const VERDICT_MEANING = {
   empty: 'No recognizable events. The log format is wrong or the text is not an HDMI log.',
 };
 
+/** 판정 설명. Windows PC 리포트는 화면 켜짐·꺼짐을 기록하지 않으므로 "화면 켜짐 없음"을 누락처럼 말하지 않습니다. */
+const PC_REPORT_UNKNOWN =
+  'No rule matched. A Windows PC report records only sleep resumes and display driver recoveries, so it cannot show whether video came on.';
+const verdictMeaning = (analysis) =>
+  analysis.verdict === VERDICT.UNKNOWN && isPcWindowsCapture(analysis.header?.capture)
+    ? PC_REPORT_UNKNOWN
+    : VERDICT_MEANING[analysis.verdict];
+
 const CITATION_POLICY =
   'Cite only the line numbers in verifiedEvidenceLines, quoting the raw text exactly. Never invent, renumber or paraphrase log lines.';
 
@@ -52,7 +60,7 @@ function headline(analysis) {
   }
   if (analysis.verdict === VERDICT.NORMAL)
     return 'Normal connection: reached VIDEO ON with no rule matched.';
-  return VERDICT_MEANING[analysis.verdict] ?? 'No diagnosis.';
+  return verdictMeaning(analysis) ?? 'No diagnosis.';
 }
 
 /** 마지막 VIDEO 줄로 화면이 어떻게 끝났는지 한 문장 */
@@ -91,7 +99,7 @@ export function buildSituation(analysis, events, errorLocation) {
   } else if (analysis.verdict === VERDICT.NORMAL) {
     sentences.push('No rule matched.');
   } else {
-    sentences.push(VERDICT_MEANING[analysis.verdict] ?? 'No diagnosis.');
+    sentences.push(verdictMeaning(analysis) ?? 'No diagnosis.');
   }
   if (events.length) sentences.push(outcomeSentence(events, analysis.requestedMode));
 

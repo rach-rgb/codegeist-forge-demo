@@ -13,6 +13,7 @@ import {
 import { invoke } from '@forge/bridge';
 import { deriveEnrichedAnalysis, errorLocationText } from '../core/analysis/enriched';
 import { ruleById } from '../core/analysis/rules';
+import { isPcWindowsCapture } from '../core/analysis/stages';
 import { INVOKE } from '../core/constant/invoke';
 import { SIGNAL_BASIS_LABELS, STAGE_STATUS } from '../core/constant/stages';
 import { VERDICT } from '../core/constant/verdict';
@@ -46,6 +47,12 @@ const VERDICT_SUMMARY = {
   empty: { badge: 'No events', text: 'No events were recognized. Check the log format.' },
 };
 
+/** Windows PC reports record no video state, so an unknown verdict is not "video never started". */
+const PC_REPORT_UNKNOWN_SUMMARY = {
+  badge: 'Not enough to judge',
+  text: 'No problem was matched. A Windows PC report cannot show whether video came on, so this is not a clean result.',
+};
+
 /** Summary when the input holds only a display's EDID and no connection events */
 const EDID_ONLY_SUMMARY = {
   badge: 'Display only',
@@ -69,9 +76,13 @@ function hypothesisBadge(h, verdict) {
 }
 
 const SummarySection = ({ analysis, verifiedLines, errorLocation, edidOnly }) => {
+  const pcUnknown =
+    analysis.verdict === VERDICT.UNKNOWN && isPcWindowsCapture(analysis.header?.capture);
   const summary = edidOnly
     ? EDID_ONLY_SUMMARY
-    : (VERDICT_SUMMARY[analysis.verdict] ?? VERDICT_SUMMARY.unknown);
+    : pcUnknown
+      ? PC_REPORT_UNKNOWN_SUMMARY
+      : (VERDICT_SUMMARY[analysis.verdict] ?? VERDICT_SUMMARY.unknown);
   const hits = analysis.hits ?? [];
   const primary = hits[0];
   const nextStep = primary

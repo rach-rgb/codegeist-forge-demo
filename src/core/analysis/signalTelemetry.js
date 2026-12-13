@@ -1,6 +1,6 @@
 import { ADAPTER_KINDS, CHAIN_KIND } from '../constant/adapters';
 import { DEFAULT_CEC_ADDRESS } from '../constant/hdmi';
-import { AUTO, CABLE_STATUS, CUSTOMER_MAX_CHARS } from '../constant/hardware';
+import { AUTO, CABLE_STATUS, CUSTOMER_MAX_CHARS, SYMPTOM_MAX_CHARS } from '../constant/hardware';
 import { RULE_ID } from '../constant/rules';
 import { SIGNAL_BASIS, STAGE_STATUS } from '../constant/stages';
 import { findHpdStorm, hpdToggles } from './rules';
@@ -467,18 +467,23 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
  */
 export function applyHardwareContextOverrides(
   rawText = '',
-  { cable = AUTO, adapter = AUTO, frequency = AUTO, customer = '' } = {},
+  { cable = AUTO, adapter = AUTO, frequency = AUTO, customer = '', symptom = '' } = {},
 ) {
   const adapterId = ADAPTER_KINDS.some((kind) => kind.id === adapter) ? adapter : null;
   const customerText = String(customer ?? '')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, CUSTOMER_MAX_CHARS);
+  const symptomText = String(symptom ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, SYMPTOM_MAX_CHARS);
   const picks = [
     ['cable', cable && cable !== AUTO ? cable : null, /\bcable=("[^"]*"|\S+)/i],
     ['adapter', adapterId, /\b(?:adapter|pcon)=("[^"]*"|\S+)/i],
     ['frequency', frequency && frequency !== AUTO ? frequency : null, /\bfrequency=("[^"]*"|\S+)/i],
     ['customer', customerText || null, /\bcustomer=("[^"]*"|\S+)/i],
+    ['symptom', symptomText || null, /\bsymptom=("[^"]*"|\S+)/i],
   ].filter(([, value]) => value);
   if (!picks.length) return rawText;
 
@@ -495,7 +500,11 @@ export function applyHardwareContextOverrides(
   for (const [key, value, pattern] of picks) {
     const idx = headerIndexes.find((i) => pattern.test(lines[i]));
     if (idx !== undefined) lines[idx] = lines[idx].replace(pattern, `${key}=${quoted(value)}`);
-    else lines[headerIndexes[headerIndexes.length - 1]] += ` ${key}=${quoted(value)}`;
+    else {
+      // "# edid=" 줄은 16진수만 두어야 EDID 입력으로 읽히므로, 새 키는 다른 머리줄에 붙입니다.
+      const target = headerIndexes.findLast((i) => !/\bedid=/i.test(lines[i])) ?? headerIndexes[0];
+      lines[target] += ` ${key}=${quoted(value)}`;
+    }
   }
   return lines.join('\n');
 }

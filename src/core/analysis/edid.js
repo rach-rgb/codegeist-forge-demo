@@ -498,6 +498,16 @@ export function edidOnlyHex(text = '') {
 }
 
 /**
+ * 로그 머리줄의 기기 정보(PC·디스플레이 사양). EDID 는 따로 해석하므로 뺍니다. EDID 단독 점검 화면에 같이 보여 줍니다.
+ * @returns {Object<string, string>} 없으면 빈 객체
+ */
+export function headerSpecs(text = '') {
+  const specs = { ...parseLog(text).header };
+  delete specs.edid;
+  return specs;
+}
+
+/**
  * 설명 문장과 섞인 글에서 hex 바이트만 있는 줄이 이어진 첫 덩어리 중 EDID 한 블록(128바이트) 이상인 것을 찾습니다.
  * @returns {string|null} EDID hex (해석 전), 아니면 null
  */

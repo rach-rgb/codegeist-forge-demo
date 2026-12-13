@@ -7,6 +7,8 @@ import { MAX_EDID_HEX_CHARS } from '../src/core/constant/limits';
 import { parseLog, parseAttrs } from '../src/core/analysis/parser';
 import { sampleById, SAMPLES } from '../src/data/samples';
 import HISTORY from '../src/demo/history.json';
+import { isPcWindowsCapture } from '../src/core/analysis/stages';
+import { pcReport } from './fixtures/pcReport';
 
 const sample = (id) => sampleById(id).text;
 const statusOf = (analysis) => Object.fromEntries(analysis.stages.map((s) => [s.id, s.status]));
@@ -248,17 +250,44 @@ describe('데이터 규칙: 샘플과 데모 이력', () => {
 const log = (...lines) => lines.join('\n');
 
 describe('로그 출처(# capture=): 볼 수 없는 단계는 실패로 세지 않는다', () => {
-  it('Windows PC 로그는 VIDEO 만 보고, 나머지 단계는 보이지 않음으로 둔다', () => {
-    const a = analyzeLog(sample('pc-driver-reset'));
-    expect(statusOf(a)).toEqual({
-      hpd: 'unobserved',
-      edid: 'unobserved',
-      link: 'unobserved',
-      hdcp: 'unobserved',
-      video: 'missing',
-    });
-    expect(a.firstFail).toBe('video');
+  it('Windows PC 리포트 출처는 대소문자와 앞뒤 공백 없이 pc-windows 만 인정한다', () => {
+    expect(isPcWindowsCapture('pc-windows')).toBe(true);
+    expect(isPcWindowsCapture('PC-Windows')).toBe(true);
+    expect(isPcWindowsCapture('pc-linux')).toBe(false);
+    expect(isPcWindowsCapture(undefined)).toBe(false);
+  });
+
+  it('Windows PC 리포트는 모든 단계를 보이지 않음으로 두고, 기록된 이벤트로만 판정한다', () => {
+    const a = analyzeLog(
+      pcReport(
+        '21:25:00.000 SRC RESUME',
+        '21:28:00.000 SRC ERROR code=DISPLAY_DRIVER_RESET',
+        '21:29:10.000 SRC ERROR code=DISPLAY_DRIVER_RESET',
+      ),
+    );
+    expect(Object.values(statusOf(a))).toEqual(Array(5).fill('unobserved'));
+    expect(a.firstFail).toBeNull();
     expect(hitIds(a)).toEqual(['R9']);
+    expect(a.header).toMatchObject({
+      sink: 'LG HDR 4K',
+      mode: '3840x2160@60',
+      driver: '32.0.15.6109',
+    });
+    expect(a.edid?.validHeader).toBe(true);
+  });
+
+  it('Windows PC 리포트에서 화면 켜짐·꺼짐 줄은 판정에 쓰지 않는다 (Windows 가 기록하지 않음)', () => {
+    const a = analyzeLog(pcReport('21:25:00.000 SRC RESUME', '21:25:02.000 SRC VIDEO state=OFF'));
+    expect(hitIds(a)).toEqual([]);
+    expect(a.verdict).toBe('unknown');
+  });
+
+  it('드라이버 복구가 한 번뿐이면 판정하지 않고 로그가 부족하다고 본다', () => {
+    const a = analyzeAndValidate(
+      pcReport('21:25:00.000 SRC RESUME', '21:28:00.000 SRC ERROR code=DISPLAY_DRIVER_RESET'),
+    );
+    expect(hitIds(a)).toEqual([]);
+    expect(a.verdict).toBe('unknown');
   });
 
   it('EDID 읽기를 볼 수 없는 출처에서는 "HPD 뒤 EDID 없음"(R6)을 판정하지 않는다', () => {
@@ -272,6 +301,8 @@ describe('로그 출처(# capture=): 볼 수 없는 단계는 실패로 세지 �
     const a = analyzeLog(log('# capture=pc-windows', '09:00:00.000 SRC RESUME'));
     expect(ruleRecommendation(a).decision).toBe('hold');
     expect(holdHints(a).join(' ')).toMatch('A Windows PC log cannot show hot-plug');
+    // Windows 가 기록하지 않는 요청 모드는 달라고 하지 않는다
+    expect(holdHints(a).join(' ')).not.toMatch('MODE_REQUEST');
   });
 });
 
@@ -332,7 +363,13 @@ describe('R7 절전 복귀 뒤 화면 없음', () => {
   });
 
   it('더 구체적인 원인(드라이버 리셋)이 있으면 그 규칙만 걸린다', () => {
-    const a = analyzeLog(sample('pc-driver-reset'));
+    const a = analyzeLog(
+      log(
+        '23:58:10.420 SRC RESUME',
+        '23:58:12.910 SRC ERROR code=DISPLAY_DRIVER_RESET',
+        '23:58:13.050 SRC VIDEO state=OFF',
+      ),
+    );
     expect(hitIds(a)).toEqual(['R9']);
   });
 });

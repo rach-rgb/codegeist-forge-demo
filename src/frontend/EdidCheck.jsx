@@ -1,5 +1,7 @@
 import React from 'react';
 import { Heading, Inline, Lozenge, Stack, Text } from '@forge/react';
+import { headerLabel, headerValue } from '../core/analysis/ticket';
+import { isPcWindowsCapture } from '../core/analysis/stages';
 
 /**
  * EDID display information, shared by the analysis view and the EDID-only check on the project page.
@@ -54,29 +56,43 @@ export const EdidSection = ({ edid }) => {
 };
 
 /** Result when only an EDID was given (project page or issue panel): display information and video mode fit. */
-export const EdidOnlyResult = ({ edidOnly, title = '2. Display check' }) => (
-  <Stack space="space.150">
-    <Heading as="h3">{title}</Heading>
-    <Text>
-      Only an EDID was given, so this checks what the display advertises. It is not a failure
-      diagnosis; a connection log is needed to diagnose a problem.
-    </Text>
-    <EdidSection edid={edidOnly.edid} />
-    <Stack space="space.050">
-      <Heading as="h5">Video modes the display allows</Heading>
-      <Text>{`Port limit from the EDID: ${edidOnly.sinkSpec.label}`}</Text>
-      {edidOnly.modes.map((m) => (
-        <Inline key={m.mode} space="space.100" alignBlock="center" shouldWrap>
-          <Text weight="bold">{m.mode}</Text>
-          <Lozenge appearance={fitBadge(m.fits8bpc).appearance}>
-            {`8-bit: ${fitBadge(m.fits8bpc).text}`}
-          </Lozenge>
-          <Lozenge appearance={fitBadge(m.fits10bpc).appearance}>
-            {`10-bit: ${fitBadge(m.fits10bpc).text}`}
-          </Lozenge>
-          {m.needsDsc && <Lozenge appearance="moved">Needs compression (DSC)</Lozenge>}
-        </Inline>
-      ))}
+export const EdidOnlyResult = ({ edidOnly, title = '2. Display check' }) => {
+  const specs = Object.entries(edidOnly.specs ?? {});
+  const pcReport = isPcWindowsCapture(edidOnly.specs?.capture);
+  return (
+    <Stack space="space.150">
+      <Heading as="h3">{title}</Heading>
+      <Text>
+        {pcReport
+          ? 'The PC report has no display events, so this checks what the display advertises. It is not a failure diagnosis.'
+          : 'Only an EDID was given, so this checks what the display advertises. It is not a failure diagnosis; a connection log is needed to diagnose a problem.'}
+      </Text>
+      {specs.length > 0 && (
+        <Stack space="space.025">
+          {specs.map(([key, value]) => (
+            <Text key={key}>
+              {headerLabel(key)}: {headerValue(key, value)}
+            </Text>
+          ))}
+        </Stack>
+      )}
+      <EdidSection edid={edidOnly.edid} />
+      <Stack space="space.050">
+        <Heading as="h5">Video modes the display allows</Heading>
+        <Text>{`Port limit from the EDID: ${edidOnly.sinkSpec.label}`}</Text>
+        {edidOnly.modes.map((m) => (
+          <Inline key={m.mode} space="space.100" alignBlock="center" shouldWrap>
+            <Text weight="bold">{m.mode}</Text>
+            <Lozenge appearance={fitBadge(m.fits8bpc).appearance}>
+              {`8-bit: ${fitBadge(m.fits8bpc).text}`}
+            </Lozenge>
+            <Lozenge appearance={fitBadge(m.fits10bpc).appearance}>
+              {`10-bit: ${fitBadge(m.fits10bpc).text}`}
+            </Lozenge>
+            {m.needsDsc && <Lozenge appearance="moved">Needs compression (DSC)</Lozenge>}
+          </Inline>
+        ))}
+      </Stack>
     </Stack>
-  </Stack>
-);
+  );
+};
