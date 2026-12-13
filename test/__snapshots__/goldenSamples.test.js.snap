@@ -438,10 +438,10 @@ exports[`golden sample edid-fail enriched diagnostics 1`] = `
     "failOffsetSec": 0.18,
     "frequency": "Not specified (repeat 5x if intermittent)",
     "lines": [
-      "1. Target Chain: Desktop-Finch → USB-C / DP-to-HDMI PCON (DP_TO_HDMI_PASSIVE) → Robin24-FHD (HDMI2) · FW 2.01",
+      "1. Target Chain: Desktop-Finch → USB-C / DP-to-HDMI PCON → Robin24-FHD (HDMI2) · FW 2.01",
       "2. Mode & Feature Load: 1024x768@60 (56.48 MHz / 1.7 Gbps) · HDR10:No · VRR:No · DSC:No",
       "3. Trigger & Timing: Display mode / refresh switch (1024x768@60) · Frequency: Not specified (repeat 5x if intermittent) · Fails 0.18s after sequence start",
-      "4. Expected Failure Signature: R2 EDID Read Failure (CHECKSUM_FAIL, TIMEOUT)",
+      "4. Expected Failure Signature: EDID Read Failure (CHECKSUM_FAIL, TIMEOUT)",
       "5. A/B Isolation Step: Read the same sink EDID from a different source device and compare",
     ],
     "trigger": "Display mode / refresh switch (1024x768@60)",
@@ -452,7 +452,7 @@ exports[`golden sample edid-fail enriched diagnostics 1`] = `
       "status": "suspect",
       "summary": "Declared: High Speed, 3 m or more · No Cable ID in the log; HPD/DDC instability often points to a loose connector, a worn cable, or an unpowered dongle.",
     },
-    "connectionPath": "USB-C / DP-to-HDMI PCON (DP_TO_HDMI_PASSIVE)",
+    "connectionPath": "USB-C / DP-to-HDMI PCON",
     "hasAdapterOrRepeater": true,
     "sink": {
       "cecPhysicalAddress": null,
@@ -1283,10 +1283,10 @@ L7  10:30:00.700 SNK EDID_READ result=TIMEOUT block=0",
           },
           "content": [
             {
-              "text": "1. Target Chain: Desktop-Finch → USB-C / DP-to-HDMI PCON (DP_TO_HDMI_PASSIVE) → Robin24-FHD (HDMI2) · FW 2.01
+              "text": "1. Target Chain: Desktop-Finch → USB-C / DP-to-HDMI PCON → Robin24-FHD (HDMI2) · FW 2.01
 2. Mode & Feature Load: 1024x768@60 (56.48 MHz / 1.7 Gbps) · HDR10:No · VRR:No · DSC:No
 3. Trigger & Timing: Display mode / refresh switch (1024x768@60) · Frequency: Not specified (repeat 5x if intermittent) · Fails 0.18s after sequence start
-4. Expected Failure Signature: R2 EDID Read Failure (CHECKSUM_FAIL, TIMEOUT)
+4. Expected Failure Signature: EDID Read Failure (CHECKSUM_FAIL, TIMEOUT)
 5. A/B Isolation Step: Read the same sink EDID from a different source device and compare",
               "type": "text",
             },
@@ -1813,7 +1813,7 @@ exports[`golden sample frl-black enriched diagnostics 1`] = `
       "1. Target Chain: Console-Tern → AVR / Splitter Repeater (CEC 1.1.0.0) → Heron65-OLED (HDMI3) · FW 03.21.15",
       "2. Mode & Feature Load: 3840x2160@120 (1188 MHz / 35.64 Gbps) · HDR10:Yes · VRR:40-120Hz · DSC:No",
       "3. Trigger & Timing: Display mode / refresh switch (3840x2160@120) · Frequency: Not specified (repeat 5x if intermittent) · Fails 0.89s after sequence start",
-      "4. Expected Failure Signature: R3 No Video After FRL Training Failure (LTS3_TIMEOUT, NO_SIGNAL)",
+      "4. Expected Failure Signature: No Video After FRL Training Failure (LTS3_TIMEOUT, NO_SIGNAL)",
       "5. A/B Isolation Step: Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.",
     ],
     "trigger": "Display mode / refresh switch (3840x2160@120)",
@@ -2650,7 +2650,7 @@ L9  21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT l
               "text": "1. Target Chain: Console-Tern → AVR / Splitter Repeater (CEC 1.1.0.0) → Heron65-OLED (HDMI3) · FW 03.21.15
 2. Mode & Feature Load: 3840x2160@120 (1188 MHz / 35.64 Gbps) · HDR10:Yes · VRR:40-120Hz · DSC:No
 3. Trigger & Timing: Display mode / refresh switch (3840x2160@120) · Frequency: Not specified (repeat 5x if intermittent) · Fails 0.89s after sequence start
-4. Expected Failure Signature: R3 No Video After FRL Training Failure (LTS3_TIMEOUT, NO_SIGNAL)
+4. Expected Failure Signature: No Video After FRL Training Failure (LTS3_TIMEOUT, NO_SIGNAL)
 5. A/B Isolation Step: Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.",
               "type": "text",
             },
@@ -3216,13 +3216,13 @@ exports[`golden sample frl-fallback enriched diagnostics 1`] = `
     "failOffsetSec": 1.1,
     "frequency": "Not specified (repeat 5x if intermittent)",
     "lines": [
-      "1. Target Chain: Laptop-Wren14 → USB-C / DP-to-HDMI PCON (USB-C_DP_TO_HDMI) → Kite27-UHD120 (HDMI1) · FW 1.08",
+      "1. Target Chain: Laptop-Wren14 → USB-C / DP-to-HDMI PCON → Kite27-UHD120 (HDMI1) · FW 1.08",
       "2. Mode & Feature Load: 3840x2160@120 (1188 MHz / 35.64 Gbps) · HDR10:Yes · VRR:48-120Hz · DSC:Yes",
-      "3. Trigger & Timing: Sleep / Standby resume (SRC RESUME) · Frequency: Not specified (repeat 5x if intermittent) · Fails 1.1s after sequence start",
-      "4. Expected Failure Signature: R4 TMDS Fallback After FRL Failure (LTS3_TIMEOUT)",
+      "3. Trigger & Timing: Sleep / Standby resume · Frequency: Not specified (repeat 5x if intermittent) · Fails 1.1s after sequence start",
+      "4. Expected Failure Signature: TMDS Fallback After FRL Failure (LTS3_TIMEOUT)",
       "5. A/B Isolation Step: Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.",
     ],
-    "trigger": "Sleep / Standby resume (SRC RESUME)",
+    "trigger": "Sleep / Standby resume",
   },
   "topology": {
     "cable": {
@@ -3230,7 +3230,7 @@ exports[`golden sample frl-fallback enriched diagnostics 1`] = `
       "status": "suspect",
       "summary": "Declared: No label or not sure · No Cable ID in the log; sink advertises FRL capability, but high-rate link training failed—uncertified or degraded cable suspected.",
     },
-    "connectionPath": "USB-C / DP-to-HDMI PCON (USB-C_DP_TO_HDMI)",
+    "connectionPath": "USB-C / DP-to-HDMI PCON",
     "hasAdapterOrRepeater": true,
     "sink": {
       "cecPhysicalAddress": "1.0.0.0",
@@ -3719,7 +3719,7 @@ L12  09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH",
                 {
                   "content": [
                     {
-                      "text": "Link (FRL/TMDS): Passed (degraded)",
+                      "text": "Link (FRL/TMDS): Reduced",
                       "type": "text",
                     },
                   ],
@@ -4117,10 +4117,10 @@ L12  09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH",
           },
           "content": [
             {
-              "text": "1. Target Chain: Laptop-Wren14 → USB-C / DP-to-HDMI PCON (USB-C_DP_TO_HDMI) → Kite27-UHD120 (HDMI1) · FW 1.08
+              "text": "1. Target Chain: Laptop-Wren14 → USB-C / DP-to-HDMI PCON → Kite27-UHD120 (HDMI1) · FW 1.08
 2. Mode & Feature Load: 3840x2160@120 (1188 MHz / 35.64 Gbps) · HDR10:Yes · VRR:48-120Hz · DSC:Yes
-3. Trigger & Timing: Sleep / Standby resume (SRC RESUME) · Frequency: Not specified (repeat 5x if intermittent) · Fails 1.1s after sequence start
-4. Expected Failure Signature: R4 TMDS Fallback After FRL Failure (LTS3_TIMEOUT)
+3. Trigger & Timing: Sleep / Standby resume · Frequency: Not specified (repeat 5x if intermittent) · Fails 1.1s after sequence start
+4. Expected Failure Signature: TMDS Fallback After FRL Failure (LTS3_TIMEOUT)
 5. A/B Isolation Step: Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.",
               "type": "text",
             },
@@ -4701,7 +4701,7 @@ exports[`golden sample hpd-storm enriched diagnostics 1`] = `
       "1. Target Chain: MiniPC-Quail → CEC-Blocking Gender / Pin 13 Open → Plover32-QHD (HDMI1) · FW 1.15",
       "2. Mode & Feature Load: 2560x1440@60 (243.17 MHz / 7.3 Gbps) · HDR10:No · VRR:No · DSC:No",
       "3. Trigger & Timing: Cold boot / Hot-plug attach · Frequency: Not specified (repeat 5x if intermittent)",
-      "4. Expected Failure Signature: R1 HPD Storm",
+      "4. Expected Failure Signature: HPD Storm",
       "5. A/B Isolation Step: Retry with a different certified cable",
     ],
     "trigger": "Cold boot / Hot-plug attach",
@@ -5602,7 +5602,7 @@ L12  14:05:01.600 SNK HPD state=LOW pwr_5v=LOW",
               "text": "1. Target Chain: MiniPC-Quail → CEC-Blocking Gender / Pin 13 Open → Plover32-QHD (HDMI1) · FW 1.15
 2. Mode & Feature Load: 2560x1440@60 (243.17 MHz / 7.3 Gbps) · HDR10:No · VRR:No · DSC:No
 3. Trigger & Timing: Cold boot / Hot-plug attach · Frequency: Not specified (repeat 5x if intermittent)
-4. Expected Failure Signature: R1 HPD Storm
+4. Expected Failure Signature: HPD Storm
 5. A/B Isolation Step: Retry with a different certified cable",
               "type": "text",
             },
@@ -6018,11 +6018,11 @@ exports[`golden sample normal enriched diagnostics 1`] = `
     "lines": [
       "1. Target Chain: Laptop-Wren14 → Direct HDMI-to-HDMI → Kite27-UHD120 (HDMI1) · FW 1.09",
       "2. Mode & Feature Load: 3840x2160@120 (1188 MHz / 35.64 Gbps) · HDR10:Yes · VRR:48-120Hz · DSC:Yes",
-      "3. Trigger & Timing: Sleep / Standby resume (SRC RESUME) · Frequency: Not specified (repeat 5x if intermittent)",
+      "3. Trigger & Timing: Sleep / Standby resume · Frequency: Not specified (repeat 5x if intermittent)",
       "4. Expected Failure Signature: normal",
       "5. A/B Isolation Step: Compare certified HDMI 2.1 cable vs 4K60 8bpc fallback.",
     ],
-    "trigger": "Sleep / Standby resume (SRC RESUME)",
+    "trigger": "Sleep / Standby resume",
   },
   "topology": {
     "cable": {
@@ -6706,11 +6706,11 @@ exports[`golden sample pc-driver-reset enriched diagnostics 1`] = `
     "lines": [
       "1. Target Chain: Laptop-Wren14 → Direct HDMI-to-HDMI → Monitor-Kite27 (HDMI)",
       "2. Mode & Feature Load: 3840x2160@60 (594 MHz / 17.82 Gbps) · HDR10:No · VRR:No · DSC:No",
-      "3. Trigger & Timing: Sleep / Standby resume (SRC RESUME) · Frequency: Not specified (repeat 5x if intermittent)",
-      "4. Expected Failure Signature: R9 Source Graphics Driver Reset (DISPLAY_DRIVER_RESET)",
+      "3. Trigger & Timing: Sleep / Standby resume · Frequency: Not specified (repeat 5x if intermittent)",
+      "4. Expected Failure Signature: Source Graphics Driver Reset (DISPLAY_DRIVER_RESET)",
       "5. A/B Isolation Step: Check the graphics driver version and whether it changed recently",
     ],
-    "trigger": "Sleep / Standby resume (SRC RESUME)",
+    "trigger": "Sleep / Standby resume",
   },
   "topology": {
     "cable": {
@@ -7433,8 +7433,8 @@ L6  23:58:21.300 SRC ERROR code=DISPLAY_DRIVER_RESET",
             {
               "text": "1. Target Chain: Laptop-Wren14 → Direct HDMI-to-HDMI → Monitor-Kite27 (HDMI)
 2. Mode & Feature Load: 3840x2160@60 (594 MHz / 17.82 Gbps) · HDR10:No · VRR:No · DSC:No
-3. Trigger & Timing: Sleep / Standby resume (SRC RESUME) · Frequency: Not specified (repeat 5x if intermittent)
-4. Expected Failure Signature: R9 Source Graphics Driver Reset (DISPLAY_DRIVER_RESET)
+3. Trigger & Timing: Sleep / Standby resume · Frequency: Not specified (repeat 5x if intermittent)
+4. Expected Failure Signature: Source Graphics Driver Reset (DISPLAY_DRIVER_RESET)
 5. A/B Isolation Step: Check the graphics driver version and whether it changed recently",
               "type": "text",
             },

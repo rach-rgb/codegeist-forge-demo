@@ -48,7 +48,7 @@ export const STAGE_STATUS = {
 /** 단계 상태별 문구 (티켓 본문, 단계 그림) */
 export const STATUS_TEXT = {
   [STAGE_STATUS.OK]: 'Passed',
-  [STAGE_STATUS.DEGRADED]: 'Passed (degraded)',
+  [STAGE_STATUS.DEGRADED]: 'Reduced',
   [STAGE_STATUS.FAIL]: 'Failed',
   [STAGE_STATUS.SKIPPED]: 'Not in log (skipped)',
   [STAGE_STATUS.MISSING]: 'Not reached',

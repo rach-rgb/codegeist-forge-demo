@@ -168,7 +168,7 @@ function buildNullHypothesis(analysis) {
       kind: 'null-check',
       title: 'Insufficient Evidence / Transient Handshake Capture',
       summary: primary
-        ? `Top candidate ${primary.id} cites only ${evidenceLines.length} log line(s) (minimum ${minEvidence} required). Capture may reflect an incomplete log or transient cable seating.`
+        ? `Top candidate "${primary.title}" cites only ${evidenceLines.length} log line(s) (minimum ${minEvidence} required). Capture may reflect an incomplete log or transient cable seating.`
         : 'No failure rule matched and VIDEO ON was not observed; the capture is likely truncated or incomplete.',
       canRuleOut: false,
       evidenceLines,

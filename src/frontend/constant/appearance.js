@@ -20,12 +20,12 @@ export const BASIS_APPEARANCE = {
   [SIGNAL_BASIS.NOT_OBSERVED]: 'default',
 };
 
-/** 분석 결과 판정 → 색 */
+/** 분석 결과 판정 → 요약 박스(SectionMessage) 모양 */
 export const VERDICT_APPEARANCE = {
-  issue: 'removed',
+  issue: 'warning',
   normal: 'success',
-  unknown: 'moved',
-  empty: 'moved',
+  unknown: 'warning',
+  empty: 'warning',
 };
 
 /** 케이블 판정 상태 → 색 */

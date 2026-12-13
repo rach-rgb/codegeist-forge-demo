@@ -6,6 +6,9 @@ import { parseLog } from './parser';
 import { derivePinAndSignalCheck, deriveTopologyAndCable } from './signalTelemetry';
 import { isFail, isHpdHigh, stageLabel } from './stages';
 
+/** Longest unbroken value shown from a log line */
+const SHOWN_VALUE_CHARS = 32;
+
 /** 실패 직전의 계기로 보는 이벤트 → 문구 (가까운 계기 하나를 고릅니다) */
 const TRIGGER_LABELS = {
   RESUME: 'resume from sleep',
@@ -124,3 +127,10 @@ export function deriveEnrichedAnalysis(analysis = {}, rawText = '') {
     validation,
   };
 }
+
+/** A log line for the screen: a long unbroken value (an EDID dump) is cut so it stays inside the page. */
+export const shortLogLine = (raw = '') =>
+  String(raw).replace(
+    new RegExp(`(\\S{${SHOWN_VALUE_CHARS}})\\S{${SHOWN_VALUE_CHARS},}`, 'g'),
+    '$1…',
+  );

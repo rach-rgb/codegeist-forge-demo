@@ -59,13 +59,13 @@ export const adapterKindOf = (value) =>
 function adapterStepFromHint(hint) {
   const normalized = upper(hint).replace(/[-\s]/g, '_');
   if (normalized.includes('HDMI_TO_DP')) {
-    return { kind: CHAIN_KIND.ADAPTER, label: `HDMI-to-DP Converter (${hint})` };
+    return { kind: CHAIN_KIND.ADAPTER, label: 'HDMI-to-DP Converter' };
   }
   const isPcon =
     normalized.includes('DP') || normalized.includes('USBC') || normalized.includes('USB_C');
   return {
     kind: CHAIN_KIND.ADAPTER,
-    label: isPcon ? `USB-C / DP-to-HDMI PCON (${hint})` : String(hint),
+    label: isPcon ? 'USB-C / DP-to-HDMI PCON' : String(hint),
   };
 }
 

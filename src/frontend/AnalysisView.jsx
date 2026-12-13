@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import {
   Button,
   CodeBlock,
@@ -11,7 +11,7 @@ import {
   Text,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
-import { deriveEnrichedAnalysis, errorLocationText } from '../core/analysis/enriched';
+import { deriveEnrichedAnalysis, errorLocationText, shortLogLine } from '../core/analysis/enriched';
 import { parseLog } from '../core/analysis/parser';
 import { declaredCableOf } from '../core/analysis/signalTelemetry';
 import { ruleById } from '../core/analysis/rules';
@@ -35,29 +35,29 @@ import {
  * Order: summary, connection steps, setup, then (expert mode) possible causes and a details block.
  */
 
-/** Summary badge and message per analysis verdict */
+/** Summary title and message per analysis verdict */
 const VERDICT_SUMMARY = {
-  issue: { badge: 'Issue found' },
+  issue: { title: 'Issue found' },
   normal: {
-    badge: 'Normal',
+    title: 'Normal',
     text: 'The connection reached video and no problem was found. No ticket needed.',
   },
   unknown: {
-    badge: 'Needs a fuller log',
+    title: 'Needs a fuller log',
     text: 'No problem was matched, but video never started. Check that the log is complete.',
   },
-  empty: { badge: 'No events', text: 'No events were recognized. Check the log format.' },
+  empty: { title: 'No events', text: 'No events were recognized. Check the log format.' },
 };
 
 /** Windows PC reports record no video state, so an unknown verdict is not "video never started". */
 const PC_REPORT_UNKNOWN_SUMMARY = {
-  badge: 'Not enough to judge',
+  title: 'Not enough to judge',
   text: 'No problem was matched. A Windows PC report cannot show whether video came on, so this is not a clean result.',
 };
 
 /** Summary when the input holds only a display's EDID and no connection events */
 const EDID_ONLY_SUMMARY = {
-  badge: 'Display only',
+  title: 'Display only',
   text: 'Display information was read. Add the connection log to check the connection steps.',
 };
 
@@ -77,7 +77,8 @@ function hypothesisBadge(h, verdict) {
     : { appearance: 'moved', text: 'Not conclusive' };
 }
 
-const SummarySection = ({ analysis, verifiedLines, errorLocation, edidOnly, expertMode }) => {
+/** Diagnosis and next step in one box, the same in both modes. */
+const SummarySection = ({ analysis, edidOnly }) => {
   const pcUnknown =
     analysis.verdict === VERDICT.UNKNOWN && isPcWindowsCapture(analysis.header?.capture);
   const summary = edidOnly
@@ -85,40 +86,21 @@ const SummarySection = ({ analysis, verifiedLines, errorLocation, edidOnly, expe
     : pcUnknown
       ? PC_REPORT_UNKNOWN_SUMMARY
       : (VERDICT_SUMMARY[analysis.verdict] ?? VERDICT_SUMMARY.unknown);
-  const hits = analysis.hits ?? [];
-  const primary = hits[0];
+  const primary = analysis.hits?.[0];
   const rule = primary ? ruleById(primary.id) : null;
-  const nextStep = primary ? (primary.repro?.[0] ?? rule?.repro?.[0] ?? null) : null;
+  const nextStep = rule?.userText?.tryFirst ?? primary?.repro?.[0] ?? rule?.repro?.[0] ?? null;
 
   return (
     <Stack space="space.075">
       <Heading as="h4">What is happening on your PC</Heading>
-      <Inline space="space.100" alignBlock="center" shouldWrap>
-        <Lozenge appearance={VERDICT_APPEARANCE[analysis.verdict] ?? 'default'} isBold>
-          {summary.badge}
-        </Lozenge>
-        <Text weight="bold">
-          {primary ? (rule?.userText?.headline ?? primary.title) : summary.text}
-        </Text>
-      </Inline>
-      {primary && (
-        <>
-          {rule?.userText && <Text>{rule.userText.explanation}</Text>}
-          {(rule?.userText?.tryFirst ?? nextStep) && (
-            <Text>Next step: {rule?.userText?.tryFirst ?? nextStep}</Text>
-          )}
-          {expertMode && nextStep && <Text size="small">Engineering step: {nextStep}</Text>}
-          {expertMode && (
-            <>
-              <Text size="small">Matched: {primary.title}</Text>
-              {errorLocation && <Text>{errorLocationText(errorLocation)}</Text>}
-              <Text size="small">
-                Based on {verifiedLines} log line(s) · {hits.length} possible cause(s) below
-              </Text>
-            </>
-          )}
-        </>
-      )}
+      <SectionMessage
+        appearance={edidOnly ? 'information' : (VERDICT_APPEARANCE[analysis.verdict] ?? 'warning')}
+        title={primary ? (rule?.userText?.headline ?? primary.title) : summary.title}
+      >
+        {!primary && <Text>{summary.text}</Text>}
+        {rule?.userText && <Text>{rule.userText.explanation}</Text>}
+        {nextStep && <Text weight="bold">Next step: {nextStep}</Text>}
+      </SectionMessage>
     </Stack>
   );
 };
@@ -131,12 +113,11 @@ const HitCard = ({ hit }) => (
       </Lozenge>
       <Text weight="bold">{hit.title}</Text>
     </Inline>
-    <Text>Matched when: {hit.condition}</Text>
     <Text>Typical causes: {hit.causes.join(', ')}</Text>
     <CodeBlock
       language="text"
       showLineNumbers={false}
-      text={hit.evidence.map((e) => `L${e.line}  ${e.raw}`).join('\n')}
+      text={hit.evidence.map((e) => `L${e.line}  ${shortLogLine(e.raw)}`).join('\n')}
     />
   </Stack>
 );
@@ -362,22 +343,13 @@ export const AnalysisView = ({ analysis, rawText = '', expertMode = false }) => 
     hypotheses,
     validation,
   } = deriveEnrichedAnalysis(analysis, rawText);
-  const declaredCable = useMemo(
-    () => declaredCableOf(parseLog(effectiveLog).header),
-    [effectiveLog],
-  );
+  const declaredCable = declaredCableOf(parseLog(effectiveLog).header);
   // EDID only (no events): show the display sections right away instead of inside the details.
   const edidOnly = !analysis.eventCount && Boolean(edid);
 
   return (
     <Stack space="space.200">
-      <SummarySection
-        analysis={analysis}
-        verifiedLines={validation.verifiedLines}
-        errorLocation={errorLocation}
-        edidOnly={edidOnly}
-        expertMode={expertMode}
-      />
+      <SummarySection analysis={analysis} edidOnly={edidOnly} />
 
       {edidOnly && (
         <Stack space="space.200">
@@ -391,11 +363,11 @@ export const AnalysisView = ({ analysis, rawText = '', expertMode = false }) => 
           <Heading as="h4">Connection steps</Heading>
           <StageDiagram
             stages={analysis.stages}
-            lastOk={analysis.lastOk}
             firstFail={analysis.firstFail}
             hits={expertMode ? analysis.hits : []}
             plain={!expertMode}
           />
+          {expertMode && errorLocation && <Text>{errorLocationText(errorLocation)}</Text>}
           {expertMode && (
             <Text size="small">
               Events read: {analysis.eventCount}
@@ -412,6 +384,10 @@ export const AnalysisView = ({ analysis, rawText = '', expertMode = false }) => 
       {expertMode && analysis.hits.length > 0 && (
         <Stack space="space.150">
           <Heading as="h4">Possible causes</Heading>
+          <Text size="small">
+            Based on {validation.verifiedLines} log{' '}
+            {validation.verifiedLines === 1 ? 'line' : 'lines'}
+          </Text>
           {analysis.hits.map((hit) => (
             <HitCard key={hit.id} hit={hit} />
           ))}
