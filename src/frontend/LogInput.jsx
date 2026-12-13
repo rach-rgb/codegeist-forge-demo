@@ -14,6 +14,7 @@ import {
   Text,
   TextArea,
   Textfield,
+  xcss,
 } from '@forge/react';
 import { edidOnlyHex } from '../core/analysis/edid';
 import { parseLog } from '../core/analysis/parser';
@@ -24,8 +25,12 @@ import { LOG_TABS } from './constant/logSource';
 import { ErrorMessage } from './ErrorMessage';
 import { PcLogSteps, SamplePicker } from './LogSource';
 
+/** 탭 내용이 글 길이만큼 좁아지지 않게 합니다. */
+const fullWidth = xcss({ width: '100%' });
+
 /**
  * 프로젝트 페이지 "1. Log input": Check my PC / Try sample 탭, 로그 입력 칸, 입력 경고, Analyze 버튼.
+ * 두 탭 모두 탭 안의 Symptom 칸 바로 아래에 Log 칸이 옵니다.
  * 탭, 샘플 선택값, 글은 부모가 갖습니다.
  */
 export const LogInput = ({
@@ -68,12 +73,24 @@ export const LogInput = ({
           </Tab>
         </TabList>
         <TabPanel>
-          <Box paddingBlockStart="space.150">
-            <PcLogSteps />
+          <Box paddingBlockStart="space.150" xcss={fullWidth}>
+            <Stack space="space.150">
+              <PcLogSteps />
+              <Stack space="space.050">
+                <Label labelFor="log-symptom">Symptom</Label>
+                <Textfield
+                  id="log-symptom"
+                  value={symptom}
+                  maxLength={SYMPTOM_MAX_CHARS}
+                  placeholder="For example: screen flickers after waking from sleep"
+                  onChange={(e) => onSymptomChange(e.target.value)}
+                />
+              </Stack>
+            </Stack>
           </Box>
         </TabPanel>
         <TabPanel>
-          <Box paddingBlockStart="space.150">
+          <Box paddingBlockStart="space.150" xcss={fullWidth}>
             <SamplePicker samples={samples} choice={sampleId} onPickSample={onPickSample} />
           </Box>
         </TabPanel>
@@ -89,18 +106,6 @@ export const LogInput = ({
           onChange={(e) => onTextChange(e.target.value)}
         />
       </Stack>
-      {isPc && (
-        <Stack space="space.050">
-          <Label labelFor="log-symptom">Symptom</Label>
-          <Textfield
-            id="log-symptom"
-            value={symptom}
-            maxLength={SYMPTOM_MAX_CHARS}
-            placeholder="For example: screen flickers after waking from sleep"
-            onChange={(e) => onSymptomChange(e.target.value)}
-          />
-        </Stack>
-      )}
       {notPcReport && (
         <SectionMessage appearance="warning" title="This doesn't look like a PC report">
           <Text>Run the script again and paste exactly what it copies.</Text>
