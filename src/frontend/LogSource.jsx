@@ -17,7 +17,7 @@ import {
 
 /** PC 리포트 스크립트 (tools/pc-report). 커밋 고정 주소라 브랜치를 지워도 열립니다. */
 const SCRIPT_URL =
-  'https://github.com/rach-rgb/codegeist-forge-demo/blob/cb5badf80a38cfa98948102cbfcf579d71d3855e/tools/pc-report/Check-MyPC.ps1';
+  'https://github.com/rach-rgb/codegeist-forge-demo/blob/ec8736fe58e8181d4c8ed6fb3acb54283a36e43c/tools/pc-report/Check-MyPC.ps1';
 
 const RUN_COMMAND = String.raw`powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\Downloads\Check-MyPC.ps1"`;
 
