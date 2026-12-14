@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import ForgeReconciler, { Heading, Spinner, SectionMessage, Stack, Text } from '@forge/react';
+import ForgeReconciler, { Box, Heading, Spinner, SectionMessage, Stack, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { deriveEnrichedAnalysis } from '../core/analysis/enriched';
 import { edidOnlyHex } from '../core/analysis/edid';
@@ -216,6 +216,28 @@ const App = () => {
     setConfirmation(built);
   };
 
+  const newTicketPart = (
+    <>
+      {result?.draft && decision === 'new' && !confirmation && !setupChanged && (
+        <TicketPreview
+          key={analyzedText}
+          text={analyzedText}
+          draft={result.draft}
+          priorities={result.priorities}
+          gate={gate}
+          onCreated={(created) => recordSubmission('new', created)}
+          onGateChanged={setGate}
+        />
+      )}
+      {result?.analysis && !result.draft && decision === 'new' && (
+        <Text>
+          No rule matched in this log, so a new ticket cannot be created. Choose &quot;Collect more
+          logs&quot; instead.
+        </Text>
+      )}
+    </>
+  );
+
   return (
     <Stack space="space.300">
       <ExpertModeToggle isChecked={expertMode} onChange={setExpertMode} />
@@ -278,28 +300,15 @@ const App = () => {
           onDecisionChange={setDecision}
           onEvidenceAdded={(added) => recordSubmission('add', added)}
           onGateChanged={setGate}
-        />
+        >
+          {newTicketPart}
+        </DecisionGate>
       )}
 
-      {result?.draft && decision === 'new' && !confirmation && !setupChanged && (
-        <TicketPreview
-          key={analyzedText}
-          text={analyzedText}
-          draft={result.draft}
-          priorities={result.priorities}
-          gate={gate}
-          onCreated={(created) => recordSubmission('new', created)}
-          onGateChanged={setGate}
-        />
-      )}
-      {result?.analysis && !result.draft && decision === 'new' && (
-        <Text>
-          No rule matched in this log, so a new ticket cannot be created. Choose &quot;Collect more
-          logs&quot; instead.
-        </Text>
-      )}
+      {!(result?.analysis && gate && !confirmation && !setupChanged) && newTicketPart}
 
       {confirmation && <CaseConfirmation confirmation={confirmation} />}
+      <Box paddingBlockEnd="space.500" />
     </Stack>
   );
 };
