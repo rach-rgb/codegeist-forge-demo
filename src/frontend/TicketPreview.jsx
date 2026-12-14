@@ -18,9 +18,20 @@ import { descriptionSections } from '../core/analysis/ticket';
 import { INVOKE } from '../core/constant/invoke';
 import { ErrorMessage } from './ErrorMessage';
 
-/** 프로젝트 페이지의 "4. Ticket preview": 요약·우선순위·담당자를 고쳐 Jira 티켓을 만듭니다. */
+/**
+ * 프로젝트 페이지의 티켓 미리보기: 요약·우선순위·담당자를 고쳐 Jira 티켓을 만듭니다.
+ * inGate 이면 "3. Next step" 안의 하위 절로, 아니면(판정 게이트 없음) 세 번째 단계로 보입니다.
+ */
 
-export const TicketPreview = ({ text, draft, priorities, gate, onCreated, onGateChanged }) => {
+export const TicketPreview = ({
+  text,
+  draft,
+  priorities,
+  gate,
+  inGate = false,
+  onCreated,
+  onGateChanged,
+}) => {
   const [summary, setSummary] = useState(draft.summary);
   const [pickedPriority, setPickedPriority] = useState(null);
   const [pickedAssignee, setPickedAssignee] = useState(undefined);
@@ -69,7 +80,11 @@ export const TicketPreview = ({ text, draft, priorities, gate, onCreated, onGate
 
   return (
     <Stack space="space.150">
-      <Heading as="h3">4. Ticket preview</Heading>
+      {inGate ? (
+        <Heading as="h4">Ticket preview</Heading>
+      ) : (
+        <Heading as="h3">3. Ticket preview</Heading>
+      )}
       <Stack space="space.050">
         <Label labelFor="ticket-summary">Summary</Label>
         <Textfield

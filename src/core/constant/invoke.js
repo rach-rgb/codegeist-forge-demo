@@ -15,5 +15,4 @@ export const INVOKE = {
   COUNT_DEMO_TICKETS: 'countDemoTickets',
   DELETE_DEMO_TICKETS: 'deleteDemoTickets',
   LOAD_DEMO_HISTORY: 'loadDemoHistory',
-  VALIDATE_CLAIM: 'validateClaim',
 };

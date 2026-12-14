@@ -14,7 +14,6 @@ import {
   loadSampleAnalysis,
   analyzeIssueLog,
   recordOutcome,
-  validateClaim,
 } from './handlers';
 import { INVOKE } from '../core/constant/invoke';
 
@@ -34,6 +33,5 @@ resolver.define(INVOKE.CONFIRM_ROOT_CAUSE, confirmRootCause);
 resolver.define(INVOKE.COUNT_DEMO_TICKETS, countDemoTickets);
 resolver.define(INVOKE.DELETE_DEMO_TICKETS, deleteDemoTickets);
 resolver.define(INVOKE.LOAD_DEMO_HISTORY, loadDemoHistory);
-resolver.define(INVOKE.VALIDATE_CLAIM, validateClaim);
 
 export const handler = resolver.getDefinitions();

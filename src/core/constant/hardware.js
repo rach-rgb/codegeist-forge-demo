@@ -9,12 +9,13 @@ export const AUTO = 'auto';
 const options = (...texts) => texts.map((text) => ({ value: text, label: text }));
 
 /** 케이블에 적힌 등급 (`cable=`) */
-export const CABLE_OPTIONS = options(
-  'Ultra High Speed',
-  'Premium High Speed',
-  'High Speed',
-  'No label or not sure',
-);
+export const CABLE_GRADE = {
+  ULTRA: 'Ultra High Speed',
+  PREMIUM: 'Premium High Speed',
+  HIGH: 'High Speed',
+  UNKNOWN: 'No label or not sure',
+};
+export const CABLE_OPTIONS = options(...Object.values(CABLE_GRADE));
 
 /** 케이블 길이 (`cable_length=`) */
 export const CABLE_LENGTH_OPTIONS = options('Under 3 m', '3 m or more');
@@ -57,4 +58,10 @@ export const CABLE_STATUS = {
 };
 
 /** The cable the user (or the log) declares is already a certified Ultra High Speed one. */
-export const isCertifiedCable = (header) => /ultra high speed/i.test(header?.cable ?? '');
+export const isCertifiedCable = (header) => hasCableGrade(header, CABLE_GRADE.ULTRA);
+
+/** The declared cable carries this grade name (any letter case, any extra words). */
+export const hasCableGrade = (header, grade) =>
+  String(header?.cable ?? '')
+    .toLowerCase()
+    .includes(grade.toLowerCase());

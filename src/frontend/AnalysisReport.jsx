@@ -36,12 +36,12 @@ const HitCard = ({ hit, expert }) => (
 );
 
 /** What the requested video mode needs, when the log says which one was requested. */
-const VideoModeLines = ({ bandwidth, adviceShown }) => {
+const VideoModeLines = ({ bandwidth }) => {
   if (!bandwidth?.requested) return null;
   return (
     <Stack space="space.025">
       <Text>{bandwidth.verdictHeadline}</Text>
-      {!adviceShown && bandwidth.actionAdvice && <Text>{bandwidth.actionAdvice}</Text>}
+      {bandwidth.actionAdviceShown && <Text>{bandwidth.actionAdviceShown}</Text>}
     </Stack>
   );
 };
@@ -68,10 +68,7 @@ const LogFindings = ({ analysis, enriched, expert }) => {
       {analysis.hits.map((hit) => (
         <HitCard key={hit.id} hit={hit} expert={expert} />
       ))}
-      <VideoModeLines
-        bandwidth={bandwidth}
-        adviceShown={Boolean(ruleById(analysis.hits[0]?.id)?.whenCertified)}
-      />
+      <VideoModeLines bandwidth={bandwidth} />
       {topology?.cable.shown && <Text>{topology.cable.shown}</Text>}
       <SignalTable pinChecks={pinChecks} expert={expert} />
     </Stack>
