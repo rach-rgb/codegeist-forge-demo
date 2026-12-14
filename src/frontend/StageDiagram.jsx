@@ -1,47 +1,34 @@
 import React from 'react';
 import { Image, Stack, Text } from '@forge/react';
 import { buildStageDiagramSvg, toSvgDataUri } from '../core/analysis/diagramSvg';
-import { STAGE_LABELS, STAGE_STATUS } from '../core/constant/stages';
+import {
+  STAGE_LABELS,
+  STAGE_PLAIN_LABELS,
+  STAGE_STATUS,
+  STATUS_TEXT,
+} from '../core/constant/stages';
 
 /** Protocol stage state-machine presenter: renders `buildStageDiagramSvg` inside the UI Kit `<Image>`. */
 
-const labelOf = (id) => STAGE_LABELS[id] ?? id;
+/** The same states the picture shows, for screen readers. */
+const altText = (stages, labelOf) =>
+  `Connection steps: ${stages.map((s) => `${labelOf(s.id)} ${STATUS_TEXT[s.status]}`).join(', ')}`;
 
-/** Plain-language lines under the diagram. Same wording for every outcome. */
-function captionLines({ stages, lastOk, firstFail }) {
-  const lines = [`Last step passed: ${lastOk ? labelOf(lastOk) : 'None'}`];
-  const stopped = stages.find((s) => s.id === firstFail);
-  if (stopped?.status === STAGE_STATUS.FAIL) lines.push(`Failed at: ${labelOf(stopped.id)}`);
-  else if (stopped) lines.push(`Not reached: ${labelOf(stopped.id)}`);
-  const reduced = stages.filter((s) => s.status === STAGE_STATUS.DEGRADED);
-  reduced.forEach((s) => lines.push(`Reduced quality at: ${labelOf(s.id)}`));
-  if (!stopped && reduced.length === 0) lines.push('All steps completed');
-  return lines;
-}
-
-/** First log line of the rule that explains the failing or reduced step. */
-function evidenceLine({ stages, firstFail, hits }) {
-  const stage =
-    stages.find((s) => s.id === firstFail && s.status === STAGE_STATUS.FAIL) ??
-    stages.find((s) => s.status === STAGE_STATUS.DEGRADED);
-  const evidence = hits.find((h) => h.stage === stage?.id)?.evidence?.[0];
-  return evidence ? `Log line ${evidence.line}: ${evidence.raw}` : null;
-}
-
-export const StageDiagram = ({ stages = [], firstFail = null, lastOk = null, hits = [] }) => {
+/** plain: step names without abbreviations, for users who are not engineers. */
+export const StageDiagram = ({ stages = [], firstFail = null, plain = false }) => {
   if (!Array.isArray(stages) || stages.length === 0) {
     return null;
   }
 
-  const src = toSvgDataUri(buildStageDiagramSvg(stages, { firstFail }));
-  const evidence = evidenceLine({ stages, firstFail, hits });
+  const labels = plain ? STAGE_PLAIN_LABELS : STAGE_LABELS;
+  const labelOf = (id) => labels[id] ?? id;
+  const src = toSvgDataUri(buildStageDiagramSvg(stages, { firstFail, labels }));
+  // A log type that records no connection step (Windows PC report) must not read as passed.
+  const noSteps = stages.every((s) => s.status === STAGE_STATUS.UNOBSERVED);
   return (
     <Stack space="space.075">
-      <Image src={src} alt="Connection steps from display detection to picture" />
-      {captionLines({ stages, lastOk, firstFail }).map((line) => (
-        <Text key={line}>{line}</Text>
-      ))}
-      {evidence && <Text size="small">{evidence}</Text>}
+      <Image src={src} alt={altText(stages, labelOf)} />
+      {noSteps && <Text>This log type does not show any connection step.</Text>}
     </Stack>
   );
 };

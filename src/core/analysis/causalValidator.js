@@ -1,4 +1,5 @@
 import { validateEvidence } from './validator';
+import { minEvidenceOf } from './rules';
 
 /**
  * Causal & citation validator.
@@ -7,10 +8,8 @@ import { validateEvidence } from './validator';
  *   2. Rejects free-text claims citing out-of-bounds or blank log lines (e.g. L999).
  *   3. Blocks overconfident root-cause assertions ("proves that", "definitely caused by",
  *      "100% confirmed", "rules out all PC") whenever telemetry is incomplete
- *      (source blind spot or thin evidence < minEvidenceLines).
+ *      (source blind spot, or no rule with as many verified lines as it needs: minEvidenceOf).
  */
-
-const DEFAULT_MIN_EVIDENCE_LINES = 3;
 
 export const OVERCLAIM_PATTERNS = [
   {
@@ -63,7 +62,6 @@ export function validateReport({
   claims = [],
   text = '',
   hasSourceBlindSpot = false,
-  minEvidenceLines = DEFAULT_MIN_EVIDENCE_LINES,
 } = {}) {
   const rawText = String(text ?? '');
   const lines = rawText ? rawText.split(/\r?\n/) : [];
@@ -71,9 +69,9 @@ export function validateReport({
 
   const { hits: validatedHits, dropped } = validateEvidence(hits, rawText);
   const verifiedLines = validatedHits.reduce((sum, h) => sum + (h.evidence?.length ?? 0), 0);
-  const maxEvidence = validatedHits.reduce((max, h) => Math.max(max, h.evidence?.length ?? 0), 0);
-
-  const thinEvidence = validatedHits.length === 0 || maxEvidence < minEvidenceLines;
+  // 근거가 충분한 규칙이 하나도 없으면 얇은 근거로 봅니다 (규칙마다 필요한 줄 수가 다름).
+  const enough = validatedHits.some((h) => (h.evidence?.length ?? 0) >= minEvidenceOf(h));
+  const thinEvidence = validatedHits.length === 0 || !enough;
   const uncertainContext = Boolean(hasSourceBlindSpot) || thinEvidence;
 
   let droppedLines = dropped;
@@ -106,7 +104,7 @@ export function validateReport({
         const phrases = matchedOverclaims.map((m) => `"${m.label}"`).join(', ');
         const contextWhy = hasSourceBlindSpot
           ? 'source/PC telemetry blind spot'
-          : `insufficient evidence (< ${minEvidenceLines} verified lines)`;
+          : 'insufficient evidence (too few verified lines for the matched rules)';
         reasons.push(`Causal overclaim (${phrases}) blocked due to ${contextWhy}.`);
       }
     }

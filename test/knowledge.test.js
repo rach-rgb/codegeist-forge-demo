@@ -369,7 +369,7 @@ describe('지식 그래프 흐름', () => {
     });
     expect(result.error).toBeUndefined();
     expect(result.warnings).toHaveLength(2);
-    expect(result.warnings[0]).toMatch('will not list this ticket');
+    expect(result.warnings[0]).toMatch('will not see this one as a known cause');
   });
 
   it('판정 게이트: 원인 확정 라벨과 단계 라벨로 찾고 원인 확정 속성을 같이 받는다', async () => {

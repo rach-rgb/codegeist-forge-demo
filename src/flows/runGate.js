@@ -3,19 +3,19 @@ import {
   DECISION_LABELS,
   holdHints,
   matchDuplicates,
+  overrideError,
   recommendFromRule,
   ruleRecommendation,
 } from '../core/gate/recommend';
 import {
   countResolvers,
-  HISTORY_SHOWN,
-  HISTORY_WITH_NOTES,
   historyLabels,
   rankHistory,
   rankTeamsByHistory,
   shortNote,
 } from '../core/gate/history';
 import {
+  filterOpenKeys,
   getLastCommentText,
   getSiteUrl,
   issueUrl,
@@ -24,17 +24,18 @@ import {
 } from '../services/jira';
 import { getTeamContext, MAX_WORK_ITEMS } from '../services/teamworkGraph';
 import { findKnownCauses } from './knowledge';
+import { DUPLICATE_SEARCH_LIMIT, HISTORY_SHOWN, HISTORY_WITH_NOTES } from '../core/constant/gate';
+import { VERDICT } from '../core/constant/verdict';
+import { ruleTicketLabel, stageTicketLabel } from '../core/constant/labels';
 
 /**
  * 판정 게이트 서비스. Forge 리졸버 context 를 모르고 값만 받으므로
  * 프로젝트 페이지 리졸버와 Rovo action 이 같은 흐름을 부를 수 있습니다. Jira 에 쓰지 않습니다.
  */
 
-const CLOSED_STATUS = /done|closed|resolved|완료|닫힘|해결/i;
-
 const duplicateLabels = (analysis) => {
   const primary = analysis.hits[0];
-  return primary ? [`stage-${primary.stage}`, `rule-${primary.id.toLowerCase()}`] : [];
+  return primary ? [stageTicketLabel(primary.stage), ruleTicketLabel(primary.id)] : [];
 };
 
 /**
@@ -44,9 +45,11 @@ const duplicateLabels = (analysis) => {
  */
 async function findDuplicates(analysis, projectKey, twg) {
   if (twg.items?.length) {
-    const items = matchDuplicates(analysis, twg.items).filter(
-      (i) => !CLOSED_STATUS.test(i.status ?? ''),
-    );
+    const candidates = matchDuplicates(analysis, twg.items);
+    // Teamwork Graph 는 상태 이름만 주므로, 완료 여부는 Jira 의 상태 범주(statusCategory)로 확인합니다.
+    const open = await filterOpenKeys(candidates.map((item) => item.key));
+    if (open.error) console.warn(`[getDecision] open-status check failed: ${open.error}`);
+    const items = open.error ? [] : candidates.filter((item) => open.keys.has(item.key));
     if (items.length)
       return {
         source: 'twg',
@@ -67,12 +70,18 @@ async function findDuplicates(analysis, projectKey, twg) {
       note: 'Could not check this project for open duplicates.',
     };
   }
+  const capped =
+    jql.items.length >= DUPLICATE_SEARCH_LIMIT
+      ? ` (showing the latest ${DUPLICATE_SEARCH_LIMIT})`
+      : '';
   return {
     source: 'jql',
     items: jql.items.map((item) => ({ ...item, url: issueUrl(siteUrl, item.key) })),
-    note: twg.items?.length
-      ? `No match among up to the ${MAX_WORK_ITEMS} most recently updated items, so open issues of this project with the same stage and rule were checked`
-      : 'Checked open issues of this project with the same stage and rule',
+    note: `${
+      twg.items?.length
+        ? `No match among up to the ${MAX_WORK_ITEMS} most recently updated items, so open issues of this project with the same stage and rule were checked`
+        : 'Checked open issues of this project with the same stage and rule'
+    }${capped}`,
   };
 }
 
@@ -118,7 +127,7 @@ export async function runGate({
   cloudId,
   analysis = analyzeAndValidate(text),
 }) {
-  if (analysis.verdict === 'normal') {
+  if (analysis.verdict === VERDICT.NORMAL) {
     const rule = ruleRecommendation(analysis);
     return {
       analysis,
@@ -161,4 +170,16 @@ export async function runGate({
       decisions: DECISION_LABELS,
     },
   };
+}
+
+/**
+ * Jira 에 쓰기 직전에 서버에서 판정 게이트를 다시 돌립니다. 화면이 보낸 판정 결과는 믿지 않습니다.
+ * 사람이 고른 결정(chosen)이 서버 권고와 다르면 override 가 true 일 때만 진행합니다 (사람이 권고를 보고 바꾼 경우).
+ * @param {{ text, projectKey, projectId?, cloudId?, chosen: string, override?: boolean }} input
+ * @returns {Promise<{ analysis, gate } | { error, gate }>} 막히면 화면이 새 권고를 보여줄 수 있게 gate 를 같이 돌려줍니다.
+ */
+export async function confirmGate({ chosen, override, ...input }) {
+  const { analysis, gate } = await runGate(input);
+  const error = overrideError(gate.recommendation, chosen, override);
+  return error ? { error, gate } : { analysis, gate };
 }

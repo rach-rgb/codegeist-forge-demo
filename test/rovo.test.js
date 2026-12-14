@@ -11,8 +11,11 @@ import { ACTION_KEYS } from '../src/core/analysis/solution';
 import { synthesizeEdidHex } from '../src/core/analysis/edid';
 import { MAX_EDID_HEX_CHARS, MAX_LOG_CHARS } from '../src/core/constant/limits';
 import { restoreLineBreaks } from '../src/core/analysis/parser';
+import { analyzeAndValidate } from '../src/core/analysis';
 import { gateRecordOf } from '../src/core/gate/verdict';
+import * as gateFlow from '../src/flows/runGate';
 import { sampleById } from '../src/data/samples';
+import { pcReport } from './fixtures/pcReport';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
 
@@ -49,6 +52,23 @@ const jiraRoutes = ({ open = [], known = [], stored = null, project = { id: '100
     return ok({});
   });
 
+/** 저장된 분석이 없는 이슈 NQ-5 의 설명·최근 코멘트 */
+const issueText = ({ description = '', comment = null }) => {
+  const fallback = requestJira.getMockImplementation();
+  const adf = (value) => ({
+    type: 'doc',
+    version: 1,
+    content: [{ type: 'codeBlock', content: [{ type: 'text', text: value }] }],
+  });
+  requestJira.mockImplementation(async (path, options) => {
+    if (path === '/rest/api/3/issue/NQ-5?fields=description')
+      return ok({ fields: { description: adf(description) } });
+    if (path.startsWith('/rest/api/3/issue/NQ-5/comment?'))
+      return ok({ comments: comment ? [{ body: adf(comment) }] : [] });
+    return fallback(path, options);
+  });
+};
+
 const writes = () =>
   requestJira.mock.calls.filter(([, o]) => o?.method === 'POST' || o?.method === 'PUT');
 const jiraWrites = () => writes().filter(([path]) => !path.includes('/search/jql'));
@@ -59,6 +79,21 @@ beforeEach(() => {
 });
 
 describe('restoreLineBreaks', () => {
+  it('splits a flattened report that has a header and a single event', () => {
+    const flat = '# capture=pc-windows # sink=Monitor-Kite27 port=HDMI 09:14:02.000 SRC RESUME';
+    expect(restoreLineBreaks(flat)).toBe(
+      '# capture=pc-windows\n# sink=Monitor-Kite27 port=HDMI\n09:14:02.000 SRC RESUME',
+    );
+  });
+
+  it('splits a flattened header-only report so source and sink lines stay separate', () => {
+    const hex = synthesizeEdidHex();
+    const flat = `# capture=pc-windows # source=Laptop-Wren14 fw=1.0 # sink=Monitor-Kite27 fw=2.0 # edid=${hex}`;
+    expect(restoreLineBreaks(flat)).toBe(
+      `# capture=pc-windows\n# source=Laptop-Wren14 fw=1.0\n# sink=Monitor-Kite27 fw=2.0\n# edid=${hex}`,
+    );
+  });
+
   it('한 줄로 뭉개진 로그를 이벤트마다 줄바꿈으로 되돌린다', () => {
     const flat = demoLog.replace(/\n/g, ' ');
     expect(restoreLineBreaks(flat)).toBe(demoLog);
@@ -98,9 +133,30 @@ describe('resolveLog (입력 고르기와 스스로 고칠 수 있는 오류)', 
     expect(result).toMatchObject({ text: demoLog, source: { kind: 'issue', issueKey: 'NQ-5' } });
   });
 
-  it('분석이 없는 이슈면 logText 나 sampleId 를 쓰라고 안내한다', async () => {
+  it('분석도 붙인 로그도 없는 이슈면 logText 나 sampleId 를 쓰라고 안내한다', async () => {
     const result = await resolveLog({ issueKey: 'NQ-5' });
-    expect(result.error).toMatch('has no stored HDMI analysis');
+    expect(result.error).toMatch('no HDMI log in its description or recent comments');
+  });
+
+  it('분석이 없는 이슈면 코멘트에 붙인 로그를 쓴다', async () => {
+    issueText({ comment: `Here is the log:\n${demoLog}` });
+    const result = await resolveLog({ issueKey: 'NQ-5' });
+    expect(result).toMatchObject({
+      source: { kind: 'issue', issueKey: 'NQ-5', foundIn: 'comment' },
+      logInput: { issueKey: 'NQ-5' },
+    });
+    expect(result.text).toContain('FRL_TRAIN');
+  });
+
+  it('이슈에 EDID 만 있으면 분석은 디스플레이 점검으로, 판정 게이트는 로그를 달라고 한다', async () => {
+    issueText({ description: synthesizeEdidHex() });
+    const checked = await analyzeHdmiLog({ issueKey: 'NQ-5' });
+    expect(checked).toMatchObject({
+      source: { kind: 'issue', foundIn: 'description', bytes: 256 },
+      edidSummary: expect.any(Object),
+    });
+    const related = await findRelatedContext({ issueKey: 'NQ-5' });
+    expect(related.error).toMatch('only display EDID data');
   });
 });
 
@@ -137,6 +193,20 @@ describe('analyze-hdmi-log', () => {
       'pc-blindspot',
       'null-check',
     ]);
+    expect(result.diagnosis.situation).toMatchObject({
+      summary: expect.stringContaining(
+        'the first failure is on line 8 at the Link (FRL/TMDS) stage, matching R4',
+      ),
+      keyLines: [{ line: 7 }, { line: 8 }, { line: 12 }],
+      cannotSee: null,
+    });
+    expect(result.diagnosis.situation.summary).toContain(
+      'Video came on at 1920x1080@60 instead of the requested 3840x2160@120 (line 12).',
+    );
+    const logLines = sampleById('frl-fallback').text.split('\n');
+    result.diagnosis.situation.keyLines.forEach(({ line, raw }) =>
+      expect(logLines[line - 1]).toBe(raw),
+    );
 
     // 인용 가능한 줄은 모두 실제 로그의 그 줄과 같다
     const lines = demoLog.split('\n');
@@ -208,6 +278,54 @@ describe('analyze-hdmi-log', () => {
   });
 });
 
+describe('판정 게이트 action 에 EDID 만 넘긴 경우', () => {
+  it('logText 나 edidHex 로 와도 로그를 달라고 하고 쓰지 않는다', async () => {
+    const hex = synthesizeEdidHex();
+    for (const result of [
+      await findRelatedContext({ logText: hex, projectKey: 'NQ' }),
+      await createOrAddEvidence({ edidHex: hex, projectKey: 'NQ' }, {}),
+    ]) {
+      expect(result.error).toMatch('Only display EDID data was given');
+    }
+    expect(requestJira).not.toHaveBeenCalled();
+  });
+});
+
+describe('diagnosis.situation', () => {
+  it('표기만 다른 모드(Hz)는 낮아졌다고 말하지 않는다', async () => {
+    const logText =
+      '10:00:00 SRC MODE_REQUEST mode=1920x1080@60\n10:00:01 SNK VIDEO state=ON mode=1920x1080@60Hz';
+    const { diagnosis } = await analyzeHdmiLog({ logText });
+    expect(diagnosis.situation.summary).not.toContain('instead of');
+  });
+
+  it('PC 로그면 이 로그로 볼 수 없는 것과 더 물어볼 것을 알려 준다', async () => {
+    const logText = pcReport(
+      '21:25:00.000 SRC RESUME',
+      '21:28:00.000 SRC ERROR code=DISPLAY_DRIVER_RESET',
+      '21:29:10.000 SRC ERROR code=DISPLAY_DRIVER_RESET',
+    );
+    const { diagnosis } = await analyzeHdmiLog({ logText });
+    expect(diagnosis.situation.cannotSee).toMatch('A Windows PC log cannot show');
+    expect(diagnosis.situation.askFor.length).toBeGreaterThan(0);
+  });
+
+  it('PC 리포트는 화면 켜짐이 없어도 누락이라고 하지 않고 볼 수 없다고 말한다', async () => {
+    const logText = pcReport('21:25:00.000 SRC RESUME');
+    const { diagnosis } = await analyzeHdmiLog({ logText });
+    expect(diagnosis.situation.summary).toContain('cannot show whether video came on');
+    expect(diagnosis.situation.summary).not.toContain('VIDEO ON is missing');
+  });
+
+  it('정상 연결이면 물어볼 것이 없다', async () => {
+    const { diagnosis } = await analyzeHdmiLog({ sampleId: 'normal' });
+    expect(diagnosis.situation.summary).toContain(
+      'No rule matched. Video came on at 3840x2160@120',
+    );
+    expect(diagnosis.situation.askFor).toEqual([]);
+  });
+});
+
 describe('analyze-hdmi-log with edidHex', () => {
   it('EDID 만 받으면 EDID 해석과 모드별 가능 여부를 돌려주고 Jira 를 부르지 않는다', async () => {
     const edidHex = synthesizeEdidHex({
@@ -244,6 +362,22 @@ describe('analyze-hdmi-log with edidHex', () => {
     expect(result.howToFix.examples).toEqual(
       expect.arrayContaining([expect.objectContaining({ edidHex: expect.any(String) })]),
     );
+  });
+
+  it('EDID 만 logText 로 넘겨도 EDID 점검으로 답한다', async () => {
+    const result = await analyzeHdmiLog({ logText: synthesizeEdidHex() });
+    expect(result.source).toMatchObject({ kind: 'edidHex', bytes: 256 });
+    expect(result.edidSummary).toMatchObject({ checksumOk: true });
+    expect(result.diagnosis).toBeUndefined();
+  });
+
+  it('로그 진단 응답에 오류 위치(첫 실패 줄과 직전 계기)를 담는다', async () => {
+    const result = await analyzeHdmiLog({ sampleId: 'frl-fallback' });
+    expect(result.diagnosis.errorLocation).toMatchObject({
+      line: 8,
+      stage: 'link',
+      trigger: { label: 'mode request', line: 7, seconds: 0.29 },
+    });
   });
 
   it('EDID 가 아닌 값은 howToFix 와 함께 돌려준다', async () => {
@@ -348,6 +482,24 @@ describe('find-related-context', () => {
       inputs: { projectKey: 'NQ' },
     });
   });
+
+  it('두 번째 인자 context 의 cloudId 나 installContext 로도 Teamwork Graph 를 부른다', async () => {
+    const spy = jest.spyOn(gateFlow, 'runGate');
+    await findRelatedContext(
+      { sampleId: 'frl-fallback', projectKey: 'NQ' },
+      { cloudId: 'cloud-from-ctx' },
+    );
+    expect(spy).toHaveBeenLastCalledWith(expect.objectContaining({ cloudId: 'cloud-from-ctx' }));
+
+    await findRelatedContext(
+      { sampleId: 'frl-fallback', projectKey: 'NQ' },
+      { installContext: 'ari:cloud:jira::12345678-aaaa-bbbb-cccc-1234567890ab' },
+    );
+    expect(spy).toHaveBeenLastCalledWith(
+      expect.objectContaining({ cloudId: '12345678-aaaa-bbbb-cccc-1234567890ab' }),
+    );
+    spy.mockRestore();
+  });
 });
 
 describe('create-or-add-evidence', () => {
@@ -420,6 +572,25 @@ describe('create-or-add-evidence', () => {
     expect(result).toMatchObject({ written: true, action: 'created', issue: { key: 'NQ-20' } });
     const created = jiraWrites().find(([path]) => path === '/rest/api/3/issue');
     expect(JSON.parse(created[1].body).fields.labels).toContain('hdmi-demo-sample');
+  });
+
+  it('새 티켓은 판정 게이트가 추천한 담당자에게 배정한다', async () => {
+    const spy = jest.spyOn(gateFlow, 'runGate').mockResolvedValueOnce({
+      analysis: analyzeAndValidate(demoLog),
+      gate: {
+        recommendation: { decision: 'new', teamId: 't1', assignee: { accountId: 'ann' } },
+        teams: [{ id: 't1', name: 'Display Team' }],
+      },
+    });
+    const result = await createOrAddEvidence(
+      { sampleId: 'frl-fallback', projectKey: 'NQ' },
+      {},
+      {},
+    );
+    expect(result).toMatchObject({ written: true, action: 'created' });
+    const created = jiraWrites().find(([path]) => path === '/rest/api/3/issue');
+    expect(JSON.parse(created[1].body).fields.assignee).toEqual({ accountId: 'ann' });
+    spy.mockRestore();
   });
 
   it('정상 로그는 쓰지 않는다', async () => {

@@ -29,12 +29,17 @@ modules:
         The verdict always comes from the app's deterministic rules, never from you. Your job is to explain the result and guide the next step.
 
         Workflow:
-        1. Call analyze-hdmi-log with the user's log (logText), a built-in sampleId, or an issueKey that already has an HDMI analysis. If the user has only an EDID dump, pass it as edidHex; that result is a capability check, not a diagnosis, so do not open tickets from it.
+        1. Call analyze-hdmi-log with the user's log (logText), a built-in sampleId, or an issueKey (its stored HDMI analysis, or a log pasted in its description or recent comments). If the user has only an EDID dump, pass it as edidHex; that result is a capability check, not a diagnosis, so do not open tickets from it.
         2. If the verdict is "issue", call find-related-context with the same log input and the Jira projectKey to see open duplicates, resolution history and the owner team.
         3. Only after the user explicitly agrees, call create-or-add-evidence. Follow nextRecommendedAction: pass targetIssueKey when the gate recommends adding evidence to an existing ticket.
 
+        How to answer after analyze-hdmi-log:
+        - Open with diagnosis.situation.summary in plain words: what the user saw, what happened first, and how the video ended.
+        - Quote diagnosis.situation.keyLines as the lines to look at, with their line numbers.
+        - If diagnosis.situation.cannotSee is set, say what this log type cannot show. Ask for each item in diagnosis.situation.askFor as a short question.
+
         Rules you must follow:
-        - Quote evidence only from guardrails.verifiedEvidenceLines, with the exact line number and raw text. Never invent or renumber log lines.
+        - Quote evidence only from guardrails.verifiedEvidenceLines or diagnosis.situation.keyLines, with the exact line number and raw text. Never invent or renumber log lines.
         - Never use any phrase in guardrails.forbiddenOverclaims. Present causes as candidates.
         - If guardrails.hasSourceBlindSpot is true, say the PC/GPU side is unverified and ask for source-side logs.
         - If a tool returns error with howToFix, fix the input using howToFix (valid sampleIds, key formats, examples) and call it again once.
@@ -67,7 +72,7 @@ modules:
           title: Log text
           type: string
           required: false
-          description: 'Raw HDMI log text. Format: one event per line, "HH:MM:SS.mmm SRC|SNK EVENT key=value" (events: RESUME, HPD, EDID_READ, MODE_REQUEST, FRL_TRAIN, TMDS_FALLBACK, HDCP_AUTH, VIDEO, ERROR), plus optional device header lines "# key=value" (a separately read EDID can go in "# edid=<hex>"). Keep the line breaks. Give exactly one of logText, sampleId, issueKey or edidHex.'
+          description: 'Raw HDMI log text. Format: one event per line, "HH:MM:SS.mmm SRC|SNK EVENT key=value" (events: RESUME, HPD, EDID_READ, MODE_REQUEST, FRL_TRAIN, TMDS_FALLBACK, HDCP_AUTH, VIDEO, ERROR), plus optional device header lines "# key=value" (a separately read EDID can go in "# edid=<hex>"; "# capture=pc-windows" or "# capture=pc-linux" marks a log exported from a PC). Keep the line breaks. Give exactly one of logText, sampleId, issueKey or edidHex.'
         edidHex:
           title: EDID hex
           type: string
@@ -77,12 +82,12 @@ modules:
           title: Built-in sample id
           type: string
           required: false
-          description: 'Built-in simulated sample instead of a real log. Allowed values: frl-fallback, frl-black, edid-fail, hpd-storm, normal. Use when the user has no log or asks for a demo; say the result is simulated.'
+          description: 'Built-in simulated sample instead of a real log. Allowed values: frl-fallback, frl-black, edid-fail, hpd-storm, pc-driver-reset, normal. Use when the user has no log or asks for a demo; say the result is simulated.'
         issueKey:
           title: Jira issue key
           type: string
           required: false
-          description: Jira issue key in the form PROJ-123 (project key, dash, number) whose stored HDMI analysis log is used as the input. Inside a Jira issue this defaults to the current issue.
+          description: Jira issue key in the form PROJ-123 (project key, dash, number). Uses its stored HDMI analysis log, or else an HDMI log pasted in its description or recent comments. Inside a Jira issue this defaults to the current issue.
     - key: find-related-context
       name: Find related HDMI tickets
       function: rovo-context
@@ -98,22 +103,22 @@ modules:
           title: Log text
           type: string
           required: false
-          description: 'Raw HDMI log text. Format: one event per line, "HH:MM:SS.mmm SRC|SNK EVENT key=value" (events: RESUME, HPD, EDID_READ, MODE_REQUEST, FRL_TRAIN, TMDS_FALLBACK, HDCP_AUTH, VIDEO, ERROR), plus optional device header lines "# key=value" (a separately read EDID can go in "# edid=<hex>"). Keep the line breaks. Give exactly one of logText, sampleId or issueKey.'
+          description: 'Raw HDMI log text. Format: one event per line, "HH:MM:SS.mmm SRC|SNK EVENT key=value" (events: RESUME, HPD, EDID_READ, MODE_REQUEST, FRL_TRAIN, TMDS_FALLBACK, HDCP_AUTH, VIDEO, ERROR), plus optional device header lines "# key=value" (a separately read EDID can go in "# edid=<hex>"; "# capture=pc-windows" or "# capture=pc-linux" marks a log exported from a PC). Keep the line breaks. Give exactly one of logText, sampleId or issueKey.'
         sampleId:
           title: Built-in sample id
           type: string
           required: false
-          description: 'Built-in simulated sample instead of a real log. Allowed values: frl-fallback, frl-black, edid-fail, hpd-storm, normal. Use when the user has no log or asks for a demo; say the result is simulated.'
+          description: 'Built-in simulated sample instead of a real log. Allowed values: frl-fallback, frl-black, edid-fail, hpd-storm, pc-driver-reset, normal. Use when the user has no log or asks for a demo; say the result is simulated.'
         issueKey:
           title: Jira issue key
           type: string
           required: false
-          description: Jira issue key in the form PROJ-123 (project key, dash, number) whose stored HDMI analysis log is used as the input. Inside a Jira issue this defaults to the current issue.
+          description: Jira issue key in the form PROJ-123 (project key, dash, number). Uses its stored HDMI analysis log, or else an HDMI log pasted in its description or recent comments. Inside a Jira issue this defaults to the current issue.
     - key: create-or-add-evidence
       name: File HDMI evidence in Jira
       function: rovo-write
       actionVerb: CREATE
-      description: Create a Jira ticket from an HDMI log, or add it as evidence to targetIssueKey, only after the user confirms. Refuses duplicates and thin evidence and returns a decision-gate link instead. Use after find-related-context. Not for diagnosis.
+      description: Create a Jira ticket from an HDMI log, or add it as evidence to targetIssueKey, only after the user confirms. Creates a ticket only if the decision gate recommends one; otherwise writes nothing and returns a gate link. Use after find-related-context.
       inputs:
         projectKey:
           title: Jira project key
@@ -129,17 +134,17 @@ modules:
           title: Log text
           type: string
           required: false
-          description: 'Raw HDMI log text. Format: one event per line, "HH:MM:SS.mmm SRC|SNK EVENT key=value" (events: RESUME, HPD, EDID_READ, MODE_REQUEST, FRL_TRAIN, TMDS_FALLBACK, HDCP_AUTH, VIDEO, ERROR), plus optional device header lines "# key=value" (a separately read EDID can go in "# edid=<hex>"). Keep the line breaks. Give exactly one of logText, sampleId or issueKey.'
+          description: 'Raw HDMI log text. Format: one event per line, "HH:MM:SS.mmm SRC|SNK EVENT key=value" (events: RESUME, HPD, EDID_READ, MODE_REQUEST, FRL_TRAIN, TMDS_FALLBACK, HDCP_AUTH, VIDEO, ERROR), plus optional device header lines "# key=value" (a separately read EDID can go in "# edid=<hex>"; "# capture=pc-windows" or "# capture=pc-linux" marks a log exported from a PC). Keep the line breaks. Give exactly one of logText, sampleId or issueKey.'
         sampleId:
           title: Built-in sample id
           type: string
           required: false
-          description: 'Built-in simulated sample instead of a real log. Allowed values: frl-fallback, frl-black, edid-fail, hpd-storm, normal. Use when the user has no log or asks for a demo; say the result is simulated.'
+          description: 'Built-in simulated sample instead of a real log. Allowed values: frl-fallback, frl-black, edid-fail, hpd-storm, pc-driver-reset, normal. Use when the user has no log or asks for a demo; say the result is simulated.'
         issueKey:
           title: Source issue key
           type: string
           required: false
-          description: Jira issue key such as PROJ-123 whose stored HDMI analysis log is the source.
+          description: Jira issue key such as PROJ-123 whose stored HDMI analysis log, or a log pasted in its description or recent comments, is the source.
   # 원인 확정 기록을 JQL 로 찾을 수 있게 색인합니다. 예: issue.property[hdmi-resolution].category = "cable"
   jira:entityProperty:
     - key: hdmi-resolution-index

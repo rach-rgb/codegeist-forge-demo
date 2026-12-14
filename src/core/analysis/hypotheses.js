@@ -1,7 +1,8 @@
 import { RULE_ID } from '../constant/rules';
-import { STAGE } from '../constant/stages';
+import { STAGE, STAGE_STATUS } from '../constant/stages';
 import { parseLog } from './parser';
-import { ruleById } from './rules';
+import { minEvidenceOf, ruleById } from './rules';
+import { VERDICT } from '../constant/verdict';
 
 /**
  * Structured hypothesis builder.
@@ -9,8 +10,6 @@ import { ruleById } from './rules';
  *   1. A forced PC / Source hypothesis (detecting source-side telemetry blind spots)
  *   2. A forced Null / Alternative check (preventing premature root-cause lock-in)
  */
-
-const MIN_CONFIDENT_EVIDENCE = 3;
 
 function resolveEvents(eventsOrLog) {
   if (Array.isArray(eventsOrLog)) return eventsOrLog;
@@ -47,7 +46,7 @@ export function assessSourceCoverage(events = [], analysis = {}) {
   );
 
   const canRuleOut =
-    !hasR6 && !hasSourceBlindSpot && (analysis.verdict === 'normal' || srcActedAfterFail);
+    !hasR6 && !hasSourceBlindSpot && (analysis.verdict === VERDICT.NORMAL || srcActedAfterFail);
 
   return {
     srcCount: srcEvents.length,
@@ -87,11 +86,24 @@ function buildPcHypothesis(analysis, coverage) {
     return {
       id: 'H-PC-BLINDSPOT',
       kind: 'pc-blindspot',
-      title: 'Source / PC Hot-Plug Handler or GPU Driver Stall',
+      title: 'Your PC may not be reacting to the display',
       summary:
-        'Sink asserted HPD HIGH without a follow-up EDID read. Host GPU driver hot-plug interrupt handling or source firmware must be checked.',
+        'The display signaled it was connected, but its information was never read. Check the graphics driver or firmware of the PC or player.',
       canRuleOut: false,
       evidenceLines: (r6?.evidence ?? []).map((e) => e.line).filter(Number.isInteger),
+    };
+  }
+
+  const driverReset = analysis.hits?.find((h) => h.id === RULE_ID.SOURCE_DRIVER_RESET);
+  if (driverReset) {
+    return {
+      id: 'H-PC-BLINDSPOT',
+      kind: 'pc-blindspot',
+      title: 'The PC reported a graphics driver error',
+      summary:
+        'The error came right before the picture or connection dropped, so the PC side is a likely cause.',
+      canRuleOut: false,
+      evidenceLines: driverReset.evidence.map((e) => e.line).filter(Number.isInteger),
     };
   }
 
@@ -99,11 +111,11 @@ function buildPcHypothesis(analysis, coverage) {
     return {
       id: 'H-PC-BLINDSPOT',
       kind: 'pc-blindspot',
-      title: 'PC / Source Blind Spot (GPU TDR or OS Mode-Set Unverified)',
+      title: 'The log does not show what the PC did',
       summary:
         coverage.srcCount === 0
-          ? 'Zero SRC events were captured in this log. A host GPU driver reset (TDR), source TX timeout, or OS display mode-set failure cannot be ruled out from sink logs alone.'
-          : 'Only host wake/resume was captured without post-handshake SRC telemetry. Host GPU driver timeout or mode-set abort cannot be ruled out.',
+          ? 'Nothing from the PC or player is in this log, so a graphics driver reset or a failed mode change there cannot be ruled out.'
+          : 'Only waking from sleep was recorded on the PC side, so a graphics driver problem there cannot be ruled out.',
       canRuleOut: false,
       evidenceLines: coverage.srcLines,
     };
@@ -113,9 +125,9 @@ function buildPcHypothesis(analysis, coverage) {
     return {
       id: 'H-PC-BLINDSPOT',
       kind: 'pc-blindspot',
-      title: 'PC / Source Hang Ruled Out by Active Host Transitions',
+      title: 'The PC did not freeze',
       summary:
-        'Source actively negotiated mode transitions across the handshake, ruling out a full host OS hang or unresponsive GPU driver.',
+        'The PC kept changing modes after the failure, so it was not frozen and its graphics driver was still responding.',
       canRuleOut: true,
       evidenceLines: coverage.srcLines,
     };
@@ -124,22 +136,21 @@ function buildPcHypothesis(analysis, coverage) {
   return {
     id: 'H-PC-BLINDSPOT',
     kind: 'pc-blindspot',
-    title: 'PC / Source TX Margin or Post-Failure Driver State Unverified',
+    title: 'The PC side is still open',
     summary:
-      'Source initiated the mode request, but no post-failure host recovery telemetry is present; source TX PHY margin or GPU driver state remains open.',
+      'The PC asked for the mode, but nothing shows what it did after the failure. Its output signal or graphics driver could still be the cause.',
     canRuleOut: false,
     evidenceLines: coverage.srcLines,
   };
 }
 
 function buildNullHypothesis(analysis) {
-  if (analysis.verdict === 'normal') {
+  if (analysis.verdict === VERDICT.NORMAL) {
     return {
       id: 'H-NULL-CHECK',
       kind: 'null-check',
-      title: 'Normal Handshake (No Protocol Fault)',
-      summary:
-        'Connection reached stable VIDEO ON with zero rule violations; no hardware or firmware defect is indicated.',
+      title: 'No problem found',
+      summary: 'The picture came on and stayed on. Nothing points to a hardware or firmware fault.',
       canRuleOut: false,
       evidenceLines: [],
     };
@@ -149,26 +160,27 @@ function buildNullHypothesis(analysis) {
   const evidenceLines = (primary?.evidence ?? []).map((e) => e.line).filter(Number.isInteger);
   const linkStage = (analysis.stages ?? []).find((s) => s.id === STAGE.LINK);
 
-  if (!primary || evidenceLines.length < MIN_CONFIDENT_EVIDENCE) {
+  const minEvidence = minEvidenceOf(primary);
+  if (!primary || evidenceLines.length < minEvidence) {
     return {
       id: 'H-NULL-CHECK',
       kind: 'null-check',
-      title: 'Insufficient Evidence / Transient Handshake Capture',
+      title: 'Not enough in the log',
       summary: primary
-        ? `Top candidate ${primary.id} cites only ${evidenceLines.length} log line(s) (minimum ${MIN_CONFIDENT_EVIDENCE} required). Capture may reflect an incomplete log or transient cable seating.`
-        : 'No failure rule matched and VIDEO ON was not observed; the capture is likely truncated or incomplete.',
+        ? `Top candidate "${primary.title}" cites only ${evidenceLines.length} log line(s) (minimum ${minEvidence} required). The log may be incomplete, or the cable may have been loose for a moment.`
+        : 'No known problem was found, but the picture never came on. The log is probably cut off or incomplete.',
       canRuleOut: false,
       evidenceLines,
     };
   }
 
-  if (linkStage?.status === 'degraded' || primary.id === RULE_ID.TMDS_FALLBACK) {
+  if (linkStage?.status === STAGE_STATUS.DEGRADED || primary.id === RULE_ID.TMDS_FALLBACK) {
     return {
       id: 'H-NULL-CHECK',
       kind: 'null-check',
-      title: 'Expected Bandwidth Fallback on Non-Certified Cable',
+      title: 'A lower mode can be normal',
       summary:
-        'Video output succeeded via TMDS fallback. If an uncertified or HDMI 2.0 cable is attached, stepping down from FRL is expected protocol recovery rather than a device bug.',
+        'When the cable, port or adapter cannot carry the full speed, stepping down is expected and is not by itself a device fault.',
       canRuleOut: false,
       evidenceLines,
     };
@@ -177,8 +189,8 @@ function buildNullHypothesis(analysis) {
   return {
     id: 'H-NULL-CHECK',
     kind: 'null-check',
-    title: 'Benign / Normal Handshake Ruled Out',
-    summary: `Repeated failure events (${evidenceLines.length} verified lines) without full-mode video recovery rule out a normal handshake.`,
+    title: 'This is not a normal connection',
+    summary: `Repeated failure events (${evidenceLines.length} log lines), and the picture did not come back in full.`,
     canRuleOut: true,
     evidenceLines,
   };

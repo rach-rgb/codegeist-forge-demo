@@ -1,4 +1,4 @@
-import { STATUS_PALETTE } from '../constant/diagramPalette';
+import { ARROW_COLOR, STATUS_PALETTE } from '../constant/diagramPalette';
 import { STAGE_LABELS, STAGE_STATUS, STATUS_TEXT } from '../constant/stages';
 
 /**
@@ -6,7 +6,7 @@ import { STAGE_LABELS, STAGE_STATUS, STATUS_TEXT } from '../constant/stages';
  * Produces compact, dependency-free SVG markup and a utf8 Data URI.
  */
 
-function escapeXml(value = '') {
+export function escapeXml(value = '') {
   return String(value)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -18,9 +18,13 @@ function escapeXml(value = '') {
 /**
  * Builds an SVG string illustrating each handshake stage and its transition state.
  * @param {Array<{ id: string, label?: string, status: string }>} stages
- * @param {{ firstFail?: string|null }} options
+ * @param {{ firstFail?: string|null, labels?: Record<string, string> }} options
+ *   labels: stage id → box title (default STAGE_LABELS)
  */
-export function buildStageDiagramSvg(stages = [], { firstFail = null } = {}) {
+export function buildStageDiagramSvg(
+  stages = [],
+  { firstFail = null, labels = STAGE_LABELS } = {},
+) {
   const list = Array.isArray(stages) ? stages : [];
   const boxW = 132;
   const boxH = 58;
@@ -34,7 +38,7 @@ export function buildStageDiagramSvg(stages = [], { firstFail = null } = {}) {
     const x = padX + idx * (boxW + gap);
     const y = padY;
     const style = STATUS_PALETTE[stage.status] ?? STATUS_PALETTE[STAGE_STATUS.MISSING];
-    const label = STAGE_LABELS[stage.id] ?? stage.label ?? stage.id;
+    const label = labels[stage.id] ?? stage.label ?? stage.id;
     const isPrimaryFail = firstFail && stage.id === firstFail && stage.status === STAGE_STATUS.FAIL;
     const strokeW = isPrimaryFail ? 2.5 : 1.5;
     const dashAttr = style.dash ? ` stroke-dasharray="${style.dash}"` : '';
@@ -48,7 +52,7 @@ export function buildStageDiagramSvg(stages = [], { firstFail = null } = {}) {
       const ax1 = x + boxW + 4;
       const ax2 = x + boxW + gap - 6;
       const ay = y + boxH / 2;
-      arrow = `<line x1="${ax1}" y1="${ay}" x2="${ax2}" y2="${ay}" stroke="#758195" stroke-width="1.5" /><polygon points="${ax2},${ay - 4} ${ax2 + 5},${ay} ${ax2},${ay + 4}" fill="#758195" />`;
+      arrow = `<line x1="${ax1}" y1="${ay}" x2="${ax2}" y2="${ay}" stroke="${ARROW_COLOR}" stroke-width="1.5" /><polygon points="${ax2},${ay - 4} ${ax2 + 5},${ay} ${ax2},${ay + 4}" fill="${ARROW_COLOR}" />`;
     }
 
     return `${rect}${titleText}${badgeText}${arrow}`;

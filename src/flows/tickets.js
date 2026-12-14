@@ -15,6 +15,9 @@ import {
   setIssueProperty,
 } from '../services/jira';
 import { readVerdict, recordDecision } from './record';
+import { VERDICT } from '../core/constant/verdict';
+import { SUMMARY_MAX_CHARS } from '../core/constant/limits';
+import { ISSUE_KEY } from '../core/constant/jira';
 
 /**
  * Jira 에 쓰는 업무 흐름: 새 티켓 만들기, 기존 티켓에 근거 추가.
@@ -26,8 +29,6 @@ import { readVerdict, recordDecision } from './record';
 const STORED_TIMELINE_EVENTS = 120;
 const STORED_BUDGET_BYTES = 30 * 1024;
 export const STORED_VERSION = 3;
-const SUMMARY_MAX = 255;
-export const ISSUE_KEY = /^[A-Z][A-Z0-9_]*-\d+$/;
 
 const fail = (error) => ({ error });
 
@@ -44,7 +45,7 @@ const eventLines = (text) =>
 
 /**
  * 이 로그가 내장 샘플인지 서버에서 판단합니다 (화면이 보낸 값은 믿지 않음). 아니면 null.
- * 이슈 패널의 Simulated 표시에만 씁니다. 데모 라벨은 샘플을 명시한 경우에만 붙습니다.
+ * 이벤트 줄이 내장 샘플과 같으면 데모 이슈 라벨·안내문과 패널의 Simulated 표시에 씁니다.
  */
 export function sampleOfLog(text) {
   const events = eventLines(text);
@@ -143,13 +144,14 @@ export async function createTicketFromLog({
   const draft = buildTicketDraft(analysis, text);
   if (!draft) return fail('No problem was found in this log, so no ticket was created.');
 
+  const matchedSample = sample ?? sampleOfLog(text);
   const summary =
     String(wantedSummary ?? '')
       .trim()
-      .slice(0, SUMMARY_MAX) || draft.summary;
+      .slice(0, SUMMARY_MAX_CHARS) || draft.summary;
   const priority = PRIORITY_ORDER.includes(wantedPriority) ? wantedPriority : draft.priority;
-  const description = sample
-    ? { ...draft.description, content: [demoNote(sample), ...draft.description.content] }
+  const description = matchedSample
+    ? { ...draft.description, content: [demoNote(matchedSample), ...draft.description.content] }
     : draft.description;
 
   const assigneeId = String(wantedAssigneeId ?? '').trim() || null;
@@ -158,7 +160,7 @@ export async function createTicketFromLog({
     projectKey,
     summary,
     priority,
-    labels: sample ? [...draft.labels, DEMO_ISSUE_LABEL] : draft.labels,
+    labels: matchedSample ? [...draft.labels, DEMO_ISSUE_LABEL] : draft.labels,
     description,
     assigneeId,
   });
@@ -169,7 +171,7 @@ export async function createTicketFromLog({
 
   const saved = await setIssueProperty(
     created.key,
-    toStoredAnalysis(analysis, text, { sample: sample ?? sampleOfLog(text) }),
+    toStoredAnalysis(analysis, text, { sample: matchedSample }),
   );
   if (saved.error) warnings.push(`${saved.error}. The panel will not show the analysis.`);
 
@@ -185,6 +187,9 @@ export async function createTicketFromLog({
 
   return { ...created, warnings };
 }
+
+/** 다른 프로젝트나 형식이 틀린 이슈 키를 받았을 때의 오류 문구 */
+export const wrongIssueKey = (projectKey) => `Pick an issue key from this project (${projectKey}).`;
 
 /** 같은 프로젝트의 이슈 키인지 (대문자로 맞춘 키, 아니면 null) */
 export function projectIssueKey(issueKey, projectKey) {
@@ -202,11 +207,11 @@ export function projectIssueKey(issueKey, projectKey) {
  */
 export async function addEvidenceToIssue({ projectKey, issueKey, text, gate, accountId }) {
   const key = projectIssueKey(issueKey, projectKey);
-  if (!key) return fail(`Pick an issue key from this project (${projectKey}).`);
+  if (!key) return fail(wrongIssueKey(projectKey));
 
   const logText = text ?? '';
   const { analysis, dropped } = analyzeChecked(logText);
-  if (analysis.verdict !== 'issue')
+  if (analysis.verdict !== VERDICT.ISSUE)
     return fail('No problem was found in this log, so no evidence was added.');
 
   const [existing, stored] = await Promise.all([readVerdict(key), getIssueProperty(key)]);

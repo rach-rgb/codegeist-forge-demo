@@ -6,33 +6,34 @@ import {
   analyzeLog,
   createTicket,
   deleteDemoTickets,
-  generateScenarioLog,
   getDecision,
   getIssueAnalysis,
   getKnownCauses,
   getSamples,
   loadDemoHistory,
   loadSampleAnalysis,
+  analyzeIssueLog,
   recordOutcome,
   validateClaim,
 } from './handlers';
+import { INVOKE } from '../core/constant/invoke';
 
 const resolver = new Resolver();
 
-resolver.define('getSamples', getSamples);
-resolver.define('analyzeLog', analyzeLog);
-resolver.define('getDecision', getDecision);
-resolver.define('createTicket', createTicket);
-resolver.define('addEvidence', addEvidence);
-resolver.define('getIssueAnalysis', getIssueAnalysis);
-resolver.define('loadSampleAnalysis', loadSampleAnalysis);
-resolver.define('recordOutcome', recordOutcome);
-resolver.define('getKnownCauses', getKnownCauses);
-resolver.define('confirmRootCause', confirmRootCause);
-resolver.define('countDemoTickets', countDemoTickets);
-resolver.define('deleteDemoTickets', deleteDemoTickets);
-resolver.define('loadDemoHistory', loadDemoHistory);
-resolver.define('generateScenarioLog', generateScenarioLog);
-resolver.define('validateClaim', validateClaim);
+resolver.define(INVOKE.GET_SAMPLES, getSamples);
+resolver.define(INVOKE.ANALYZE_LOG, analyzeLog);
+resolver.define(INVOKE.GET_DECISION, getDecision);
+resolver.define(INVOKE.CREATE_TICKET, createTicket);
+resolver.define(INVOKE.ADD_EVIDENCE, addEvidence);
+resolver.define(INVOKE.GET_ISSUE_ANALYSIS, getIssueAnalysis);
+resolver.define(INVOKE.LOAD_SAMPLE_ANALYSIS, loadSampleAnalysis);
+resolver.define(INVOKE.ANALYZE_ISSUE_LOG, analyzeIssueLog);
+resolver.define(INVOKE.RECORD_OUTCOME, recordOutcome);
+resolver.define(INVOKE.GET_KNOWN_CAUSES, getKnownCauses);
+resolver.define(INVOKE.CONFIRM_ROOT_CAUSE, confirmRootCause);
+resolver.define(INVOKE.COUNT_DEMO_TICKETS, countDemoTickets);
+resolver.define(INVOKE.DELETE_DEMO_TICKETS, deleteDemoTickets);
+resolver.define(INVOKE.LOAD_DEMO_HISTORY, loadDemoHistory);
+resolver.define(INVOKE.VALIDATE_CLAIM, validateClaim);
 
 export const handler = resolver.getDefinitions();

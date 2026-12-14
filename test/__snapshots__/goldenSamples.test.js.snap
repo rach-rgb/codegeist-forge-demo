@@ -43,7 +43,8 @@ exports[`golden sample edid-fail analysis 1`] = `
   "eventCount": 6,
   "firstFail": "edid",
   "header": {
-    "cable": "HDMI 1.4 (3m)",
+    "cable": "High Speed",
+    "cable_length": "3 m or more",
     "gpu": "dGPU",
     "pcon": "DP_TO_HDMI_PASSIVE",
     "port": "HDMI2",
@@ -57,7 +58,7 @@ exports[`golden sample edid-fail analysis 1`] = `
     {
       "causes": [
         "Degraded DDC signal quality",
-        "Corrupted sink EDID",
+        "Corrupted display EDID",
       ],
       "condition": "No EDID_READ result is OK (CHECKSUM_FAIL, TIMEOUT, ...)",
       "evidence": [
@@ -81,9 +82,10 @@ exports[`golden sample edid-fail analysis 1`] = `
         },
       ],
       "id": "R2",
+      "minEvidence": 3,
       "priority": "High",
       "repro": [
-        "Read the same sink EDID from a different source device and compare",
+        "Read the EDID of the same display from another PC or player and compare",
         "Check DDC signal quality with a shorter cable",
       ],
       "stage": "edid",
@@ -95,7 +97,7 @@ exports[`golden sample edid-fail analysis 1`] = `
       "canRuleOut": false,
       "causes": [
         "Degraded DDC signal quality",
-        "Corrupted sink EDID",
+        "Corrupted display EDID",
       ],
       "evidenceLines": [
         5,
@@ -117,8 +119,8 @@ exports[`golden sample edid-fail analysis 1`] = `
       ],
       "id": "H-PC-BLINDSPOT",
       "kind": "pc-blindspot",
-      "summary": "Source actively negotiated mode transitions across the handshake, ruling out a full host OS hang or unresponsive GPU driver.",
-      "title": "PC / Source Hang Ruled Out by Active Host Transitions",
+      "summary": "The PC kept changing modes after the failure, so it was not frozen and its graphics driver was still responding.",
+      "title": "The PC did not freeze",
     },
     {
       "canRuleOut": true,
@@ -129,8 +131,8 @@ exports[`golden sample edid-fail analysis 1`] = `
       ],
       "id": "H-NULL-CHECK",
       "kind": "null-check",
-      "summary": "Repeated failure events (3 verified lines) without full-mode video recovery rule out a normal handshake.",
-      "title": "Benign / Normal Handshake Ruled Out",
+      "summary": "Repeated failure events (3 log lines), and the picture did not come back in full.",
+      "title": "This is not a normal connection",
     },
   ],
   "lastOk": "hpd",
@@ -328,19 +330,31 @@ exports[`golden sample edid-fail enriched diagnostics 1`] = `
   },
   "effectiveLog": "# source=Desktop-Finch gpu=dGPU fw=4.2.7 pcon=DP_TO_HDMI_PASSIVE
 # sink=Monitor-Robin24 fw=2.01 port=HDMI2
-# cable="HDMI 1.4 (3m)" symptom="The monitor shows up as Generic PnP Monitor with only a few resolutions to pick"
+# cable="High Speed" cable_length="3 m or more" symptom="The monitor shows up as Generic PnP Monitor with only a few resolutions to pick"
 10:30:00.000 SNK HPD state=HIGH pwr_5v=HIGH
 10:30:00.180 SNK EDID_READ result=CHECKSUM_FAIL block=0 edid=00ffffffffffff006b5210244210000028230104a5000000000000000000000000000000000000000000000000000000000000000000023a803070382d4000000000000000000000000000fc00526f62696e32342d4648440a20000000000000000000000000000000000000000000000000000000000000000000000000001d
 10:30:00.420 SNK EDID_READ result=CHECKSUM_FAIL block=0
 10:30:00.700 SNK EDID_READ result=TIMEOUT block=0
 10:30:01.100 SRC MODE_REQUEST mode=1024x768@60 link=TMDS
 10:30:01.400 SNK VIDEO state=ON mode=1024x768@60 clk_det=HIGH",
+  "errorLocation": {
+    "line": 5,
+    "stage": "edid",
+    "stageLabel": "EDID",
+    "time": "10:30:00.180",
+    "totalLines": 9,
+    "trigger": {
+      "label": "display connected",
+      "line": 4,
+      "seconds": 0.18,
+    },
+  },
   "hypotheses": [
     {
       "canRuleOut": false,
       "causes": [
         "Degraded DDC signal quality",
-        "Corrupted sink EDID",
+        "Corrupted display EDID",
       ],
       "evidenceLines": [
         5,
@@ -362,8 +376,8 @@ exports[`golden sample edid-fail enriched diagnostics 1`] = `
       ],
       "id": "H-PC-BLINDSPOT",
       "kind": "pc-blindspot",
-      "summary": "Source actively negotiated mode transitions across the handshake, ruling out a full host OS hang or unresponsive GPU driver.",
-      "title": "PC / Source Hang Ruled Out by Active Host Transitions",
+      "summary": "The PC kept changing modes after the failure, so it was not frozen and its graphics driver was still responding.",
+      "title": "The PC did not freeze",
     },
     {
       "canRuleOut": true,
@@ -374,66 +388,128 @@ exports[`golden sample edid-fail enriched diagnostics 1`] = `
       ],
       "id": "H-NULL-CHECK",
       "kind": "null-check",
-      "summary": "Repeated failure events (3 verified lines) without full-mode video recovery rule out a normal handshake.",
-      "title": "Benign / Normal Handshake Ruled Out",
+      "summary": "Repeated failure events (3 log lines), and the picture did not come back in full.",
+      "title": "This is not a normal connection",
     },
   ],
   "pinChecks": [
     {
-      "detail": "5V power-good asserted in telemetry.",
+      "basis": "observed",
+      "detail": "The capture reports the +5V supply as present.",
       "id": "pin18-5v",
-      "level": "HIGH",
-      "pin": "Pin 18 (+5V_PWR)",
+      "level": "Present",
+      "pin": "Pin 18 (+5V)",
+      "shown": {
+        "expert": {
+          "note": "",
+          "state": "Present",
+        },
+        "plain": {
+          "note": "",
+          "state": "OK",
+        },
+      },
       "status": "ok",
     },
     {
-      "detail": "Hot-Plug Detect asserted HIGH cleanly.",
+      "basis": "observed",
+      "detail": "The display signaled it is connected.",
       "id": "pin19-hpd",
-      "level": "HIGH (Stable)",
-      "pin": "Pin 19 (HPD)",
+      "level": "Asserted",
+      "pin": "Pin 19 (Hot-plug detect)",
+      "shown": {
+        "expert": {
+          "note": "1 transition",
+          "state": "Connected",
+        },
+        "plain": {
+          "note": "",
+          "state": "OK",
+        },
+      },
       "status": "ok",
     },
     {
-      "detail": "DDC 0x50 read failed (CHECKSUM_FAIL, TIMEOUT); inspect cable capacitance, adapter DDC buffer, or sink EEPROM.",
+      "basis": "observed",
+      "detail": "Reading the display EDID failed; check the cable, any adapter, or the display EDID.",
       "id": "pin15-16-ddc",
-      "level": "LOW GLITCH / ERR",
-      "pin": "Pin 15/16 (DDC SCL/SDA)",
+      "level": "EDID read failed (CHECKSUM_FAIL, TIMEOUT)",
+      "pin": "Pin 15/16 (DDC, EDID)",
+      "shown": {
+        "expert": {
+          "note": "CHECKSUM_FAIL, TIMEOUT",
+          "state": "Read failed",
+        },
+        "plain": {
+          "note": "The display information could not be read.",
+          "state": "Failed",
+        },
+      },
       "status": "fail",
     },
     {
-      "detail": "TMDS clock detected and active video locked.",
+      "basis": "observed",
+      "detail": "The display reports a TMDS clock.",
       "id": "pin1-12-lanes",
-      "level": "CLK_DET HIGH",
-      "pin": "Pin 1–12 (TMDS Clock & Data)",
+      "level": "TMDS clock detected",
+      "pin": "Pin 1–12 (Clock and data lanes)",
+      "shown": {
+        "expert": {
+          "note": "",
+          "state": "Clock detected",
+        },
+        "plain": {
+          "note": "",
+          "state": "OK",
+        },
+      },
       "status": "ok",
     },
     {
-      "detail": "CEC bus was not polled in this capture (normal for PC monitors without CEC).",
+      "basis": "not-observed",
+      "detail": "Not in this log (most PC graphics outputs do not connect CEC).",
       "id": "pin13-cec",
-      "level": "NOT POLLED",
-      "pin": "Pin 13 (CEC Bus)",
+      "level": "No data",
+      "pin": "Pin 13 (CEC)",
+      "shown": {
+        "expert": {
+          "note": "Not in this log",
+          "state": "Not checked",
+        },
+        "plain": {
+          "note": "Not in this log",
+          "state": "Not checked",
+        },
+      },
       "status": "skipped",
     },
   ],
   "reproRecipe": {
     "failOffsetSec": 0.18,
-    "frequency": "Auto (not specified — repeat 5x if intermittent)",
+    "frequency": null,
     "lines": [
-      "1. Target Chain: Desktop-Finch → USB-C / DP-to-HDMI PCON (DP_TO_HDMI_PASSIVE) → Robin24-FHD (HDMI2) · FW 2.01",
-      "2. Mode & Feature Load: 1024x768@60 (56.48 MHz / 1.7 Gbps) · HDR10:No · VRR:No · DSC:No",
-      "3. Trigger & Timing: Display mode / refresh switch (1024x768@60) · Frequency: Auto (not specified — repeat 5x if intermittent) · Fails 0.18s after sequence start",
-      "4. Expected Failure Signature: R2 EDID Read Failure (CHECKSUM_FAIL, TIMEOUT)",
-      "5. A/B Isolation Step: Read the same sink EDID from a different source device and compare",
+      "1. Connection: Desktop-Finch → USB-C / DP-to-HDMI PCON → Robin24-FHD (HDMI2) · FW 2.01",
+      "2. Video mode: 1024x768@60 (56.48 MHz, about 1.7 Gbps at 8-bit RGB)",
+      "3. When: Display mode or refresh rate change · Fails 0.18s after the display connected",
+      "4. Expected result: EDID Read Failure (CHECKSUM_FAIL, TIMEOUT)",
+      "5. Compare: Read the EDID of the same display from another PC or player and compare",
     ],
-    "trigger": "Display mode / refresh switch (1024x768@60)",
+    "plainLines": [
+      "1. Connection: Desktop-Finch → USB-C / DP-to-HDMI PCON → Robin24-FHD (HDMI2) · FW 2.01",
+      "2. Video mode: 1024x768@60 (56.48 MHz, about 1.7 Gbps at 8-bit RGB)",
+      "3. When: Display mode or refresh rate change · Fails 0.18s after the display connected",
+      "4. Expected result: Your PC can’t read the display’s information",
+      "5. Compare: Read the EDID of the same display from another PC or player and compare",
+    ],
+    "trigger": "Display mode or refresh rate change",
   },
   "topology": {
     "cable": {
       "badge": "Check Physical Cable / Gender",
       "status": "suspect",
-      "summary": "Declared: HDMI 1.4 (3m) · Passive cable (no digital Cable ID); HPD/DDC instability often points to a loose connector, a worn cable, or an unpowered dongle.",
+      "summary": "Declared: High Speed, 3 m or more · No Cable ID in the log; an unstable connection often points to a loose connector, a worn cable, or an unpowered dongle.",
     },
-    "connectionPath": "USB-C / DP-to-HDMI PCON (DP_TO_HDMI_PASSIVE)",
+    "connectionPath": "USB-C / DP-to-HDMI PCON",
     "hasAdapterOrRepeater": true,
     "sink": {
       "cecPhysicalAddress": null,
@@ -537,7 +613,8 @@ exports[`golden sample edid-fail parse result 1`] = `
     },
   ],
   "header": {
-    "cable": "HDMI 1.4 (3m)",
+    "cable": "High Speed",
+    "cable_length": "3 m or more",
     "gpu": "dGPU",
     "pcon": "DP_TO_HDMI_PASSIVE",
     "port": "HDMI2",
@@ -687,7 +764,21 @@ exports[`golden sample edid-fail ticket text 1`] = `
               {
                 "content": [
                   {
-                    "text": "Cable: HDMI 1.4 (3m)",
+                    "text": "Cable: High Speed",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Cable length: 3 m or more",
                     "type": "text",
                   },
                 ],
@@ -780,7 +871,7 @@ L7  10:30:00.700 SNK EDID_READ result=TIMEOUT block=0",
               {
                 "content": [
                   {
-                    "text": "Cable: Check Physical Cable / Gender · Declared: HDMI 1.4 (3m) · Passive cable (no digital Cable ID); HPD/DDC instability often points to a loose connector, a worn cable, or an unpowered dongle.",
+                    "text": "Cable: Check Physical Cable / Gender · Declared: High Speed, 3 m or more · No Cable ID in the log; an unstable connection often points to a loose connector, a worn cable, or an unpowered dongle.",
                     "type": "text",
                   },
                 ],
@@ -958,7 +1049,7 @@ L7  10:30:00.700 SNK EDID_READ result=TIMEOUT block=0",
                 {
                   "content": [
                     {
-                      "text": "Corrupted sink EDID",
+                      "text": "Corrupted display EDID",
                       "type": "text",
                     },
                   ],
@@ -1031,7 +1122,7 @@ L7  10:30:00.700 SNK EDID_READ result=TIMEOUT block=0",
                 {
                   "content": [
                     {
-                      "text": "Cable: Check Physical Cable / Gender · Declared: HDMI 1.4 (3m) · Passive cable (no digital Cable ID); HPD/DDC instability often points to a loose connector, a worn cable, or an unpowered dongle.",
+                      "text": "Cable: Check Physical Cable / Gender · Declared: High Speed, 3 m or more · No Cable ID in the log; an unstable connection often points to a loose connector, a worn cable, or an unpowered dongle.",
                       "type": "text",
                     },
                   ],
@@ -1160,7 +1251,21 @@ L7  10:30:00.700 SNK EDID_READ result=TIMEOUT block=0",
                 {
                   "content": [
                     {
-                      "text": "Cable: HDMI 1.4 (3m)",
+                      "text": "Cable: High Speed",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Cable length: 3 m or more",
                       "type": "text",
                     },
                   ],
@@ -1191,7 +1296,7 @@ L7  10:30:00.700 SNK EDID_READ result=TIMEOUT block=0",
                 {
                   "content": [
                     {
-                      "text": "Read the same sink EDID from a different source device and compare",
+                      "text": "Read the EDID of the same display from another PC or player and compare",
                       "type": "text",
                     },
                   ],
@@ -1235,11 +1340,11 @@ L7  10:30:00.700 SNK EDID_READ result=TIMEOUT block=0",
           },
           "content": [
             {
-              "text": "1. Target Chain: Desktop-Finch → USB-C / DP-to-HDMI PCON (DP_TO_HDMI_PASSIVE) → Robin24-FHD (HDMI2) · FW 2.01
-2. Mode & Feature Load: 1024x768@60 (56.48 MHz / 1.7 Gbps) · HDR10:No · VRR:No · DSC:No
-3. Trigger & Timing: Display mode / refresh switch (1024x768@60) · Frequency: Auto (not specified — repeat 5x if intermittent) · Fails 0.18s after sequence start
-4. Expected Failure Signature: R2 EDID Read Failure (CHECKSUM_FAIL, TIMEOUT)
-5. A/B Isolation Step: Read the same sink EDID from a different source device and compare",
+              "text": "1. Connection: Desktop-Finch → USB-C / DP-to-HDMI PCON → Robin24-FHD (HDMI2) · FW 2.01
+2. Video mode: 1024x768@60 (56.48 MHz, about 1.7 Gbps at 8-bit RGB)
+3. When: Display mode or refresh rate change · Fails 0.18s after the display connected
+4. Expected result: EDID Read Failure (CHECKSUM_FAIL, TIMEOUT)
+5. Compare: Read the EDID of the same display from another PC or player and compare",
               "type": "text",
             },
           ],
@@ -1330,7 +1435,7 @@ exports[`golden sample frl-black analysis 1`] = `
   "eventCount": 8,
   "firstFail": "link",
   "header": {
-    "cable": "HDMI 2.0 (bundled)",
+    "cable": "No label or not sure",
     "port": "HDMI3",
     "sink": "TV-Heron65",
     "sink_fw": "03.21.15",
@@ -1348,28 +1453,29 @@ exports[`golden sample frl-black analysis 1`] = `
       "evidence": [
         {
           "line": 7,
-          "raw": "21:02:10.900 SNK FRL_TRAIN rate=10G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:LOW,L2:LOW,L3:LOW ced_err=920",
+          "raw": "21:02:10.900 SNK FRL_TRAIN rate=10G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:UNLOCK,L2:UNLOCK,L3:UNLOCK ced_err=920",
           "time": "21:02:10.900",
           "verified": true,
         },
         {
           "line": 8,
-          "raw": "21:02:11.300 SNK FRL_TRAIN rate=8G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=610",
+          "raw": "21:02:11.300 SNK FRL_TRAIN rate=8G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK,L3:UNLOCK ced_err=610",
           "time": "21:02:11.300",
           "verified": true,
         },
         {
           "line": 9,
-          "raw": "21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=445",
+          "raw": "21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK,L3:UNLOCK ced_err=445",
           "time": "21:02:11.700",
           "verified": true,
         },
       ],
       "id": "R3",
+      "minEvidence": 3,
       "priority": "Highest",
       "repro": [
         "Retry with a certified Ultra High Speed HDMI cable",
-        "Lower the source output to 4K60 and check whether video appears without FRL",
+        "Lower the output to 4K60 and check whether video appears without FRL",
         "Repeat sleep/resume 5 times and record the reproduction rate",
       ],
       "stage": "link",
@@ -1403,8 +1509,8 @@ exports[`golden sample frl-black analysis 1`] = `
       ],
       "id": "H-PC-BLINDSPOT",
       "kind": "pc-blindspot",
-      "summary": "Source initiated the mode request, but no post-failure host recovery telemetry is present; source TX PHY margin or GPU driver state remains open.",
-      "title": "PC / Source TX Margin or Post-Failure Driver State Unverified",
+      "summary": "The PC asked for the mode, but nothing shows what it did after the failure. Its output signal or graphics driver could still be the cause.",
+      "title": "The PC side is still open",
     },
     {
       "canRuleOut": true,
@@ -1415,8 +1521,8 @@ exports[`golden sample frl-black analysis 1`] = `
       ],
       "id": "H-NULL-CHECK",
       "kind": "null-check",
-      "summary": "Repeated failure events (3 verified lines) without full-mode video recovery rule out a normal handshake.",
-      "title": "Benign / Normal Handshake Ruled Out",
+      "summary": "Repeated failure events (3 log lines), and the picture did not come back in full.",
+      "title": "This is not a normal connection",
     },
   ],
   "lastOk": "edid",
@@ -1484,7 +1590,7 @@ exports[`golden sample frl-black analysis 1`] = `
         "type": "MODE_REQUEST",
       },
       {
-        "detail": "rate=10G lanes=4 reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:LOW,L2:LOW,L3:LOW ced_err=920",
+        "detail": "rate=10G lanes=4 reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:UNLOCK,L2:UNLOCK,L3:UNLOCK ced_err=920",
         "line": 7,
         "offsetMs": 890,
         "rules": [
@@ -1497,7 +1603,7 @@ exports[`golden sample frl-black analysis 1`] = `
         "type": "FRL_TRAIN",
       },
       {
-        "detail": "rate=8G lanes=4 reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=610",
+        "detail": "rate=8G lanes=4 reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK,L3:UNLOCK ced_err=610",
         "line": 8,
         "offsetMs": 1290,
         "rules": [
@@ -1510,7 +1616,7 @@ exports[`golden sample frl-black analysis 1`] = `
         "type": "FRL_TRAIN",
       },
       {
-        "detail": "rate=6G lanes=4 reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=445",
+        "detail": "rate=6G lanes=4 reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK,L3:UNLOCK ced_err=445",
         "line": 9,
         "offsetMs": 1690,
         "rules": [
@@ -1562,7 +1668,7 @@ exports[`golden sample frl-black analysis 1`] = `
 exports[`golden sample frl-black enriched diagnostics 1`] = `
 {
   "bandwidth": {
-    "actionAdvice": "Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.",
+    "actionAdvice": "Try a certified Ultra High Speed HDMI cable (48 Gbps).",
     "deepColorOffSuspect": false,
     "features": {
       "dsc1p2": false,
@@ -1605,7 +1711,7 @@ exports[`golden sample frl-black enriched diagnostics 1`] = `
       "maxClockMhz": 600,
       "maxGbps": 48,
     },
-    "verdictHeadline": "Requested 3840x2160@120 (1188 MHz, 35.64 Gbps) requires HDMI 2.1 (>18 Gbps). Sink supports HDMI 2.1 FRL (12G×4, 48 Gbps), but link failed at FRL training.",
+    "verdictHeadline": "Requested 3840x2160@120 needs HDMI 2.1: about 35.64 Gbps, estimated for 8-bit RGB. The display supports HDMI 2.1 FRL (12G×4, 48 Gbps).",
   },
   "edid": {
     "baseChecksumOk": true,
@@ -1651,15 +1757,27 @@ exports[`golden sample frl-black enriched diagnostics 1`] = `
   },
   "effectiveLog": "# source=Console-Tern fw=24.10
 # sink=TV-Heron65 fw=03.21.15 port=HDMI3
-# cable="HDMI 2.0 (bundled)" symptom="No picture on TV via soundbar after switching to 4K120"
+# cable="No label or not sure" symptom="No picture on TV via soundbar after switching to 4K120"
 21:02:10.010 SNK HPD state=HIGH pwr_5v=HIGH cec=IDLE
 21:02:10.200 SNK EDID_READ result=OK blocks=2 max_frl=12G repeater=YES edid=00ffffffffffff006b481065421000000b240104a500000000000000000000000000000000000000000000000000000000000000000008e80030f0702d8000000000000000000000000000fc004865726f6e36352d4f4c45440a00000000000000000000000000000000000000000000000000000000000000000000000001c702031b4067030c00110000786ad85dc401788060002878e3060c01000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004f
 21:02:10.420 SRC MODE_REQUEST mode=3840x2160@120 link=FRL
-21:02:10.900 SNK FRL_TRAIN rate=10G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:LOW,L2:LOW,L3:LOW ced_err=920
-21:02:11.300 SNK FRL_TRAIN rate=8G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=610
-21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=445
+21:02:10.900 SNK FRL_TRAIN rate=10G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:UNLOCK,L2:UNLOCK,L3:UNLOCK ced_err=920
+21:02:11.300 SNK FRL_TRAIN rate=8G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK,L3:UNLOCK ced_err=610
+21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK,L3:UNLOCK ced_err=445
 21:02:12.000 SNK ERROR code=NO_SIGNAL clk_det=LOW
 21:02:15.000 SNK VIDEO state=OFF",
+  "errorLocation": {
+    "line": 7,
+    "stage": "link",
+    "stageLabel": "Link (FRL/TMDS)",
+    "time": "21:02:10.900",
+    "totalLines": 11,
+    "trigger": {
+      "label": "mode request",
+      "line": 6,
+      "seconds": 0.48,
+    },
+  },
   "hypotheses": [
     {
       "canRuleOut": false,
@@ -1687,8 +1805,8 @@ exports[`golden sample frl-black enriched diagnostics 1`] = `
       ],
       "id": "H-PC-BLINDSPOT",
       "kind": "pc-blindspot",
-      "summary": "Source initiated the mode request, but no post-failure host recovery telemetry is present; source TX PHY margin or GPU driver state remains open.",
-      "title": "PC / Source TX Margin or Post-Failure Driver State Unverified",
+      "summary": "The PC asked for the mode, but nothing shows what it did after the failure. Its output signal or graphics driver could still be the cause.",
+      "title": "The PC side is still open",
     },
     {
       "canRuleOut": true,
@@ -1699,64 +1817,126 @@ exports[`golden sample frl-black enriched diagnostics 1`] = `
       ],
       "id": "H-NULL-CHECK",
       "kind": "null-check",
-      "summary": "Repeated failure events (3 verified lines) without full-mode video recovery rule out a normal handshake.",
-      "title": "Benign / Normal Handshake Ruled Out",
+      "summary": "Repeated failure events (3 log lines), and the picture did not come back in full.",
+      "title": "This is not a normal connection",
     },
   ],
   "pinChecks": [
     {
-      "detail": "5V power-good asserted in telemetry.",
+      "basis": "observed",
+      "detail": "The capture reports the +5V supply as present.",
       "id": "pin18-5v",
-      "level": "HIGH",
-      "pin": "Pin 18 (+5V_PWR)",
+      "level": "Present",
+      "pin": "Pin 18 (+5V)",
+      "shown": {
+        "expert": {
+          "note": "",
+          "state": "Present",
+        },
+        "plain": {
+          "note": "",
+          "state": "OK",
+        },
+      },
       "status": "ok",
     },
     {
-      "detail": "Hot-Plug Detect asserted HIGH cleanly.",
+      "basis": "observed",
+      "detail": "The display signaled it is connected.",
       "id": "pin19-hpd",
-      "level": "HIGH (Stable)",
-      "pin": "Pin 19 (HPD)",
+      "level": "Asserted",
+      "pin": "Pin 19 (Hot-plug detect)",
+      "shown": {
+        "expert": {
+          "note": "1 transition",
+          "state": "Connected",
+        },
+        "plain": {
+          "note": "",
+          "state": "OK",
+        },
+      },
       "status": "ok",
     },
     {
-      "detail": "EDID read succeeded (256B verified).",
+      "basis": "observed",
+      "detail": "EDID read succeeded (256 bytes, checksum valid).",
       "id": "pin15-16-ddc",
-      "level": "HIGH (ACK OK)",
-      "pin": "Pin 15/16 (DDC SCL/SDA)",
+      "level": "EDID read OK",
+      "pin": "Pin 15/16 (DDC, EDID)",
+      "shown": {
+        "expert": {
+          "note": "256 bytes, checksum valid",
+          "state": "Read OK",
+        },
+        "plain": {
+          "note": "",
+          "state": "OK",
+        },
+      },
       "status": "ok",
     },
     {
-      "detail": "High-speed lanes failed symbol lock (SCDC CED errors: 445).",
+      "basis": "observed",
+      "detail": "FRL link training failed and no video followed. Character errors reported: 445.",
       "id": "pin1-12-lanes",
-      "level": "L0:HIGH,L1:HIGH,L2:LOW,L3:LOW",
-      "pin": "Pin 1–12 (CLK / FRL Lanes)",
+      "level": "2 of 4 lanes locked (L2, L3 not locked)",
+      "pin": "Pin 1–12 (Clock and data lanes)",
+      "shown": {
+        "expert": {
+          "note": "L2, L3 not locked · 445 errors · no video followed",
+          "state": "2 of 4 locked",
+        },
+        "plain": {
+          "note": "The fast link failed and no picture followed.",
+          "state": "Partly locked",
+        },
+      },
       "status": "fail",
     },
     {
-      "detail": "CEC physical address 1.1.0.0 assigned; no spurious power commands.",
+      "basis": "observed",
+      "detail": "The CEC bus is reported idle with no stray power commands.",
       "id": "pin13-cec",
-      "level": "HIGH (IDLE)",
-      "pin": "Pin 13 (CEC Bus)",
+      "level": "Idle",
+      "pin": "Pin 13 (CEC)",
+      "shown": {
+        "expert": {
+          "note": "No stray power commands",
+          "state": "Idle",
+        },
+        "plain": {
+          "note": "",
+          "state": "OK",
+        },
+      },
       "status": "ok",
     },
   ],
   "reproRecipe": {
-    "failOffsetSec": 0.89,
-    "frequency": "Auto (not specified — repeat 5x if intermittent)",
+    "failOffsetSec": 0.48,
+    "frequency": null,
     "lines": [
-      "1. Target Chain: Console-Tern → AVR / Splitter Repeater (CEC 1.1.0.0) → Heron65-OLED (HDMI3) · FW 03.21.15",
-      "2. Mode & Feature Load: 3840x2160@120 (1188 MHz / 35.64 Gbps) · HDR10:Yes · VRR:40-120Hz · DSC:No",
-      "3. Trigger & Timing: Display mode / refresh switch (3840x2160@120) · Frequency: Auto (not specified — repeat 5x if intermittent) · Fails 0.89s after sequence start",
-      "4. Expected Failure Signature: R3 No Video After FRL Training Failure (LTS3_TIMEOUT, NO_SIGNAL)",
-      "5. A/B Isolation Step: Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.",
+      "1. Connection: Console-Tern → AVR / Splitter Repeater (CEC 1.1.0.0) → Heron65-OLED (HDMI3) · FW 03.21.15",
+      "2. Video mode: 3840x2160@120 (1188 MHz, about 35.64 Gbps at 8-bit RGB) · Display supports HDR10, VRR 40-120 Hz",
+      "3. When: Display mode or refresh rate change · Fails 0.48s after the mode request",
+      "4. Expected result: No Video After FRL Training Failure (LTS3_TIMEOUT, NO_SIGNAL)",
+      "5. Compare: Repeat with another certified Ultra High Speed cable and change nothing else.",
     ],
-    "trigger": "Display mode / refresh switch (3840x2160@120)",
+    "plainLines": [
+      "1. Connection: Console-Tern → AVR / Splitter Repeater (CEC 1.1.0.0) → Heron65-OLED (HDMI3) · FW 03.21.15",
+      "2. Video mode: 3840x2160@120 (1188 MHz, about 35.64 Gbps at 8-bit RGB) · Display supports HDR10, VRR 40-120 Hz",
+      "3. When: Display mode or refresh rate change · Fails 0.48s after the mode request",
+      "4. Expected result: The screen stays black after the high-speed link failed",
+      "5. Compare: Repeat with another certified Ultra High Speed cable and change nothing else.",
+    ],
+    "trigger": "Display mode or refresh rate change",
   },
   "topology": {
     "cable": {
       "badge": "Suspected Bandwidth Limit",
       "status": "suspect",
-      "summary": "Declared: HDMI 2.0 (bundled) · Passive cable (no digital Cable ID); sink advertises FRL capability, but high-rate link training failed—uncertified or degraded cable suspected.",
+      "summary": "Declared: No label or not sure · No Cable ID in the log; sink advertises FRL capability, but high-rate link training failed—uncertified or degraded cable suspected.",
     },
     "connectionPath": "AVR / Splitter Repeater (CEC 1.1.0.0)",
     "hasAdapterOrRepeater": true,
@@ -1829,14 +2009,14 @@ exports[`golden sample frl-black parse result 1`] = `
     {
       "attrs": {
         "ced_err": "920",
-        "lane_lock": "L0:HIGH,L1:LOW,L2:LOW,L3:LOW",
+        "lane_lock": "L0:LOCK,L1:UNLOCK,L2:UNLOCK,L3:UNLOCK",
         "lanes": "4",
         "rate": "10G",
         "reason": "LTS3_TIMEOUT",
         "result": "FAIL",
       },
       "line": 7,
-      "raw": "21:02:10.900 SNK FRL_TRAIN rate=10G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:LOW,L2:LOW,L3:LOW ced_err=920",
+      "raw": "21:02:10.900 SNK FRL_TRAIN rate=10G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:UNLOCK,L2:UNLOCK,L3:UNLOCK ced_err=920",
       "source": "SNK",
       "time": "21:02:10.900",
       "timeMs": 75730900,
@@ -1845,14 +2025,14 @@ exports[`golden sample frl-black parse result 1`] = `
     {
       "attrs": {
         "ced_err": "610",
-        "lane_lock": "L0:HIGH,L1:HIGH,L2:LOW,L3:LOW",
+        "lane_lock": "L0:LOCK,L1:LOCK,L2:UNLOCK,L3:UNLOCK",
         "lanes": "4",
         "rate": "8G",
         "reason": "LTS3_TIMEOUT",
         "result": "FAIL",
       },
       "line": 8,
-      "raw": "21:02:11.300 SNK FRL_TRAIN rate=8G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=610",
+      "raw": "21:02:11.300 SNK FRL_TRAIN rate=8G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK,L3:UNLOCK ced_err=610",
       "source": "SNK",
       "time": "21:02:11.300",
       "timeMs": 75731300,
@@ -1861,14 +2041,14 @@ exports[`golden sample frl-black parse result 1`] = `
     {
       "attrs": {
         "ced_err": "445",
-        "lane_lock": "L0:HIGH,L1:HIGH,L2:LOW,L3:LOW",
+        "lane_lock": "L0:LOCK,L1:LOCK,L2:UNLOCK,L3:UNLOCK",
         "lanes": "4",
         "rate": "6G",
         "reason": "LTS3_TIMEOUT",
         "result": "FAIL",
       },
       "line": 9,
-      "raw": "21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=445",
+      "raw": "21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK,L3:UNLOCK ced_err=445",
       "source": "SNK",
       "time": "21:02:11.700",
       "timeMs": 75731700,
@@ -1899,7 +2079,7 @@ exports[`golden sample frl-black parse result 1`] = `
     },
   ],
   "header": {
-    "cable": "HDMI 2.0 (bundled)",
+    "cable": "No label or not sure",
     "port": "HDMI3",
     "sink": "TV-Heron65",
     "sink_fw": "03.21.15",
@@ -2019,7 +2199,7 @@ exports[`golden sample frl-black ticket text 1`] = `
               {
                 "content": [
                   {
-                    "text": "Cable: HDMI 2.0 (bundled)",
+                    "text": "Cable: No label or not sure",
                     "type": "text",
                   },
                 ],
@@ -2055,9 +2235,9 @@ exports[`golden sample frl-black ticket text 1`] = `
         },
         "content": [
           {
-            "text": "L7  21:02:10.900 SNK FRL_TRAIN rate=10G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:LOW,L2:LOW,L3:LOW ced_err=920
-L8  21:02:11.300 SNK FRL_TRAIN rate=8G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=610
-L9  21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=445",
+            "text": "L7  21:02:10.900 SNK FRL_TRAIN rate=10G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:UNLOCK,L2:UNLOCK,L3:UNLOCK ced_err=920
+L8  21:02:11.300 SNK FRL_TRAIN rate=8G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK,L3:UNLOCK ced_err=610
+L9  21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK,L3:UNLOCK ced_err=445",
             "type": "text",
           },
         ],
@@ -2084,7 +2264,7 @@ L9  21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT l
               {
                 "content": [
                   {
-                    "text": "Requested 3840x2160@120 (1188 MHz, 35.64 Gbps) requires HDMI 2.1 (>18 Gbps). Sink supports HDMI 2.1 FRL (12G×4, 48 Gbps), but link failed at FRL training.",
+                    "text": "Requested 3840x2160@120 needs HDMI 2.1: about 35.64 Gbps, estimated for 8-bit RGB. The display supports HDMI 2.1 FRL (12G×4, 48 Gbps).",
                     "type": "text",
                   },
                 ],
@@ -2098,7 +2278,7 @@ L9  21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT l
               {
                 "content": [
                   {
-                    "text": "Recommendation: Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.",
+                    "text": "Recommendation: Try a certified Ultra High Speed HDMI cable (48 Gbps).",
                     "type": "text",
                   },
                 ],
@@ -2126,7 +2306,7 @@ L9  21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT l
               {
                 "content": [
                   {
-                    "text": "Cable: Suspected Bandwidth Limit · Declared: HDMI 2.0 (bundled) · Passive cable (no digital Cable ID); sink advertises FRL capability, but high-rate link training failed—uncertified or degraded cable suspected.",
+                    "text": "Cable: Suspected Bandwidth Limit · Declared: No label or not sure · No Cable ID in the log; sink advertises FRL capability, but high-rate link training failed—uncertified or degraded cable suspected.",
                     "type": "text",
                   },
                 ],
@@ -2322,9 +2502,9 @@ L9  21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT l
           },
           "content": [
             {
-              "text": "L7  21:02:10.900 SNK FRL_TRAIN rate=10G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:LOW,L2:LOW,L3:LOW ced_err=920
-L8  21:02:11.300 SNK FRL_TRAIN rate=8G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=610
-L9  21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW,L3:LOW ced_err=445",
+              "text": "L7  21:02:10.900 SNK FRL_TRAIN rate=10G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:UNLOCK,L2:UNLOCK,L3:UNLOCK ced_err=920
+L8  21:02:11.300 SNK FRL_TRAIN rate=8G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK,L3:UNLOCK ced_err=610
+L9  21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK,L3:UNLOCK ced_err=445",
               "type": "text",
             },
           ],
@@ -2349,7 +2529,7 @@ L9  21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT l
                 {
                   "content": [
                     {
-                      "text": "Requested 3840x2160@120 (1188 MHz, 35.64 Gbps) requires HDMI 2.1 (>18 Gbps). Sink supports HDMI 2.1 FRL (12G×4, 48 Gbps), but link failed at FRL training.",
+                      "text": "Requested 3840x2160@120 needs HDMI 2.1: about 35.64 Gbps, estimated for 8-bit RGB. The display supports HDMI 2.1 FRL (12G×4, 48 Gbps).",
                       "type": "text",
                     },
                   ],
@@ -2363,7 +2543,7 @@ L9  21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT l
                 {
                   "content": [
                     {
-                      "text": "Recommendation: Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.",
+                      "text": "Recommendation: Try a certified Ultra High Speed HDMI cable (48 Gbps).",
                       "type": "text",
                     },
                   ],
@@ -2391,7 +2571,7 @@ L9  21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT l
                 {
                   "content": [
                     {
-                      "text": "Cable: Suspected Bandwidth Limit · Declared: HDMI 2.0 (bundled) · Passive cable (no digital Cable ID); sink advertises FRL capability, but high-rate link training failed—uncertified or degraded cable suspected.",
+                      "text": "Cable: Suspected Bandwidth Limit · Declared: No label or not sure · No Cable ID in the log; sink advertises FRL capability, but high-rate link training failed—uncertified or degraded cable suspected.",
                       "type": "text",
                     },
                   ],
@@ -2492,7 +2672,7 @@ L9  21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT l
                 {
                   "content": [
                     {
-                      "text": "Cable: HDMI 2.0 (bundled)",
+                      "text": "Cable: No label or not sure",
                       "type": "text",
                     },
                   ],
@@ -2537,7 +2717,7 @@ L9  21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT l
                 {
                   "content": [
                     {
-                      "text": "Lower the source output to 4K60 and check whether video appears without FRL",
+                      "text": "Lower the output to 4K60 and check whether video appears without FRL",
                       "type": "text",
                     },
                   ],
@@ -2581,11 +2761,11 @@ L9  21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT l
           },
           "content": [
             {
-              "text": "1. Target Chain: Console-Tern → AVR / Splitter Repeater (CEC 1.1.0.0) → Heron65-OLED (HDMI3) · FW 03.21.15
-2. Mode & Feature Load: 3840x2160@120 (1188 MHz / 35.64 Gbps) · HDR10:Yes · VRR:40-120Hz · DSC:No
-3. Trigger & Timing: Display mode / refresh switch (3840x2160@120) · Frequency: Auto (not specified — repeat 5x if intermittent) · Fails 0.89s after sequence start
-4. Expected Failure Signature: R3 No Video After FRL Training Failure (LTS3_TIMEOUT, NO_SIGNAL)
-5. A/B Isolation Step: Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.",
+              "text": "1. Connection: Console-Tern → AVR / Splitter Repeater (CEC 1.1.0.0) → Heron65-OLED (HDMI3) · FW 03.21.15
+2. Video mode: 3840x2160@120 (1188 MHz, about 35.64 Gbps at 8-bit RGB) · Display supports HDR10, VRR 40-120 Hz
+3. When: Display mode or refresh rate change · Fails 0.48s after the mode request
+4. Expected result: No Video After FRL Training Failure (LTS3_TIMEOUT, NO_SIGNAL)
+5. Compare: Repeat with another certified Ultra High Speed cable and change nothing else.",
               "type": "text",
             },
           ],
@@ -2676,7 +2856,7 @@ exports[`golden sample frl-fallback analysis 1`] = `
   "eventCount": 9,
   "firstFail": null,
   "header": {
-    "cable": "HDMI 2.1 (unverified)",
+    "cable": "No label or not sure",
     "gpu": "iGPU",
     "pcon": "USB-C_DP_TO_HDMI",
     "port": "HDMI1",
@@ -2690,7 +2870,7 @@ exports[`golden sample frl-fallback analysis 1`] = `
     {
       "causes": [
         "Insufficient cable bandwidth (not Ultra High Speed certified)",
-        "Source FRL settings",
+        "FRL settings on the PC or player",
       ],
       "condition": "FRL_TRAIN failed → TMDS_FALLBACK → VIDEO ON in a lower mode",
       "evidence": [
@@ -2702,13 +2882,13 @@ exports[`golden sample frl-fallback analysis 1`] = `
         },
         {
           "line": 8,
-          "raw": "09:14:02.900 SNK FRL_TRAIN rate=12G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:HIGH,L3:LOW ced_err=384",
+          "raw": "09:14:02.900 SNK FRL_TRAIN rate=12G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:LOCK,L3:UNLOCK ced_err=384",
           "time": "09:14:02.900",
           "verified": true,
         },
         {
           "line": 9,
-          "raw": "09:14:03.050 SNK FRL_TRAIN rate=6G lanes=3 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW ced_err=192",
+          "raw": "09:14:03.050 SNK FRL_TRAIN rate=6G lanes=3 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK ced_err=192",
           "time": "09:14:03.050",
           "verified": true,
         },
@@ -2726,10 +2906,11 @@ exports[`golden sample frl-fallback analysis 1`] = `
         },
       ],
       "id": "R4",
+      "minEvidence": 3,
       "priority": "Medium",
       "repro": [
         "Retry with a certified Ultra High Speed HDMI cable",
-        "Lower the source to 4K60 and check without FRL",
+        "Lower the output to 4K60 and check without FRL",
         "Repeat sleep/resume 5 times and record the reproduction rate",
       ],
       "stage": "link",
@@ -2741,7 +2922,7 @@ exports[`golden sample frl-fallback analysis 1`] = `
       "canRuleOut": false,
       "causes": [
         "Insufficient cable bandwidth (not Ultra High Speed certified)",
-        "Source FRL settings",
+        "FRL settings on the PC or player",
       ],
       "evidenceLines": [
         7,
@@ -2767,8 +2948,8 @@ exports[`golden sample frl-fallback analysis 1`] = `
       ],
       "id": "H-PC-BLINDSPOT",
       "kind": "pc-blindspot",
-      "summary": "Source actively negotiated mode transitions across the handshake, ruling out a full host OS hang or unresponsive GPU driver.",
-      "title": "PC / Source Hang Ruled Out by Active Host Transitions",
+      "summary": "The PC kept changing modes after the failure, so it was not frozen and its graphics driver was still responding.",
+      "title": "The PC did not freeze",
     },
     {
       "canRuleOut": false,
@@ -2781,8 +2962,8 @@ exports[`golden sample frl-fallback analysis 1`] = `
       ],
       "id": "H-NULL-CHECK",
       "kind": "null-check",
-      "summary": "Video output succeeded via TMDS fallback. If an uncertified or HDMI 2.0 cable is attached, stepping down from FRL is expected protocol recovery rather than a device bug.",
-      "title": "Expected Bandwidth Fallback on Non-Certified Cable",
+      "summary": "When the cable, port or adapter cannot carry the full speed, stepping down is expected and is not by itself a device fault.",
+      "title": "A lower mode can be normal",
     },
   ],
   "lastOk": "video",
@@ -2863,7 +3044,7 @@ exports[`golden sample frl-fallback analysis 1`] = `
         "type": "MODE_REQUEST",
       },
       {
-        "detail": "rate=12G lanes=4 reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:HIGH,L3:LOW ced_err=384",
+        "detail": "rate=12G lanes=4 reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:LOCK,L3:UNLOCK ced_err=384",
         "line": 8,
         "offsetMs": 1100,
         "rules": [
@@ -2876,7 +3057,7 @@ exports[`golden sample frl-fallback analysis 1`] = `
         "type": "FRL_TRAIN",
       },
       {
-        "detail": "rate=6G lanes=3 reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW ced_err=192",
+        "detail": "rate=6G lanes=3 reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK ced_err=192",
         "line": 9,
         "offsetMs": 1250,
         "rules": [
@@ -2943,7 +3124,7 @@ exports[`golden sample frl-fallback analysis 1`] = `
 exports[`golden sample frl-fallback enriched diagnostics 1`] = `
 {
   "bandwidth": {
-    "actionAdvice": "Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.",
+    "actionAdvice": "Try a certified Ultra High Speed HDMI cable (48 Gbps).",
     "deepColorOffSuspect": false,
     "features": {
       "dsc1p2": true,
@@ -2986,7 +3167,7 @@ exports[`golden sample frl-fallback enriched diagnostics 1`] = `
       "maxClockMhz": 600,
       "maxGbps": 48,
     },
-    "verdictHeadline": "Requested 3840x2160@120 (1188 MHz, 35.64 Gbps) requires HDMI 2.1 (>18 Gbps). Sink supports HDMI 2.1 FRL (12G×4, 48 Gbps), but link failed at FRL training.",
+    "verdictHeadline": "Requested 3840x2160@120 needs HDMI 2.1: about 35.64 Gbps, estimated for 8-bit RGB. The display supports HDMI 2.1 FRL (12G×4, 48 Gbps).",
   },
   "edid": {
     "baseChecksumOk": true,
@@ -3032,22 +3213,34 @@ exports[`golden sample frl-fallback enriched diagnostics 1`] = `
   },
   "effectiveLog": "# source=Laptop-Wren14 gpu=iGPU fw=31.0.101 pcon=USB-C_DP_TO_HDMI
 # sink=Monitor-Kite27 fw=1.08 port=HDMI1
-# cable="HDMI 2.1 (unverified)" symptom="After resuming from sleep the screen flickers, then drops to 1080p"
+# cable="No label or not sure" symptom="After resuming from sleep the screen flickers, then drops to 1080p"
 09:14:01.800 SRC RESUME
 09:14:02.120 SNK HPD state=HIGH pwr_5v=HIGH
 09:14:02.340 SNK EDID_READ result=OK blocks=2 max_frl=12G edid=00ffffffffffff006b4b10274210000008240104a500000000000000000000000000000000000000000000000000000000000000000008e80030f0702d8000000000000000000000000000fc004b69746532372d554844313230000000000000000000000000000000000000000000000000000000000000000000000000013002031c0067030c00100000786bd85dc40178806000307880e30604010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e
 09:14:02.610 SRC MODE_REQUEST mode=3840x2160@120 link=FRL
-09:14:02.900 SNK FRL_TRAIN rate=12G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:HIGH,L3:LOW ced_err=384
-09:14:03.050 SNK FRL_TRAIN rate=6G lanes=3 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW ced_err=192
+09:14:02.900 SNK FRL_TRAIN rate=12G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:LOCK,L3:UNLOCK ced_err=384
+09:14:03.050 SNK FRL_TRAIN rate=6G lanes=3 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK ced_err=192
 09:14:03.210 SRC TMDS_FALLBACK
 09:14:03.480 SNK HDCP_AUTH version=2.3 result=OK
 09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH",
+  "errorLocation": {
+    "line": 8,
+    "stage": "link",
+    "stageLabel": "Link (FRL/TMDS)",
+    "time": "09:14:02.900",
+    "totalLines": 12,
+    "trigger": {
+      "label": "mode request",
+      "line": 7,
+      "seconds": 0.29,
+    },
+  },
   "hypotheses": [
     {
       "canRuleOut": false,
       "causes": [
         "Insufficient cable bandwidth (not Ultra High Speed certified)",
-        "Source FRL settings",
+        "FRL settings on the PC or player",
       ],
       "evidenceLines": [
         7,
@@ -3073,8 +3266,8 @@ exports[`golden sample frl-fallback enriched diagnostics 1`] = `
       ],
       "id": "H-PC-BLINDSPOT",
       "kind": "pc-blindspot",
-      "summary": "Source actively negotiated mode transitions across the handshake, ruling out a full host OS hang or unresponsive GPU driver.",
-      "title": "PC / Source Hang Ruled Out by Active Host Transitions",
+      "summary": "The PC kept changing modes after the failure, so it was not frozen and its graphics driver was still responding.",
+      "title": "The PC did not freeze",
     },
     {
       "canRuleOut": false,
@@ -3087,66 +3280,128 @@ exports[`golden sample frl-fallback enriched diagnostics 1`] = `
       ],
       "id": "H-NULL-CHECK",
       "kind": "null-check",
-      "summary": "Video output succeeded via TMDS fallback. If an uncertified or HDMI 2.0 cable is attached, stepping down from FRL is expected protocol recovery rather than a device bug.",
-      "title": "Expected Bandwidth Fallback on Non-Certified Cable",
+      "summary": "When the cable, port or adapter cannot carry the full speed, stepping down is expected and is not by itself a device fault.",
+      "title": "A lower mode can be normal",
     },
   ],
   "pinChecks": [
     {
-      "detail": "5V power-good asserted in telemetry.",
+      "basis": "observed",
+      "detail": "The capture reports the +5V supply as present.",
       "id": "pin18-5v",
-      "level": "HIGH",
-      "pin": "Pin 18 (+5V_PWR)",
+      "level": "Present",
+      "pin": "Pin 18 (+5V)",
+      "shown": {
+        "expert": {
+          "note": "",
+          "state": "Present",
+        },
+        "plain": {
+          "note": "",
+          "state": "OK",
+        },
+      },
       "status": "ok",
     },
     {
-      "detail": "Hot-Plug Detect asserted HIGH cleanly.",
+      "basis": "observed",
+      "detail": "The display signaled it is connected.",
       "id": "pin19-hpd",
-      "level": "HIGH (Stable)",
-      "pin": "Pin 19 (HPD)",
+      "level": "Asserted",
+      "pin": "Pin 19 (Hot-plug detect)",
+      "shown": {
+        "expert": {
+          "note": "1 transition",
+          "state": "Connected",
+        },
+        "plain": {
+          "note": "",
+          "state": "OK",
+        },
+      },
       "status": "ok",
     },
     {
-      "detail": "EDID read succeeded (256B verified).",
+      "basis": "observed",
+      "detail": "EDID read succeeded (256 bytes, checksum valid).",
       "id": "pin15-16-ddc",
-      "level": "HIGH (ACK OK)",
-      "pin": "Pin 15/16 (DDC SCL/SDA)",
+      "level": "EDID read OK",
+      "pin": "Pin 15/16 (DDC, EDID)",
+      "shown": {
+        "expert": {
+          "note": "256 bytes, checksum valid",
+          "state": "Read OK",
+        },
+        "plain": {
+          "note": "",
+          "state": "OK",
+        },
+      },
       "status": "ok",
     },
     {
-      "detail": "FRL training unlocked and stepped down to TMDS (SCDC CED errors: 192).",
+      "basis": "observed",
+      "detail": "FRL link training failed. Character errors reported: 192.",
       "id": "pin1-12-lanes",
-      "level": "L0:HIGH,L1:HIGH,L2:LOW → TMDS OK",
-      "pin": "Pin 1–12 (CLK / FRL Lanes)",
+      "level": "2 of 3 lanes locked (L2 not locked) → TMDS",
+      "pin": "Pin 1–12 (Clock and data lanes)",
+      "shown": {
+        "expert": {
+          "note": "L2 not locked · 192 errors · stepped down to TMDS",
+          "state": "2 of 3 locked",
+        },
+        "plain": {
+          "note": "The fast link failed, so the picture runs in a basic mode.",
+          "state": "Partly locked",
+        },
+      },
       "status": "degraded",
     },
     {
-      "detail": "CEC physical address 1.0.0.0 assigned; no spurious power commands.",
+      "basis": "inferred",
+      "detail": "The EDID assigns a CEC address; bus activity is not in this log.",
       "id": "pin13-cec",
-      "level": "HIGH (IDLE)",
-      "pin": "Pin 13 (CEC Bus)",
+      "level": "Address 1.0.0.0",
+      "pin": "Pin 13 (CEC)",
+      "shown": {
+        "expert": {
+          "note": "From EDID (inferred)",
+          "state": "Address 1.0.0.0",
+        },
+        "plain": {
+          "note": "From EDID (inferred)",
+          "state": "Listed",
+        },
+      },
       "status": "ok",
     },
   ],
   "reproRecipe": {
-    "failOffsetSec": 1.1,
-    "frequency": "Auto (not specified — repeat 5x if intermittent)",
+    "failOffsetSec": 0.29,
+    "frequency": null,
     "lines": [
-      "1. Target Chain: Laptop-Wren14 → USB-C / DP-to-HDMI PCON (USB-C_DP_TO_HDMI) → Kite27-UHD120 (HDMI1) · FW 1.08",
-      "2. Mode & Feature Load: 3840x2160@120 (1188 MHz / 35.64 Gbps) · HDR10:Yes · VRR:48-120Hz · DSC:Yes",
-      "3. Trigger & Timing: Sleep / Standby resume (SRC RESUME) · Frequency: Auto (not specified — repeat 5x if intermittent) · Fails 1.1s after sequence start",
-      "4. Expected Failure Signature: R4 TMDS Fallback After FRL Failure (LTS3_TIMEOUT)",
-      "5. A/B Isolation Step: Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.",
+      "1. Connection: Laptop-Wren14 → USB-C / DP-to-HDMI PCON → Kite27-UHD120 (HDMI1) · FW 1.08",
+      "2. Video mode: 3840x2160@120 (1188 MHz, about 35.64 Gbps at 8-bit RGB) · Display supports HDR10, VRR 48-120 Hz, DSC",
+      "3. When: Resume from sleep · Fails 0.29s after the mode request",
+      "4. Expected result: TMDS Fallback After FRL Failure (LTS3_TIMEOUT)",
+      "5. Compare: Repeat with another certified Ultra High Speed cable and change nothing else.",
     ],
-    "trigger": "Sleep / Standby resume (SRC RESUME)",
+    "plainLines": [
+      "1. Connection: Laptop-Wren14 → USB-C / DP-to-HDMI PCON → Kite27-UHD120 (HDMI1) · FW 1.08",
+      "2. Video mode: 3840x2160@120 (1188 MHz, about 35.64 Gbps at 8-bit RGB) · Display supports HDR10, VRR 48-120 Hz, DSC",
+      "3. When: Resume from sleep · Fails 0.29s after the mode request",
+      "4. Expected result: The connection fell back to a slower mode",
+      "5. Compare: Repeat with another certified Ultra High Speed cable and change nothing else.",
+    ],
+    "trigger": "Resume from sleep",
   },
   "topology": {
     "cable": {
       "badge": "Suspected Bandwidth Limit",
       "status": "suspect",
-      "summary": "Declared: HDMI 2.1 (unverified) · Passive cable (no digital Cable ID); sink advertises FRL capability, but high-rate link training failed—uncertified or degraded cable suspected.",
+      "summary": "Declared: No label or not sure · No Cable ID in the log; sink advertises FRL capability, but high-rate link training failed—uncertified or degraded cable suspected.",
     },
-    "connectionPath": "USB-C / DP-to-HDMI PCON (USB-C_DP_TO_HDMI)",
+    "connectionPath": "USB-C / DP-to-HDMI PCON",
     "hasAdapterOrRepeater": true,
     "sink": {
       "cecPhysicalAddress": "1.0.0.0",
@@ -3224,14 +3479,14 @@ exports[`golden sample frl-fallback parse result 1`] = `
     {
       "attrs": {
         "ced_err": "384",
-        "lane_lock": "L0:HIGH,L1:HIGH,L2:HIGH,L3:LOW",
+        "lane_lock": "L0:LOCK,L1:LOCK,L2:LOCK,L3:UNLOCK",
         "lanes": "4",
         "rate": "12G",
         "reason": "LTS3_TIMEOUT",
         "result": "FAIL",
       },
       "line": 8,
-      "raw": "09:14:02.900 SNK FRL_TRAIN rate=12G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:HIGH,L3:LOW ced_err=384",
+      "raw": "09:14:02.900 SNK FRL_TRAIN rate=12G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:LOCK,L3:UNLOCK ced_err=384",
       "source": "SNK",
       "time": "09:14:02.900",
       "timeMs": 33242900,
@@ -3240,14 +3495,14 @@ exports[`golden sample frl-fallback parse result 1`] = `
     {
       "attrs": {
         "ced_err": "192",
-        "lane_lock": "L0:HIGH,L1:HIGH,L2:LOW",
+        "lane_lock": "L0:LOCK,L1:LOCK,L2:UNLOCK",
         "lanes": "3",
         "rate": "6G",
         "reason": "LTS3_TIMEOUT",
         "result": "FAIL",
       },
       "line": 9,
-      "raw": "09:14:03.050 SNK FRL_TRAIN rate=6G lanes=3 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW ced_err=192",
+      "raw": "09:14:03.050 SNK FRL_TRAIN rate=6G lanes=3 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK ced_err=192",
       "source": "SNK",
       "time": "09:14:03.050",
       "timeMs": 33243050,
@@ -3289,7 +3544,7 @@ exports[`golden sample frl-fallback parse result 1`] = `
     },
   ],
   "header": {
-    "cable": "HDMI 2.1 (unverified)",
+    "cable": "No label or not sure",
     "gpu": "iGPU",
     "pcon": "USB-C_DP_TO_HDMI",
     "port": "HDMI1",
@@ -3439,7 +3694,7 @@ exports[`golden sample frl-fallback ticket text 1`] = `
               {
                 "content": [
                   {
-                    "text": "Cable: HDMI 2.1 (unverified)",
+                    "text": "Cable: No label or not sure",
                     "type": "text",
                   },
                 ],
@@ -3476,8 +3731,8 @@ exports[`golden sample frl-fallback ticket text 1`] = `
         "content": [
           {
             "text": "L7  09:14:02.610 SRC MODE_REQUEST mode=3840x2160@120 link=FRL
-L8  09:14:02.900 SNK FRL_TRAIN rate=12G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:HIGH,L3:LOW ced_err=384
-L9  09:14:03.050 SNK FRL_TRAIN rate=6G lanes=3 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW ced_err=192
+L8  09:14:02.900 SNK FRL_TRAIN rate=12G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:LOCK,L3:UNLOCK ced_err=384
+L9  09:14:03.050 SNK FRL_TRAIN rate=6G lanes=3 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK ced_err=192
 L10  09:14:03.210 SRC TMDS_FALLBACK
 L12  09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH",
             "type": "text",
@@ -3506,7 +3761,7 @@ L12  09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH",
               {
                 "content": [
                   {
-                    "text": "Requested 3840x2160@120 (1188 MHz, 35.64 Gbps) requires HDMI 2.1 (>18 Gbps). Sink supports HDMI 2.1 FRL (12G×4, 48 Gbps), but link failed at FRL training.",
+                    "text": "Requested 3840x2160@120 needs HDMI 2.1: about 35.64 Gbps, estimated for 8-bit RGB. The display supports HDMI 2.1 FRL (12G×4, 48 Gbps).",
                     "type": "text",
                   },
                 ],
@@ -3520,7 +3775,7 @@ L12  09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH",
               {
                 "content": [
                   {
-                    "text": "Recommendation: Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.",
+                    "text": "Recommendation: Try a certified Ultra High Speed HDMI cable (48 Gbps).",
                     "type": "text",
                   },
                 ],
@@ -3548,7 +3803,7 @@ L12  09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH",
               {
                 "content": [
                   {
-                    "text": "Cable: Suspected Bandwidth Limit · Declared: HDMI 2.1 (unverified) · Passive cable (no digital Cable ID); sink advertises FRL capability, but high-rate link training failed—uncertified or degraded cable suspected.",
+                    "text": "Cable: Suspected Bandwidth Limit · Declared: No label or not sure · No Cable ID in the log; sink advertises FRL capability, but high-rate link training failed—uncertified or degraded cable suspected.",
                     "type": "text",
                   },
                 ],
@@ -3635,7 +3890,7 @@ L12  09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH",
                 {
                   "content": [
                     {
-                      "text": "Link (FRL/TMDS): Passed (degraded)",
+                      "text": "Link (FRL/TMDS): Reduced",
                       "type": "text",
                     },
                   ],
@@ -3726,7 +3981,7 @@ L12  09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH",
                 {
                   "content": [
                     {
-                      "text": "Source FRL settings",
+                      "text": "FRL settings on the PC or player",
                       "type": "text",
                     },
                   ],
@@ -3745,8 +4000,8 @@ L12  09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH",
           "content": [
             {
               "text": "L7  09:14:02.610 SRC MODE_REQUEST mode=3840x2160@120 link=FRL
-L8  09:14:02.900 SNK FRL_TRAIN rate=12G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:HIGH,L3:LOW ced_err=384
-L9  09:14:03.050 SNK FRL_TRAIN rate=6G lanes=3 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:HIGH,L1:HIGH,L2:LOW ced_err=192
+L8  09:14:02.900 SNK FRL_TRAIN rate=12G lanes=4 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:LOCK,L3:UNLOCK ced_err=384
+L9  09:14:03.050 SNK FRL_TRAIN rate=6G lanes=3 result=FAIL reason=LTS3_TIMEOUT lane_lock=L0:LOCK,L1:LOCK,L2:UNLOCK ced_err=192
 L10  09:14:03.210 SRC TMDS_FALLBACK
 L12  09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH",
               "type": "text",
@@ -3773,7 +4028,7 @@ L12  09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH",
                 {
                   "content": [
                     {
-                      "text": "Requested 3840x2160@120 (1188 MHz, 35.64 Gbps) requires HDMI 2.1 (>18 Gbps). Sink supports HDMI 2.1 FRL (12G×4, 48 Gbps), but link failed at FRL training.",
+                      "text": "Requested 3840x2160@120 needs HDMI 2.1: about 35.64 Gbps, estimated for 8-bit RGB. The display supports HDMI 2.1 FRL (12G×4, 48 Gbps).",
                       "type": "text",
                     },
                   ],
@@ -3787,7 +4042,7 @@ L12  09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH",
                 {
                   "content": [
                     {
-                      "text": "Recommendation: Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.",
+                      "text": "Recommendation: Try a certified Ultra High Speed HDMI cable (48 Gbps).",
                       "type": "text",
                     },
                   ],
@@ -3815,7 +4070,7 @@ L12  09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH",
                 {
                   "content": [
                     {
-                      "text": "Cable: Suspected Bandwidth Limit · Declared: HDMI 2.1 (unverified) · Passive cable (no digital Cable ID); sink advertises FRL capability, but high-rate link training failed—uncertified or degraded cable suspected.",
+                      "text": "Cable: Suspected Bandwidth Limit · Declared: No label or not sure · No Cable ID in the log; sink advertises FRL capability, but high-rate link training failed—uncertified or degraded cable suspected.",
                       "type": "text",
                     },
                   ],
@@ -3944,7 +4199,7 @@ L12  09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH",
                 {
                   "content": [
                     {
-                      "text": "Cable: HDMI 2.1 (unverified)",
+                      "text": "Cable: No label or not sure",
                       "type": "text",
                     },
                   ],
@@ -3989,7 +4244,7 @@ L12  09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH",
                 {
                   "content": [
                     {
-                      "text": "Lower the source to 4K60 and check without FRL",
+                      "text": "Lower the output to 4K60 and check without FRL",
                       "type": "text",
                     },
                   ],
@@ -4033,11 +4288,11 @@ L12  09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60 clk_det=HIGH",
           },
           "content": [
             {
-              "text": "1. Target Chain: Laptop-Wren14 → USB-C / DP-to-HDMI PCON (USB-C_DP_TO_HDMI) → Kite27-UHD120 (HDMI1) · FW 1.08
-2. Mode & Feature Load: 3840x2160@120 (1188 MHz / 35.64 Gbps) · HDR10:Yes · VRR:48-120Hz · DSC:Yes
-3. Trigger & Timing: Sleep / Standby resume (SRC RESUME) · Frequency: Auto (not specified — repeat 5x if intermittent) · Fails 1.1s after sequence start
-4. Expected Failure Signature: R4 TMDS Fallback After FRL Failure (LTS3_TIMEOUT)
-5. A/B Isolation Step: Cable or adapter is likely capped at HDMI 2.0 (18 Gbps) or losing high-frequency margin. Replace with a certified Ultra High Speed HDMI 2.1 (48 Gbps) cable.",
+              "text": "1. Connection: Laptop-Wren14 → USB-C / DP-to-HDMI PCON → Kite27-UHD120 (HDMI1) · FW 1.08
+2. Video mode: 3840x2160@120 (1188 MHz, about 35.64 Gbps at 8-bit RGB) · Display supports HDR10, VRR 48-120 Hz, DSC
+3. When: Resume from sleep · Fails 0.29s after the mode request
+4. Expected result: TMDS Fallback After FRL Failure (LTS3_TIMEOUT)
+5. Compare: Repeat with another certified Ultra High Speed cable and change nothing else.",
               "type": "text",
             },
           ],
@@ -4116,7 +4371,8 @@ exports[`golden sample hpd-storm analysis 1`] = `
   "eventCount": 10,
   "firstFail": "hpd",
   "header": {
-    "cable": "HDMI 2.0 (5m)",
+    "cable": "High Speed",
+    "cable_length": "3 m or more",
     "cec": "BLOCKED",
     "port": "HDMI1",
     "sink": "Monitor-Plover32",
@@ -4130,7 +4386,7 @@ exports[`golden sample hpd-storm analysis 1`] = `
       "causes": [
         "Poor connector contact",
         "Faulty cable",
-        "Unstable sink power",
+        "Unstable display power",
       ],
       "condition": "HPD state changes 6 or more times within 2s",
       "evidence": [
@@ -4184,11 +4440,12 @@ exports[`golden sample hpd-storm analysis 1`] = `
         },
       ],
       "id": "R1",
+      "minEvidence": 3,
       "priority": "High",
       "repro": [
         "Retry with a different certified cable",
-        "Retry on another HDMI port of the sink",
-        "Plug the sink directly into a wall outlet and retry",
+        "Retry on another HDMI port of the display",
+        "Plug the display directly into a wall outlet and retry",
       ],
       "stage": "hpd",
       "title": "HPD Storm",
@@ -4200,7 +4457,7 @@ exports[`golden sample hpd-storm analysis 1`] = `
       "causes": [
         "Poor connector contact",
         "Faulty cable",
-        "Unstable sink power",
+        "Unstable display power",
       ],
       "evidenceLines": [
         4,
@@ -4225,8 +4482,8 @@ exports[`golden sample hpd-storm analysis 1`] = `
       "evidenceLines": [],
       "id": "H-PC-BLINDSPOT",
       "kind": "pc-blindspot",
-      "summary": "Zero SRC events were captured in this log. A host GPU driver reset (TDR), source TX timeout, or OS display mode-set failure cannot be ruled out from sink logs alone.",
-      "title": "PC / Source Blind Spot (GPU TDR or OS Mode-Set Unverified)",
+      "summary": "Nothing from the PC or player is in this log, so a graphics driver reset or a failed mode change there cannot be ruled out.",
+      "title": "The log does not show what the PC did",
     },
     {
       "canRuleOut": true,
@@ -4242,8 +4499,8 @@ exports[`golden sample hpd-storm analysis 1`] = `
       ],
       "id": "H-NULL-CHECK",
       "kind": "null-check",
-      "summary": "Repeated failure events (8 verified lines) without full-mode video recovery rule out a normal handshake.",
-      "title": "Benign / Normal Handshake Ruled Out",
+      "summary": "Repeated failure events (8 log lines), and the picture did not come back in full.",
+      "title": "This is not a normal connection",
     },
   ],
   "lastOk": null,
@@ -4422,7 +4679,7 @@ exports[`golden sample hpd-storm enriched diagnostics 1`] = `
 {
   "bandwidth": {
     "actionAdvice": null,
-    "deepColorOffSuspect": false,
+    "deepColorOffSuspect": null,
     "features": {
       "dsc1p2": false,
       "hdr10": false,
@@ -4430,30 +4687,8 @@ exports[`golden sample hpd-storm enriched diagnostics 1`] = `
       "modelName": "Plover32-QHD",
       "vrr": null,
     },
-    "requested": {
-      "bpc": 8,
-      "colorFormat": "RGB",
-      "height": 1440,
-      "hz": 60,
-      "mode": "2560x1440@60",
-      "payloadGbps": 5.84,
-      "pixelClockMhz": 243.17,
-      "requiredSpec": "HDMI 1.4",
-      "tmdsGbps": 7.3,
-      "width": 2560,
-    },
-    "requested10bpc": {
-      "bpc": 10,
-      "colorFormat": "RGB",
-      "height": 1440,
-      "hz": 60,
-      "mode": "2560x1440@60",
-      "payloadGbps": 7.3,
-      "pixelClockMhz": 243.17,
-      "requiredSpec": "HDMI 1.4",
-      "tmdsGbps": 9.13,
-      "width": 2560,
-    },
+    "requested": null,
+    "requested10bpc": null,
     "sinkSpec": {
       "fromEdid": false,
       "id": "unknown",
@@ -4461,7 +4696,7 @@ exports[`golden sample hpd-storm enriched diagnostics 1`] = `
       "maxClockMhz": null,
       "maxGbps": null,
     },
-    "verdictHeadline": "Not enough display information to check this video mode.",
+    "verdictHeadline": "The log does not show which video mode was requested.",
   },
   "edid": {
     "baseChecksumOk": true,
@@ -4495,7 +4730,7 @@ exports[`golden sample hpd-storm enriched diagnostics 1`] = `
   },
   "effectiveLog": "# source=MiniPC-Quail fw=1.2.0
 # sink=Monitor-Plover32 fw=1.15 port=HDMI1 cec=BLOCKED
-# cable="HDMI 2.0 (5m)" symptom="The screen turns off and on about once a second"
+# cable="High Speed" cable_length="3 m or more" symptom="The screen turns off and on about once a second"
 14:05:00.000 SNK HPD state=HIGH pwr_5v=LOW
 14:05:00.150 SNK HPD state=LOW pwr_5v=LOW
 14:05:00.400 SNK HPD state=HIGH pwr_5v=HIGH
@@ -4506,13 +4741,21 @@ exports[`golden sample hpd-storm enriched diagnostics 1`] = `
 14:05:01.450 SNK EDID_READ result=OK blocks=1 edid=00ffffffffffff006b5010324210000032230104a5000000000000000000000000000000000000000000000000000000000000000000565e0030a0a02d5000000000000000000000000000fc00506c6f76657233322d5148440a000000000000000000000000000000000000000000000000000000000000000000000000002a
 14:05:01.600 SNK HPD state=LOW pwr_5v=LOW
 14:05:02.100 SNK HPD state=HIGH pwr_5v=HIGH",
+  "errorLocation": {
+    "line": 4,
+    "stage": "hpd",
+    "stageLabel": "HPD",
+    "time": "14:05:00.000",
+    "totalLines": 13,
+    "trigger": null,
+  },
   "hypotheses": [
     {
       "canRuleOut": false,
       "causes": [
         "Poor connector contact",
         "Faulty cable",
-        "Unstable sink power",
+        "Unstable display power",
       ],
       "evidenceLines": [
         4,
@@ -4537,8 +4780,8 @@ exports[`golden sample hpd-storm enriched diagnostics 1`] = `
       "evidenceLines": [],
       "id": "H-PC-BLINDSPOT",
       "kind": "pc-blindspot",
-      "summary": "Zero SRC events were captured in this log. A host GPU driver reset (TDR), source TX timeout, or OS display mode-set failure cannot be ruled out from sink logs alone.",
-      "title": "PC / Source Blind Spot (GPU TDR or OS Mode-Set Unverified)",
+      "summary": "Nothing from the PC or player is in this log, so a graphics driver reset or a failed mode change there cannot be ruled out.",
+      "title": "The log does not show what the PC did",
     },
     {
       "canRuleOut": true,
@@ -4554,64 +4797,126 @@ exports[`golden sample hpd-storm enriched diagnostics 1`] = `
       ],
       "id": "H-NULL-CHECK",
       "kind": "null-check",
-      "summary": "Repeated failure events (8 verified lines) without full-mode video recovery rule out a normal handshake.",
-      "title": "Benign / Normal Handshake Ruled Out",
+      "summary": "Repeated failure events (8 log lines), and the picture did not come back in full.",
+      "title": "This is not a normal connection",
     },
   ],
   "pinChecks": [
     {
-      "detail": "Source +5V power rail dropped below sink minimum threshold (common on unpowered USB-C dongles or splitters).",
+      "basis": "observed",
+      "detail": "The capture reports the +5V supply dropping (common with unpowered USB-C dongles or splitters).",
       "id": "pin18-5v",
-      "level": "LOW / DROOP",
-      "pin": "Pin 18 (+5V_PWR)",
+      "level": "Dropped",
+      "pin": "Pin 18 (+5V)",
+      "shown": {
+        "expert": {
+          "note": "Check adapter or splitter power",
+          "state": "Dropped",
+        },
+        "plain": {
+          "note": "Power to the display dropped.",
+          "state": "Failed",
+        },
+      },
       "status": "fail",
     },
     {
-      "detail": "Unstable HPD transitions (shortest interval 120 ms); check connector seating, adapter power, or sink HPD pull-up.",
+      "basis": "observed",
+      "detail": "Unstable hot-plug transitions (shortest interval 120 ms); check connector seating, adapter power, or the display's power state.",
       "id": "pin19-hpd",
-      "level": "TOGGLING (8x)",
-      "pin": "Pin 19 (HPD)",
+      "level": "Toggling (8x)",
+      "pin": "Pin 19 (Hot-plug detect)",
+      "shown": {
+        "expert": {
+          "note": "8 changes · shortest 120 ms",
+          "state": "Toggling",
+        },
+        "plain": {
+          "note": "The connection kept dropping and coming back.",
+          "state": "Unstable",
+        },
+      },
       "status": "fail",
     },
     {
-      "detail": "EDID read succeeded (128B verified).",
+      "basis": "observed",
+      "detail": "EDID read succeeded (128 bytes, checksum valid).",
       "id": "pin15-16-ddc",
-      "level": "HIGH (ACK OK)",
-      "pin": "Pin 15/16 (DDC SCL/SDA)",
+      "level": "EDID read OK",
+      "pin": "Pin 15/16 (DDC, EDID)",
+      "shown": {
+        "expert": {
+          "note": "128 bytes, checksum valid",
+          "state": "Read OK",
+        },
+        "plain": {
+          "note": "",
+          "state": "OK",
+        },
+      },
       "status": "ok",
     },
     {
-      "detail": "High-speed link did not reach active clock/lane lock.",
+      "basis": "not-observed",
+      "detail": "No link training or clock status in this log.",
       "id": "pin1-12-lanes",
-      "level": "NOT LOCKED",
-      "pin": "Pin 1–12 (CLK / FRL Lanes)",
+      "level": "No data",
+      "pin": "Pin 1–12 (Clock and data lanes)",
+      "shown": {
+        "expert": {
+          "note": "Not in this log",
+          "state": "Not checked",
+        },
+        "plain": {
+          "note": "Not in this log",
+          "state": "Not checked",
+        },
+      },
       "status": "missing",
     },
     {
-      "detail": "No CEC response (CEC disabled in sink menu or CEC-blocking gender fitted on Pin 13).",
+      "basis": "observed",
+      "detail": "No CEC response (CEC turned off on the display, or blocked by an adapter).",
       "id": "pin13-cec",
-      "level": "OPEN / NO ACK",
-      "pin": "Pin 13 (CEC Bus)",
+      "level": "No response",
+      "pin": "Pin 13 (CEC)",
+      "shown": {
+        "expert": {
+          "note": "Turned off on the display, or blocked by an adapter",
+          "state": "No response",
+        },
+        "plain": {
+          "note": "Turned off on the display, or blocked by an adapter",
+          "state": "No response",
+        },
+      },
       "status": "ok",
     },
   ],
   "reproRecipe": {
     "failOffsetSec": null,
-    "frequency": "Auto (not specified — repeat 5x if intermittent)",
+    "frequency": null,
     "lines": [
-      "1. Target Chain: MiniPC-Quail → CEC-Blocking Gender / Pin 13 Open → Plover32-QHD (HDMI1) · FW 1.15",
-      "2. Mode & Feature Load: 2560x1440@60 (243.17 MHz / 7.3 Gbps) · HDR10:No · VRR:No · DSC:No",
-      "3. Trigger & Timing: Cold boot / Hot-plug attach · Frequency: Auto (not specified — repeat 5x if intermittent)",
-      "4. Expected Failure Signature: R1 HPD Storm",
-      "5. A/B Isolation Step: Retry with a different certified cable",
+      "1. Connection: MiniPC-Quail → CEC-Blocking Gender / Pin 13 Open → Plover32-QHD (HDMI1) · FW 1.15",
+      "2. Video mode: Not in the log",
+      "3. When: Display connected",
+      "4. Expected result: HPD Storm",
+      "5. Compare: Retry with a different certified cable",
     ],
-    "trigger": "Cold boot / Hot-plug attach",
+    "plainLines": [
+      "1. Connection: MiniPC-Quail → CEC-Blocking Gender / Pin 13 Open → Plover32-QHD (HDMI1) · FW 1.15",
+      "2. Video mode: Not in the log",
+      "3. When: Display connected",
+      "4. Expected result: The connection keeps dropping and reconnecting",
+      "5. Compare: Retry with a different certified cable",
+    ],
+    "trigger": "Display connected",
   },
   "topology": {
     "cable": {
       "badge": "Check Physical Cable / Gender",
       "status": "suspect",
-      "summary": "Declared: HDMI 2.0 (5m) · Passive cable (no digital Cable ID); HPD/DDC instability often points to a loose connector, a worn cable, or an unpowered dongle.",
+      "summary": "Declared: High Speed, 3 m or more · No Cable ID in the log; an unstable connection often points to a loose connector, a worn cable, or an unpowered dongle.",
     },
     "connectionPath": "CEC-Blocking Gender / Pin 13 Open",
     "hasAdapterOrRepeater": true,
@@ -4764,7 +5069,8 @@ exports[`golden sample hpd-storm parse result 1`] = `
     },
   ],
   "header": {
-    "cable": "HDMI 2.0 (5m)",
+    "cable": "High Speed",
+    "cable_length": "3 m or more",
     "cec": "BLOCKED",
     "port": "HDMI1",
     "sink": "Monitor-Plover32",
@@ -4899,7 +5205,21 @@ exports[`golden sample hpd-storm ticket text 1`] = `
               {
                 "content": [
                   {
-                    "text": "Cable: HDMI 2.0 (5m)",
+                    "text": "Cable: High Speed",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Cable length: 3 m or more",
                     "type": "text",
                   },
                 ],
@@ -4969,7 +5289,7 @@ L12  14:05:01.600 SNK HPD state=LOW pwr_5v=LOW",
               {
                 "content": [
                   {
-                    "text": "Not enough display information to check this video mode.",
+                    "text": "The log does not show which video mode was requested.",
                     "type": "text",
                   },
                 ],
@@ -4997,7 +5317,7 @@ L12  14:05:01.600 SNK HPD state=LOW pwr_5v=LOW",
               {
                 "content": [
                   {
-                    "text": "Cable: Check Physical Cable / Gender · Declared: HDMI 2.0 (5m) · Passive cable (no digital Cable ID); HPD/DDC instability often points to a loose connector, a worn cable, or an unpowered dongle.",
+                    "text": "Cable: Check Physical Cable / Gender · Declared: High Speed, 3 m or more · No Cable ID in the log; an unstable connection often points to a loose connector, a worn cable, or an unpowered dongle.",
                     "type": "text",
                   },
                 ],
@@ -5189,7 +5509,7 @@ L12  14:05:01.600 SNK HPD state=LOW pwr_5v=LOW",
                 {
                   "content": [
                     {
-                      "text": "Unstable sink power",
+                      "text": "Unstable display power",
                       "type": "text",
                     },
                   ],
@@ -5239,7 +5559,7 @@ L12  14:05:01.600 SNK HPD state=LOW pwr_5v=LOW",
                 {
                   "content": [
                     {
-                      "text": "Not enough display information to check this video mode.",
+                      "text": "The log does not show which video mode was requested.",
                       "type": "text",
                     },
                   ],
@@ -5267,7 +5587,7 @@ L12  14:05:01.600 SNK HPD state=LOW pwr_5v=LOW",
                 {
                   "content": [
                     {
-                      "text": "Cable: Check Physical Cable / Gender · Declared: HDMI 2.0 (5m) · Passive cable (no digital Cable ID); HPD/DDC instability often points to a loose connector, a worn cable, or an unpowered dongle.",
+                      "text": "Cable: Check Physical Cable / Gender · Declared: High Speed, 3 m or more · No Cable ID in the log; an unstable connection often points to a loose connector, a worn cable, or an unpowered dongle.",
                       "type": "text",
                     },
                   ],
@@ -5382,7 +5702,21 @@ L12  14:05:01.600 SNK HPD state=LOW pwr_5v=LOW",
                 {
                   "content": [
                     {
-                      "text": "Cable: HDMI 2.0 (5m)",
+                      "text": "Cable: High Speed",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Cable length: 3 m or more",
                       "type": "text",
                     },
                   ],
@@ -5427,7 +5761,7 @@ L12  14:05:01.600 SNK HPD state=LOW pwr_5v=LOW",
                 {
                   "content": [
                     {
-                      "text": "Retry on another HDMI port of the sink",
+                      "text": "Retry on another HDMI port of the display",
                       "type": "text",
                     },
                   ],
@@ -5441,7 +5775,7 @@ L12  14:05:01.600 SNK HPD state=LOW pwr_5v=LOW",
                 {
                   "content": [
                     {
-                      "text": "Plug the sink directly into a wall outlet and retry",
+                      "text": "Plug the display directly into a wall outlet and retry",
                       "type": "text",
                     },
                   ],
@@ -5471,11 +5805,11 @@ L12  14:05:01.600 SNK HPD state=LOW pwr_5v=LOW",
           },
           "content": [
             {
-              "text": "1. Target Chain: MiniPC-Quail → CEC-Blocking Gender / Pin 13 Open → Plover32-QHD (HDMI1) · FW 1.15
-2. Mode & Feature Load: 2560x1440@60 (243.17 MHz / 7.3 Gbps) · HDR10:No · VRR:No · DSC:No
-3. Trigger & Timing: Cold boot / Hot-plug attach · Frequency: Auto (not specified — repeat 5x if intermittent)
-4. Expected Failure Signature: R1 HPD Storm
-5. A/B Isolation Step: Retry with a different certified cable",
+              "text": "1. Connection: MiniPC-Quail → CEC-Blocking Gender / Pin 13 Open → Plover32-QHD (HDMI1) · FW 1.15
+2. Video mode: Not in the log
+3. When: Display connected
+4. Expected result: HPD Storm
+5. Compare: Retry with a different certified cable",
               "type": "text",
             },
           ],
@@ -5566,7 +5900,7 @@ exports[`golden sample normal analysis 1`] = `
   "eventCount": 7,
   "firstFail": null,
   "header": {
-    "cable": "HDMI 2.1 Ultra High Speed (certified)",
+    "cable": "Ultra High Speed",
     "gpu": "iGPU",
     "port": "HDMI1",
     "sink": "Monitor-Kite27",
@@ -5585,16 +5919,16 @@ exports[`golden sample normal analysis 1`] = `
       ],
       "id": "H-PC-BLINDSPOT",
       "kind": "pc-blindspot",
-      "summary": "Source actively negotiated mode transitions across the handshake, ruling out a full host OS hang or unresponsive GPU driver.",
-      "title": "PC / Source Hang Ruled Out by Active Host Transitions",
+      "summary": "The PC kept changing modes after the failure, so it was not frozen and its graphics driver was still responding.",
+      "title": "The PC did not freeze",
     },
     {
       "canRuleOut": false,
       "evidenceLines": [],
       "id": "H-NULL-CHECK",
       "kind": "null-check",
-      "summary": "Connection reached stable VIDEO ON with zero rule violations; no hardware or firmware defect is indicated.",
-      "title": "Normal Handshake (No Protocol Fault)",
+      "summary": "The picture came on and stayed on. Nothing points to a hardware or firmware fault.",
+      "title": "No problem found",
     },
   ],
   "lastOk": "video",
@@ -5673,7 +6007,7 @@ exports[`golden sample normal analysis 1`] = `
         "type": "MODE_REQUEST",
       },
       {
-        "detail": "rate=12G lanes=4 lane_lock=L0:HIGH,L1:HIGH,L2:HIGH,L3:HIGH ced_err=0",
+        "detail": "rate=12G lanes=4 lane_lock=L0:LOCK,L1:LOCK,L2:LOCK,L3:LOCK ced_err=0",
         "line": 8,
         "offsetMs": 1080,
         "rules": [],
@@ -5812,14 +6146,15 @@ exports[`golden sample normal enriched diagnostics 1`] = `
   },
   "effectiveLog": "# source=Laptop-Wren14 gpu=iGPU fw=31.0.101
 # sink=Monitor-Kite27 fw=1.09 port=HDMI1
-# cable="HDMI 2.1 Ultra High Speed (certified)" symptom="Check after updating to firmware 1.09"
+# cable="Ultra High Speed" symptom="Check after updating to firmware 1.09"
 09:20:01.800 SRC RESUME
 09:20:02.110 SNK HPD state=HIGH pwr_5v=HIGH
 09:20:02.330 SNK EDID_READ result=OK blocks=2 max_frl=12G edid=00ffffffffffff006b4b10274210000008240104a500000000000000000000000000000000000000000000000000000000000000000008e80030f0702d8000000000000000000000000000fc004b69746532372d554844313230000000000000000000000000000000000000000000000000000000000000000000000000013002031c0067030c00100000786bd85dc40178806000307880e30604010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e
 09:20:02.600 SRC MODE_REQUEST mode=3840x2160@120 link=FRL
-09:20:02.880 SNK FRL_TRAIN rate=12G lanes=4 result=OK lane_lock=L0:HIGH,L1:HIGH,L2:HIGH,L3:HIGH ced_err=0
+09:20:02.880 SNK FRL_TRAIN rate=12G lanes=4 result=OK lane_lock=L0:LOCK,L1:LOCK,L2:LOCK,L3:LOCK ced_err=0
 09:20:03.100 SNK HDCP_AUTH version=2.3 result=OK
 09:20:03.300 SNK VIDEO state=ON mode=3840x2160@120 clk_det=HIGH",
+  "errorLocation": null,
   "hypotheses": [
     {
       "canRuleOut": true,
@@ -5829,72 +6164,134 @@ exports[`golden sample normal enriched diagnostics 1`] = `
       ],
       "id": "H-PC-BLINDSPOT",
       "kind": "pc-blindspot",
-      "summary": "Source actively negotiated mode transitions across the handshake, ruling out a full host OS hang or unresponsive GPU driver.",
-      "title": "PC / Source Hang Ruled Out by Active Host Transitions",
+      "summary": "The PC kept changing modes after the failure, so it was not frozen and its graphics driver was still responding.",
+      "title": "The PC did not freeze",
     },
     {
       "canRuleOut": false,
       "evidenceLines": [],
       "id": "H-NULL-CHECK",
       "kind": "null-check",
-      "summary": "Connection reached stable VIDEO ON with zero rule violations; no hardware or firmware defect is indicated.",
-      "title": "Normal Handshake (No Protocol Fault)",
+      "summary": "The picture came on and stayed on. Nothing points to a hardware or firmware fault.",
+      "title": "No problem found",
     },
   ],
   "pinChecks": [
     {
-      "detail": "5V power-good asserted in telemetry.",
+      "basis": "observed",
+      "detail": "The capture reports the +5V supply as present.",
       "id": "pin18-5v",
-      "level": "HIGH",
-      "pin": "Pin 18 (+5V_PWR)",
+      "level": "Present",
+      "pin": "Pin 18 (+5V)",
+      "shown": {
+        "expert": {
+          "note": "",
+          "state": "Present",
+        },
+        "plain": {
+          "note": "",
+          "state": "OK",
+        },
+      },
       "status": "ok",
     },
     {
-      "detail": "Hot-Plug Detect asserted HIGH cleanly.",
+      "basis": "observed",
+      "detail": "The display signaled it is connected.",
       "id": "pin19-hpd",
-      "level": "HIGH (Stable)",
-      "pin": "Pin 19 (HPD)",
+      "level": "Asserted",
+      "pin": "Pin 19 (Hot-plug detect)",
+      "shown": {
+        "expert": {
+          "note": "1 transition",
+          "state": "Connected",
+        },
+        "plain": {
+          "note": "",
+          "state": "OK",
+        },
+      },
       "status": "ok",
     },
     {
-      "detail": "EDID read succeeded (256B verified).",
+      "basis": "observed",
+      "detail": "EDID read succeeded (256 bytes, checksum valid).",
       "id": "pin15-16-ddc",
-      "level": "HIGH (ACK OK)",
-      "pin": "Pin 15/16 (DDC SCL/SDA)",
+      "level": "EDID read OK",
+      "pin": "Pin 15/16 (DDC, EDID)",
+      "shown": {
+        "expert": {
+          "note": "256 bytes, checksum valid",
+          "state": "Read OK",
+        },
+        "plain": {
+          "note": "",
+          "state": "OK",
+        },
+      },
       "status": "ok",
     },
     {
-      "detail": "FRL link training locked · CED errors: 0.",
+      "basis": "observed",
+      "detail": "FRL link training succeeded. Character errors reported: 0.",
       "id": "pin1-12-lanes",
-      "level": "L0:HIGH,L1:HIGH,L2:HIGH,L3:HIGH",
-      "pin": "Pin 1–12 (CLK / FRL Lanes)",
+      "level": "All 4 lanes locked",
+      "pin": "Pin 1–12 (Clock and data lanes)",
+      "shown": {
+        "expert": {
+          "note": "0 errors",
+          "state": "4 of 4 locked",
+        },
+        "plain": {
+          "note": "",
+          "state": "OK",
+        },
+      },
       "status": "ok",
     },
     {
-      "detail": "CEC physical address 1.0.0.0 assigned; no spurious power commands.",
+      "basis": "inferred",
+      "detail": "The EDID assigns a CEC address; bus activity is not in this log.",
       "id": "pin13-cec",
-      "level": "HIGH (IDLE)",
-      "pin": "Pin 13 (CEC Bus)",
+      "level": "Address 1.0.0.0",
+      "pin": "Pin 13 (CEC)",
+      "shown": {
+        "expert": {
+          "note": "From EDID (inferred)",
+          "state": "Address 1.0.0.0",
+        },
+        "plain": {
+          "note": "From EDID (inferred)",
+          "state": "Listed",
+        },
+      },
       "status": "ok",
     },
   ],
   "reproRecipe": {
     "failOffsetSec": null,
-    "frequency": "Auto (not specified — repeat 5x if intermittent)",
+    "frequency": null,
     "lines": [
-      "1. Target Chain: Laptop-Wren14 → Direct HDMI-to-HDMI → Kite27-UHD120 (HDMI1) · FW 1.09",
-      "2. Mode & Feature Load: 3840x2160@120 (1188 MHz / 35.64 Gbps) · HDR10:Yes · VRR:48-120Hz · DSC:Yes",
-      "3. Trigger & Timing: Sleep / Standby resume (SRC RESUME) · Frequency: Auto (not specified — repeat 5x if intermittent)",
-      "4. Expected Failure Signature: normal",
-      "5. A/B Isolation Step: Compare certified HDMI 2.1 cable vs 4K60 8bpc fallback.",
+      "1. Connection: Laptop-Wren14 → Direct HDMI-to-HDMI → Kite27-UHD120 (HDMI1) · FW 1.09",
+      "2. Video mode: 3840x2160@120 (1188 MHz, about 35.64 Gbps at 8-bit RGB) · Display supports HDR10, VRR 48-120 Hz, DSC",
+      "3. When: Resume from sleep",
+      "4. Expected result: normal",
+      "5. Compare: Repeat with another cable and change nothing else.",
     ],
-    "trigger": "Sleep / Standby resume (SRC RESUME)",
+    "plainLines": [
+      "1. Connection: Laptop-Wren14 → Direct HDMI-to-HDMI → Kite27-UHD120 (HDMI1) · FW 1.09",
+      "2. Video mode: 3840x2160@120 (1188 MHz, about 35.64 Gbps at 8-bit RGB) · Display supports HDR10, VRR 48-120 Hz, DSC",
+      "3. When: Resume from sleep",
+      "4. Expected result: No known problem",
+      "5. Compare: Repeat with another cable and change nothing else.",
+    ],
+    "trigger": "Resume from sleep",
   },
   "topology": {
     "cable": {
       "badge": "Declared",
       "status": "ok",
-      "summary": "HDMI 2.1 Ultra High Speed (certified) (passive copper cables do not report electronic serials; link is stable)",
+      "summary": "Ultra High Speed (no Cable ID in the log; link is stable)",
     },
     "connectionPath": "Direct HDMI-to-HDMI",
     "hasAdapterOrRepeater": false,
@@ -5974,13 +6371,13 @@ exports[`golden sample normal parse result 1`] = `
     {
       "attrs": {
         "ced_err": "0",
-        "lane_lock": "L0:HIGH,L1:HIGH,L2:HIGH,L3:HIGH",
+        "lane_lock": "L0:LOCK,L1:LOCK,L2:LOCK,L3:LOCK",
         "lanes": "4",
         "rate": "12G",
         "result": "OK",
       },
       "line": 8,
-      "raw": "09:20:02.880 SNK FRL_TRAIN rate=12G lanes=4 result=OK lane_lock=L0:HIGH,L1:HIGH,L2:HIGH,L3:HIGH ced_err=0",
+      "raw": "09:20:02.880 SNK FRL_TRAIN rate=12G lanes=4 result=OK lane_lock=L0:LOCK,L1:LOCK,L2:LOCK,L3:LOCK ced_err=0",
       "source": "SNK",
       "time": "09:20:02.880",
       "timeMs": 33602880,
@@ -6013,7 +6410,7 @@ exports[`golden sample normal parse result 1`] = `
     },
   ],
   "header": {
-    "cable": "HDMI 2.1 Ultra High Speed (certified)",
+    "cable": "Ultra High Speed",
     "gpu": "iGPU",
     "port": "HDMI1",
     "sink": "Monitor-Kite27",
@@ -6148,7 +6545,7 @@ exports[`golden sample normal ticket text 1`] = `
               {
                 "content": [
                   {
-                    "text": "Cable: HDMI 2.1 Ultra High Speed (certified)",
+                    "text": "Cable: Ultra High Speed",
                     "type": "text",
                   },
                 ],
@@ -6218,7 +6615,7 @@ exports[`golden sample normal ticket text 1`] = `
               {
                 "content": [
                   {
-                    "text": "Cable: Declared · HDMI 2.1 Ultra High Speed (certified) (passive copper cables do not report electronic serials; link is stable)",
+                    "text": "Cable: Declared · Ultra High Speed (no Cable ID in the log; link is stable)",
                     "type": "text",
                   },
                 ],
@@ -6235,5 +6632,1139 @@ exports[`golden sample normal ticket text 1`] = `
     "version": 1,
   },
   "draft": null,
+}
+`;
+
+exports[`golden sample pc-driver-reset analysis 1`] = `
+{
+  "causalValidation": {
+    "droppedLines": 0,
+    "hasSourceBlindSpot": false,
+    "passed": true,
+    "uncertainContext": false,
+    "verifiedLines": 2,
+    "violations": [],
+  },
+  "edid": null,
+  "eventCount": 3,
+  "firstFail": null,
+  "header": {
+    "capture": "pc-windows",
+    "driver": "31.0.101",
+    "gpu": "iGPU",
+    "port": "HDMI",
+    "sink": "Monitor-Kite27",
+    "source": "Laptop-Wren14",
+    "symptom": "No picture after waking from sleep",
+  },
+  "hits": [
+    {
+      "causes": [
+        "Graphics driver reset or timeout on the PC",
+        "Driver or firmware regression on the PC or player",
+      ],
+      "condition": "A source (SRC) ERROR followed within 5s by video off or hot-plug low, or the same source error twice",
+      "evidence": [
+        {
+          "line": 5,
+          "raw": "23:58:12.910 SRC ERROR code=DISPLAY_DRIVER_RESET",
+          "time": "23:58:12.910",
+          "verified": true,
+        },
+        {
+          "line": 6,
+          "raw": "23:58:21.300 SRC ERROR code=DISPLAY_DRIVER_RESET",
+          "time": "23:58:21.300",
+          "verified": true,
+        },
+      ],
+      "id": "R9",
+      "minEvidence": 2,
+      "priority": "High",
+      "repro": [
+        "Check the graphics driver version and whether it changed recently",
+        "Roll back or update the graphics driver and repeat the same steps",
+        "Repeat sleep/resume 5 times and record the reproduction rate",
+      ],
+      "stage": "video",
+      "title": "Source Graphics Driver Reset",
+    },
+  ],
+  "hypotheses": [
+    {
+      "canRuleOut": false,
+      "causes": [
+        "Graphics driver reset or timeout on the PC",
+        "Driver or firmware regression on the PC or player",
+      ],
+      "evidenceLines": [
+        5,
+        6,
+      ],
+      "id": "H-R9",
+      "kind": "rule",
+      "priority": "High",
+      "ruleId": "R9",
+      "stage": "video",
+      "summary": "The source reported a graphics driver error and the picture or connection dropped right after; the display side is not implicated by this log.",
+      "title": "R9: Source Graphics Driver Reset",
+    },
+    {
+      "canRuleOut": false,
+      "evidenceLines": [
+        5,
+        6,
+      ],
+      "id": "H-PC-BLINDSPOT",
+      "kind": "pc-blindspot",
+      "summary": "The error came right before the picture or connection dropped, so the PC side is a likely cause.",
+      "title": "The PC reported a graphics driver error",
+    },
+    {
+      "canRuleOut": true,
+      "evidenceLines": [
+        5,
+        6,
+      ],
+      "id": "H-NULL-CHECK",
+      "kind": "null-check",
+      "summary": "Repeated failure events (2 log lines), and the picture did not come back in full.",
+      "title": "This is not a normal connection",
+    },
+  ],
+  "lastOk": null,
+  "requestedMode": null,
+  "stages": [
+    {
+      "id": "hpd",
+      "label": "HPD",
+      "status": "unobserved",
+    },
+    {
+      "id": "edid",
+      "label": "EDID",
+      "status": "unobserved",
+    },
+    {
+      "id": "link",
+      "label": "Link (FRL/TMDS)",
+      "status": "unobserved",
+    },
+    {
+      "id": "hdcp",
+      "label": "HDCP",
+      "status": "unobserved",
+    },
+    {
+      "id": "video",
+      "label": "VIDEO",
+      "status": "unobserved",
+    },
+  ],
+  "timeline": {
+    "events": [
+      {
+        "detail": null,
+        "line": 4,
+        "offsetMs": 0,
+        "rules": [],
+        "source": "SRC",
+        "stage": null,
+        "status": null,
+        "time": "23:58:10.420",
+        "type": "RESUME",
+      },
+      {
+        "detail": "code=DISPLAY_DRIVER_RESET",
+        "line": 5,
+        "offsetMs": 2490,
+        "rules": [
+          "R9",
+        ],
+        "source": "SRC",
+        "stage": null,
+        "status": null,
+        "time": "23:58:12.910",
+        "type": "ERROR",
+      },
+      {
+        "detail": "code=DISPLAY_DRIVER_RESET",
+        "line": 6,
+        "offsetMs": 10880,
+        "rules": [
+          "R9",
+        ],
+        "source": "SRC",
+        "stage": null,
+        "status": null,
+        "time": "23:58:21.300",
+        "type": "ERROR",
+      },
+    ],
+    "startTime": "23:58:10.420",
+    "truncated": false,
+  },
+  "unknownLines": [],
+  "validation": {
+    "checked": 2,
+    "dropped": [],
+    "droppedRules": [],
+    "verified": 2,
+  },
+  "verdict": "issue",
+}
+`;
+
+exports[`golden sample pc-driver-reset enriched diagnostics 1`] = `
+{
+  "bandwidth": {
+    "actionAdvice": null,
+    "deepColorOffSuspect": false,
+    "features": {
+      "dsc1p2": false,
+      "hdr10": false,
+      "hlg": false,
+      "modelName": null,
+      "vrr": null,
+    },
+    "requested": null,
+    "requested10bpc": null,
+    "sinkSpec": {
+      "fromEdid": false,
+      "id": "unknown",
+      "label": "Unknown (no valid EDID cap read)",
+      "maxClockMhz": null,
+      "maxGbps": null,
+    },
+    "verdictHeadline": "The log does not show which video mode was requested.",
+  },
+  "edid": null,
+  "effectiveLog": "# capture=pc-windows
+# source=Laptop-Wren14 gpu=iGPU driver=31.0.101
+# sink=Monitor-Kite27 port=HDMI symptom="No picture after waking from sleep"
+23:58:10.420 SRC RESUME
+23:58:12.910 SRC ERROR code=DISPLAY_DRIVER_RESET
+23:58:21.300 SRC ERROR code=DISPLAY_DRIVER_RESET",
+  "errorLocation": {
+    "line": 5,
+    "stage": "video",
+    "stageLabel": "VIDEO",
+    "time": "23:58:12.910",
+    "totalLines": 6,
+    "trigger": {
+      "label": "resume from sleep",
+      "line": 4,
+      "seconds": 2.49,
+    },
+  },
+  "hypotheses": [
+    {
+      "canRuleOut": false,
+      "causes": [
+        "Graphics driver reset or timeout on the PC",
+        "Driver or firmware regression on the PC or player",
+      ],
+      "evidenceLines": [
+        5,
+        6,
+      ],
+      "id": "H-R9",
+      "kind": "rule",
+      "priority": "High",
+      "ruleId": "R9",
+      "stage": "video",
+      "summary": "The source reported a graphics driver error and the picture or connection dropped right after; the display side is not implicated by this log.",
+      "title": "R9: Source Graphics Driver Reset",
+    },
+    {
+      "canRuleOut": false,
+      "evidenceLines": [
+        5,
+        6,
+      ],
+      "id": "H-PC-BLINDSPOT",
+      "kind": "pc-blindspot",
+      "summary": "The error came right before the picture or connection dropped, so the PC side is a likely cause.",
+      "title": "The PC reported a graphics driver error",
+    },
+    {
+      "canRuleOut": true,
+      "evidenceLines": [
+        5,
+        6,
+      ],
+      "id": "H-NULL-CHECK",
+      "kind": "null-check",
+      "summary": "Repeated failure events (2 log lines), and the picture did not come back in full.",
+      "title": "This is not a normal connection",
+    },
+  ],
+  "pinChecks": [
+    {
+      "basis": "not-observed",
+      "detail": "Not in this log. A PC cannot measure +5V; display-side or analyzer captures report it.",
+      "id": "pin18-5v",
+      "level": "No data",
+      "pin": "Pin 18 (+5V)",
+      "shown": {
+        "expert": {
+          "note": "Not in this log",
+          "state": "Not checked",
+        },
+        "plain": {
+          "note": "Not in this log",
+          "state": "Not checked",
+        },
+      },
+      "status": "missing",
+    },
+    {
+      "basis": "not-observed",
+      "detail": "No hot-plug events in this log.",
+      "id": "pin19-hpd",
+      "level": "No data",
+      "pin": "Pin 19 (Hot-plug detect)",
+      "shown": {
+        "expert": {
+          "note": "Not in this log",
+          "state": "Not checked",
+        },
+        "plain": {
+          "note": "Not in this log",
+          "state": "Not checked",
+        },
+      },
+      "status": "missing",
+    },
+    {
+      "basis": "not-observed",
+      "detail": "No EDID reads in this log.",
+      "id": "pin15-16-ddc",
+      "level": "No data",
+      "pin": "Pin 15/16 (DDC, EDID)",
+      "shown": {
+        "expert": {
+          "note": "Not in this log",
+          "state": "Not checked",
+        },
+        "plain": {
+          "note": "Not in this log",
+          "state": "Not checked",
+        },
+      },
+      "status": "missing",
+    },
+    {
+      "basis": "not-observed",
+      "detail": "No link training or clock status in this log.",
+      "id": "pin1-12-lanes",
+      "level": "No data",
+      "pin": "Pin 1–12 (Clock and data lanes)",
+      "shown": {
+        "expert": {
+          "note": "Not in this log",
+          "state": "Not checked",
+        },
+        "plain": {
+          "note": "Not in this log",
+          "state": "Not checked",
+        },
+      },
+      "status": "missing",
+    },
+    {
+      "basis": "not-observed",
+      "detail": "Not in this log (most PC graphics outputs do not connect CEC).",
+      "id": "pin13-cec",
+      "level": "No data",
+      "pin": "Pin 13 (CEC)",
+      "shown": {
+        "expert": {
+          "note": "Not in this log",
+          "state": "Not checked",
+        },
+        "plain": {
+          "note": "Not in this log",
+          "state": "Not checked",
+        },
+      },
+      "status": "skipped",
+    },
+  ],
+  "reproRecipe": {
+    "failOffsetSec": 2.49,
+    "frequency": null,
+    "lines": [
+      "1. Connection: Laptop-Wren14 → Direct HDMI-to-HDMI → Monitor-Kite27 (HDMI)",
+      "2. Video mode: Not in the log",
+      "3. When: Resume from sleep · Fails 2.49s after the resume from sleep",
+      "4. Expected result: Source Graphics Driver Reset (DISPLAY_DRIVER_RESET)",
+      "5. Compare: Check the graphics driver version and whether it changed recently",
+    ],
+    "plainLines": [
+      "1. Connection: Laptop-Wren14 → Direct HDMI-to-HDMI → Monitor-Kite27 (HDMI)",
+      "2. Video mode: Not in the log",
+      "3. When: Resume from sleep · Fails 2.49s after the resume from sleep",
+      "4. Expected result: Your PC’s graphics driver reset",
+      "5. Compare: Check the graphics driver version and whether it changed recently",
+    ],
+    "trigger": "Resume from sleep",
+  },
+  "topology": {
+    "cable": {
+      "badge": "No Fault",
+      "status": "ok",
+      "summary": "No Cable ID in the log; link behavior is normal",
+    },
+    "connectionPath": "Direct HDMI-to-HDMI",
+    "hasAdapterOrRepeater": false,
+    "sink": {
+      "cecPhysicalAddress": null,
+      "detail": "HDMI",
+      "kind": "Monitor",
+      "name": "Monitor-Kite27",
+    },
+    "source": {
+      "detail": "iGPU",
+      "kind": "Laptop",
+      "name": "Laptop-Wren14",
+    },
+  },
+  "validation": {
+    "droppedLines": 0,
+    "hasSourceBlindSpot": false,
+    "passed": true,
+    "uncertainContext": false,
+    "verifiedLines": 2,
+    "violations": [],
+  },
+}
+`;
+
+exports[`golden sample pc-driver-reset parse result 1`] = `
+{
+  "events": [
+    {
+      "attrs": {},
+      "line": 4,
+      "raw": "23:58:10.420 SRC RESUME",
+      "source": "SRC",
+      "time": "23:58:10.420",
+      "timeMs": 86290420,
+      "type": "RESUME",
+    },
+    {
+      "attrs": {
+        "code": "DISPLAY_DRIVER_RESET",
+      },
+      "line": 5,
+      "raw": "23:58:12.910 SRC ERROR code=DISPLAY_DRIVER_RESET",
+      "source": "SRC",
+      "time": "23:58:12.910",
+      "timeMs": 86292910,
+      "type": "ERROR",
+    },
+    {
+      "attrs": {
+        "code": "DISPLAY_DRIVER_RESET",
+      },
+      "line": 6,
+      "raw": "23:58:21.300 SRC ERROR code=DISPLAY_DRIVER_RESET",
+      "source": "SRC",
+      "time": "23:58:21.300",
+      "timeMs": 86301300,
+      "type": "ERROR",
+    },
+  ],
+  "header": {
+    "capture": "pc-windows",
+    "driver": "31.0.101",
+    "gpu": "iGPU",
+    "port": "HDMI",
+    "sink": "Monitor-Kite27",
+    "source": "Laptop-Wren14",
+    "symptom": "No picture after waking from sleep",
+  },
+  "unknownLines": [],
+}
+`;
+
+exports[`golden sample pc-driver-reset ticket text 1`] = `
+{
+  "comment": {
+    "content": [
+      {
+        "content": [
+          {
+            "marks": [
+              {
+                "type": "strong",
+              },
+            ],
+            "text": "HDMI Log Analyzer: a log with the same symptom came in again",
+            "type": "text",
+          },
+          {
+            "text": "",
+            "type": "text",
+          },
+        ],
+        "type": "paragraph",
+      },
+      {
+        "content": [
+          {
+            "text": "Symptom: No picture after waking from sleep",
+            "type": "text",
+          },
+        ],
+        "type": "paragraph",
+      },
+      {
+        "content": [
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Log type: Windows PC log",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Source: Laptop-Wren14",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "GPU: iGPU",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Graphics driver: 31.0.101",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Sink: Monitor-Kite27",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Port: HDMI",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+        ],
+        "type": "bulletList",
+      },
+      {
+        "content": [
+          {
+            "marks": [
+              {
+                "type": "strong",
+              },
+            ],
+            "text": "R9 Source Graphics Driver Reset",
+            "type": "text",
+          },
+          {
+            "text": " · 2 evidence lines",
+            "type": "text",
+          },
+        ],
+        "type": "paragraph",
+      },
+      {
+        "attrs": {
+          "language": "text",
+        },
+        "content": [
+          {
+            "text": "L5  23:58:12.910 SRC ERROR code=DISPLAY_DRIVER_RESET
+L6  23:58:21.300 SRC ERROR code=DISPLAY_DRIVER_RESET",
+            "type": "text",
+          },
+        ],
+        "type": "codeBlock",
+      },
+      {
+        "content": [
+          {
+            "marks": [
+              {
+                "type": "strong",
+              },
+            ],
+            "text": "Bandwidth and cable assessment",
+            "type": "text",
+          },
+        ],
+        "type": "paragraph",
+      },
+      {
+        "content": [
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "The log does not show which video mode was requested.",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Sink capability: Unknown (no valid EDID cap read)",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+          {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Cable: No Fault · No Cable ID in the log; link behavior is normal",
+                    "type": "text",
+                  },
+                ],
+                "type": "paragraph",
+              },
+            ],
+            "type": "listItem",
+          },
+        ],
+        "type": "bulletList",
+      },
+    ],
+    "type": "doc",
+    "version": 1,
+  },
+  "draft": {
+    "description": {
+      "content": [
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Symptom",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "content": [
+            {
+              "text": "No picture after waking from sleep",
+              "type": "text",
+            },
+          ],
+          "type": "paragraph",
+        },
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Stage progress",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "content": [
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "HPD: Not visible in this log type",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "EDID: Not visible in this log type",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Link (FRL/TMDS): Not visible in this log type",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "HDCP: Not visible in this log type",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "VIDEO: Not visible in this log type",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+          ],
+          "type": "bulletList",
+        },
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Candidate causes",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "content": [
+            {
+              "marks": [
+                {
+                  "type": "strong",
+                },
+              ],
+              "text": "R9 Source Graphics Driver Reset",
+              "type": "text",
+            },
+            {
+              "text": " · Suggested priority High · Condition: A source (SRC) ERROR followed within 5s by video off or hot-plug low, or the same source error twice",
+              "type": "text",
+            },
+          ],
+          "type": "paragraph",
+        },
+        {
+          "content": [
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Graphics driver reset or timeout on the PC",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Driver or firmware regression on the PC or player",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+          ],
+          "type": "bulletList",
+        },
+        {
+          "attrs": {
+            "language": "text",
+          },
+          "content": [
+            {
+              "text": "L5  23:58:12.910 SRC ERROR code=DISPLAY_DRIVER_RESET
+L6  23:58:21.300 SRC ERROR code=DISPLAY_DRIVER_RESET",
+              "type": "text",
+            },
+          ],
+          "type": "codeBlock",
+        },
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Bandwidth and cable assessment",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "content": [
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "The log does not show which video mode was requested.",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Sink capability: Unknown (no valid EDID cap read)",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Cable: No Fault · No Cable ID in the log; link behavior is normal",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+          ],
+          "type": "bulletList",
+        },
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Environment",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "content": [
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Log type: Windows PC log",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Source: Laptop-Wren14",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "GPU: iGPU",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Graphics driver: 31.0.101",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Sink: Monitor-Kite27",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Port: HDMI",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+          ],
+          "type": "bulletList",
+        },
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Suggested reproduction",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "content": [
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Check the graphics driver version and whether it changed recently",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Roll back or update the graphics driver and repeat the same steps",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "Repeat sleep/resume 5 times and record the reproduction rate",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "listItem",
+            },
+          ],
+          "type": "bulletList",
+        },
+        {
+          "attrs": {
+            "level": 3,
+          },
+          "content": [
+            {
+              "text": "Lab reproduction recipe",
+              "type": "text",
+            },
+          ],
+          "type": "heading",
+        },
+        {
+          "attrs": {
+            "language": "text",
+          },
+          "content": [
+            {
+              "text": "1. Connection: Laptop-Wren14 → Direct HDMI-to-HDMI → Monitor-Kite27 (HDMI)
+2. Video mode: Not in the log
+3. When: Resume from sleep · Fails 2.49s after the resume from sleep
+4. Expected result: Source Graphics Driver Reset (DISPLAY_DRIVER_RESET)
+5. Compare: Check the graphics driver version and whether it changed recently",
+              "type": "text",
+            },
+          ],
+          "type": "codeBlock",
+        },
+        {
+          "content": [
+            {
+              "marks": [
+                {
+                  "type": "em",
+                },
+              ],
+              "text": "Created by HDMI Log Analyzer. Open the HDMI Analysis panel from the app menu next to the issue title to see the analysis (click it once the first time).",
+              "type": "text",
+            },
+          ],
+          "type": "paragraph",
+        },
+      ],
+      "type": "doc",
+      "version": 1,
+    },
+    "labels": [
+      "hdmi",
+      "display-evidence",
+      "stage-video",
+      "rule-r9",
+    ],
+    "priority": "High",
+    "summary": "[HDMI R9] VIDEO: Source Graphics Driver Reset (HDMI)",
+  },
 }
 `;

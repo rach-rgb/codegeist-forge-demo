@@ -17,6 +17,8 @@ import { invoke } from '@forge/bridge';
 import { NEW_CAUSE_OPTION } from '../core/constant/knowledge';
 import { initialRootCauseDraft } from '../core/gate/knowledge';
 import { ErrorMessage } from './ErrorMessage';
+import { INVOKE } from '../core/constant/invoke';
+import { formatDateTime } from './format';
 
 /**
  * 이슈 패널의 "Root cause": 이 티켓의 원인을 기존 원인으로 고르거나 새로 만들고 대책을 남깁니다.
@@ -36,12 +38,12 @@ const CurrentRootCause = ({ resolution, categories }) => (
       {resolution.verified
         ? 'Fix verified: the symptom no longer reproduces.'
         : 'Fix not verified yet.'}
-      {resolution.at ? ` · ${resolution.at.slice(0, 16).replace('T', ' ')}` : ''}
+      {resolution.at ? ` · ${formatDateTime(resolution.at)}` : ''}
     </Text>
   </Stack>
 );
 
-export const RootCause = ({ resolution, categories, onSaved }) => {
+export const RootCause = ({ resolution, categories, done = false, onSaved }) => {
   const initial = initialRootCauseDraft(resolution);
   const [causes, setCauses] = useState(null);
   const [choice, setChoice] = useState(initial.choice);
@@ -68,7 +70,7 @@ export const RootCause = ({ resolution, categories, onSaved }) => {
         setCategory((current) => current ?? resolved.category);
       }
     };
-    invoke('getKnownCauses')
+    invoke(INVOKE.GET_KNOWN_CAUSES)
       .then((data) => {
         if (data.error) setError(data.error);
         applyCauses(data.causes ?? []);
@@ -93,22 +95,23 @@ export const RootCause = ({ resolution, categories, onSaved }) => {
     setError(null);
     setSaved(null);
     try {
-      const result = await invoke('confirmRootCause', {
+      const result = await invoke(INVOKE.CONFIRM_ROOT_CAUSE, {
         ...(isNew ? { newCause: { title, category } } : { causeKey: choice }),
         countermeasure: fix,
         verified,
-        markDone,
+        markDone: !done && markDone,
       });
       if (result.error) setError(result.error);
       else {
         setSaved(result);
+        if (result.movedToDone) setMarkDone(false);
         if (result.cause.created) {
           setCauses((list) => [...(list ?? []), result.cause]);
           setChoice(result.cause.key);
           setTitle('');
           setCategory(null);
         }
-        onSaved(result.resolution);
+        onSaved(result.resolution, Boolean(result.movedToDone));
       }
     } catch (err) {
       setError(err.message);
@@ -124,7 +127,7 @@ export const RootCause = ({ resolution, categories, onSaved }) => {
         <CurrentRootCause resolution={resolution} categories={categories} />
       ) : (
         <Text>
-          When this ticket is solved, record what caused it and how it was fixed. The decision gate
+          When this ticket is solved, record what caused it and how it was fixed. The next step
           shows it for the next ticket with the same symptom.
         </Text>
       )}
@@ -139,7 +142,7 @@ export const RootCause = ({ resolution, categories, onSaved }) => {
         />
       </Stack>
       {isNew && (
-        <Inline space="space.150" alignBlock="end" shouldWrap>
+        <>
           <Stack space="space.050">
             <Label labelFor="root-cause-title">New cause</Label>
             <Textfield
@@ -159,7 +162,7 @@ export const RootCause = ({ resolution, categories, onSaved }) => {
               onChange={(option) => option && setCategory(option.value)}
             />
           </Stack>
-        </Inline>
+        </>
       )}
       <Stack space="space.050">
         <Label labelFor="root-cause-fix">Fix</Label>
@@ -176,11 +179,13 @@ export const RootCause = ({ resolution, categories, onSaved }) => {
         isChecked={verified}
         onChange={(e) => setVerified(Boolean(e.target.checked))}
       />
-      <Checkbox
-        label="Also move this ticket to Done"
-        isChecked={markDone}
-        onChange={(e) => setMarkDone(Boolean(e.target.checked))}
-      />
+      {!done && (
+        <Checkbox
+          label="Also move this ticket to Done"
+          isChecked={markDone}
+          onChange={(e) => setMarkDone(Boolean(e.target.checked))}
+        />
+      )}
       {error && <ErrorMessage>{error}</ErrorMessage>}
       {saved && (
         <SectionMessage appearance={saved.warnings.length ? 'warning' : 'success'}>
