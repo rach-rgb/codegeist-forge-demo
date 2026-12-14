@@ -30,7 +30,12 @@ import { formatDateTime } from './format';
  */
 
 /** 판정 기록에 쓰는 짧은 결정 이름 */
-const DECISION_TEXT = { new: 'New ticket', add: 'Joined ticket', hold: 'Wait', normal: 'Normal' };
+const DECISION_TEXT = {
+  new: 'New ticket',
+  add: 'Joined ticket',
+  hold: 'Collect logs',
+  normal: 'Normal',
+};
 const decisionText = (key) => (key ? (DECISION_TEXT[key] ?? key) : '-');
 
 const VerdictSection = ({ verdict, outcomes, onRecorded }) => {

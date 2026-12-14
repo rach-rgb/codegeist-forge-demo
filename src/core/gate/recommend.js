@@ -15,7 +15,7 @@ import { STAGE_STATUS } from '../constant/stages';
 export const DECISION_LABELS = {
   new: 'Open a new ticket',
   add: 'Add to an existing ticket',
-  hold: 'Wait for more logs',
+  hold: 'Collect more logs',
   normal: 'Normal (no ticket needed)',
 };
 export const DECISION_KEYS = Object.keys(DECISION_LABELS);
@@ -51,28 +51,24 @@ export function matchDuplicates(analysis, items = []) {
     .sort((a, b) => Number(exact(b)) - Number(exact(a)));
 }
 
-/** 보류일 때 화면에 보여줄 "더 필요한 로그" 안내 */
+/** 보류일 때 화면에 보여줄 "더 필요한 로그" 체크리스트 (항목마다 모을 것 하나) */
 export function holdHints(analysis) {
-  const hints = [];
-  const missing = analysis.stages
+  const hints = analysis.stages
     .filter((s) => s.status === STAGE_STATUS.MISSING)
-    .map((s) => s.label);
-  if (missing.length)
-    hints.push(
-      `Stages not in the log: ${missing.join(', ')}. Please collect logs covering those stages.`,
-    );
+    .map((s) => `${s.label}: a log that covers this step`);
   const capture = String(analysis.header?.capture ?? '').toLowerCase();
   // Windows 는 요청 모드를 기록하지 않고, 증상 요청은 출처 안내(CAPTURE_HINTS)에 들어 있습니다.
   const pcWindows = isPcWindowsCapture(capture);
   if (!analysis.header?.symptom && !pcWindows)
-    hints.push('Add a symptom (what the user saw) to the header line.');
-  if (!analysis.requestedMode && !pcWindows)
-    hints.push('There is no MODE_REQUEST line (the mode the source asked for).');
+    hints.push('What you saw (the symptom), in one line');
+  if (!analysis.requestedMode && !pcWindows) hints.push('The video mode the source asked for');
   const captureHint = CAPTURE_HINTS[capture];
   if (captureHint) hints.push(captureHint);
   if (analysis.unknownLines?.length)
-    hints.push(`Fix ${analysis.unknownLines.length} unrecognized lines to match the format.`);
-  if (!hints.length) hints.push('Reproduce the same symptom 2-3 more times and collect the logs.');
+    hints.push(
+      `${analysis.unknownLines.length} line(s) that do not match the log format: fix or remove them`,
+    );
+  if (!hints.length) hints.push('The same symptom reproduced 2-3 more times, with a log each time');
   return hints;
 }
 

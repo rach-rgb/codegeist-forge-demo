@@ -12,6 +12,7 @@ import {
   Text,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
+import { CollectChecklist } from './CollectChecklist';
 import { ErrorMessage } from './ErrorMessage';
 import { GateFlow } from './GateFlow';
 import { GateGuide } from './GateGuide';
@@ -87,12 +88,15 @@ export const DecisionGate = ({
   onDecisionChange,
   onEvidenceAdded,
   onGateChanged,
+  children,
 }) => {
   const rec = gate.recommendation;
-  const options = ['new', 'add', 'hold'].map((key) => ({
-    label: `${gate.decisions[key]}${key === rec.decision ? ' (recommended)' : ''}`,
-    value: key,
-  }));
+  const options = ['new', 'add', 'hold']
+    .filter((key) => key !== 'add' || gate.duplicates.items.length > 0)
+    .map((key) => ({
+      label: `${gate.decisions[key]}${key === rec.decision ? ' (recommended)' : ''}`,
+      value: key,
+    }));
 
   return (
     <Stack space="space.150">
@@ -103,37 +107,33 @@ export const DecisionGate = ({
           <Tab>How we decided</Tab>
         </TabList>
         <TabPanel>
-          <GateGuide guide={buildGateGuide(analysis, gate)} />
+          <Stack space="space.150">
+            <GateGuide guide={buildGateGuide(gate)} />
+            <Stack space="space.050">
+              <Text weight="bold">Decision</Text>
+              <Select
+                inputId="gate-decision"
+                options={options}
+                value={options.find((o) => o.value === decision)}
+                onChange={(option) => onDecisionChange(option.value)}
+              />
+            </Stack>
+            {decision === 'add' && (
+              <AddEvidence
+                text={text}
+                gate={gate}
+                onDone={onEvidenceAdded}
+                onGateChanged={onGateChanged}
+              />
+            )}
+            {decision === 'hold' && <CollectChecklist items={gate.holdHints} />}
+            {children}
+          </Stack>
         </TabPanel>
         <TabPanel>
           <GateFlow analysis={analysis} gate={gate} />
         </TabPanel>
       </Tabs>
-      <Stack space="space.050">
-        <Text weight="bold">Decision</Text>
-        <Select
-          inputId="gate-decision"
-          options={options}
-          value={options.find((o) => o.value === decision)}
-          onChange={(option) => onDecisionChange(option.value)}
-        />
-      </Stack>
-      {decision === 'add' && (
-        <AddEvidence
-          text={text}
-          gate={gate}
-          onDone={onEvidenceAdded}
-          onGateChanged={onGateChanged}
-        />
-      )}
-      {decision === 'hold' && (
-        <Stack space="space.050">
-          <Text>Nothing is written to Jira. Logs still needed:</Text>
-          {gate.holdHints.map((hint) => (
-            <Text key={hint}>· {hint}</Text>
-          ))}
-        </Stack>
-      )}
     </Stack>
   );
 };
