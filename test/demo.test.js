@@ -16,9 +16,9 @@ const graph = (data) => ok({ data });
 const edges = (nodes) => ({ edges: nodes.map((node) => ({ node })) });
 
 describe('데모 이력 데이터', () => {
-  it('11건, id 가 겹치지 않고 relates 는 있는 id 만 가리킨다', () => {
+  it('15건, id 가 겹치지 않고 relates 는 있는 id 만 가리킨다', () => {
     const ids = seedIssues().map((i) => i.id);
-    expect(ids).toHaveLength(12);
+    expect(ids).toHaveLength(15);
     expect(new Set(ids).size).toBe(ids.length);
     seedIssues().forEach((i) => i.relates.forEach((r) => expect(ids).toContain(r)));
   });
@@ -63,6 +63,19 @@ describe('데모 이력 데이터', () => {
     ).toBe(true);
     expect(seed('seed-06')).toMatchObject({ summary: summaryOf('edid-fail'), resolved: true });
     expect(seed('seed-09')).toMatchObject({ summary: summaryOf('hpd-storm'), resolved: true });
+  });
+
+  it('PC 로그 샘플(R9)은 같은 요약의 해결 선례와 열린 중복이 있고 소스 팀 몫이다', () => {
+    const analysis = runAnalysis(sampleById('pc-driver-reset').text);
+    const summary = buildSummary(analysis);
+    const seed = (id) => seedIssues().find((i) => i.id === id);
+    expect(seed('seed-13')).toMatchObject({ summary, resolved: true, team: 'source' });
+    expect(seed('seed-15')).toMatchObject({ summary, resolved: false, team: 'source' });
+    expect(seed('seed-13').cause).toBe('gpu-driver-display-reset');
+    const open = seedIssues()
+      .filter((i) => !i.resolved)
+      .map((i) => ({ key: i.id, summary: i.summary }));
+    expect(matchDuplicates(analysis, open).map((i) => i.key)).toEqual(['seed-15']);
   });
 
   it('소스 측 원인(seed-08)은 소스 팀, 나머지는 단계로 팀을 정한다', () => {

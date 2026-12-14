@@ -16,7 +16,7 @@ Zero external egress is declared by default (**Runs on Atlassian** eligible), an
 Only a standard Jira Software project with issue-creation permission is required:
 
 1. Open your Jira project sidebar and click **HDMI Log Analyzer**.
-2. Click **Load demo history** to seed 12 simulated historical HDMI tickets (resolved + open) and 9 known cause tickets so the Decision Gate demonstrates duplicate detection, known causes, past resolution notes, and team routing. It first asks for confirmation, then deletes the demo tickets this app created earlier in the project (labels `hdmi-demo-seed-v2`, `hdmi-demo-sample`; tickets you created yourself are never touched).
+2. Click **Load demo history** to seed 15 simulated historical HDMI tickets (resolved + open) and 10 known cause tickets so the Decision Gate demonstrates duplicate detection, known causes, past resolution notes, and team routing. It first asks for confirmation, then deletes the demo tickets this app created earlier in the project (labels `hdmi-demo-seed-v2`, `hdmi-demo-sample`; tickets you created yourself are never touched).
 3. On the **Try sample** tab choose a symptom (or use **Check my PC**, Windows only), click **Analyze**, follow the Decision Gate, and create the ticket. Then open the created issue and click **HDMI Analysis** once in the app menu next to the issue title to inspect the **Issue Panel** (SVG stage state-machine diagram, reported signal-state check, EDID byte inspection, video mode check, blind-spot hypotheses, validator guardrails, and reproduction verdict buttons).
 
 ### Key Capabilities & Interactive Checks

@@ -54,6 +54,10 @@
     "splitter-hdcp14": {
       "title": "Splitter supports only HDCP 1.4",
       "category": "adapter"
+    },
+    "gpu-driver-display-reset": {
+      "title": "Graphics driver resets the display after waking from sleep",
+      "category": "source-firmware"
     }
   },
   "items": [
@@ -274,6 +278,56 @@
       "symptom": "Laptop-Wren14 → Monitor-Kite27 (fw 1.08) at a second site: the picture flickers and drops to 1080p after waking from sleep",
       "causeText": "Same FRL retraining timing bug in Monitor-Kite27 firmware 1.08, even with a certified cable",
       "fix": "Updated the monitors on site to firmware 1.09. No drops in 15 sleep/resume cycles"
+    },
+    {
+      "id": "seed-13",
+      "rule": "R9",
+      "suffix": "HDMI",
+      "team": "source",
+      "resolved": true,
+      "cause": "gpu-driver-display-reset",
+      "verified": true,
+      "devices": {
+        "source": "Laptop-Wren14",
+        "source_fw": "31.0.101",
+        "sink": "Monitor-Kite27",
+        "sink_fw": "1.09",
+        "customer": "Bluefin Retail"
+      },
+      "symptom": "Laptop-Wren14: no picture after waking from sleep, Windows recorded a display driver reset",
+      "causeText": "The graphics driver reset the display twice after resume and did not restore the output (source-side cause)",
+      "fix": "Updated the graphics driver and turned off fast startup. No resets in 20 sleep/resume cycles"
+    },
+    {
+      "id": "seed-14",
+      "rule": "R9",
+      "suffix": "HDMI",
+      "team": "source",
+      "resolved": true,
+      "relates": ["seed-13"],
+      "cause": "gpu-driver-display-reset",
+      "verified": true,
+      "devices": {
+        "source": "Desktop-Finch",
+        "source_fw": "4.2.7",
+        "sink": "Monitor-Plover32",
+        "sink_fw": "1.15",
+        "customer": "Harbor Hotels"
+      },
+      "symptom": "Desktop-Finch: the screen stays black after the PC wakes up, the event log shows a display driver recovery",
+      "causeText": "Same graphics driver reset after resume on a desktop with a different monitor",
+      "fix": "Rolled back to the previous driver and installed the vendor's fixed release when it came out"
+    },
+    {
+      "id": "seed-15",
+      "rule": "R9",
+      "suffix": "HDMI",
+      "team": "source",
+      "resolved": false,
+      "relates": ["seed-13"],
+      "symptom": "Field report: another Laptop-Wren14 still loses the picture after sleep on driver 31.0.101",
+      "causeText": "Under investigation. Possibly laptops that did not get the updated driver",
+      "fix": "Asking the user for the driver version and the power plan"
     }
   ]
 }
