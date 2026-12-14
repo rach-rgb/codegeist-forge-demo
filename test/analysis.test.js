@@ -410,3 +410,27 @@ describe('R8 요청보다 낮은 모드', () => {
     expect(hitIds(analyzeLog(sample('frl-fallback')))).toEqual(['R4']);
   });
 });
+
+describe('인증 케이블(Ultra High Speed)이면 케이블 교체 대신 다른 점검을 권한다', () => {
+  const withCable = (id, cable) => sample(id).replace(/cable="[^"]*"/, `cable="${cable}"`);
+
+  it('R3: 원인과 재현 단계가 두 번째 인증 케이블·포트로 바뀐다', () => {
+    const plain = analyzeLog(withCable('frl-black', 'High Speed'));
+    const certified = analyzeLog(withCable('frl-black', 'Ultra High Speed'));
+    expect(plain.hits[0].repro[0]).toBe('Retry with a certified Ultra High Speed HDMI cable');
+    expect(certified.hits[0].repro[0]).toBe(
+      'Retry with a second certified Ultra High Speed HDMI cable',
+    );
+    expect(certified.hits[0].causes).toContain('Faulty cable, port or adapter');
+  });
+
+  it('영상 모드 조언이 케이블 등급에 맞춰 달라진다', () => {
+    const advice = (cable) => {
+      const text = withCable('frl-black', cable);
+      return deriveEnrichedAnalysis(analyzeLog(text), text).bandwidth.actionAdvice;
+    };
+    expect(advice('Ultra High Speed')).toMatch('labeled Ultra High Speed');
+    expect(advice('High Speed')).toMatch('High Speed, which is not rated');
+    expect(advice('No label or not sure')).toMatch('Try a certified Ultra High Speed');
+  });
+});

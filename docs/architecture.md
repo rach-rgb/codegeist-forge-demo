@@ -94,7 +94,7 @@ tools/pc-report/        Forge 번들 밖의 Windows PowerShell 스크립트. PC�
 
 | 파일                              | 담는 값                                                                                                                                                                                   |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `core/constant/stages.js`         | 단계 id(`STAGE`), 이름, 상태 값(`STAGE_STATUS`), 상태 문구(`STATUS_TEXT`), 로그 출처(`CAPTURE`: 머리줄 `# capture=`)별로 볼 수 있는 단계와 보류 안내, 신호 점검 근거 수준(`SIGNAL_BASIS`) |
+| `core/constant/stages.js`         | 단계 id(`STAGE`), 이름, 상태 값(`STAGE_STATUS`), 상태 문구(`STATUS_TEXT`), 로그 출처(`CAPTURE`: 머리줄 `# capture=`)별로 볼 수 있는 단계와 보류 안내, 신호 점검 근거 수준(`SIGNAL_BASIS`), 신호 선 이름(`SIGNAL_NAMES`) |
 | `core/constant/rules.js`          | 규칙 id(`RULE_ID`), 우선순위(`PRIORITY`)와 순서, HPD 폭주·EDID 대기 기준값                                                                                                                |
 | `core/constant/verdict.js`        | 분석 판정 값(`VERDICT`)                                                                                                                                                                   |
 | `core/constant/labels.js`         | 사례 티켓 공통 라벨(`BASE_LABELS`)과 단계·규칙 라벨 만드는 함수                                                                                                                           |
@@ -103,7 +103,7 @@ tools/pc-report/        Forge 번들 밖의 Windows PowerShell 스크립트. PC�
 | `core/constant/outcomes.js`       | 재현 결과 키(`OUTCOME`)와 이름                                                                                                                                                            |
 | `core/constant/hdmi.js`           | HDMI 1.4/2.0 한도, FRL 표(코드·이름·Gbps 한 목록), 기본 모드, 기본 CEC 주소                                                                                                               |
 | `core/constant/adapters.js`       | 어댑터 종류(`ADAPTER_KINDS`)와 id. 로그 헤더 `adapter=` 에는 id 를 적음                                                                                                                   |
-| `core/constant/hardware.js`       | 케이블·발생 빈도·발생 시점 선택값, 선택 안 함(`AUTO`), 고객사 입력 한도, 케이블 판정 상태                                                                                                 |
+| `core/constant/hardware.js`       | 케이블·발생 빈도·발생 시점 선택값, 선택 안 함(`AUTO`), 고객사 입력 한도, 케이블 판정 상태, 인증 케이블 여부(`isCertifiedCable`)                                                                                                 |
 | `core/constant/knowledge.js`      | 원인 티켓·원인 확정 라벨, 원인 티켓 요약 표식, 원인 분류 키와 이름, 기기 정보 일치 이름                                                                                                   |
 | `core/constant/headers.js`        | 머리줄 키 이름. 키 순서가 곧 화면 표시 순서                                                                                                                                               |
 | `core/constant/cases.js`          | Jira 상태 카테고리 키, 상태 이름을 모를 때의 문구                                                                                                                                         |
@@ -123,7 +123,7 @@ tools/pc-report/        Forge 번들 밖의 Windows PowerShell 스크립트. PC�
 
 프로젝트 페이지의 1단계(로그 입력)는 케이블 등급·길이·어댑터·발생 빈도·발생 시점 선택과 고객사 이름 입력(`HardwareContextPicker`)을 함께 받고, 분석은 선택값이 반영된 로그로 실행합니다. 2단계는 원인과 다음 할 일(규칙의 `userText`), 연결 단계 그림, 문제가 처음 나타난 로그 한 줄을 보여 주고, Show report 를 누르면 로그에서 확인한 내용, 디스플레이 정보, 재현 방법이 나옵니다. 맨 위 `ExpertModeToggle`(Expert mode, 기본 켜짐)은 단계 이름과 Report 의 표기를 바꿉니다. 켜면 기술 단계 이름, 일치한 규칙 제목, 근거 로그 줄, 실패 코드, 신호 표의 수치가 보이고, 끄면 쉬운 단계 이름, 쉬운 말과 로그 줄 번호만 보입니다. 이슈 패널은 항상 켜짐입니다.
 
-**같은 화면을 두 번 구현하지 않습니다.** 분석 결과는 `AnalysisView`, 단계 그림은 `StageDiagram`, 에러 박스는 `ErrorMessage` 한 곳에만 있고, 단계 상태 문구는 `core/analysis/ticket.js` 의 `STATUS_TEXT`, 색은 `core/analysis/diagramSvg.js` 의 `STATUS_PALETTE` 에서만 가져옵니다. 새 화면을 만들기 전에 아래 표에 이미 있는지 확인합니다.
+**같은 화면을 두 번 구현하지 않습니다.** 분석 결과는 `AnalysisView`, 단계 그림은 `StageDiagram`, 에러 박스는 `ErrorMessage` 한 곳에만 있고, 단계 상태 문구는 `core/constant/stages.js` 의 `STATUS_TEXT`, 색은 `core/constant/diagramPalette.js` 의 `STATUS_PALETTE` 에서만 가져옵니다. 새 화면을 만들기 전에 아래 표에 이미 있는지 확인합니다.
 
 | 파일                        | 역할                                                                                                                                                                                                                                                                                                                                  | 부르는 리졸버                                              | 렌더하는 곳                   |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ----------------------------- |
