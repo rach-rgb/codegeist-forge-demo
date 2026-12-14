@@ -4,127 +4,126 @@ Codegeist 2026 제출용 데모 영상(YouTube 공개, 5분 미만, 영어 나�
 
 ## 목표와 원칙
 
-- 길이는 **4분 30초 목표, 4분 50초 상한**입니다. 5분을 넘으면 심사 대상에서 빠질 수 있으므로 여유를 둡니다.
+- 길이는 **4분 30초 목표, 4분 45초 상한**입니다. 5분을 넘으면 심사 대상에서 빠질 수 있으므로 여유를 둡니다.
+- **핵심 서사**: "재현 레시피 없는 티켓 → 지원팀과 엔지니어의 왕복 → No Trouble Found(NTF)로 끝나는 비용"을 증거 기반 티켓으로 줄입니다. 첫 25초에 이 문제를 말하고, 마지막까지 "증거 → 맥락 확인 → 사람이 확정"으로 돌아옵니다.
+- **핵심 구간 90초**는 분석 → 다음 단계(판정 게이트) → 티켓 발행입니다. 여기에 시간을 가장 많이 씁니다. 부가 기능(EDID 바이트 분해, 보고서 상세, 핀 점검 표)은 영상에서 줄이고 README에 남깁니다.
 - 심사 항목(각 20%)을 한 번씩 분명히 보여 줍니다.
-  - **기술 구현**: 하드코딩 없이 입력 로그를 서버에서 분석하고, 같은 로그라도 입력이 바뀌면 결과가 달라지는 것(Random log, 내 장치 EDID)을 보여 줍니다.
-  - **디자인**: 단계 다이어그램, 판정 게이트, 이슈 패널을 깨끗한 화면으로 보여 줍니다.
-  - **임팩트**: "No Trouble Found" 재현 실패와 중복 티켓이라는 실제 문제를 첫 30초에 말합니다.
-  - **혁신성**: 분석 결과를 바로 티켓으로 만들지 않고 사람이 확인하는 판정 게이트, 인용·인과 검증기를 강조합니다.
+  - **기술 구현**: 입력 로그를 서버에서 분석하고, 입력이 바뀌면 결과가 달라지는 것(내 PC 보고서, 편집한 샘플)을 보여 줍니다. 장면 3의 실제 PC 보고서가 하드코딩 경로가 아님을 보이는 증거입니다.
+  - **디자인**: 분석 요약, 연결 단계 그림, 다음 단계 탭, 이슈 패널을 깨끗한 화면으로 보여 줍니다.
+  - **임팩트**: NTF 반품·재방문 비용과 중복 티켓이라는 실제 문제를 첫 30초에 말합니다.
+  - **혁신성**: 분석 결과를 바로 티켓으로 만들지 않고 사람이 확인하는 판정 게이트, 근거 줄 검증(Guardrail)을 강조합니다.
   - **프레젠테이션**: 한 줄 문제 → 시연 → 한 줄 결론 순서로 구성하고, 화면 전환마다 자막을 둡니다.
-- 보너스 카테고리: **Teamwork Graph**(판정 게이트의 담당 팀 추천과 맥락), **Rovo 에이전트**와 **MCP**(`rovo:agent`, `rovo:mcp`)를 각각 한 장면 이상 보여 줍니다.
-- 데모 로그가 가상(Simulated)임은 숨기지 않고 한 번 말합니다. 실제 장치 시연은 "Test your own device" 장면에서 보여 줍니다.
-- 개발 용어(키, 규칙 id, JSON)는 화면에도 나레이션에도 넣지 않습니다. 단, 규칙 번호(R4 등)는 앱 화면에 보이는 그대로는 괜찮습니다.
+- 보너스 카테고리: **Teamwork Graph**(다음 단계의 중복·원인·담당 팀·담당자 추천), **Rovo 에이전트**와 **MCP**(`rovo:agent`, `rovo:mcp`)를 각각 한 장면 이상 보여 줍니다.
+- 샘플 로그는 가상(Simulated)이며 화면에도 그렇게 표시됩니다. 영상에서 한 번 말합니다. 실제 데이터는 "Check my PC" 보고서(내 PC, 내 모니터)로 보여 줍니다.
+- 개발 용어(키, 규칙 id, JSON)는 화면에도 나레이션에도 넣지 않습니다. 화면에 보이는 규칙 번호는 그대로 둡니다.
 
 ## 시간 배분
 
-| 장면 | 내용                          | 시간      | 누적 |
-| ---- | ----------------------------- | --------- | ---- |
-| 1    | 문제와 한 줄 소개             | 0:00–0:25 | 0:25 |
-| 2    | 데모 이력 불러오기            | 0:25–0:45 | 0:45 |
-| 3    | 로그 입력과 분석              | 0:45–1:25 | 1:25 |
-| 4    | 판정 게이트 (Teamwork Graph)  | 1:25–2:15 | 2:15 |
-| 5    | 티켓 발행과 Case Confirmation | 2:15–2:40 | 2:40 |
-| 6    | 이슈 패널                     | 2:40–3:20 | 3:20 |
-| 7    | 원인 확정과 알려진 원인       | 3:20–3:45 | 3:45 |
-| 8    | 인과 검증기 (Guardrail)       | 3:45–4:00 | 4:00 |
-| 9    | 내 장치로 해 보기             | 4:00–4:15 | 4:15 |
-| 10   | Rovo 에이전트와 MCP           | 4:15–4:40 | 4:40 |
-| 11   | 마무리                        | 4:40–4:50 | 4:50 |
+| 장면 | 내용                              | 시간      | 누적 |
+| ---- | --------------------------------- | --------- | ---- |
+| 1    | 문제 (NTF)                        | 0:00–0:25 | 0:25 |
+| 2    | 한 줄 소개와 준비된 데모 이력     | 0:25–0:45 | 0:45 |
+| 3    | Check my PC: 내 PC 보고서         | 0:45–1:15 | 1:15 |
+| 4    | 샘플 로그 분석                    | 1:15–1:50 | 1:50 |
+| 5    | 다음 단계 (Teamwork Graph) — 핵심 | 1:50–2:40 | 2:40 |
+| 6    | 티켓 발행과 Case Confirmation     | 2:40–3:10 | 3:10 |
+| 7    | 이슈 패널, 원인 확정, Impact      | 3:10–3:45 | 3:45 |
+| 8    | Rovo 에이전트와 MCP, 근거 줄 검증 | 3:45–4:20 | 4:20 |
+| 9    | 마무리                            | 4:20–4:30 | 4:30 |
 
 ## 장면별 스크립트
 
-### 장면 1. 문제와 소개 (0:00–0:25)
+### 장면 1. 문제 (0:00–0:25)
 
-- 화면: 제목 카드(앱 이름, "Codegeist 2026"), 이어서 Jira 프로젝트 사이드바에서 **HDMI Log Analyzer** 클릭.
+- 화면: 모호한 티켓 예시("screen flickers after sleep")와 댓글 왕복(로그 없음, EDID 없음, 케이블 정보 없음). 마지막에 "No Trouble Found" 자막.
 - 나레이션:
-  > "A flickering screen, a black display after a cable swap. Support sends a raw HDMI log, and engineering says: no trouble found, can't reproduce. HDMI Log Analyzer turns that log into evidence, checks what your team already knows through Teamwork Graph, and lets a human confirm before anything is written to Jira."
+  > "A customer says the screen flickers. Support has no log, no EDID, no cable information. Engineers ask back, the case bounces, and it often ends as No Trouble Found."
 
-### 장면 2. 데모 이력 불러오기 (0:25–0:45)
+### 장면 2. 한 줄 소개와 준비된 데모 이력 (0:25–0:45)
 
-- 화면: 프로젝트 페이지의 **Demo history** → **Load demo history** 클릭, 확인 문구가 나오면 승인. 완료 메시지(`Created N demo ticket(s)`)를 잠깐 보여 줌. 시연 중 대기 시간이 길면 영상에서 컷 편집으로 줄입니다.
+- 화면: 앱 소개 그림(`docs/overview/overview.png`) 5초, 이어서 Jira 프로젝트 사이드바에서 **HDMI Log Analyzer** 클릭. 프로젝트 페이지 상단의 **Demo history** 안내를 보여 주되, **Load demo history**는 녹화 전에 이미 실행해 둡니다(실행·삭제 대기는 영상에 넣지 않음).
 - 나레이션:
-  > "To make the demo judge-friendly, one click seeds twelve past tickets and nine known causes, all marked as simulated. They are real Jira issues, assigned to real team members, so the next steps use real context."
+  > "HDMI Log Analyzer turns raw handshake logs and display data into an evidence-backed Jira ticket, checked against past cases before anything is written. For this demo, the project already holds simulated past tickets and known causes, assigned to real team members."
 
-### 장면 3. 로그 입력과 분석 (0:45–1:25)
+### 장면 3. Check my PC: 내 PC 보고서 (0:45–1:15)
 
-- 화면: **Log input**에서 `Black screen after FRL failure` 선택 → **Analyze**. 분석 결과를 위에서 아래로 천천히 스크롤: 처음에 보이는 **Summary**, **Connection steps**(HPD → EDID → Link → HDCP → Video), **Possible causes**. 이어서 **Show details**를 눌러 EDID 디코딩, 대역폭 호환 검사, 5줄 재현 레시피를 펼쳐 보여 줌(기본은 접혀 있음).
-- 이어서 **Random log**를 고르고 문제 유형과 시드를 바꿔 다른 로그가 생성되는 모습을 3초 보여 줌(하드코딩 아님을 보이는 컷).
+- 화면: **Log input**의 **Check my PC** 탭에서 스크립트 내려받기와 실행 명령 안내를 보여 줌(**Is this command safe?** 문구도 잠깐). PowerShell 실행 후 클립보드에 복사된 보고서를 **Log**에 붙여 넣고 **Analyze**. PC 모델, GPU와 드라이버, 연결된 모니터 이름·현재 영상 모드와 EDID(일련번호 제거됨), 화면 확인 결과를 보여 줌.
+- 이 보고서에는 연결 단계 대부분이 "not visible"로 표시됩니다(Windows가 기록하지 않음). 가짜 값으로 채우지 않는다는 점을 한 문장으로 강조합니다.
 - 나레이션:
-  > "The analysis is a deterministic state machine plus rules. It reads link training, EDID bytes and bandwidth, and tells us this failure happens at the Link stage, not in the cable alone. Every claim cites log lines. Change the seed and the log changes, so nothing here is a canned path."
+  > "This is my own PC and my own monitor. One command reads the model, the GPU driver and the display's EDID, with the serial number removed. Windows does not record link training or HDCP, so the app marks those steps as not visible instead of guessing."
+- 주의: 현재 데모 이력에는 PC 로그(R9)에 맞는 과거 사례가 없어 다음 단계가 비어 보입니다. 이 장면은 분석 결과까지만 보이고 장면 4로 넘어갑니다.
 
-### 장면 4. 판정 게이트 (1:25–2:15)
+### 장면 4. 샘플 로그 분석 (1:15–1:50)
 
-- 화면: **Decision Gate** 영역. 추천 문구(`Recommended: …`), 열린 중복 티켓, 해결 이력(같은 단계에서 누가 어떻게 고쳤는지), **Known causes**(수정안, 영향 모델, 펌웨어 편중), 추천 담당 팀. **Decision** 선택지 3개(`File a new ticket`, `Add evidence to an existing ticket`, `Hold (request more logs)`)를 커서로 짚음. 정상 로그(`Normal`)이면 판정 게이트가 열리지 않으므로 이 장면에는 쓰지 않음. 추천 담당 팀 아래의 **Recommended assignee**도 함께 짚음.
+- 화면: **Try sample** 탭에서 증상 `No picture on TV via soundbar after switching to 4K120`(또는 FRL 학습 실패 샘플)을 고르고 **Analyze**. **2. Analysis**의 요약(원인 후보와 할 일), 연결 단계 그림(HPD → EDID → Link → HDCP → Video)과 첫 실패 로그 줄을 보여 줌. **Show report**는 한 번만 눌러 **What the log shows**와 **How to reproduce**(5줄 재현 레시피)를 3~4초 훑음.
 - 나레이션:
-  > "Before writing anything, the Decision Gate asks Teamwork Graph what already exists: open duplicates, past resolutions at the same stage, known causes with their verified fixes, and which team and which person resolved similar issues. If Teamwork Graph is unavailable it falls back to search. The app recommends, but the human decides."
-- 이 장면에서 반드시 **Teamwork Graph**라는 말을 두 번 이상 합니다(보너스 심사).
+  > "Rules, not guesses. The result points to the step where it fails and the log line behind it, and every claim cites a line. Causes stay candidates. At the bottom, a five-line reproduction recipe the lab can follow."
+- 이 장면에서 "Simulated"(가상 로그)임을 한 번 말합니다.
 
-### 장면 5. 티켓 발행 (2:15–2:40)
+### 장면 5. 다음 단계 (1:50–2:40) — 핵심
 
-- 화면: **File a new ticket** 선택 → 발행. 발행 전 **Ticket preview**에서 자동 배정 선택창을 잠깐 보여 줌. 발행 직후 프로젝트 페이지 아래에 나타나는 **Case Confirmation** 카드(재현 레시피, 연결된 하드웨어 구성)를 보여 준 뒤, 생성된 이슈로 이동해 요약, 우선순위, 본문(Description)에 들어간 근거·대역폭·재현 레시피를 보여 줌. 같은 로그로 **Add evidence to an existing ticket**을 하면 중복 티켓 대신 근거 코멘트가 붙는 것도 한 문장으로 언급(코멘트는 이때만 추가됨).
+- 화면: **3. Next step**의 **What to do** 탭: 검증된 수정안이 있으면 그것, 없으면 담당 안내. 이어서 **Decision** 선택지(`File a new ticket`, `Add evidence to an existing ticket`, 정보가 부족하면 `Collect more logs`)를 짚음. **How we decided** 탭으로 전환해 로그 → 비슷한 티켓 → 알려진 원인 → 해결한 사람과 담당 팀으로 이어지는 그림과 근거 티켓 링크를 보여 줌. 열린 중복 티켓이 있는 로그면 `Add evidence` 선택지가 나타나는 것을 한 문장으로 언급.
 - 나레이션:
-  > "The ticket arrives with its evidence, a priority, and a five-line reproduction recipe, so the lab can't say it couldn't reproduce it. The server re-analyzes the log itself, and a validator blocks unsupported claims before they reach Jira."
+  > "Before creating anything, the app asks Teamwork Graph: is this a duplicate, what fixed it last time, and who should own it? The answer comes with the tickets behind it, so the human can check. If Teamwork Graph is unavailable, it falls back to search. The app recommends. The human decides."
+- 보너스 심사를 위해 **Teamwork Graph**라는 말을 두 번 이상 합니다.
+- 녹화에 쓰는 로그는 판정 게이트에 중복·알려진 원인·담당 팀이 실제로 나오는 것으로 미리 골라 둡니다.
 
-### 장면 6. 이슈 패널 (2:40–3:20)
+### 장면 6. 티켓 발행 (2:40–3:10)
 
-- 화면: 이슈 제목 옆 앱 메뉴에서 **HDMI Analysis** 클릭(새 이슈에서는 한 번 눌러야 열림 — 미리 한 번 열어 둔 상태로 녹화하지 않도록 주의). 단계 다이어그램, 핀 단위 점검, EDID 바이트 분해, 영상 모드 점검, 원본 로그, 판정 기록, Verdict 버튼(**Confirmed / Rejected / Needs more data**) 클릭.
-- 데모 이력 티켓 중 분석이 없는 이슈를 열어 **Load sample analysis into this issue** 버튼을 한 번 보여 주고, 막다른 길이 없음을 말합니다.
+- 화면: **File a new ticket** 선택 → **4. Ticket preview**(Summary, Priority, **Assignee**에 추천 담당자가 미리 선택됨, Labels, 티켓 본문에 들어갈 내용) → **Create Jira ticket**. 발행 직후 프로젝트 페이지 아래에 나타나는 **Case Confirmation** 카드(연결된 하드웨어 구성, 재현 레시피)를 보여 준 뒤, 생성된 이슈로 이동해 담당자와 본문(Description)을 보여 줌.
 - 나레이션:
-  > "Back in the issue, the same analysis lives next to the ticket. Engineers can inspect pins, EDID bytes and the video mode, then record whether the reproduction was confirmed. Those verdicts build the history the gate learns from."
+  > "The ticket arrives with its evidence, a priority, a recommended assignee and the five-line reproduction recipe, so support can hand it over without a round trip. The server analyzes the log again before writing, and a validator blocks claims that cite lines that do not exist."
 
-### 장면 7. 원인 확정과 알려진 원인 (3:20–3:45)
+### 장면 7. 이슈 패널, 원인 확정, Impact (3:10–3:45)
 
-- 화면: 패널의 **Root cause**에서 알려진 원인 티켓을 고르거나 새로 만들고 수정안과 검증 여부를 입력하고, 필요하면 **Also move this ticket to Done**를 체크 → 저장. 원인 티켓과 사례 티켓이 이슈 링크로 이어진 것을 보여 주고, 원인 티켓을 열어 **Impact** 현황(연결 티켓·미해결 수·해결 수·검증된 수정 수)을 3초 보여 줌. 이어서 프로젝트 페이지로 돌아가 같은 계열 로그를 다시 분석하면 Known causes 순위와 "같은 싱크 모델·펌웨어" 경고가 나오는 것을 보여 줌.
+- 화면: 이슈 제목 옆 앱 메뉴에서 **HDMI Analysis** 클릭(새 이슈는 한 번 눌러야 열립니다). 저장된 분석과 **Decision record**를 훑고, **Reproduction outcome (verdict)** 버튼으로 재현 결과를 기록. 이어서 **Root cause**에서 알려진 원인을 고르거나 새로 만들고 수정안을 입력, **Fix verified: the symptom no longer reproduces**와 **Also move this ticket to Done**를 체크 → 저장. 원인 티켓의 패널에서 **Impact**(연결 티켓 수, 미해결·해결·검증된 수정, 영향 모델·펌웨어·고객사)를 3초 보여 줌.
 - 나레이션:
-  > "Confirming a root cause links the case to a known cause with the fix. Next time a similar log comes in, the gate ranks that cause first and warns when the same display model and firmware show up again. Cases and causes are plain Jira links, so Teamwork Graph and Rovo see the same relationships."
+  > "Back in the issue, the analysis lives next to the ticket. When engineers confirm a root cause, it links to a known cause with its fix, and the impact view shows how many tickets, models and firmware it touches. Next time a similar log arrives, the gate ranks that cause first."
 
-### 장면 8. 인과 검증기 (3:45–4:00)
+### 장면 8. Rovo 에이전트와 MCP (3:45–4:20)
 
-- 화면: 분석 화면에서 **Show details**를 펼친 뒤 **Evidence check** 섹션의 **Test an unsupported claim** 클릭 → 존재하지 않는 줄 인용(`L99`)과 과장 표현("proves that", "100% confirmed")이 차단되는 결과.
+- 화면: Rovo 채팅에서 **HDMI Evidence Agent**를 열고 로그를 붙여 넣어 한 번 질문 → 분석과 관련 티켓, 추천 담당자 응답. 쓰기는 사용자가 동의한 뒤에만 실행됨을 한 문장으로 언급. 이어서 IDE 등 외부 MCP 클라이언트에서 `analyze-hdmi-log`를 호출하는 화면을 5~8초 보여 줌. Rovo가 꺼진 사이트에서도 앱 단독으로 동작함을 언급.
 - 나레이션:
-  > "Trust matters more than fluency. A claim that cites a line that doesn't exist, or says 'proves that', is blocked by the validator."
+  > "The same analysis and the same guardrails answer in Rovo chat, and through read-only MCP tools in an IDE. A claim that cites a missing log line, or says 'proves that', is blocked before it reaches Jira."
+- 근거 줄 검증(차단 예시)은 화면의 버튼이 아니라 Rovo/MCP 응답으로 보여 줍니다. 녹화 전에 차단 문구가 응답에 실제로 나오는지 확인하고, 안 나오면 나레이션 한 문장으로만 처리합니다.
 
-### 장면 9. 내 장치로 해 보기 (4:00–4:15)
+### 장면 9. 마무리 (4:20–4:30)
 
-- 화면: **Log input**에서 **Read the EDID of a connected display**를 눌러 장치 도우미(1줄 읽기 전용 PowerShell / Linux 명령)를 펼침. 터미널에서 실행해 얻은 EDID hex를 로그 맨 위에 `# edid=<hex>` 한 줄로 붙여 넣고 EDID 능력 확인 결과(모델명, TMDS 클럭, HDR, VRR, 맞는 영상 모드)를 보여 줌. 개인정보가 보이지 않도록 모니터 일련번호는 가림.
+- 화면: 앱 이름과 설치 링크, 3클릭 테스트 경로(**HDMI Log Analyzer** → **Load demo history** → **Analyze**).
 - 나레이션:
-  > "It also works on your own hardware. One read-only command extracts the EDID of your connected display, and you can check what it truly supports in seconds."
+  > "No external servers, no hardware analyzer, no unverified guesses. Evidence first, human confirmed, built on Forge. Install it in three clicks."
 
-### 장면 10. Rovo 에이전트와 MCP (4:15–4:40)
+## 데모 환경 준비
 
-- 화면: Rovo 채팅에서 **HDMI Evidence Agent**를 열고 로그를 붙여 넣어 분석 → 관련 티켓 확인 → "create a ticket" 요청 시 동의 후 생성(또는 게이트 링크 안내). 이어서 외부 MCP 클라이언트(IDE)에서 `analyze-hdmi-log`를 호출하는 화면을 5~8초 보여 줌. Rovo가 꺼진 사이트에서도 앱 단독으로 동작함을 한 문장으로 언급.
-- 나레이션:
-  > "The same analysis and guardrails are available to the Rovo agent in chat and, read-only, to external tools through MCP, so engineers can triage from wherever they work."
+프로젝트 파일의 `skills/hdmi-demo-environment-setup/SKILL.md` 절차를 따릅니다(저장소에는 두지 않음). 요약:
 
-### 장면 11. 마무리 (4:40–4:50)
-
-- 화면: 앱 이름과 설치 링크 / 저장소 주소 카드.
-- 나레이션:
-  > "No external servers, no hardware analyzer, and no unverified guesses. HDMI Log Analyzer: evidence first, human confirmed, built on Forge."
+- 사이트: `one-atlas-kjct.atlassian.net`. 녹화는 팀 관리 프로젝트 **DP**(Demo Project) 기준입니다. 기존 프로젝트 HT에는 사용자 계정에 이슈 삭제 권한이 없어 오래된 데모 티켓 21건이 남아 있습니다. HT에서는 **Load demo history**가 거부되므로 쓰지 않습니다.
+- 팀 3개가 DP에 **기여하는 팀**으로 연결돼 있어야 담당 팀·담당자 추천이 나옵니다: Display Link Team(Ada Isadora, Max Taylor, Kevin Campbell), Display Firmware Team(Cassi Owens, Emma Paris, Ryan Lee), Source Platform Team(Jennifer Evans, Mitch Davis, Alana Grant).
+- **Load demo history**를 한 번 실행해 과거 티켓 12건과 알려진 원인 9건을 만듭니다. 기대 결과: 11건이 Done, 팀원별 배정, 열린 R4 티켓 1건(중복 시연용).
+- 남은 점검: 시드 이력에 R9(PC 드라이버 복구) 사례가 없어 Check my PC 보고서와 `pc-driver-reset` 샘플은 다음 단계가 비어 보입니다. 시드를 추가하기 전까지 장면 3은 분석 결과까지만 보여 줍니다.
 
 ## 녹화 체크리스트
 
 ### 사전 준비
 
-- [ ] 공용 데모 사이트(`one-atlas-kjct.atlassian.net`, development 환경)에 최신 `main` 을 배포하고 `forge install --upgrade` 로 scope 를 반영했다. 사이트 만료일(2027-03-05) 전에 녹화한다.
-- [ ] 프로젝트에 Atlassian 팀(Link / Firmware 담당)이 **기여하는 팀**으로 연결돼 있고 팀원이 있다(없으면 담당 팀 추천이 비어 보임).
-- [ ] 녹화용 깨끗한 상태로 시작한다: 데모 이력을 한 번 지우고(**Load demo history** 의 확인 단계에서 삭제됨) 장면 2부터 새로 불러온다.
-- [ ] 장면 6·7에 쓸 이슈를 미리 정해 두되, 패널을 미리 열어 두지 않는다(새 이슈 첫 열림 동작을 그대로 보이기 위해).
-- [ ] Rovo 가 켜진 사이트인지 확인하고, 에이전트와 MCP 호출을 한 번 연습한다.
-- [ ] 장면 9용 EDID hex 를 미리 뽑아 두고 일련번호 등 개인 식별 값이 없는지 확인한다.
+- [ ] 최신 `main` 을 배포하고 `forge install --upgrade` 로 scope 를 반영했다. 사이트 만료일(2027-03-05) 전에 녹화한다.
+- [ ] 위 "데모 환경 준비"를 마쳤다(DP 프로젝트, 팀 연결, 데모 이력).
+- [ ] 장면 5에서 쓸 로그로 미리 분석해, 중복·알려진 원인·담당 팀·담당자가 실제로 나오는지 확인했다. 장면 6·7에 쓸 이슈를 정하고, 패널은 미리 열어 두지 않는다.
+- [ ] 장면 3: Windows PC에서 **Check my PC** 보고서를 미리 한 번 실행해 두고, 모니터 이름 외에 개인 식별 값이 없는지 확인했다.
+- [ ] 장면 8: Rovo가 켜진 사이트인지, 에이전트와 MCP 호출이 실제로 되는지 한 번 연습했다. 쓰기 동작이 막히면(`ROVO_WRITE_ENABLED=false`) 읽기 전용 흐름만 보여 준다.
 - [ ] 알림, 북마크 바, 개인 이메일, 다른 탭이 화면에 나오지 않게 한다. 새 브라우저 프로필을 쓴다.
 
 ### 녹화 설정
 
 - [ ] 해상도 1920×1080, 브라우저 확대 110~125%, 영어 UI, 30fps 이상.
-- [ ] 마이크 테스트 후 나레이션은 따로 녹음해 합친다(실수 편집이 쉬움). 원어민이 아니면 자막을 함께 넣는다.
+- [ ] 마이크 테스트 후 나레이션은 따로 녹음해 합친다(실수 편집이 쉬움). 영어 자막을 함께 넣는다.
 - [ ] 클릭 위치를 알 수 있게 커서 강조를 켠다.
-- [ ] 로딩이 5초를 넘는 구간(데모 이력 불러오기 등)은 컷 편집한다.
+- [ ] 로딩이 5초를 넘는 구간은 컷 편집한다.
 
 ### 편집·업로드
 
-- [ ] 최종 길이가 **4:50 이하**다(5:00 미만 필수).
-- [ ] "Simulated" 데이터임을 한 번 말했다.
+- [ ] 최종 길이가 **4:45 이하**다(5:00 미만 필수).
+- [ ] "Simulated" 샘플임을 한 번 말했고, 실제 PC 보고서를 한 번 보여 줬다.
 - [ ] 보너스 대상 말(Teamwork Graph, Rovo, MCP)이 나레이션에 들어갔다.
 - [ ] 영어 자막(SRT)을 올렸다.
 - [ ] YouTube **공개(Public)** 로 올리고, 로그아웃한 브라우저에서 재생되는지 확인했다.
@@ -132,5 +131,5 @@ Codegeist 2026 제출용 데모 영상(YouTube 공개, 5분 미만, 영어 나�
 
 ## 열린 항목
 
-- Rovo 에이전트 장면(장면 10)은 사이트의 Rovo 설정에 따라 쓰기 동작이 막힐 수 있습니다(`ROVO_WRITE_ENABLED=false` 이면 게이트 링크만 안내). 녹화 전에 실제 동작을 확인하고, 막히면 읽기 전용 흐름만 보여 줍니다.
-- 장면별 시간은 연습 녹화 뒤 다듬습니다. 넘치면 장면 8·9를 먼저 줄입니다.
+- Check my PC 보고서는 규칙에 맞지 않으면 새 티켓을 만들 수 없고 다음 단계가 비어 보일 수 있습니다. 이 영상에서는 장면 3을 분석 결과까지만 쓰고 티켓 발행은 샘플 로그로 보여 줍니다.
+- 장면별 시간은 연습 녹화 뒤 다듬습니다. 넘치면 장면 7의 verdict와 장면 4의 보고서를 먼저 줄입니다.
