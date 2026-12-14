@@ -58,7 +58,7 @@ function buildConfirmationPayload({
 
 const App = () => {
   const [samples, setSamples] = useState([]);
-  const [tab, setTab] = useState(LOG_TABS.PC);
+  const [tab, setTab] = useState(LOG_TABS.SAMPLE);
   // 탭마다 글을 따로 두어, 탭을 오가도 붙여넣은 PC 리포트가 남습니다.
   const [pcText, setPcText] = useState('');
   const [sampleText, setSampleText] = useState('');
