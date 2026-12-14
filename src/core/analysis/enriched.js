@@ -1,3 +1,4 @@
+import { ruleById } from './rules';
 import { buildLabReproRecipe, evaluateBandwidthAndCompatibility } from './bandwidthMatrix';
 import { validateReport } from './causalValidator';
 import { extractEdidFromEvents } from './edid';
@@ -6,10 +7,13 @@ import { parseLog } from './parser';
 import { derivePinAndSignalCheck, deriveTopologyAndCable } from './signalTelemetry';
 import { isFail, isHpdHigh, stageLabel } from './stages';
 
+/** Longest unbroken value shown from a log line */
+const SHOWN_VALUE_CHARS = 32;
+
 /** 실패 직전의 계기로 보는 이벤트 → 문구 (가까운 계기 하나를 고릅니다) */
 const TRIGGER_LABELS = {
   RESUME: 'resume from sleep',
-  HPD: 'hot-plug',
+  HPD: 'display connected',
   MODE_REQUEST: 'mode request',
 };
 
@@ -51,15 +55,6 @@ export function locateFirstFailure(hits = [], events = [], totalLines = 0) {
   };
 }
 
-/** 오류 위치 한 줄 문구 (화면·티켓 공용). 위치가 없으면 null */
-export function errorLocationText(location) {
-  if (!location) return null;
-  const since = location.trigger
-    ? `, ${location.trigger.seconds} s after the ${location.trigger.label} on line ${location.trigger.line}`
-    : '';
-  return `First failure: line ${location.line} of ${location.totalLines} (${location.time}${since}) · ${location.stageLabel} stage`;
-}
-
 /**
  * 분석 결과에 연결 구성·핀 점검·대역폭 판정·재현 레시피를 덧붙입니다. 순수 함수입니다.
  * 화면(AnalysisView), Jira 티켓 본문(ticket.js), Rovo/MCP 응답(solution.js)이 같은 값을 씁니다.
@@ -83,6 +78,7 @@ export function deriveEnrichedAnalysis(analysis = {}, rawText = '') {
     analysis,
     events: parsed.events,
     edid,
+    header: mergedHeader,
   });
   const reproRecipe = buildLabReproRecipe({
     analysis,
@@ -91,6 +87,8 @@ export function deriveEnrichedAnalysis(analysis = {}, rawText = '') {
     topology,
     bandwidth,
     edid,
+    errorLocation: locateFirstFailure(analysis.hits, parsed.events),
+    plainResult: ruleById(analysis.hits?.[0]?.id)?.userText?.headline,
   });
   const hypotheses =
     Array.isArray(analysis.hypotheses) && analysis.hypotheses.length > 0
@@ -124,3 +122,10 @@ export function deriveEnrichedAnalysis(analysis = {}, rawText = '') {
     validation,
   };
 }
+
+/** A log line for the screen: a long unbroken value (an EDID dump) is cut so it stays inside the page. */
+export const shortLogLine = (raw = '') =>
+  String(raw).replace(
+    new RegExp(`(\\S{${SHOWN_VALUE_CHARS}})\\S{${SHOWN_VALUE_CHARS},}`, 'g'),
+    '$1…',
+  );

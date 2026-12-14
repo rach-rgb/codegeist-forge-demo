@@ -10,6 +10,7 @@ import {
   RULE_ID,
   SOURCE_ERROR_EFFECT_MS,
 } from '../constant/rules';
+import { isCertifiedCable } from '../constant/hardware';
 import { STAGE, STAGE_IDS } from '../constant/stages';
 import { calculateModeBandwidth, fitsSink, inferSinkSpec } from './bandwidthMatrix';
 import { isFail, isHpdHigh, isVideoOn } from './stages';
@@ -201,11 +202,11 @@ export const RULES = [
     },
     condition: `HPD state changes ${HPD_STORM_TOGGLES} or more times within ${HPD_STORM_WINDOW_MS / 1000}s`,
     summary: `Rapid HPD toggles within a ${HPD_STORM_WINDOW_MS / 1000}-second window indicate unstable hot-plug signaling across connector, cable, or sink power.`,
-    causes: ['Poor connector contact', 'Faulty cable', 'Unstable sink power'],
+    causes: ['Poor connector contact', 'Faulty cable', 'Unstable display power'],
     repro: [
       'Retry with a different certified cable',
-      'Retry on another HDMI port of the sink',
-      'Plug the sink directly into a wall outlet and retry',
+      'Retry on another HDMI port of the display',
+      'Plug the display directly into a wall outlet and retry',
     ],
     match: matchHpdStorm,
   },
@@ -224,9 +225,9 @@ export const RULES = [
     condition: 'No EDID_READ result is OK (CHECKSUM_FAIL, TIMEOUT, ...)',
     summary:
       'All captured EDID_READ attempts failed; DDC channel integrity or sink EDID EEPROM content may be compromised.',
-    causes: ['Degraded DDC signal quality', 'Corrupted sink EDID'],
+    causes: ['Degraded DDC signal quality', 'Corrupted display EDID'],
     repro: [
-      'Read the same sink EDID from a different source device and compare',
+      'Read the EDID of the same display from another PC or player and compare',
       'Check DDC signal quality with a shorter cable',
     ],
     match: matchEdidFail,
@@ -244,6 +245,17 @@ export const RULES = [
       tryFirst:
         'Try a certified Ultra High Speed HDMI cable, or lower the resolution or refresh rate.',
     },
+    // Used instead of the lines above when the cable is already a certified one.
+    whenCertified: {
+      tryFirst:
+        'Try a second certified cable or another HDMI port, or lower the resolution or refresh rate.',
+      causes: ['Faulty cable, port or adapter', 'FRL rate negotiation error'],
+      repro: [
+        'Retry with a second certified Ultra High Speed HDMI cable',
+        'Lower the output to 4K60 and check whether video appears without FRL',
+        'Repeat sleep/resume 5 times and record the reproduction rate',
+      ],
+    },
     condition: 'FRL_TRAIN failed and no VIDEO ON followed',
     summary:
       'FRL link training failed without subsequent VIDEO ON recovery; link margin or cable bandwidth may not sustain the requested rate.',
@@ -253,7 +265,7 @@ export const RULES = [
     ],
     repro: [
       'Retry with a certified Ultra High Speed HDMI cable',
-      'Lower the source output to 4K60 and check whether video appears without FRL',
+      'Lower the output to 4K60 and check whether video appears without FRL',
       'Repeat sleep/resume 5 times and record the reproduction rate',
     ],
     match: matchFrlBlack,
@@ -270,15 +282,24 @@ export const RULES = [
         'The high-speed link failed, so your PC switched to a basic mode with a lower resolution or refresh rate.',
       tryFirst: 'Try a certified Ultra High Speed HDMI cable, then restart your PC.',
     },
+    whenCertified: {
+      tryFirst: 'Try a second certified cable or another HDMI port, then restart your PC.',
+      causes: ['Faulty cable, port or adapter', 'FRL settings on the PC or player'],
+      repro: [
+        'Retry with a second certified Ultra High Speed HDMI cable',
+        'Lower the output to 4K60 and check without FRL',
+        'Repeat sleep/resume 5 times and record the reproduction rate',
+      ],
+    },
     condition: 'FRL_TRAIN failed → TMDS_FALLBACK → VIDEO ON in a lower mode',
     summary: 'FRL link training failed and fell back to lower-bandwidth TMDS mode before VIDEO ON.',
     causes: [
       'Insufficient cable bandwidth (not Ultra High Speed certified)',
-      'Source FRL settings',
+      'FRL settings on the PC or player',
     ],
     repro: [
       'Retry with a certified Ultra High Speed HDMI cable',
-      'Lower the source to 4K60 and check without FRL',
+      'Lower the output to 4K60 and check without FRL',
       'Repeat sleep/resume 5 times and record the reproduction rate',
     ],
     match: matchFrlFallback,
@@ -301,7 +322,7 @@ export const RULES = [
     causes: ['HDCP version mismatch', 'Repeater or splitter in the chain'],
     repro: [
       'Retry with a direct connection, without repeaters or splitters',
-      'Check the HDCP version settings on the source and the sink',
+      'Check the HDCP version settings on the PC or player and on the display',
     ],
     match: matchHdcpFail,
   },
@@ -319,8 +340,11 @@ export const RULES = [
     },
     condition: `No EDID_READ within ${EDID_WAIT_MS / 1000}s after HPD HIGH`,
     summary: `Sink asserted HPD HIGH, but no EDID_READ was observed within ${EDID_WAIT_MS / 1000} seconds.`,
-    causes: ['Source did not react to the hot plug (source-side cause)'],
-    repro: ['Check the source driver and firmware versions', 'Reboot the source and reconnect'],
+    causes: ['The PC or player did not react when the display connected'],
+    repro: [
+      'Check the driver and firmware versions of the PC or player',
+      'Restart the PC or player and reconnect',
+    ],
     match: matchNoEdid,
   },
   {
@@ -341,8 +365,8 @@ export const RULES = [
     summary:
       'The source reported a graphics driver error and the picture or connection dropped right after; the display side is not implicated by this log.',
     causes: [
-      'Graphics driver reset or timeout on the source',
-      'Source driver or firmware regression',
+      'Graphics driver reset or timeout on the PC',
+      'Driver or firmware regression on the PC or player',
     ],
     repro: [
       'Check the graphics driver version and whether it changed recently',
@@ -367,7 +391,7 @@ export const RULES = [
     summary:
       'The source woke from sleep but the picture did not come back; the log does not show a more specific cause.',
     causes: [
-      'Source did not restore the display output after resume',
+      'The PC or player did not restore the picture after waking',
       'Display stayed in standby and did not answer after resume',
     ],
     repro: [
@@ -404,6 +428,13 @@ export const RULES = [
       'Move the cable to an HDMI 2.0/2.1 input of the display and retry',
       'Retry with a certified Premium or Ultra High Speed HDMI cable',
     ],
+    whenCertified: {
+      repro: [
+        "Turn on the display's enhanced HDMI or deep color setting for this input and retry",
+        'Move the cable to an HDMI 2.0/2.1 input of the display and retry',
+        'Retry with a second certified Ultra High Speed HDMI cable',
+      ],
+    },
     match: matchModeDowngrade,
   },
 ];
@@ -432,6 +463,7 @@ export function evaluateRules(ctx) {
     if (!rule.requires.every((stage) => observable.includes(stage))) return null;
     const evidence = rule.match(ctx);
     if (!evidence) return null;
+    const advice = (isCertifiedCable(ctx.header) && rule.whenCertified) || {};
     return {
       order,
       hit: {
@@ -441,8 +473,8 @@ export function evaluateRules(ctx) {
         minEvidence: rule.minEvidence ?? DEFAULT_MIN_EVIDENCE,
         title: rule.title,
         condition: rule.condition,
-        causes: rule.causes,
-        repro: rule.repro,
+        causes: advice.causes ?? rule.causes,
+        repro: advice.repro ?? rule.repro,
         evidence: evidence
           .slice()
           .sort((a, b) => a.line - b.line)

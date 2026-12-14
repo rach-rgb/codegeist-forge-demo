@@ -30,7 +30,7 @@ Only a standard Jira Software project with issue-creation permission is required
 - **Root Cause Impact Hub**: Open **HDMI Analysis** on a known cause ticket to see its impact: how many tickets are linked to it, how many are open, resolved and verified, and which models, firmware and customers they affect. When you confirm a root cause on a case ticket, tick **Also move this ticket to Done** to close it in the same step. A case ticket that reaches Done without a recorded root cause shows a reminder at the top of the panel.
 - **Logs Pasted Into an Issue**: When an issue has no stored analysis, **HDMI Analysis** looks for an HDMI log or an EDID dump in the description and the 20 most recent comments, and offers **Analyze this log** (or **Check this EDID**). The server reads the issue again before analyzing, stores only the analysis on that issue, and adds no comment. The Rovo actions fall back to the same pasted log when given an `issueKey` without a stored analysis.
 - **Empty Issue Panel Fallback**: An issue with neither a stored analysis nor a pasted log offers **Load sample analysis into this issue** so judges never hit a dead end.
-- **Causal Guardrail Demo**: Open **Show details** in any analysis view and click **Test an unsupported claim** to watch the validator catch and block phantom line citations (e.g. `L99`) and premature causal overclaims (`"proves that"`, `"100% confirmed"`, `"rules out all PC"`).
+- **Evidence Guardrail**: every cited log line is checked against the log before it is shown, and the Rovo actions block claims that cite missing lines or overstate the cause.
 
 ---
 

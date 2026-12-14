@@ -1,5 +1,5 @@
 import React from 'react';
-import { Heading, Inline, Lozenge, Stack, Text } from '@forge/react';
+import { Heading, Inline, List, ListItem, Lozenge, Stack, Text } from '@forge/react';
 import { headerLabel, headerValue } from '../core/analysis/ticket';
 import { isPcWindowsCapture } from '../core/analysis/stages';
 
@@ -20,7 +20,7 @@ export const EdidSection = ({ edid }) => {
   if (!edid) return null;
   const timing = edid.preferredTiming
     ? `${edid.preferredTiming.width}×${edid.preferredTiming.height} @ ${edid.preferredTiming.pixelClockMhz} MHz`
-    : 'Not listed';
+    : null;
   const hdrLabels = [edid.hdr?.hdr10 ? 'HDR10' : null, edid.hdr?.hlg ? 'HLG' : null].filter(
     Boolean,
   );
@@ -33,24 +33,36 @@ export const EdidSection = ({ edid }) => {
   return (
     <Stack space="space.050">
       <Heading as="h5">Display information</Heading>
-      <Inline space="space.100" alignBlock="center" shouldWrap>
-        <Lozenge appearance={edid.checksumOk ? 'success' : 'removed'} isBold={!edid.checksumOk}>
-          {edid.checksumOk ? 'Data check passed' : 'Data check failed'}
-        </Lozenge>
-        {!edid.validHeader && <Lozenge appearance="removed">Invalid header</Lozenge>}
-        {edid.modelName && <Lozenge appearance="default">{edid.modelName}</Lozenge>}
-        {hdrLabels.length > 0 && <Lozenge appearance="default">{hdrLabels.join(' / ')}</Lozenge>}
-        {edid.vrr && (
-          <Lozenge appearance="default">{`VRR ${edid.vrr.minHz}–${edid.vrr.maxHz} Hz`}</Lozenge>
-        )}
-        {edid.dsc1p2 && <Lozenge appearance="default">DSC</Lozenge>}
-      </Inline>
-      <Text>
-        Manufacturer: {edid.manufacturer} · Product: {edid.productCode} · Preferred mode: {timing}
-        {edid.maxTmdsClockMhz ? ` · Max pixel rate: ${edid.maxTmdsClockMhz} MHz` : ''}
-        {` · Max link speed: ${edid.maxFrl ?? 'not listed'}`}
-      </Text>
-      {blockNotes.length > 0 && <Text>Extra data blocks: {blockNotes.join(', ')}</Text>}
+      {(!edid.checksumOk || !edid.validHeader) && (
+        <Inline space="space.100" alignBlock="center" shouldWrap>
+          {!edid.checksumOk && (
+            <Lozenge appearance="removed" isBold>
+              Data check failed
+            </Lozenge>
+          )}
+          {!edid.validHeader && <Lozenge appearance="removed">Invalid header</Lozenge>}
+        </Inline>
+      )}
+      <List type="unordered">
+        {[
+          edid.modelName ? `Model: ${edid.modelName}` : null,
+          `Manufacturer: ${edid.manufacturer}`,
+          `Product code: ${edid.productCode}`,
+          timing ? `Preferred mode: ${timing}` : null,
+          edid.maxTmdsClockMhz ? `Max pixel rate: ${edid.maxTmdsClockMhz} MHz` : null,
+          edid.maxFrl ? `Max link speed: ${edid.maxFrl}` : null,
+          hdrLabels.length ? `HDR: ${hdrLabels.join(', ')}` : null,
+          edid.vrr ? `VRR: ${edid.vrr.minHz}–${edid.vrr.maxHz} Hz` : null,
+          edid.dsc1p2 ? 'Compression (DSC): supported' : null,
+          blockNotes.length ? `Extra data blocks: ${blockNotes.join(', ')}` : null,
+        ]
+          .filter(Boolean)
+          .map((line) => (
+            <ListItem key={line}>
+              <Text>{line}</Text>
+            </ListItem>
+          ))}
+      </List>
     </Stack>
   );
 };

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Inline, Label, Stack, Text, Toggle } from '@forge/react';
 
-/** Switch between the expert view, which also shows how the log was read, and the plain view. */
+/** How much technical detail the analysis report shows. */
 export const ExpertModeToggle = ({ isChecked, onChange }) => (
   <Inline alignInline="end">
     <Stack space="space.025">
@@ -13,7 +13,9 @@ export const ExpertModeToggle = ({ isChecked, onChange }) => (
           onChange={(e) => onChange(e.target.checked)}
         />
       </Inline>
-      <Text size="small">Shows how the log was read and what was detected.</Text>
+      <Text size="small">
+        Shows technical step names, and log lines and failure codes in the report.
+      </Text>
     </Stack>
   </Inline>
 );
