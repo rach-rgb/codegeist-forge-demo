@@ -94,7 +94,7 @@ HDMI Log Analyzer is a Jira app for display and hardware engineers. Paste an HDM
 - opens a **decision gate** before anything is written to Jira. It uses Atlassian Teamwork Graph, with a JQL fallback, to show open duplicates, past tickets in the same stage with their verified fix, known causes confirmed on earlier tickets, and the team that usually fixes this kind of failure. The engineer then chooses to create a new ticket, add the report to an existing one, or wait for more logs;
 - writes the result as a ticket with an evidence comment and a short lab reproduction recipe, and shows the full analysis in an issue panel.
 
-A Rovo agent offers the same flow in chat, and a read-only MCP server exposes the analysis and context lookup to external AI clients. Writing to Jira is only possible from the Rovo agent (after the user agrees) and from the project page.
+A Rovo agent offers the same flow in chat, and a read-only MCP server exposes the analysis and context lookup to external AI clients. Writing to Jira is only possible from the Rovo agent and the project page. Writing from chat is opt-in (off unless an administrator of the app turns it on), happens after the user agrees, and follows the decision gate: it never writes on hold.
 
 ## How we built it
 
