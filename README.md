@@ -62,7 +62,7 @@ The source of this picture is [docs/overview/overview.html](docs/overview/overvi
 09:14:03.700 SNK VIDEO state=ON mode=1920x1080@60
 ```
 
-**Rovo Agent and MCP.** Both call the same analysis and gate, so chat answers match the screen, including the recommended assignee. The Rovo action that writes to Jira runs only after the user agrees; a ticket it creates is assigned to the recommended assignee (left unassigned with a warning if Jira rejects it). The MCP server exposes read-only tools only.
+**Rovo Agent and MCP.** Both call the same analysis and gate, so chat answers match the screen, including the recommended assignee. Writing from chat is off by default: set the Forge variable `ROVO_WRITE_ENABLED` to `true` and redeploy to turn it on (`forge variables set -e <environment> ROVO_WRITE_ENABLED true`). When on, the agent is instructed to write only after the user agrees, and the server writes only what the Decision Gate recommends: a new ticket, or evidence on an open duplicate, never on hold. A ticket it creates is assigned to the recommended assignee (left unassigned with a warning if Jira rejects it). The MCP server exposes read-only tools only.
 
 **How far the rules can be trusted.** R1–R9 are practical triage heuristics, not a transcription of the HDMI or HDCP specifications.
 

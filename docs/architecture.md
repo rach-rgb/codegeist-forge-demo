@@ -14,15 +14,15 @@
 
 ## Forge 모듈 (`manifest.yml`)
 
-| 모듈               | key                      | 화면                           | 하는 일                                                                                                                                                           |
-| ------------------ | ------------------------ | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `jira:projectPage` | `hdmi-log-analyzer-page` | `src/frontend/ProjectPage.jsx` | 데모 이력 불러오기, 로그 입력(샘플 6종) → 분석 → 판정 게이트 → 새 티켓 / 근거 추가 / 보류                                                                         |
-| `jira:issuePanel`  | `hdmi-analysis-panel`    | `src/frontend/IssuePanel.jsx`  | 빈 이슈면 설명·코멘트에 붙인 로그 분석 또는 샘플 분석 불러오기, 저장된 분석 결과, 원본 로그, 판정 기록, 재현 결과(Verdict) 버튼, 원인 확정. 원인 티켓이면 그 원인 |
-| `rovo:agent`       | `hdmi-evidence-agent`    | Rovo 채팅                      | 아래 action 세 개로 분석 → 관련 티켓 확인 → (사용자 동의 후) 티켓 생성·근거 추가                                                                                  |
-| `rovo:mcp`         | `hdmi-evidence-mcp`      | 외부 MCP 클라이언트            | 읽기 전용 action 두 개(`analyze-hdmi-log`, `find-related-context`)만 노출                                                                                         |
-| `action`           | `analyze-hdmi-log`       | 없음 (`rovo-analyze`)          | 로그·샘플·이슈 분석(저장된 분석이 없으면 이슈 설명·코멘트에 붙인 로그), 또는 `edidHex` 만으로 EDID 지원 모드 확인. 쓰지 않음                                      |
-| `action`           | `find-related-context`   | 없음 (`rovo-context`)          | 판정 게이트 실행: 열린 중복, 해결 이력, 알려진 원인, 담당 팀, 추천. 쓰지 않음                                                                                     |
-| `action`           | `create-or-add-evidence` | 없음 (`rovo-write`)            | 새 티켓 또는 근거 추가. 서버 판정 게이트가 새 티켓을 권할 때만 만들고 추천 담당자에게 배정. `ROVO_WRITE_ENABLED=false` 면 쓰지 않고 판정 게이트 링크만 안내       |
+| 모듈               | key                      | 화면                           | 하는 일                                                                                                                                                                                                    |
+| ------------------ | ------------------------ | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `jira:projectPage` | `hdmi-log-analyzer-page` | `src/frontend/ProjectPage.jsx` | 데모 이력 불러오기, 로그 입력(샘플 6종) → 분석 → 판정 게이트 → 새 티켓 / 근거 추가 / 보류                                                                                                                  |
+| `jira:issuePanel`  | `hdmi-analysis-panel`    | `src/frontend/IssuePanel.jsx`  | 빈 이슈면 설명·코멘트에 붙인 로그 분석 또는 샘플 분석 불러오기, 저장된 분석 결과, 원본 로그, 판정 기록, 재현 결과(Verdict) 버튼, 원인 확정. 원인 티켓이면 그 원인                                          |
+| `rovo:agent`       | `hdmi-evidence-agent`    | Rovo 채팅                      | 아래 action 세 개로 분석 → 관련 티켓 확인 → (사용자 동의 후) 티켓 생성·근거 추가                                                                                                                           |
+| `rovo:mcp`         | `hdmi-evidence-mcp`      | 외부 MCP 클라이언트            | 읽기 전용 action 두 개(`analyze-hdmi-log`, `find-related-context`)만 노출                                                                                                                                  |
+| `action`           | `analyze-hdmi-log`       | 없음 (`rovo-analyze`)          | 로그·샘플·이슈 분석(저장된 분석이 없으면 이슈 설명·코멘트에 붙인 로그), 또는 `edidHex` 만으로 EDID 지원 모드 확인. 쓰지 않음                                                                               |
+| `action`           | `find-related-context`   | 없음 (`rovo-context`)          | 판정 게이트 실행: 열린 중복, 해결 이력, 알려진 원인, 담당 팀, 추천. 쓰지 않음                                                                                                                              |
+| `action`           | `create-or-add-evidence` | 없음 (`rovo-write`)            | 새 티켓 또는 근거 추가. 기본은 꺼짐이고 `ROVO_WRITE_ENABLED=true` 일 때만 씀. 서버 판정 게이트가 `new` 면 새 티켓(추천 담당자에게 배정), `add` 면 열린 중복 후보에 근거 추가. `hold`·`normal` 은 쓰지 않음 |
 
 `jira:entityProperty`(`hdmi-resolution-index`)는 원인 확정 속성 `hdmi-resolution` 의 원인 티켓 키·분류·단계·싱크 모델·싱크 펌웨어·고객사를 색인해 JQL 로 찾을 수 있게 합니다(예: `issue.property[hdmi-resolution].category = "cable"`). 앱의 검색은 이 색인이 아니라 라벨로 합니다.
 

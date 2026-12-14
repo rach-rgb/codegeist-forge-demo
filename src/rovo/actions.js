@@ -6,6 +6,7 @@ import {
   ACTION_KEYS,
   buildEdidSolution,
   buildSolution,
+  CHAT_WRITE_OFF,
   nextAfterAnalyze,
   nextAfterContext,
 } from '../core/analysis/solution';
@@ -26,8 +27,9 @@ import { ISSUE_KEY, PROJECT_KEY } from '../core/constant/jira';
  * 판정은 규칙이 하고, 응답은 core/analysis/solution.js 의 구조(diagnosis·guardrails·playbook·nextRecommendedAction)로 돌려줍니다.
  */
 
-/** 쓰기 action 을 끄는 Forge 변수. 'false' 면 쓰지 않고 판정 게이트 링크만 안내합니다. */
+/** 쓰기 action 을 켜는 Forge 변수. 값이 정확히 'true' 일 때만 쓰고, 기본은 꺼짐입니다. */
 export const WRITE_SWITCH = 'ROVO_WRITE_ENABLED';
+const writeEnabled = (env) => env[WRITE_SWITCH] === 'true';
 /** 로그를 고르는 입력 (edidHex 와 함께 받지 않습니다) */
 const LOG_INPUTS = ['logText', 'sampleId', 'issueKey'];
 
@@ -287,7 +289,7 @@ const knownCausesForChat = (known) =>
   }));
 
 /** action: find-related-context (GET). 판정 게이트를 돌려 중복·해결 이력·담당 팀·추천을 돌려줍니다. 쓰지 않습니다. */
-export async function findRelatedContext(payload, context) {
+export async function findRelatedContext(payload, context, env = process.env) {
   const edidOnly = edidInsteadOfLog(payload);
   if (edidOnly) return edidOnly;
   const log = await resolveLog(payload);
@@ -312,6 +314,7 @@ export async function findRelatedContext(payload, context) {
         logInput: log.logInput,
         projectKey: project.projectKey,
         gateUrl,
+        writeEnabled: writeEnabled(env),
       }),
     }),
     relatedContext: {
@@ -353,8 +356,9 @@ const notWritten = (reason, gateUrl, extra = {}) => ({
 
 /**
  * action: create-or-add-evidence (CREATE). 사용자가 동의한 뒤에만 부르도록 description 에 적혀 있습니다.
- * targetIssueKey 가 있으면 그 이슈에 근거를 더하고, 없으면 판정 게이트가 'new' 를 추천할 때만 새 티켓을 만듭니다.
- * 중복이 있거나(add) 근거가 부족하면(hold) 쓰지 않고 다음 입력을 안내합니다.
+ * 채팅 쓰기가 켜져 있고(WRITE_SWITCH) 서버 판정 게이트가 권하는 것만 씁니다:
+ * 'new' 면 targetIssueKey 없이 새 티켓, 'add' 면 targetIssueKey 가 열린 중복 후보일 때만 근거 추가.
+ * 'hold'·'normal' 은 어떤 입력으로도 쓰지 않습니다. 사람의 판단(override)은 프로젝트 페이지에만 있습니다.
  */
 export async function createOrAddEvidence(payload, context, env = process.env) {
   const edidOnly = edidInsteadOfLog(payload);
@@ -367,8 +371,7 @@ export async function createOrAddEvidence(payload, context, env = process.env) {
   const { projectKey } = project;
   const gateUrl = await gateLink(projectKey);
 
-  if (env[WRITE_SWITCH] === 'false')
-    return notWritten('Writing from chat is turned off for this app.', gateUrl);
+  if (!writeEnabled(env)) return notWritten(CHAT_WRITE_OFF, gateUrl);
 
   const accountId = accountIdOf(payload, context);
   const { analysis, gate } = await runGate({
@@ -378,6 +381,25 @@ export async function createOrAddEvidence(payload, context, env = process.env) {
     cloudId: cloudIdOf(payload, context),
   });
   const record = gateRecordOf(gate);
+  const { decision, duplicateKey, reasons = [] } = gate.recommendation;
+  if (decision !== 'new' && decision !== 'add')
+    return notWritten(
+      `The recommended next step is "${decision}", so nothing was written. ${reasons.join(' ')}`.trim(),
+      gateUrl,
+      { collectBeforeRetry: gate.holdHints ?? [], verdict: analysis.verdict },
+    );
+
+  /** 게이트가 고른 중복 티켓에 더하라고 다시 부를 입력을 안내합니다 */
+  const pointToDuplicate = (reason) =>
+    notWritten(
+      `${reason} Call ${ACTION_KEYS.write} again with targetIssueKey "${duplicateKey}" to add to it, after the user agrees.`,
+      gateUrl,
+      {
+        nextRecommendedAction: {
+          inputs: { ...log.logInput, projectKey, targetIssueKey: duplicateKey },
+        },
+      },
+    );
 
   const target = clean(payload?.targetIssueKey);
   if (target) {
@@ -385,6 +407,15 @@ export async function createOrAddEvidence(payload, context, env = process.env) {
       return retryError(
         `targetIssueKey must be an issue in project ${projectKey}, such as ${projectKey}-123.`,
         ['issueKey'],
+      );
+    if (decision !== 'add')
+      return notWritten(
+        `No open ticket matches this log, so no evidence was added to ${target}.`,
+        gateUrl,
+      );
+    if (!gate.duplicates.items.some((item) => item.key === target))
+      return pointToDuplicate(
+        `${target} is not an open duplicate for this log, so nothing was written.`,
       );
     const added = await addEvidenceToIssue({
       projectKey,
@@ -397,23 +428,8 @@ export async function createOrAddEvidence(payload, context, env = process.env) {
     return { written: true, action: 'evidence-added', issue: added, gateUrl };
   }
 
-  const { decision, duplicateKey, reasons = [] } = gate.recommendation;
   if (decision === 'add')
-    return notWritten(
-      `An open ticket already covers this (${duplicateKey}). Call ${ACTION_KEYS.write} again with targetIssueKey "${duplicateKey}" to add to it instead of creating a duplicate.`,
-      gateUrl,
-      {
-        nextRecommendedAction: {
-          inputs: { ...log.logInput, projectKey, targetIssueKey: duplicateKey },
-        },
-      },
-    );
-  if (decision !== 'new')
-    return notWritten(
-      `The recommended next step is "${decision}", so nothing was written. ${reasons.join(' ')}`.trim(),
-      gateUrl,
-      { collectBeforeRetry: gate.holdHints ?? [], verdict: analysis.verdict },
-    );
+    return pointToDuplicate(`An open ticket already covers this (${duplicateKey}).`);
 
   // 판정 게이트가 추천한 담당자에게 배정해 티켓이 미배정으로 남지 않게 합니다 (Jira 가 거절하면 미배정 + 경고).
   const created = await createTicketFromLog({

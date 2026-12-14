@@ -356,13 +356,23 @@ export function nextAfterAnalyze(analysis, logInput) {
   };
 }
 
+/** 채팅 쓰기가 꺼져 있을 때의 안내 */
+export const CHAT_WRITE_OFF = 'Writing from chat is turned off for this app.';
+
 /**
  * find-related-context 다음 단계: 판정 게이트 추천을 그대로 따릅니다.
+ * 채팅 쓰기가 꺼져 있으면 쓰기 도구를 권하지 않고 프로젝트 페이지를 안내합니다.
  * @param gate runGate 의 gate
  */
-export function nextAfterContext(gate, { logInput, projectKey, gateUrl }) {
+export function nextAfterContext(gate, { logInput, projectKey, gateUrl, writeEnabled = false }) {
   const { decision, duplicateKey, reasons = [] } = gate.recommendation;
   const review = `A person can also review this in the Next step section of the project page (${gateUrl}).`;
+  if (!writeEnabled && (decision === 'new' || decision === 'add'))
+    return {
+      tool: null,
+      reason:
+        `${reasons.join(' ')} ${CHAT_WRITE_OFF} Do not offer to write; a person can do it in the Next step section of the project page (${gateUrl}).`.trim(),
+    };
   if (decision === 'new')
     return {
       tool: ACTION_KEYS.write,

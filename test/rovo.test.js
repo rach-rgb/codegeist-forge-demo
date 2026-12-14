@@ -24,6 +24,18 @@ const ok = (body, status = 200) => ({ ok: true, status, json: async () => body }
 const notFound = { ok: false, status: 404, json: async () => ({ errorMessages: ['Not found'] }) };
 
 const demoLog = sampleById('frl-fallback').text;
+const ON = { [WRITE_SWITCH]: 'true' };
+/** 문제는 있지만 근거가 1줄뿐이라 판정 게이트가 hold 를 권하는 로그 */
+const holdLog = [
+  '# source=Laptop-Wren14 sink=Monitor-Kite27 port=HDMI1',
+  '# symptom="After resuming from sleep the screen flickers, then drops to 1080p"',
+  '09:14:01.800 SRC RESUME',
+  '09:14:02.120 SNK HPD state=HIGH pwr_5v=HIGH',
+].join('\n');
+const duplicate = (key) => ({
+  key,
+  fields: { summary: `${prefix} (HDMI1, 4K120)`, status: { name: 'To Do' } },
+});
 const prefix = '[HDMI R4] Link (FRL/TMDS): TMDS Fallback After FRL Failure';
 
 /**
@@ -418,7 +430,7 @@ describe('find-related-context', () => {
         { key: 'NQ-3', fields: { summary: `${prefix} (HDMI1, 4K120)`, status: { name: 'To Do' } } },
       ],
     });
-    const result = await findRelatedContext({ sampleId: 'frl-fallback', projectKey: 'nq' });
+    const result = await findRelatedContext({ sampleId: 'frl-fallback', projectKey: 'nq' }, {}, ON);
 
     expect(result.relatedContext).toMatchObject({
       projectKey: 'NQ',
@@ -474,8 +486,16 @@ describe('find-related-context', () => {
     expect(jiraWrites()).toEqual([]);
   });
 
+  it('채팅 쓰기가 꺼져 있으면 쓰기 도구를 권하지 않고 프로젝트 페이지를 안내한다', async () => {
+    const result = await findRelatedContext({ sampleId: 'frl-fallback', projectKey: 'NQ' }, {}, {});
+    expect(result.nextRecommendedAction.tool).toBeNull();
+    expect(result.nextRecommendedAction.inputs).toBeUndefined();
+    expect(result.nextRecommendedAction.reason).toMatch('turned off');
+    expect(result.nextRecommendedAction.reason).toMatch('https://x.atlassian.net/browse/NQ');
+  });
+
   it('중복이 없으면 새 티켓을 다음 단계로 안내한다', async () => {
-    const result = await findRelatedContext({ sampleId: 'frl-fallback', projectKey: 'NQ' });
+    const result = await findRelatedContext({ sampleId: 'frl-fallback', projectKey: 'NQ' }, {}, ON);
     expect(result.relatedContext.recommendation.decision).toBe('new');
     expect(result.nextRecommendedAction).toMatchObject({
       tool: ACTION_KEYS.write,
@@ -503,31 +523,40 @@ describe('find-related-context', () => {
 });
 
 describe('create-or-add-evidence', () => {
-  it('쓰기를 끄면 아무것도 쓰지 않고 판정 게이트 링크를 준다', async () => {
+  it.each([undefined, 'false', 'TRUE', '1'])(
+    '쓰기 변수가 %s 면 아무것도 쓰지 않고 판정 게이트 링크를 준다',
+    async (value) => {
+      const result = await createOrAddEvidence(
+        { sampleId: 'frl-fallback', projectKey: 'NQ' },
+        {},
+        { [WRITE_SWITCH]: value },
+      );
+      expect(result).toMatchObject({
+        written: false,
+        fallback: { gateUrl: 'https://x.atlassian.net/browse/NQ' },
+      });
+      expect(jiraWrites()).toEqual([]);
+    },
+  );
+
+  it.each([{}, { targetIssueKey: 'NQ-3' }])('hold 면 %o 로 불러도 쓰지 않는다', async (extra) => {
+    jiraRoutes({ open: [duplicate('NQ-3')] });
     const result = await createOrAddEvidence(
-      { sampleId: 'frl-fallback', projectKey: 'NQ' },
+      { logText: holdLog, projectKey: 'NQ', ...extra },
       {},
-      {
-        [WRITE_SWITCH]: 'false',
-      },
+      ON,
     );
-    expect(result).toMatchObject({
-      written: false,
-      fallback: { gateUrl: 'https://x.atlassian.net/browse/NQ' },
-    });
+    expect(result).toMatchObject({ written: false });
+    expect(result.reason).toMatch('"hold"');
     expect(jiraWrites()).toEqual([]);
   });
 
   it('중복이 있는데 targetIssueKey 가 없으면 만들지 않고 다시 부를 입력을 준다', async () => {
-    jiraRoutes({
-      open: [
-        { key: 'NQ-3', fields: { summary: `${prefix} (HDMI1, 4K120)`, status: { name: 'To Do' } } },
-      ],
-    });
+    jiraRoutes({ open: [duplicate('NQ-3')] });
     const result = await createOrAddEvidence(
       { sampleId: 'frl-fallback', projectKey: 'NQ' },
       {},
-      {},
+      ON,
     );
     expect(result.written).toBe(false);
     expect(result.reason).toMatch('NQ-3');
@@ -535,11 +564,12 @@ describe('create-or-add-evidence', () => {
     expect(jiraWrites()).toEqual([]);
   });
 
-  it('targetIssueKey 가 있으면 그 이슈에 근거 코멘트와 판정 기록을 남긴다', async () => {
+  it('targetIssueKey 가 중복 후보면 그 이슈에 근거 코멘트와 판정 기록을 남긴다', async () => {
+    jiraRoutes({ open: [duplicate('NQ-2'), duplicate('NQ-3')] });
     const result = await createOrAddEvidence(
       { sampleId: 'frl-fallback', projectKey: 'NQ', targetIssueKey: 'nq-3' },
       { principal: { accountId: 'acc-9' } },
-      {},
+      ON,
     );
     expect(result).toMatchObject({
       written: true,
@@ -553,11 +583,34 @@ describe('create-or-add-evidence', () => {
     });
   });
 
+  it('중복 후보가 아닌 이슈에는 근거를 달지 않고 후보를 안내한다', async () => {
+    jiraRoutes({ open: [duplicate('NQ-3')] });
+    const result = await createOrAddEvidence(
+      { sampleId: 'frl-fallback', projectKey: 'NQ', targetIssueKey: 'NQ-9' },
+      {},
+      ON,
+    );
+    expect(result.written).toBe(false);
+    expect(result.nextRecommendedAction.inputs).toMatchObject({ targetIssueKey: 'NQ-3' });
+    expect(jiraWrites()).toEqual([]);
+  });
+
+  it('게이트가 new 면 targetIssueKey 를 줘도 근거를 달지 않는다', async () => {
+    const result = await createOrAddEvidence(
+      { sampleId: 'frl-fallback', projectKey: 'NQ', targetIssueKey: 'NQ-3' },
+      {},
+      ON,
+    );
+    expect(result).toMatchObject({ written: false });
+    expect(result.reason).toMatch('No open ticket matches');
+    expect(jiraWrites()).toEqual([]);
+  });
+
   it('다른 프로젝트 이슈에는 근거를 달지 않는다', async () => {
     const result = await createOrAddEvidence(
       { sampleId: 'frl-fallback', projectKey: 'NQ', targetIssueKey: 'OTHER-1' },
       {},
-      {},
+      ON,
     );
     expect(result.error).toMatch('targetIssueKey must be an issue in project NQ');
     expect(jiraWrites()).toEqual([]);
@@ -567,7 +620,7 @@ describe('create-or-add-evidence', () => {
     const result = await createOrAddEvidence(
       { sampleId: 'frl-fallback', projectKey: 'NQ' },
       {},
-      {},
+      ON,
     );
     expect(result).toMatchObject({ written: true, action: 'created', issue: { key: 'NQ-20' } });
     const created = jiraWrites().find(([path]) => path === '/rest/api/3/issue');
@@ -585,7 +638,7 @@ describe('create-or-add-evidence', () => {
     const result = await createOrAddEvidence(
       { sampleId: 'frl-fallback', projectKey: 'NQ' },
       {},
-      {},
+      ON,
     );
     expect(result).toMatchObject({ written: true, action: 'created' });
     const created = jiraWrites().find(([path]) => path === '/rest/api/3/issue');
@@ -594,7 +647,7 @@ describe('create-or-add-evidence', () => {
   });
 
   it('정상 로그는 쓰지 않는다', async () => {
-    const result = await createOrAddEvidence({ sampleId: 'normal', projectKey: 'NQ' }, {}, {});
+    const result = await createOrAddEvidence({ sampleId: 'normal', projectKey: 'NQ' }, {}, ON);
     expect(result).toMatchObject({ written: false });
     expect(result.reason).toMatch('"normal"');
     expect(jiraWrites()).toEqual([]);
