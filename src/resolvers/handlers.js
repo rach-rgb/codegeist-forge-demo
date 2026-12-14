@@ -256,6 +256,7 @@ async function storeIntoEmptyIssue(issueKey, text, { sample = null, refused }) {
   const saved = await setIssueProperty(issueKey, stored);
   if (saved.error) return saved;
   return {
+    done: await isIssueDone(issueKey),
     issueKey,
     analysis: stored,
     verdict: verdict.error ? null : verdict.value,

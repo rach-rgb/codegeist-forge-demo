@@ -1,5 +1,5 @@
 import React from 'react';
-import { Image, Link, Stack, Text } from '@forge/react';
+import { Image, Link, SectionMessage, Stack, Text } from '@forge/react';
 import { GateProblems } from './GateProblems';
 import { buildGateFlow, buildGateFlowSvg } from '../core/gate/gateFlow';
 import { toSvgDataUri } from '../core/analysis/diagramSvg';
@@ -27,14 +27,16 @@ export const GateFlow = ({ analysis, gate }) => {
   return (
     <Stack space="space.150">
       <GateProblems problems={flow.problems} />
+      {flow.headline && (
+        <SectionMessage appearance="information" title={flow.headline}>
+          {flow.detail && <Text>{flow.detail}</Text>}
+          {flow.reason && <Text>{`Why: ${flow.reason}`}</Text>}
+        </SectionMessage>
+      )}
       <Image
         src={toSvgDataUri(buildGateFlowSvg(flow))}
         alt="From this log to similar tickets, known causes, who fixed them and where the ticket goes"
       />
-      {flow.captions.map((line) => (
-        <Text key={line}>{line}</Text>
-      ))}
-      {flow.reason && <Text>{`Why: ${flow.reason}`}</Text>}
       {flow.evidence.map((group) => (
         <Stack key={group.title} space="space.050">
           <Text weight="bold">{group.title}</Text>

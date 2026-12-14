@@ -41,13 +41,17 @@ const FLATTENED_HEADER_START = /\s+(?=#\s*[A-Za-z_][\w-]*=)/g;
 
 /**
  * 줄바꿈이 사라진 로그(채팅·LLM 도구 입력에서 흔함)를 한 줄에 이벤트 하나로 되돌립니다.
- * 이미 여러 줄이거나 이벤트 시작이 두 번 미만이면 그대로 돌려줍니다.
+ * 이미 여러 줄이면 그대로 두고, 이벤트가 둘 이상이거나 머리줄로 시작해 다른 머리줄·이벤트가 이어질 때만 나눕니다.
  */
 export function restoreLineBreaks(text = '') {
   const value = String(text);
   if (value.includes('\n')) return value;
   const starts = value.match(/\d{1,2}:\d{2}:\d{2}(?:\.\d{1,3})?\s+(?:SRC|SNK)\s/g) ?? [];
-  if (starts.length < 2) return value;
+  const headerFirst = HEADER_LINE.test(value.trimStart());
+  const canSplit =
+    starts.length >= 2 ||
+    (headerFirst && (starts.length >= 1 || /\s+#\s*[A-Za-z_][\w-]*=/.test(value)));
+  if (!canSplit) return value;
   return value.replace(FLATTENED_HEADER_START, '\n').replace(FLATTENED_EVENT_START, '\n').trim();
 }
 

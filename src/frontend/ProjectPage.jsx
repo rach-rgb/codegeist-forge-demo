@@ -1,18 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import ForgeReconciler, {
-  Heading,
-  Spinner,
-  Inline,
-  Label,
-  LoadingButton,
-  SectionMessage,
-  Select,
-  Stack,
-  Tag,
-  TagGroup,
-  Text,
-  Textfield,
-} from '@forge/react';
+import ForgeReconciler, { Box, Heading, Spinner, SectionMessage, Stack, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { deriveEnrichedAnalysis } from '../core/analysis/enriched';
 import { edidOnlyHex } from '../core/analysis/edid';
@@ -26,115 +13,12 @@ import { CaseConfirmation } from './CaseConfirmation';
 import { DecisionGate } from './DecisionGate';
 import { DemoHistory } from './DemoHistory';
 import { EdidOnlyResult } from './EdidCheck';
-import { ErrorMessage } from './ErrorMessage';
 import { ExpertModeToggle } from './ExpertModeToggle';
 import { HardwareContextPicker } from './HardwareContextPicker';
 import { LogInput } from './LogInput';
+import { TicketPreview } from './TicketPreview';
 
 /** Project page: demo history, log/EDID input with setup, analysis, decision gate, and case confirmation */
-
-const TicketPreview = ({ text, draft, priorities, gate, onCreated, onGateChanged }) => {
-  const [summary, setSummary] = useState(draft.summary);
-  const [pickedPriority, setPickedPriority] = useState(null);
-  const [pickedAssignee, setPickedAssignee] = useState(undefined);
-  const [creating, setCreating] = useState(false);
-  const [error, setError] = useState(null);
-
-  const priority = pickedPriority ?? gate?.recommendation.priority ?? draft.priority;
-  const recommendedAssignee = gate?.recommendation.assignee ?? null;
-  const seenMembers = new Set();
-  const memberOptions = (gate?.teams ?? []).flatMap((team) =>
-    (team.members ?? [])
-      .filter((m) => m?.accountId && !seenMembers.has(m.accountId) && seenMembers.add(m.accountId))
-      .map((m) => ({
-        label: `${m.name}${m.accountId === recommendedAssignee?.accountId ? ' (recommended)' : ''}`,
-        value: m.accountId,
-      })),
-  );
-  const assigneeOptions = [{ label: 'Unassigned', value: '' }, ...memberOptions];
-  const defaultAssignee = recommendedAssignee?.accountId ?? '';
-  const assignee =
-    pickedAssignee !== undefined && assigneeOptions.some((o) => o.value === pickedAssignee)
-      ? pickedAssignee
-      : defaultAssignee;
-
-  const create = async () => {
-    setCreating(true);
-    setError(null);
-    try {
-      const result = await invoke(INVOKE.CREATE_TICKET, {
-        text,
-        summary,
-        priority,
-        assigneeId: assignee || undefined,
-        // The server re-runs the gate; choosing a new ticket against its recommendation is an override.
-        override: Boolean(gate) && gate.recommendation.decision !== 'new',
-      });
-      if (result.gate) onGateChanged(result.gate);
-      if (result.error) setError(result.error);
-      else onCreated({ ...result, summary });
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setCreating(false);
-    }
-  };
-
-  return (
-    <Stack space="space.150">
-      <Heading as="h3">4. Ticket preview</Heading>
-      <Stack space="space.050">
-        <Label labelFor="ticket-summary">Summary</Label>
-        <Textfield
-          id="ticket-summary"
-          value={summary}
-          maxLength={255}
-          onChange={(e) => setSummary(e.target.value)}
-        />
-      </Stack>
-      <Stack space="space.050">
-        <Label labelFor="ticket-priority">Priority</Label>
-        <Select
-          inputId="ticket-priority"
-          options={priorities.map((p) => ({ label: p, value: p }))}
-          value={{ label: priority, value: priority }}
-          onChange={(option) => setPickedPriority(option.value)}
-        />
-      </Stack>
-      {memberOptions.length > 0 && (
-        <Stack space="space.050">
-          <Label labelFor="ticket-assignee">Assignee</Label>
-          <Select
-            inputId="ticket-assignee"
-            options={assigneeOptions}
-            value={assigneeOptions.find((o) => o.value === assignee) ?? assigneeOptions[0]}
-            onChange={(option) => setPickedAssignee(option?.value ?? '')}
-          />
-        </Stack>
-      )}
-      <Stack space="space.050">
-        <Text>Labels</Text>
-        <TagGroup>
-          {draft.labels.map((label) => (
-            <Tag key={label} text={label} />
-          ))}
-        </TagGroup>
-      </Stack>
-      <Text>
-        The description includes the symptom, stage progress, candidate causes with verified
-        evidence lines, the bandwidth and cable assessment, hardware environment, suggested
-        reproduction steps and a lab reproduction recipe. Submitting also creates a case
-        confirmation.
-      </Text>
-      {error && <ErrorMessage>{error}</ErrorMessage>}
-      <Inline>
-        <LoadingButton appearance="primary" isLoading={creating} onClick={create}>
-          {error ? 'Try again' : 'Create Jira ticket and confirm case'}
-        </LoadingButton>
-      </Inline>
-    </Stack>
-  );
-};
 
 function buildConfirmationPayload({
   kind,
@@ -179,8 +63,9 @@ const App = () => {
   const [sampleText, setSampleText] = useState('');
   const [sampleId, setSampleId] = useState(null);
   // 증상은 로그 글에 넣지 않고 따로 받아 머리줄에 붙입니다. PC 리포트는 사용자가 적고, 샘플은 고른 샘플의 증상입니다.
+  // 샘플 글을 고치면 선택이 풀려(sampleId) 증상도 빠지므로, 붙여넣은 다른 로그에 따라붙지 않습니다.
   const [symptom, setSymptom] = useState('');
-  const [sampleSymptom, setSampleSymptom] = useState('');
+  const sampleSymptom = samples.find((s) => s.id === sampleId)?.symptom ?? '';
   const rawText = tab === LOG_TABS.PC ? pcText : sampleText;
   // A bare EDID has no log to describe, and an added line would stop it from being read as an EDID.
   const text =
@@ -275,7 +160,6 @@ const App = () => {
     if (!sample) return;
     setSampleId(sample.id);
     setSampleText(sample.log);
-    setSampleSymptom(sample.symptom);
     reset();
   };
 
@@ -331,6 +215,28 @@ const App = () => {
     });
     setConfirmation(built);
   };
+
+  const newTicketPart = (
+    <>
+      {result?.draft && decision === 'new' && !confirmation && !setupChanged && (
+        <TicketPreview
+          key={analyzedText}
+          text={analyzedText}
+          draft={result.draft}
+          priorities={result.priorities}
+          gate={gate}
+          onCreated={(created) => recordSubmission('new', created)}
+          onGateChanged={setGate}
+        />
+      )}
+      {result?.analysis && !result.draft && decision === 'new' && (
+        <Text>
+          No rule matched in this log, so a new ticket cannot be created. Choose &quot;Collect more
+          logs&quot; instead.
+        </Text>
+      )}
+    </>
+  );
 
   return (
     <Stack space="space.300">
@@ -394,28 +300,15 @@ const App = () => {
           onDecisionChange={setDecision}
           onEvidenceAdded={(added) => recordSubmission('add', added)}
           onGateChanged={setGate}
-        />
+        >
+          {newTicketPart}
+        </DecisionGate>
       )}
 
-      {result?.draft && decision === 'new' && !confirmation && !setupChanged && (
-        <TicketPreview
-          key={analyzedText}
-          text={analyzedText}
-          draft={result.draft}
-          priorities={result.priorities}
-          gate={gate}
-          onCreated={(created) => recordSubmission('new', created)}
-          onGateChanged={setGate}
-        />
-      )}
-      {result?.analysis && !result.draft && decision === 'new' && (
-        <Text>
-          No rule matched in this log, so a new ticket cannot be created. Choose &quot;Wait for more
-          logs&quot; instead.
-        </Text>
-      )}
+      {!(result?.analysis && gate && !confirmation && !setupChanged) && newTicketPart}
 
       {confirmation && <CaseConfirmation confirmation={confirmation} />}
+      <Box paddingBlockEnd="space.500" />
     </Stack>
   );
 };

@@ -30,7 +30,12 @@ import { formatDateTime } from './format';
  */
 
 /** 판정 기록에 쓰는 짧은 결정 이름 */
-const DECISION_TEXT = { new: 'New ticket', add: 'Joined ticket', hold: 'Wait', normal: 'Normal' };
+const DECISION_TEXT = {
+  new: 'New ticket',
+  add: 'Joined ticket',
+  hold: 'Collect logs',
+  normal: 'Normal',
+};
 const decisionText = (key) => (key ? (DECISION_TEXT[key] ?? key) : '-');
 
 const VerdictSection = ({ verdict, outcomes, onRecorded }) => {
@@ -231,8 +236,13 @@ const App = () => {
         <RootCause
           resolution={data.knowledge?.resolution ?? null}
           categories={categories}
-          onSaved={(resolution) =>
-            setData({ ...data, knowledge: { ...data.knowledge, resolution } })
+          done={Boolean(data.done)}
+          onSaved={(resolution, movedToDone) =>
+            setData({
+              ...data,
+              done: Boolean(data.done || movedToDone),
+              knowledge: { ...data.knowledge, resolution },
+            })
           }
         />
       )}

@@ -1,18 +1,20 @@
 import React from 'react';
-import TestRenderer from 'react-test-renderer';
+import TestRenderer, { act } from 'react-test-renderer';
 import { analyzeAndValidate } from '../src/core/analysis';
 import { shortLogLine } from '../src/core/analysis/enriched';
 import { SAMPLES } from '../src/data/samples';
 import { AnalysisView } from '../src/frontend/AnalysisView';
+import { RootCause } from '../src/frontend/RootCause';
 
 jest.mock('@forge/react', () => {
   const React = require('react');
   // Titles, alternative and code texts and table cells are shown too, so they count as text.
-  const box = ({ title, alt, text, head, rows, children }) => {
+  // A checkbox label stays a prop, so a test can look for it.
+  const box = ({ title, alt, text, head, rows, label, children }) => {
     const cells = [head, ...(rows ?? [])].flatMap((row) => row?.cells ?? []);
     return React.createElement(
       'div',
-      null,
+      label ? { label } : null,
       title,
       alt,
       text,
@@ -108,5 +110,29 @@ describe('AnalysisView', () => {
     expect(shortLogLine(`EDID_READ edid=${'0'.repeat(256)}`)).toBe(
       `EDID_READ edid=${'0'.repeat(27)}…`,
     );
+  });
+});
+
+describe('RootCause done checkbox', () => {
+  const renderRootCause = async (done) => {
+    const { invoke } = jest.requireMock('@forge/bridge');
+    invoke.mockResolvedValue({ causes: [] });
+    let tree;
+    await act(async () => {
+      tree = TestRenderer.create(
+        React.createElement(RootCause, {
+          resolution: null,
+          categories: { cable: 'Cable' },
+          done,
+          onSaved: () => {},
+        }),
+      );
+    });
+    return JSON.stringify(tree.toJSON());
+  };
+
+  it('offers moving the ticket to Done only while the ticket is open', async () => {
+    expect(await renderRootCause(false)).toContain('Also move this ticket to Done');
+    expect(await renderRootCause(true)).not.toContain('Also move this ticket to Done');
   });
 });

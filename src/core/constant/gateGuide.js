@@ -4,7 +4,7 @@
 export const GUIDE_KIND = {
   PROVEN: 'proven',
   FIXED: 'fixed',
-  CHECKS: 'checks',
+  NO_FIX: 'noFix',
   NORMAL: 'normal',
   NEED_INFO: 'needInfo',
 };
@@ -13,29 +13,18 @@ export const GUIDE_KIND = {
 export const GUIDE_TITLES = {
   [GUIDE_KIND.PROVEN]: 'Try this first',
   [GUIDE_KIND.FIXED]: 'Similar tickets were fixed like this',
-  [GUIDE_KIND.CHECKS]: 'Quick checks to try',
+  [GUIDE_KIND.NO_FIX]: 'No known fix for this symptom yet',
   [GUIDE_KIND.NORMAL]: 'No problem found in this log',
-  [GUIDE_KIND.NEED_INFO]: 'We need a bit more information',
-};
-
-/** 결정별로 사용자가 보게 될 일 (티켓을 올린 뒤) */
-export const ROUTE_TEXT = {
-  new: 'A new ticket will be opened',
-  add: 'Your report will be added to a ticket that is already open',
-  hold: 'Nothing is filed yet',
-  normal: 'No ticket is needed',
+  [GUIDE_KIND.NEED_INFO]: 'Collect more logs',
 };
 
 /** 흐름 그림의 결정 배지 */
 export const ROUTE_BADGES = {
   new: 'New ticket',
   add: 'Join ticket',
-  hold: 'Wait',
+  hold: 'Collect logs',
   normal: 'Normal',
 };
-
-/** 안내와 흐름 그림이 함께 쓰는 처리 단계 */
-export const PROGRESS_STEPS = ['Received', 'Assigned', 'In progress', 'Done'];
 
 /** 흐름 그림 상자의 작은 제목 */
 export const FLOW_TITLES = {
