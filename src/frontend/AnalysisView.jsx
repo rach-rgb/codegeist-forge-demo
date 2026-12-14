@@ -56,7 +56,7 @@ const SummarySection = ({ analysis, edidOnly }) => {
 
   return (
     <Stack space="space.075">
-      <Heading as="h4">What is happening on your PC</Heading>
+      <Heading as="h4">What we found</Heading>
       <SectionMessage
         appearance={edidOnly ? 'information' : (VERDICT_APPEARANCE[analysis.verdict] ?? 'warning')}
         title={primary ? (rule?.userText?.headline ?? primary.title) : summary.title}

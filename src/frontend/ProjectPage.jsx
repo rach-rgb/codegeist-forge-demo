@@ -238,6 +238,7 @@ const App = () => {
           draft={result.draft}
           priorities={result.priorities}
           gate={gate}
+          inGate={showGate}
           onCreated={(created) => recordSubmission('new', created)}
           onGateChanged={changeGate}
         />
