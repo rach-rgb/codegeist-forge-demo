@@ -27,9 +27,9 @@ const isTrigger = (event) =>
 /**
  * 오류 위치: 규칙 근거 중 처음 실패한 줄, 그 단계, 그리고 직전 계기(절전 복귀·핫플러그·모드 요청)에서 걸린 시간.
  * 긴 로그에서 어디서 끊겼는지 맨 위에 보여주기 위한 값입니다. 걸린 규칙이 없으면 null.
- * @returns {{ line, time, stage, stageLabel, totalLines, trigger: { label, line, seconds } | null } | null}
+ * @returns {{ line, time, stage, stageLabel, trigger: { label, line, seconds } | null } | null}
  */
-export function locateFirstFailure(hits = [], events = [], totalLines = 0) {
+export function locateFirstFailure(hits = [], events = []) {
   const byLine = new Map(events.map((e) => [e.line, e]));
   const cited = hits.flatMap((hit) =>
     (hit.evidence ?? []).map((ev) => ({ hit, event: byLine.get(ev.line) })),
@@ -44,7 +44,6 @@ export function locateFirstFailure(hits = [], events = [], totalLines = 0) {
     time: first.event.time,
     stage: first.hit.stage,
     stageLabel: stageLabel(first.hit.stage),
-    totalLines,
     trigger: trigger
       ? {
           label: TRIGGER_LABELS[trigger.type],
@@ -80,6 +79,7 @@ export function deriveEnrichedAnalysis(analysis = {}, rawText = '') {
     edid,
     header: mergedHeader,
   });
+  const errorLocation = locateFirstFailure(analysis.hits ?? [], parsed.events);
   const reproRecipe = buildLabReproRecipe({
     analysis,
     header: mergedHeader,
@@ -87,7 +87,7 @@ export function deriveEnrichedAnalysis(analysis = {}, rawText = '') {
     topology,
     bandwidth,
     edid,
-    errorLocation: locateFirstFailure(analysis.hits, parsed.events),
+    errorLocation,
     plainResult: ruleById(analysis.hits?.[0]?.id)?.userText?.headline,
   });
   const hypotheses =
@@ -103,12 +103,6 @@ export function deriveEnrichedAnalysis(analysis = {}, rawText = '') {
       text: effectiveLog,
       hasSourceBlindSpot: coverage.hasSourceBlindSpot,
     });
-
-  const errorLocation = locateFirstFailure(
-    analysis.hits ?? [],
-    parsed.events,
-    effectiveLog ? effectiveLog.split(/\r?\n/).length : 0,
-  );
 
   return {
     effectiveLog,

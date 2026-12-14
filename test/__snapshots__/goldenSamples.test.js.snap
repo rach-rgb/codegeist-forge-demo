@@ -342,7 +342,6 @@ exports[`golden sample edid-fail enriched diagnostics 1`] = `
     "stage": "edid",
     "stageLabel": "EDID",
     "time": "10:30:00.180",
-    "totalLines": 9,
     "trigger": {
       "label": "display connected",
       "line": 4,
@@ -1771,7 +1770,6 @@ exports[`golden sample frl-black enriched diagnostics 1`] = `
     "stage": "link",
     "stageLabel": "Link (FRL/TMDS)",
     "time": "21:02:10.900",
-    "totalLines": 11,
     "trigger": {
       "label": "mode request",
       "line": 6,
@@ -3228,7 +3226,6 @@ exports[`golden sample frl-fallback enriched diagnostics 1`] = `
     "stage": "link",
     "stageLabel": "Link (FRL/TMDS)",
     "time": "09:14:02.900",
-    "totalLines": 12,
     "trigger": {
       "label": "mode request",
       "line": 7,
@@ -4746,7 +4743,6 @@ exports[`golden sample hpd-storm enriched diagnostics 1`] = `
     "stage": "hpd",
     "stageLabel": "HPD",
     "time": "14:05:00.000",
-    "totalLines": 13,
     "trigger": null,
   },
   "hypotheses": [
@@ -6850,7 +6846,6 @@ exports[`golden sample pc-driver-reset enriched diagnostics 1`] = `
     "stage": "video",
     "stageLabel": "VIDEO",
     "time": "23:58:12.910",
-    "totalLines": 6,
     "trigger": {
       "label": "resume from sleep",
       "line": 4,

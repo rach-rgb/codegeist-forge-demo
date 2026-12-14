@@ -61,7 +61,8 @@ export function holdHints(analysis) {
   const pcWindows = isPcWindowsCapture(capture);
   if (!analysis.header?.symptom && !pcWindows)
     hints.push('What you saw (the symptom), in one line');
-  if (!analysis.requestedMode && !pcWindows) hints.push('The video mode the source asked for');
+  if (!analysis.requestedMode && !pcWindows)
+    hints.push('The video mode the PC or player asked for');
   const captureHint = CAPTURE_HINTS[capture];
   if (captureHint) hints.push(captureHint);
   if (analysis.unknownLines?.length)
