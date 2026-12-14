@@ -1,6 +1,5 @@
 import React from 'react';
 import { Heading, Link, SectionMessage, Stack, Text } from '@forge/react';
-import { CollectChecklist } from './CollectChecklist';
 import { GateProblems } from './GateProblems';
 import { GUIDE_KIND, GUIDE_TITLES } from '../core/constant/gateGuide';
 
@@ -82,7 +81,9 @@ export const GateGuide = ({ guide }) => (
       <FixCard guide={guide} />
     )}
     {guide.kind === GUIDE_KIND.NO_FIX && <Text>{GUIDE_TITLES[GUIDE_KIND.NO_FIX]}.</Text>}
-    {guide.kind === GUIDE_KIND.NEED_INFO && <CollectChecklist items={guide.hints} />}
+    {guide.kind === GUIDE_KIND.NEED_INFO && (
+      <Text>{GUIDE_TITLES[GUIDE_KIND.NEED_INFO]}. The list is under Decision.</Text>
+    )}
     {guide.kind === GUIDE_KIND.NORMAL && <Text>{GUIDE_TITLES[GUIDE_KIND.NORMAL]}.</Text>}
     {guide.kind !== GUIDE_KIND.NORMAL && guide.kind !== GUIDE_KIND.NEED_INFO && (
       <Stack space="space.100">

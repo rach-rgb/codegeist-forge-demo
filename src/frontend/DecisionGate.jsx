@@ -127,9 +127,7 @@ export const DecisionGate = ({
           onGateChanged={onGateChanged}
         />
       )}
-      {decision === 'hold' && rec.decision !== 'hold' && (
-        <CollectChecklist items={gate.holdHints} />
-      )}
+      {decision === 'hold' && <CollectChecklist items={gate.holdHints} />}
     </Stack>
   );
 };

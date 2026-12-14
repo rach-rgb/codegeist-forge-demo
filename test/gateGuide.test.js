@@ -93,7 +93,7 @@ describe('buildGateGuide', () => {
 
   it('asks for more information on hold and shows nothing to do for a normal log', () => {
     const hold = buildGateGuide(gate({ recommendation: { decision: 'hold' } }));
-    expect(hold).toMatchObject({ kind: GUIDE_KIND.NEED_INFO, hints: ['Add a symptom.'] });
+    expect(hold).toMatchObject({ kind: GUIDE_KIND.NEED_INFO });
     const ok = buildGateGuide(gate({ recommendation: { decision: 'normal' } }));
     expect(ok.kind).toBe(GUIDE_KIND.NORMAL);
   });

@@ -55,7 +55,7 @@ export function ticketRoute(gate) {
 
 /**
  * @returns {{ kind, fix: string|null, fixedCount: number, sameFirmware: boolean,
- *   fixedBy: string|null, fixTickets: Array<{ key, url }>, hints: string[],
+ *   fixedBy: string|null, fixTickets: Array<{ key, url }>,
  *   problems: string[], route }}
  */
 export function buildGateGuide(gate) {
@@ -67,13 +67,12 @@ export function buildGateGuide(gate) {
     sameFirmware: false,
     fixedBy: null,
     fixTickets: [],
-    hints: [],
     problems: gateProblems(gate),
     route: ticketRoute(gate),
   };
   if (decision === 'normal') return { ...base, kind: GUIDE_KIND.NORMAL };
   if (decision === 'hold') {
-    return { ...base, kind: GUIDE_KIND.NEED_INFO, hints: gate.holdHints ?? [] };
+    return { ...base, kind: GUIDE_KIND.NEED_INFO };
   }
   if (!best) return { ...base, kind: GUIDE_KIND.NO_FIX };
   return {
