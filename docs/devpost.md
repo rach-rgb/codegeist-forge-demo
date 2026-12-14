@@ -141,6 +141,7 @@ Requirements: a Jira Software project where you can create issues. No external a
 6. Optional: connect an MCP client to the app's MCP server. It lists two read-only tools, analyze-hdmi-log and find-related-context. No write tool is exposed.
 
 Without Rovo, steps 1 to 4 still work in full. Teamwork Graph results fall back to Jira search when the graph returns nothing.
+The owner team and assignee suggestion need an Atlassian Team linked to the project. Without one, the gate shows "No team linked" and suggests no assignee.
 ```
 
 ### How the project meets the main technology requirement

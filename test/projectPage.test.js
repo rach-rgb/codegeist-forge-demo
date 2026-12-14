@@ -1,5 +1,6 @@
 import TestRenderer, { act } from 'react-test-renderer';
 import { SAMPLES } from '../src/data/samples';
+import { synthesizeEdidHex } from '../src/core/analysis/edid';
 
 let mockApp;
 let mockAnalyzedText;
@@ -92,5 +93,30 @@ describe('ProjectPage after an analysis', () => {
     find('TextArea').props.onChange({ target: { value: own } });
     await analyze();
     expect(mockAnalyzedText).toBe(own);
+  });
+});
+
+describe('ProjectPage log input', () => {
+  let page;
+  const find = (type) => page.root.find((node) => node.type === type);
+  const shown = () => JSON.stringify(page.toJSON());
+
+  beforeEach(async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    await act(async () => {
+      page = TestRenderer.create(mockApp);
+    });
+  });
+
+  it('opens on the sample tab', () => {
+    expect(find('Tabs').props.selected).toBe(1);
+  });
+
+  it('says the setup is not used when only display details are pasted', async () => {
+    expect(shown()).not.toContain('Display details only');
+    await act(async () => {
+      find('TextArea').props.onChange({ target: { value: synthesizeEdidHex() } });
+    });
+    expect(shown()).toContain('Display details only');
   });
 });
