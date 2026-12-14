@@ -281,6 +281,10 @@ describe('loadDemoHistory', () => {
     expect(
       requestTeamworkGraph.mock.calls.some(([q]) => q.includes('hdmiDemo_spaceWorkItems')),
     ).toBe(false);
+    // 배정에는 담당 수가 필요 없으므로 팀원별 조회를 하지 않음
+    expect(requestTeamworkGraph.mock.calls.some(([q]) => q.includes('hdmiDemo_assignedWork'))).toBe(
+      false,
+    );
     expect(cases().every((c) => c.fields.assignee.accountId === 'ann')).toBe(true);
   });
 

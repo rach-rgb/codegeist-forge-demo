@@ -317,10 +317,12 @@ export function buildSolution(
  * edidHex 만 받았을 때의 응답: EDID 해석과 대표 모드별 가능 여부. 로그 진단은 없습니다.
  * @param edid parseEdidHex 결과
  * @param capability evaluateEdidModes 결과
+ * @param specs 로그 머리줄의 기기 정보 (headerSpecs). 없으면 devices 를 넣지 않습니다.
  */
-export function buildEdidSolution(edid, { sinkSpec, modes }) {
+export function buildEdidSolution(edid, { sinkSpec, modes }, specs = {}) {
   return {
     source: { kind: 'edidHex', bytes: edid.rawBytes },
+    ...(Object.keys(specs).length && { devices: specs }),
     edidSummary: edidSummary(edid),
     capability: {
       sinkCapability: {

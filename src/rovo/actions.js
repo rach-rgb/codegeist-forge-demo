@@ -1,6 +1,6 @@
 import { analyzeAndValidate } from '../core/analysis';
 import { evaluateEdidModes } from '../core/analysis/bandwidthMatrix';
-import { edidOnlyHex, parseEdidHex } from '../core/analysis/edid';
+import { edidOnlyHex, headerSpecs, parseEdidHex } from '../core/analysis/edid';
 import { restoreLineBreaks } from '../core/analysis/parser';
 import {
   ACTION_KEYS,
@@ -91,7 +91,8 @@ async function logFromIssueText(issueKey) {
       ['logText', 'sampleId'],
     );
   const source = { kind: 'issue', issueKey, foundIn: found.where, simulated: false };
-  if (!found.text) return { edidHex: found.edidHex, source, logInput: { issueKey } };
+  if (!found.text)
+    return { edidHex: found.edidHex, specs: found.specs, source, logInput: { issueKey } };
   return {
     text: found.text,
     source: { ...source, lines: found.text.split('\n').length },
@@ -245,7 +246,7 @@ function analyzeEdidOnly(payload) {
       'edidHex is not an EDID. Pass only the hex bytes, at least 128 bytes (256 hex characters); spaces, line breaks and 0x prefixes are fine.',
       ['edidHex'],
     );
-  return buildEdidSolution(edid, evaluateEdidModes(edid));
+  return buildEdidSolution(edid, evaluateEdidModes(edid), headerSpecs(logText));
 }
 
 /** action: analyze-hdmi-log (GET). 저장하지 않습니다. */
@@ -256,7 +257,7 @@ export async function analyzeHdmiLog(payload) {
   if (log.error) return log;
   if (log.edidHex) {
     const edid = parseEdidHex(log.edidHex);
-    const solution = buildEdidSolution(edid, evaluateEdidModes(edid));
+    const solution = buildEdidSolution(edid, evaluateEdidModes(edid), log.specs);
     return { ...solution, source: { ...log.source, bytes: solution.source.bytes } };
   }
   const analysis = analyzeAndValidate(log.text);

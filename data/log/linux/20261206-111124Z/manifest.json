@@ -34,8 +34,8 @@
       "detail": "Serial scrubbed: true",
       "count": 1,
       "files": [
-        {"name": "edid-card1-HDMI-A-1-GSM7706-ef6339.bin", "sha256": "61bdd37673b5a1cbf0a1ec158f76e43b63476691284c5c531d7f7d8055393792"},
-        {"name": "edid-card1-HDMI-A-1-GSM7706-ef6339.hex.txt", "sha256": "7a6c5118dc05c1595f8ef726e9dd923be27cf5cf87bbfd4b02d5d6a07495bf1f"},
+        {"name": "edid-card1-HDMI-A-1-GSM7706-ef6339.bin", "sha256": "223f0ffd9d688430c04b4a55529ea6aa80ba8132beee3476f7bac279496ceec5"},
+        {"name": "edid-card1-HDMI-A-1-GSM7706-ef6339.hex.txt", "sha256": "179814100a207259873d59ff4521c0a65af42067d102efa74be6391c91d3f637"},
         {"name": "edid-index.json", "sha256": "f942daf3820a6abcf6a0f4f8a84bbcdb0ade057348ce5e87e580b87fbd0b1ffe"}]
     },
     {

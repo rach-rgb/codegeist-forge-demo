@@ -252,7 +252,7 @@ const App = () => {
         </Text>
         <CodeBlock language="text" text={analysis.log ?? ''} />
       </Stack>
-      <Text>Analyzed at: {analysis.analyzedAt}</Text>
+      <Text>Analyzed at: {formatDateTime(analysis.analyzedAt)}</Text>
     </Stack>
   );
 };
