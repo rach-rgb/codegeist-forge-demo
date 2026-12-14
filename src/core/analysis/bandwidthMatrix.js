@@ -1,4 +1,4 @@
-import { isCertifiedCable } from '../constant/hardware';
+import { CABLE_GRADE, hasCableGrade, isCertifiedCable } from '../constant/hardware';
 import { DEFAULT_MODE, FRL_GBPS, FRL_MAX_GBPS, HDMI_ID, TMDS_LIMIT } from '../constant/hdmi';
 import { RULE_ID } from '../constant/rules';
 
@@ -185,7 +185,7 @@ const NO_MODE_HEADLINE = 'The log does not show which video mode was requested.'
 function cableAdviceFor(header) {
   if (isCertifiedCable(header))
     return 'The cable is labeled Ultra High Speed. Try a second certified cable and another port, and remove any adapter.';
-  if (/high speed/i.test(header.cable ?? ''))
+  if (hasCableGrade(header, CABLE_GRADE.HIGH))
     return `The cable is labeled ${header.cable}, which is not rated for this mode. Use a certified Ultra High Speed HDMI cable.`;
   return 'Try a certified Ultra High Speed HDMI cable (48 Gbps).';
 }

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Button, CodeBlock, Heading, Inline, SectionMessage, Stack, Text } from '@forge/react';
 import { deriveEnrichedAnalysis, nextStepFor, shortLogLine } from '../core/analysis/enriched';
 import { ruleById } from '../core/analysis/rules';
@@ -89,7 +89,7 @@ const ProblemLine = ({ analysis, location }) => {
 
 export const AnalysisView = ({ analysis, rawText = '', expertMode = false }) => {
   const [showReport, setShowReport] = useState(false);
-  const enriched = deriveEnrichedAnalysis(analysis, rawText);
+  const enriched = useMemo(() => deriveEnrichedAnalysis(analysis, rawText), [analysis, rawText]);
   // EDID only (no events): there is nothing to report on, so the display information is shown directly.
   const edidOnly = !analysis.eventCount && Boolean(enriched.edid);
 

@@ -3,7 +3,6 @@ import { evaluateEdidModes } from '../core/analysis/bandwidthMatrix';
 import { parseLog } from '../core/analysis/parser';
 import { isPcWindowsCapture } from '../core/analysis/stages';
 import { edidOnlyHex, headerSpecs, parseEdidHex } from '../core/analysis/edid';
-import { buildInjectedBadClaim, validateReport } from '../core/analysis/causalValidator';
 import { buildOutcomeComment, buildTicketDraft } from '../core/analysis/ticket';
 import { CAUSE_CATEGORY_LABELS } from '../core/constant/knowledge';
 import { MAX_EDID_HEX_CHARS } from '../core/constant/limits';
@@ -35,9 +34,6 @@ import {
   deleteDemoTickets as runDeleteDemoTickets,
 } from '../demo/reset';
 import { addComment, getIssueDone, getIssueProperty, setIssueProperty } from '../services/jira';
-
-/** validateClaim 이 검사하는 주장 길이 한도 */
-const CLAIM_MAX_CHARS = 2000;
 
 const fail = (error) => ({ error });
 const NO_PROJECT = 'Could not find the project. Run this from the project page.';
@@ -354,28 +350,4 @@ export async function loadDemoHistory({ context }) {
     projectId: project.id,
     accountId: context?.accountId,
   });
-}
-
-/**
- * invoke('validateClaim', { text, claim? }): 인과 주장 하나를 로그와 대조합니다 (오염 차단 시연).
- * claim 이 없으면 일부러 틀린 주장(없는 줄 인용 + 단정 표현)을 서버에서 만들어 넣습니다.
- */
-export async function validateClaim({ payload }) {
-  const text = payload?.text ?? '';
-  if (!text.trim()) return fail(NO_LOG);
-  const analysis = analyzeAndValidate(text);
-  const given = String(payload?.claim ?? '')
-    .trim()
-    .slice(0, CLAIM_MAX_CHARS);
-  const claim = given || buildInjectedBadClaim(analysis);
-  const report = validateReport({
-    hits: analysis.hits,
-    claims: [claim],
-    text,
-    hasSourceBlindSpot: analysis.causalValidation.hasSourceBlindSpot,
-  });
-  // 근거 목록(hits)은 analyzeLog 결과에 이미 있으므로 빼고 판정만 돌려줍니다.
-  const validation = { ...report };
-  delete validation.hits;
-  return { injectedClaim: claim, injected: !given, validation };
 }

@@ -8,7 +8,6 @@ import {
   getSamples,
   loadDemoHistory,
   loadSampleAnalysis,
-  validateClaim,
 } from '../src/resolvers/handlers';
 import { STORED_VERSION, toStoredAnalysis } from '../src/flows/tickets';
 import { STORED_LOG_CHARS } from '../src/core/constant/storage';
@@ -621,32 +620,5 @@ describe('데모 값 채우기 전 삭제', () => {
     requestJira.mockResolvedValue(ok({}));
     await loadDemoHistory(projectContext);
     expect(deletes()).toEqual([]);
-  });
-});
-
-describe('validateClaim', () => {
-  it('주장이 없으면 일부러 틀린 주장을 만들어 막는다', async () => {
-    const result = await validateClaim({ payload: { text: demoLog } });
-    expect(result.injected).toBe(true);
-    expect(result.validation.passed).toBe(false);
-    expect(result.validation.blockedClaims[0].reasons.join(' ')).toMatch('Phantom line citation');
-    expect(result.validation.hits).toBeUndefined();
-  });
-
-  it('로그에 있는 줄을 인용한 조심스러운 주장은 통과한다', async () => {
-    const result = await validateClaim({
-      payload: {
-        text: demoLog,
-        claim: 'L8 shows FRL training failed; a cable issue is a candidate.',
-      },
-    });
-    expect(result.injected).toBe(false);
-    expect(result.validation.blockedClaims).toEqual([]);
-  });
-
-  it('빈 로그면 오류', async () => {
-    expect((await validateClaim({ payload: { text: ' ' } })).error).toBe(
-      'Paste a log or pick a sample.',
-    );
   });
 });

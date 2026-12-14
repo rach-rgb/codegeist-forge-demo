@@ -90,11 +90,19 @@ export const SIGNAL_BASIS = {
   INFERRED: 'inferred',
   NOT_OBSERVED: 'not-observed',
 };
+/** HDMI signal line ids (pin groups) in the signal check */
+export const SIGNAL_ID = {
+  POWER: 'pin18-5v',
+  HPD: 'pin19-hpd',
+  DDC: 'pin15-16-ddc',
+  LANES: 'pin1-12-lanes',
+  CEC: 'pin13-cec',
+};
 /** Signal line id → name shown in the table, with its connector pins. */
 export const SIGNAL_NAMES = {
-  'pin18-5v': 'Power (pin 18)',
-  'pin19-hpd': 'Display connection (pin 19)',
-  'pin15-16-ddc': 'Display data (pins 15/16)',
-  'pin1-12-lanes': 'Data lanes (pins 1–12)',
-  'pin13-cec': 'Device control (pin 13)',
+  [SIGNAL_ID.POWER]: 'Power (pin 18)',
+  [SIGNAL_ID.HPD]: 'Display connection (pin 19)',
+  [SIGNAL_ID.DDC]: 'Display data (pins 15/16)',
+  [SIGNAL_ID.LANES]: 'Data lanes (pins 1–12)',
+  [SIGNAL_ID.CEC]: 'Device control (pin 13)',
 };
