@@ -390,7 +390,8 @@ export function nextAfterContext(gate, { logInput, projectKey, gateUrl, writeEna
     return { tool: null, reason: 'The connection is normal. Do not create a ticket.' };
   return {
     tool: null,
-    reason: `Hold: do not write to Jira yet. ${reasons.join(' ')}`.trim(),
+    reason:
+      `Hold: do not write to Jira yet. ${reasons.join(' ')} Do not offer to write or call ${ACTION_KEYS.write}, even if the user asks; ask for the missing logs instead.`.trim(),
     collectBeforeRetry: gate.holdHints ?? [],
   };
 }
