@@ -257,6 +257,7 @@ exports[`golden sample edid-fail enriched diagnostics 1`] = `
 {
   "bandwidth": {
     "actionAdvice": null,
+    "actionAdviceShown": null,
     "deepColorOffSuspect": false,
     "features": {
       "dsc1p2": false,
@@ -1668,6 +1669,7 @@ exports[`golden sample frl-black enriched diagnostics 1`] = `
 {
   "bandwidth": {
     "actionAdvice": "Try a certified Ultra High Speed HDMI cable (48 Gbps).",
+    "actionAdviceShown": null,
     "deepColorOffSuspect": false,
     "features": {
       "dsc1p2": false,
@@ -3123,6 +3125,7 @@ exports[`golden sample frl-fallback enriched diagnostics 1`] = `
 {
   "bandwidth": {
     "actionAdvice": "Try a certified Ultra High Speed HDMI cable (48 Gbps).",
+    "actionAdviceShown": null,
     "deepColorOffSuspect": false,
     "features": {
       "dsc1p2": true,
@@ -4676,6 +4679,7 @@ exports[`golden sample hpd-storm enriched diagnostics 1`] = `
 {
   "bandwidth": {
     "actionAdvice": null,
+    "actionAdviceShown": null,
     "deepColorOffSuspect": null,
     "features": {
       "dsc1p2": false,
@@ -6054,6 +6058,7 @@ exports[`golden sample normal enriched diagnostics 1`] = `
 {
   "bandwidth": {
     "actionAdvice": null,
+    "actionAdviceShown": null,
     "deepColorOffSuspect": false,
     "features": {
       "dsc1p2": true,
@@ -6815,6 +6820,7 @@ exports[`golden sample pc-driver-reset enriched diagnostics 1`] = `
 {
   "bandwidth": {
     "actionAdvice": null,
+    "actionAdviceShown": null,
     "deepColorOffSuspect": false,
     "features": {
       "dsc1p2": false,

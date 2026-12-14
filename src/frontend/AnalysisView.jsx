@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { Button, CodeBlock, Heading, Inline, SectionMessage, Stack, Text } from '@forge/react';
-import { deriveEnrichedAnalysis, shortLogLine } from '../core/analysis/enriched';
+import { deriveEnrichedAnalysis, nextStepFor, shortLogLine } from '../core/analysis/enriched';
 import { ruleById } from '../core/analysis/rules';
 import { isPcWindowsCapture } from '../core/analysis/stages';
-import { isCertifiedCable } from '../core/constant/hardware';
 import { VERDICT } from '../core/constant/verdict';
 import { AnalysisReport } from './AnalysisReport';
 import { EdidSection } from './EdidCheck';
@@ -53,8 +52,7 @@ const SummarySection = ({ analysis, edidOnly }) => {
       : (VERDICT_SUMMARY[analysis.verdict] ?? VERDICT_SUMMARY.unknown);
   const primary = analysis.hits?.[0];
   const rule = primary ? ruleById(primary.id) : null;
-  const certified = isCertifiedCable(analysis.header) && rule?.whenCertified;
-  const nextStep = certified?.tryFirst ?? rule?.userText?.tryFirst ?? primary?.repro?.[0] ?? null;
+  const nextStep = nextStepFor(analysis);
 
   return (
     <Stack space="space.075">

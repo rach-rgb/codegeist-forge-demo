@@ -174,6 +174,10 @@ export function evaluateEdidModes(edid) {
   return { sinkSpec, modes };
 }
 
+/** Rules for a failed high-speed (FRL) link; their own advice is already about the cable. */
+const LINK_FAIL_RULES = [RULE_ID.NO_VIDEO_AFTER_FRL, RULE_ID.TMDS_FALLBACK];
+const isLinkFailHit = (hit) => LINK_FAIL_RULES.includes(hit?.id);
+
 /** The log records no video mode request, so none is assumed. */
 const NO_MODE_HEADLINE = 'The log does not show which video mode was requested.';
 
@@ -215,6 +219,7 @@ export function evaluateBandwidthAndCompatibility({
   const fits = fitsSink(req8, sinkSpec);
   let verdictHeadline = req8 ? DEFAULT_HEADLINE[fits] : NO_MODE_HEADLINE;
   let actionAdvice = null;
+  let adviceAboutCable = false;
 
   if (req8) {
     if (sinkSpec.id === HDMI_ID.V1_4 && req8.tmdsGbps > LIM14.gbps) {
@@ -226,12 +231,13 @@ export function evaluateBandwidthAndCompatibility({
       verdictHeadline = `Requested ${req8.mode} (${req8.pixelClockMhz} MHz, ${req8.tmdsGbps} Gbps) exceeds sink HDMI 2.0 limit (${LIM20.gbps} Gbps).`;
       actionAdvice = `Cable swap alone cannot exceed the sink port ${LIM20.gbps} Gbps cap. Use DisplayPort or step down to 4K@60Hz 8bpc (17.82 Gbps).`;
     } else if (
-      (hitIds.includes(RULE_ID.NO_VIDEO_AFTER_FRL) || hitIds.includes(RULE_ID.TMDS_FALLBACK)) &&
+      hitIds.some((id) => LINK_FAIL_RULES.includes(id)) &&
       sinkSpec.id === HDMI_ID.V2_1 &&
       req8.tmdsGbps > LIM20.gbps
     ) {
       verdictHeadline = `Requested ${req8.mode} needs HDMI 2.1: about ${req8.tmdsGbps} Gbps, estimated for 8-bit RGB. The display supports ${sinkSpec.label}.`;
       actionAdvice = cableAdviceFor(header);
+      adviceAboutCable = true;
     } else if (
       hdrActive &&
       req10 &&
@@ -251,6 +257,8 @@ export function evaluateBandwidthAndCompatibility({
     deepColorOffSuspect,
     verdictHeadline,
     actionAdvice,
+    // The cable advice repeats the next step when a failed link is also the main finding.
+    actionAdviceShown: adviceAboutCable && isLinkFailHit(analysis.hits?.[0]) ? null : actionAdvice,
     features: {
       modelName: edid?.modelName ?? null,
       hdr10: Boolean(edid?.hdr?.hdr10),
@@ -316,9 +324,7 @@ export function buildLabReproRecipe({
     : 'Not in the log';
 
   // After a failed high-speed link the advice is already the next step, so the recipe asks for a comparison.
-  const linkFailed = (analysis.hits ?? []).some(
-    (h) => h.id === RULE_ID.NO_VIDEO_AFTER_FRL || h.id === RULE_ID.TMDS_FALLBACK,
-  );
+  const linkFailed = (analysis.hits ?? []).some(isLinkFailHit);
   const compare = linkFailed
     ? 'Repeat with another certified Ultra High Speed cable and change nothing else.'
     : (bandwidth?.actionAdvice ??

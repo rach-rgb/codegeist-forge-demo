@@ -2,7 +2,7 @@ import { analyzeAndValidate, analyzeLog } from '../src/core/analysis';
 import { buildHypotheses } from '../src/core/analysis/hypotheses';
 import { holdHints, ruleRecommendation } from '../src/core/gate/recommend';
 import { parseEdidHex, synthesizeEdidHex } from '../src/core/analysis/edid';
-import { deriveEnrichedAnalysis } from '../src/core/analysis/enriched';
+import { deriveEnrichedAnalysis, nextStepFor } from '../src/core/analysis/enriched';
 import { MAX_EDID_HEX_CHARS } from '../src/core/constant/limits';
 import { parseLog, parseAttrs } from '../src/core/analysis/parser';
 import { sampleById, SAMPLES } from '../src/data/samples';
@@ -432,5 +432,14 @@ describe('인증 케이블(Ultra High Speed)이면 케이블 교체 대신 다�
     expect(advice('Ultra High Speed')).toMatch('labeled Ultra High Speed');
     expect(advice('High Speed')).toMatch('High Speed, which is not rated');
     expect(advice('No label or not sure')).toMatch('Try a certified Ultra High Speed');
+  });
+
+  it('링크 실패가 주된 결과면 화면에는 같은 케이블 조언을 한 번만 보인다', () => {
+    const text = withCable('frl-black', 'Ultra High Speed');
+    const analysis = analyzeLog(text);
+    const { bandwidth } = deriveEnrichedAnalysis(analysis, text);
+    expect(bandwidth.actionAdvice).toMatch('labeled Ultra High Speed');
+    expect(bandwidth.actionAdviceShown).toBeNull();
+    expect(nextStepFor(analysis)).toMatch('second certified cable');
   });
 });

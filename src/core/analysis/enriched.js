@@ -1,11 +1,12 @@
-import { ruleById } from './rules';
 import { buildLabReproRecipe, evaluateBandwidthAndCompatibility } from './bandwidthMatrix';
 import { validateReport } from './causalValidator';
 import { extractEdidFromEvents } from './edid';
 import { assessSourceCoverage, buildHypotheses } from './hypotheses';
 import { parseLog } from './parser';
+import { ruleById } from './rules';
 import { derivePinAndSignalCheck, deriveTopologyAndCable } from './signalTelemetry';
 import { isFail, isHpdHigh, stageLabel } from './stages';
+import { isCertifiedCable } from '../constant/hardware';
 
 /** Longest unbroken value shown from a log line */
 const SHOWN_VALUE_CHARS = 32;
@@ -115,6 +116,18 @@ export function deriveEnrichedAnalysis(analysis = {}, rawText = '') {
     hypotheses,
     validation,
   };
+}
+
+/**
+ * What the summary tells the user to try first: the top rule's advice, or its certified-cable
+ * variant when the cable is already Ultra High Speed. null when nothing matched.
+ */
+export function nextStepFor(analysis = {}) {
+  const primary = analysis.hits?.[0];
+  if (!primary) return null;
+  const rule = ruleById(primary.id);
+  const certified = isCertifiedCable(analysis.header) && rule?.whenCertified;
+  return certified?.tryFirst ?? rule?.userText?.tryFirst ?? primary.repro?.[0] ?? null;
 }
 
 /** A log line for the screen: a long unbroken value (an EDID dump) is cut so it stays inside the page. */

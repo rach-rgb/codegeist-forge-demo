@@ -25,7 +25,7 @@ import { buildGateGuide } from '../core/gate/guide';
  */
 
 const AddEvidence = ({ text, gate, onDone, onGateChanged }) => {
-  const options = gate.duplicates.items.map((d) => ({
+  const options = (gate.duplicates?.items ?? []).map((d) => ({
     label: `${d.key} ${d.summary}`,
     value: d.key,
   }));
@@ -91,8 +91,9 @@ export const DecisionGate = ({
   children,
 }) => {
   const rec = gate.recommendation;
+  const canAdd = (gate.duplicates?.items ?? []).length > 0;
   const options = ['new', 'add', 'hold']
-    .filter((key) => key !== 'add' || gate.duplicates.items.length > 0)
+    .filter((key) => key !== 'add' || canAdd)
     .map((key) => ({
       label: `${gate.decisions[key]}${key === rec.decision ? ' (recommended)' : ''}`,
       value: key,
@@ -118,7 +119,7 @@ export const DecisionGate = ({
                 onChange={(option) => onDecisionChange(option.value)}
               />
             </Stack>
-            {decision === 'add' && (
+            {decision === 'add' && canAdd && (
               <AddEvidence
                 text={text}
                 gate={gate}
