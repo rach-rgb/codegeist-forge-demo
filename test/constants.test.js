@@ -1,7 +1,7 @@
 import { RULES } from '../src/core/analysis/rules';
 import { EVENT_STAGE } from '../src/core/analysis/timeline';
 import { ADAPTER_ID, ADAPTER_KINDS } from '../src/core/constant/adapters';
-import { CABLE_OPTIONS, CABLE_STATUS, FREQUENCY_OPTIONS } from '../src/core/constant/hardware';
+import { CABLE_OPTIONS, FREQUENCY_OPTIONS } from '../src/core/constant/hardware';
 import { HEADER_LABELS } from '../src/core/constant/headers';
 import { CODE_BY_FRL_RATE, FRL_GBPS, FRL_RATE_BY_CODE, FRL_RATES } from '../src/core/constant/hdmi';
 import { OUTCOME, OUTCOME_KEYS, OUTCOME_LABELS } from '../src/core/constant/outcomes';
@@ -14,7 +14,7 @@ import {
   STAGE_STATUS,
   STATUS_TEXT,
 } from '../src/core/constant/stages';
-import { CABLE_APPEARANCE, STATUS_APPEARANCE } from '../src/frontend/constant/appearance';
+import { STATUS_APPEARANCE } from '../src/frontend/constant/appearance';
 
 describe('shared constants', () => {
   it('keeps the stage ids, labels and event mapping in step', () => {
@@ -29,7 +29,6 @@ describe('shared constants', () => {
       expect(STATUS_TEXT[status]).toBeTruthy();
       expect(STATUS_APPEARANCE[status]).toBeTruthy();
     }
-    for (const status of Object.values(CABLE_STATUS)) expect(CABLE_APPEARANCE[status]).toBeTruthy();
   });
 
   it('defines every rule id once and every rule uses one of them', () => {

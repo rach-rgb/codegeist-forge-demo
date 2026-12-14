@@ -1,11 +1,9 @@
 import React from 'react';
-import { CodeBlock, Heading, Inline, Lozenge, Stack, Text } from '@forge/react';
+import { CodeBlock, Heading, Stack, Text } from '@forge/react';
 import { shortLogLine } from '../core/analysis/enriched';
 import { ruleById } from '../core/analysis/rules';
-import { CABLE_STATUS } from '../core/constant/hardware';
 import { EdidSection } from './EdidCheck';
 import { SignalTable } from './SignalTable';
-import { CABLE_APPEARANCE, PRIORITY_APPEARANCE } from './constant/appearance';
 
 /**
  * The report behind "Show report": what the log shows, the display and how to reproduce the result.
@@ -22,23 +20,15 @@ const lineList = (lines) =>
 
 const HitCard = ({ hit, expert }) => (
   <Stack space="space.050">
-    <Inline space="space.100" alignBlock="center" shouldWrap>
-      <Lozenge appearance={PRIORITY_APPEARANCE[hit.priority] ?? 'default'}>
-        {hit.priority} priority
-      </Lozenge>
-      <Text weight="bold">
-        {expert ? hit.title : (ruleById(hit.id)?.userText?.headline ?? hit.title)}
-      </Text>
-    </Inline>
+    <Text weight="bold">
+      {expert ? hit.title : (ruleById(hit.id)?.userText?.headline ?? hit.title)}
+    </Text>
     {expert ? (
-      <Stack space="space.050">
-        <Text>Typical causes: {hit.causes.join(', ')}</Text>
-        <CodeBlock
-          language="text"
-          showLineNumbers={false}
-          text={hit.evidence.map((e) => `L${e.line}  ${shortLogLine(e.raw)}`).join('\n')}
-        />
-      </Stack>
+      <CodeBlock
+        language="text"
+        showLineNumbers={false}
+        text={hit.evidence.map((e) => `L${e.line}  ${shortLogLine(e.raw)}`).join('\n')}
+      />
     ) : (
       <Text>Found on log {lineList(hit.evidence.map((e) => e.line))}.</Text>
     )}
@@ -53,17 +43,6 @@ const VideoModeLines = ({ bandwidth, adviceShown }) => {
       <Text>{bandwidth.verdictHeadline}</Text>
       {!adviceShown && bandwidth.actionAdvice && <Text>{bandwidth.actionAdvice}</Text>}
     </Stack>
-  );
-};
-
-/** The cable judgement, only when the log gives a reason for one. */
-const CableLine = ({ cable }) => {
-  if (!cable || cable.status === CABLE_STATUS.OK) return null;
-  return (
-    <Inline space="space.100" alignBlock="center" shouldWrap>
-      <Lozenge appearance={CABLE_APPEARANCE[cable.status] ?? 'default'}>{cable.badge}</Lozenge>
-      <Text>{cable.summary}</Text>
-    </Inline>
   );
 };
 
@@ -93,7 +72,7 @@ const LogFindings = ({ analysis, enriched, expert }) => {
         bandwidth={bandwidth}
         adviceShown={Boolean(ruleById(analysis.hits[0]?.id)?.whenCertified)}
       />
-      <CableLine cable={topology?.cable} />
+      {topology?.cable.shown && <Text>{topology.cable.shown}</Text>}
       <SignalTable pinChecks={pinChecks} expert={expert} />
     </Stack>
   );

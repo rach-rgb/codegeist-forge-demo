@@ -148,6 +148,8 @@ export function deriveTopologyAndCable(header = {}, events = [], edid = null, an
     cableAssessment = {
       status: CABLE_STATUS.VERIFIED,
       badge: 'Cable ID Read',
+      // Shown on screen: only a cable that identified itself tells the user something new.
+      shown: `The cable identified itself in the log: ${cableIdAttr}`,
       summary: `Active / E-Marked Cable ID: ${cableIdAttr}${declaredCable ? ` (${declaredCable})` : ''}`,
     };
   } else if (frlFailedWith12G) {

@@ -1,4 +1,3 @@
-import { CABLE_STATUS } from '../../core/constant/hardware';
 import { STAGE_STATUS } from '../../core/constant/stages';
 
 /** UI Kit Lozenge 색 매핑. 화면의 상태 → 색 대응은 여기서만 정의합니다. */
@@ -20,13 +19,3 @@ export const VERDICT_APPEARANCE = {
   unknown: 'warning',
   empty: 'warning',
 };
-
-/** 케이블 판정 상태 → 색 */
-export const CABLE_APPEARANCE = {
-  [CABLE_STATUS.VERIFIED]: 'success',
-  [CABLE_STATUS.SUSPECT]: 'moved',
-  [CABLE_STATUS.OK]: 'default',
-};
-
-/** 규칙 우선순위 → 색 */
-export const PRIORITY_APPEARANCE = { Highest: 'removed', High: 'removed', Medium: 'moved' };

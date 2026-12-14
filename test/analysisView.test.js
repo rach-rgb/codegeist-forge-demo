@@ -76,9 +76,9 @@ describe('AnalysisView', () => {
 
   it('adds log lines, codes and signal states with Expert mode on', () => {
     const text = shownText(edidSample, { report: true, expertMode: true });
-    for (const part of ['CHECKSUM_FAIL', 'Typical causes', 'Signals']) expect(text).toContain(part);
+    for (const part of ['CHECKSUM_FAIL', 'Signals']) expect(text).toContain(part);
     expect(text).not.toMatch(
-      /Other possibilities|Evidence check|unsupported claim|Connected devices/,
+      /Other possibilities|Evidence check|unsupported claim|Connected devices|Typical causes|priority|Gender/,
     );
   });
 
