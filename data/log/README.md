@@ -2,6 +2,8 @@
 
 `tools/collect-windows/Collect-HdmiLogs.ps1`로 실제 장비에서 수집한 원본입니다. 앱의 내장 샘플(Simulated)과 달리 Real 데이터이며, 수집 방법과 시각은 각 폴더의 `manifest.json`에 있습니다. 수정하면 manifest의 SHA-256이 맞지 않으므로 원본 그대로 두세요(Prettier 검사에서도 제외).
 
+한 가지는 수집 뒤에 고쳤습니다. 외부 모니터 EDID를 담은 세 폴더(`windows/20261206-092334Z`, `windows/20261206-093003Z`, `linux/20261206-111124Z`)는 CTA-861 확장 블록에 모니터 시리얼 번호 문자열이 남아 있었습니다. `.bin`·`.hex.txt`의 해당 문자열을 `SCRUBBED`로 바꾸고, 블록 체크섬과 `manifest.json`의 SHA-256을 다시 계산했습니다.
+
 | 폴더 | 장비 | 내용 |
 | --- | --- | --- |
 | `windows/20261206-042540Z` | Windows 11, 내장 패널 1개 | 외부 HDMI 모니터는 연결하지 않음. EDID(시리얼 없는 내장 패널), 연결 종류(Internal), 해상도, 절전·복귀 1회, PnP 이벤트. HDMI 연결·해제 이벤트는 없음 |

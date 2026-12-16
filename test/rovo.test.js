@@ -376,6 +376,19 @@ describe('analyze-hdmi-log with edidHex', () => {
     );
   });
 
+  it('PC 리포트에 EDID 만 있으면 머리줄의 기기 정보도 돌려준다', async () => {
+    const specs = { capture: 'pc-windows', gpu: 'Test GPU', port: 'HDMI' };
+    const report = [
+      '# capture=pc-windows',
+      '# gpu="Test GPU"',
+      '# port=HDMI',
+      `# edid=${synthesizeEdidHex()}`,
+    ].join('\n');
+    expect((await analyzeHdmiLog({ logText: report })).devices).toEqual(specs);
+    issueText({ description: report });
+    expect((await analyzeHdmiLog({ issueKey: 'NQ-5' })).devices).toEqual(specs);
+  });
+
   it('EDID 만 logText 로 넘겨도 EDID 점검으로 답한다', async () => {
     const result = await analyzeHdmiLog({ logText: synthesizeEdidHex() });
     expect(result.source).toMatchObject({ kind: 'edidHex', bytes: 256 });

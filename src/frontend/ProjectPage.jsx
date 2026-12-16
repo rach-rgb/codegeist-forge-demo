@@ -116,6 +116,7 @@ const App = () => {
   /** A gate returned again by the server; joining a ticket is no longer possible when it lists none. */
   const changeGate = (next) => {
     setGate(next);
+    setGateError(null);
     if (!next.duplicates?.items?.length)
       setDecision((picked) => (picked === 'add' ? next.recommendation.decision : picked));
   };
