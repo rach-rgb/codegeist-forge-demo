@@ -1,0 +1,26 @@
+Scene 1
+A customer says the screen flickers. Support has no log, no EDID, no cable information. Engineers ask back, the case bounces, and it often ends as No Trouble Found.
+
+Scene 2
+HDMI Log Analyzer turns raw handshake logs and display data into an evidence-backed Jira ticket, checked against past cases before anything is written. For this demo, the project already holds simulated past tickets and known causes.
+
+Scene 3
+This is my own PC and my own monitor. One command reads the model, the graphics driver and the display details, with the serial number removed. There are no connection events, so the app checks what the display advertises, and does not call it a failure diagnosis.
+
+Scene 4
+This is a simulated log from a Windows PC. The graphics driver reset twice after sleep. This kind of log does not record the connection steps, so the app marks them as not visible instead of guessing. Every claim cites a log line, with a recipe to reproduce it.
+
+Scene 5
+Before creating anything, the app asks Teamwork Graph: is this a duplicate, what fixed it last time, and who should own it? Here an open ticket already exists, and two earlier cases were fixed.
+
+Scene 6
+So instead of a duplicate, the app recommends adding this log to the existing ticket. A person confirms, and it counts as a second report.
+
+Scene 7
+Back in the issue, the analysis lives next to the ticket. When engineers confirm the root cause, it links to a known cause, and the impact view shows the tickets, models and customers it touches.
+
+Scene 8
+The same analysis and guardrails answer in Rovo chat, with the log lines, the past fixes and the owner. Nothing is written until a person agrees.
+
+Scene 9
+No external servers, no hardware analyzer, no unverified guesses. Evidence first, human confirmed, built on Forge. Install it in three clicks.

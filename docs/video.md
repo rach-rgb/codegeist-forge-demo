@@ -93,6 +93,33 @@ Codegeist 2026 제출용 데모 영상(YouTube 공개, 5분 미만, 영어 나�
 - 나레이션:
   > "No external servers, no hardware analyzer, no unverified guesses. Evidence first, human confirmed, built on Forge. Install it in three clicks."
 
+## 제작 자료
+
+| 자료                                                | 쓰는 곳                       |
+| --------------------------------------------------- | ----------------------------- |
+| [scene1-ticket.png](video-assets/scene1-ticket.png) | 장면 1: 티켓과 댓글 왕복      |
+| [scene1-ntf.png](video-assets/scene1-ntf.png)       | 장면 1: No Trouble Found 자막 |
+| [overview.png](overview/overview.png)               | 장면 2: 앱 소개 그림          |
+| [scene9-end.png](video-assets/scene9-end.png)       | 장면 9: 마무리 (설치 링크 전) |
+| [narration.en.txt](video-assets/narration.en.txt)   | 영어 나레이션 전문            |
+
+## 컷 편집표
+
+녹화 원본은 저장소에 두지 않습니다. 시간은 원본 기준이며 2~5초 오차가 있습니다. 편집본(`-edited`)은 브라우저 윗부분을 자르고 계정 정보를 가린 1920×1080 영상이며 길이는 원본과 같습니다.
+
+| 파일  | 원본 구간 | 장면 | 내용                                   | 편집                    |
+| ----- | --------- | ---- | -------------------------------------- | ----------------------- |
+| s3    | 0~8초     | 2    | 보드에서 HDMI Log Analyzer 열기        |                         |
+| s3    | 19~27초   | 3    | PowerShell 실행, 보고서 붙여넣기       |                         |
+| s3    | 36~46초   | -    | 케이블 선택                            | 삭제                    |
+| s3    | 48~64초   | 3    | Display check                          |                         |
+| s4567 | 0~28초    | 4    | 샘플 선택, 분석, 보고서                |                         |
+| s4567 | 28~35초   | 5    | How we decided                         |                         |
+| s4567 | 36~62초   | 6    | 기존 티켓에 추가, 완료 카드, 티켓 댓글 | 48초 부근 로딩 삭제     |
+| s4567 | 56~93초   | 7    | HDMI Analysis, Confirmed, 원인 저장    |                         |
+| s4567 | 104~113초 | 7    | Impact (3초 이상)                      | 94초 부근 로딩 삭제     |
+| s8    | 21~40초   | 8    | HDMI Evidence Agent의 답               | 앞의 대기 구간은 줄이기 |
+
 ## 데모 환경 준비
 
 프로젝트 파일의 `skills/hdmi-demo-environment-setup/SKILL.md` 절차를 따릅니다(저장소에는 두지 않음). 요약:
