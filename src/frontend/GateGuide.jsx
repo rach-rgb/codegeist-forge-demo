@@ -81,9 +81,6 @@ export const GateGuide = ({ guide }) => (
       <FixCard guide={guide} />
     )}
     {guide.kind === GUIDE_KIND.NO_FIX && <Text>{GUIDE_TITLES[GUIDE_KIND.NO_FIX]}.</Text>}
-    {guide.kind === GUIDE_KIND.NEED_INFO && (
-      <Text>{GUIDE_TITLES[GUIDE_KIND.NEED_INFO]}. The list is under Decision.</Text>
-    )}
     {guide.kind === GUIDE_KIND.NORMAL && <Text>{GUIDE_TITLES[GUIDE_KIND.NORMAL]}.</Text>}
     {guide.kind !== GUIDE_KIND.NORMAL && guide.kind !== GUIDE_KIND.NEED_INFO && (
       <Stack space="space.100">

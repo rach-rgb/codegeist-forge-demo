@@ -1,9 +1,8 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Button, CodeBlock, Heading, Inline, SectionMessage, Stack, Text } from '@forge/react';
-import { deriveEnrichedAnalysis, shortLogLine } from '../core/analysis/enriched';
+import { deriveEnrichedAnalysis, nextStepFor, shortLogLine } from '../core/analysis/enriched';
 import { ruleById } from '../core/analysis/rules';
 import { isPcWindowsCapture } from '../core/analysis/stages';
-import { isCertifiedCable } from '../core/constant/hardware';
 import { VERDICT } from '../core/constant/verdict';
 import { AnalysisReport } from './AnalysisReport';
 import { EdidSection } from './EdidCheck';
@@ -53,12 +52,11 @@ const SummarySection = ({ analysis, edidOnly }) => {
       : (VERDICT_SUMMARY[analysis.verdict] ?? VERDICT_SUMMARY.unknown);
   const primary = analysis.hits?.[0];
   const rule = primary ? ruleById(primary.id) : null;
-  const certified = isCertifiedCable(analysis.header) && rule?.whenCertified;
-  const nextStep = certified?.tryFirst ?? rule?.userText?.tryFirst ?? primary?.repro?.[0] ?? null;
+  const nextStep = nextStepFor(analysis);
 
   return (
     <Stack space="space.075">
-      <Heading as="h4">What is happening on your PC</Heading>
+      <Heading as="h4">What we found</Heading>
       <SectionMessage
         appearance={edidOnly ? 'information' : (VERDICT_APPEARANCE[analysis.verdict] ?? 'warning')}
         title={primary ? (rule?.userText?.headline ?? primary.title) : summary.title}
@@ -91,7 +89,7 @@ const ProblemLine = ({ analysis, location }) => {
 
 export const AnalysisView = ({ analysis, rawText = '', expertMode = false }) => {
   const [showReport, setShowReport] = useState(false);
-  const enriched = deriveEnrichedAnalysis(analysis, rawText);
+  const enriched = useMemo(() => deriveEnrichedAnalysis(analysis, rawText), [analysis, rawText]);
   // EDID only (no events): there is nothing to report on, so the display information is shown directly.
   const edidOnly = !analysis.eventCount && Boolean(enriched.edid);
 

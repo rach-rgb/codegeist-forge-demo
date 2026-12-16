@@ -282,7 +282,7 @@ export function buildSolution(
     diagnosis: {
       situation: buildSituation(analysis, events, enriched.errorLocation),
       verdict: analysis.verdict,
-      verdictMeaning: VERDICT_MEANING[analysis.verdict],
+      verdictMeaning: verdictMeaning(analysis),
       headline: headline(analysis),
       primaryRule: analysis.hits[0] ? ruleView(analysis.hits[0]) : null,
       otherRules: analysis.hits.slice(1).map((h) => ({ id: h.id, title: h.title })),
@@ -317,10 +317,12 @@ export function buildSolution(
  * edidHex 만 받았을 때의 응답: EDID 해석과 대표 모드별 가능 여부. 로그 진단은 없습니다.
  * @param edid parseEdidHex 결과
  * @param capability evaluateEdidModes 결과
+ * @param specs 로그 머리줄의 기기 정보 (headerSpecs). 없으면 devices 를 넣지 않습니다.
  */
-export function buildEdidSolution(edid, { sinkSpec, modes }) {
+export function buildEdidSolution(edid, { sinkSpec, modes }, specs = {}) {
   return {
     source: { kind: 'edidHex', bytes: edid.rawBytes },
+    ...(Object.keys(specs).length && { devices: specs }),
     edidSummary: edidSummary(edid),
     capability: {
       sinkCapability: {
@@ -356,13 +358,23 @@ export function nextAfterAnalyze(analysis, logInput) {
   };
 }
 
+/** 채팅 쓰기가 꺼져 있을 때의 안내 */
+export const CHAT_WRITE_OFF = 'Writing from chat is turned off for this app.';
+
 /**
  * find-related-context 다음 단계: 판정 게이트 추천을 그대로 따릅니다.
+ * 채팅 쓰기가 꺼져 있으면 쓰기 도구를 권하지 않고 프로젝트 페이지를 안내합니다.
  * @param gate runGate 의 gate
  */
-export function nextAfterContext(gate, { logInput, projectKey, gateUrl }) {
+export function nextAfterContext(gate, { logInput, projectKey, gateUrl, writeEnabled = false }) {
   const { decision, duplicateKey, reasons = [] } = gate.recommendation;
   const review = `A person can also review this in the Next step section of the project page (${gateUrl}).`;
+  if (!writeEnabled && (decision === 'new' || decision === 'add'))
+    return {
+      tool: null,
+      reason:
+        `${reasons.join(' ')} ${CHAT_WRITE_OFF} Do not offer to write; a person can do it in the Next step section of the project page (${gateUrl}).`.trim(),
+    };
   if (decision === 'new')
     return {
       tool: ACTION_KEYS.write,
@@ -380,7 +392,8 @@ export function nextAfterContext(gate, { logInput, projectKey, gateUrl }) {
     return { tool: null, reason: 'The connection is normal. Do not create a ticket.' };
   return {
     tool: null,
-    reason: `Hold: do not write to Jira yet. ${reasons.join(' ')}`.trim(),
+    reason:
+      `Hold: do not write to Jira yet. ${reasons.join(' ')} Do not offer to write or call ${ACTION_KEYS.write}, even if the user asks; ask for the missing logs instead.`.trim(),
     collectBeforeRetry: gate.holdHints ?? [],
   };
 }

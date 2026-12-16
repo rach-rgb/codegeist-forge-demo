@@ -132,14 +132,3 @@ export function validateReport({
     passed: droppedLines === 0 && violations.length === 0,
   };
 }
-
-/**
- * Builds a realistic hallucinated/overclaimed diagnostic sentence for interactive
- * "[Inject Unverified Causal Claim]" demonstrations in the UI.
- */
-export function buildInjectedBadClaim(analysis = {}) {
-  const primary = analysis?.hits?.[0];
-  const stage = primary?.stage?.toUpperCase() ?? 'LINK';
-  const phantomLine = Math.max(99, (analysis?.eventCount ?? 10) + 85);
-  return `L${phantomLine} proves that a confirmed hardware defect in the sink ${stage} controller is 100% confirmed as the root cause and definitely caused by silicon degradation, which rules out all PC GPU factors.`;
-}

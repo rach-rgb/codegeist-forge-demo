@@ -51,8 +51,8 @@ export const LogInput = ({
 }) => {
   const header = useMemo(() => parseLog(text).header, [text]);
   const isPc = tab === LOG_TABS.PC;
-  const notPcReport =
-    isPc && text.trim() && !isPcWindowsCapture(header.capture) && !edidOnlyHex(text);
+  const edidOnly = Boolean(edidOnlyHex(text));
+  const notPcReport = isPc && text.trim() && !isPcWindowsCapture(header.capture) && !edidOnly;
 
   return (
     <Stack space="space.100">
@@ -108,6 +108,11 @@ export const LogInput = ({
         />
       </Stack>
       {setup}
+      {edidOnly && (
+        <SectionMessage appearance="information" title="Display details only">
+          <Text>There are no events here, so Symptom and connection details are not used.</Text>
+        </SectionMessage>
+      )}
       {notPcReport && (
         <SectionMessage appearance="warning" title="This doesn't look like a PC report">
           <Text>Run the script again and paste exactly what it copies.</Text>

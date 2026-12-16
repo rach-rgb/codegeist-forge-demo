@@ -257,6 +257,7 @@ exports[`golden sample edid-fail enriched diagnostics 1`] = `
 {
   "bandwidth": {
     "actionAdvice": null,
+    "actionAdviceShown": null,
     "deepColorOffSuspect": false,
     "features": {
       "dsc1p2": false,
@@ -342,7 +343,6 @@ exports[`golden sample edid-fail enriched diagnostics 1`] = `
     "stage": "edid",
     "stageLabel": "EDID",
     "time": "10:30:00.180",
-    "totalLines": 9,
     "trigger": {
       "label": "display connected",
       "line": 4,
@@ -1449,7 +1449,7 @@ exports[`golden sample frl-black analysis 1`] = `
         "Insufficient cable bandwidth (not Ultra High Speed certified)",
         "FRL rate negotiation error",
       ],
-      "condition": "FRL_TRAIN failed and no VIDEO ON followed",
+      "condition": "FRL_TRAIN failed, no VIDEO ON followed and no later training succeeded",
       "evidence": [
         {
           "line": 7,
@@ -1669,6 +1669,7 @@ exports[`golden sample frl-black enriched diagnostics 1`] = `
 {
   "bandwidth": {
     "actionAdvice": "Try a certified Ultra High Speed HDMI cable (48 Gbps).",
+    "actionAdviceShown": null,
     "deepColorOffSuspect": false,
     "features": {
       "dsc1p2": false,
@@ -1771,7 +1772,6 @@ exports[`golden sample frl-black enriched diagnostics 1`] = `
     "stage": "link",
     "stageLabel": "Link (FRL/TMDS)",
     "time": "21:02:10.900",
-    "totalLines": 11,
     "trigger": {
       "label": "mode request",
       "line": 6,
@@ -2457,7 +2457,7 @@ L9  21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT l
               "type": "text",
             },
             {
-              "text": " · Suggested priority Highest · Condition: FRL_TRAIN failed and no VIDEO ON followed",
+              "text": " · Suggested priority Highest · Condition: FRL_TRAIN failed, no VIDEO ON followed and no later training succeeded",
               "type": "text",
             },
           ],
@@ -3125,6 +3125,7 @@ exports[`golden sample frl-fallback enriched diagnostics 1`] = `
 {
   "bandwidth": {
     "actionAdvice": "Try a certified Ultra High Speed HDMI cable (48 Gbps).",
+    "actionAdviceShown": null,
     "deepColorOffSuspect": false,
     "features": {
       "dsc1p2": true,
@@ -3228,7 +3229,6 @@ exports[`golden sample frl-fallback enriched diagnostics 1`] = `
     "stage": "link",
     "stageLabel": "Link (FRL/TMDS)",
     "time": "09:14:02.900",
-    "totalLines": 12,
     "trigger": {
       "label": "mode request",
       "line": 7,
@@ -4679,6 +4679,7 @@ exports[`golden sample hpd-storm enriched diagnostics 1`] = `
 {
   "bandwidth": {
     "actionAdvice": null,
+    "actionAdviceShown": null,
     "deepColorOffSuspect": null,
     "features": {
       "dsc1p2": false,
@@ -4746,7 +4747,6 @@ exports[`golden sample hpd-storm enriched diagnostics 1`] = `
     "stage": "hpd",
     "stageLabel": "HPD",
     "time": "14:05:00.000",
-    "totalLines": 13,
     "trigger": null,
   },
   "hypotheses": [
@@ -6058,6 +6058,7 @@ exports[`golden sample normal enriched diagnostics 1`] = `
 {
   "bandwidth": {
     "actionAdvice": null,
+    "actionAdviceShown": null,
     "deepColorOffSuspect": false,
     "features": {
       "dsc1p2": true,
@@ -6819,6 +6820,7 @@ exports[`golden sample pc-driver-reset enriched diagnostics 1`] = `
 {
   "bandwidth": {
     "actionAdvice": null,
+    "actionAdviceShown": null,
     "deepColorOffSuspect": false,
     "features": {
       "dsc1p2": false,
@@ -6850,7 +6852,6 @@ exports[`golden sample pc-driver-reset enriched diagnostics 1`] = `
     "stage": "video",
     "stageLabel": "VIDEO",
     "time": "23:58:12.910",
-    "totalLines": 6,
     "trigger": {
       "label": "resume from sleep",
       "line": 4,

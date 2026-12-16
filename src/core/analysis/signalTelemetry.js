@@ -8,7 +8,7 @@ import {
   SYMPTOM_MAX_CHARS,
 } from '../constant/hardware';
 import { RULE_ID } from '../constant/rules';
-import { SIGNAL_BASIS, STAGE_STATUS } from '../constant/stages';
+import { SIGNAL_BASIS, SIGNAL_ID, STAGE_STATUS } from '../constant/stages';
 import { findHpdStorm, hpdToggles } from './rules';
 
 /**
@@ -254,7 +254,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
   let pin5v;
   if (PWR_5V_FAULTS.includes(pwrAttr)) {
     pin5v = {
-      id: 'pin18-5v',
+      id: SIGNAL_ID.POWER,
       pin: pin5vName,
       level: 'Dropped',
       status: STAGE_STATUS.FAIL,
@@ -270,7 +270,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
     };
   } else if (pwrAttr) {
     pin5v = {
-      id: 'pin18-5v',
+      id: SIGNAL_ID.POWER,
       pin: pin5vName,
       level: 'Present',
       status: STAGE_STATUS.OK,
@@ -281,7 +281,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
   } else if (hasHpdHigh) {
     // HPD HIGH 만 근거로 씁니다. HPD LOW 뿐이거나 EDID 읽기만 있으면(디스플레이가 자기 전원으로 답할 수 있음) 추정하지 않습니다.
     pin5v = {
-      id: 'pin18-5v',
+      id: SIGNAL_ID.POWER,
       pin: pin5vName,
       level: 'Present',
       status: STAGE_STATUS.OK,
@@ -297,7 +297,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
     };
   } else {
     pin5v = notObserved(
-      'pin18-5v',
+      SIGNAL_ID.POWER,
       pin5vName,
       'Not in this log. A PC cannot measure +5V; display-side or analyzer captures report it.',
     );
@@ -315,7 +315,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
   let pinHpd;
   if (storm) {
     pinHpd = {
-      id: 'pin19-hpd',
+      id: SIGNAL_ID.HPD,
       pin: pinHpdName,
       level: `Toggling (${storm.length}x)`,
       status: STAGE_STATUS.FAIL,
@@ -330,7 +330,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
     };
   } else if (hasHpdHigh) {
     pinHpd = {
-      id: 'pin19-hpd',
+      id: SIGNAL_ID.HPD,
       pin: pinHpdName,
       level: toggles.length > 1 ? `Asserted (${toggles.length} transitions)` : 'Asserted',
       status: STAGE_STATUS.OK,
@@ -340,7 +340,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
     };
   } else if (hpdEvents.length > 0) {
     pinHpd = {
-      id: 'pin19-hpd',
+      id: SIGNAL_ID.HPD,
       pin: pinHpdName,
       level: 'Not asserted',
       status: STAGE_STATUS.FAIL,
@@ -354,7 +354,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
       ),
     };
   } else {
-    pinHpd = notObserved('pin19-hpd', pinHpdName, 'No hot-plug events in this log.');
+    pinHpd = notObserved(SIGNAL_ID.HPD, pinHpdName, 'No hot-plug events in this log.');
   }
 
   const edidOk = edidEvents.some((e) => upper(e.attrs?.result) === 'OK');
@@ -364,7 +364,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
   if (edidEvents.length === 0) {
     pinDdc = hasHpdHigh
       ? {
-          id: 'pin15-16-ddc',
+          id: SIGNAL_ID.DDC,
           pin: pinDdcName,
           level: 'No EDID read',
           status: STAGE_STATUS.DEGRADED,
@@ -377,12 +377,12 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
             'No EDID read after hot-plug',
           ),
         }
-      : notObserved('pin15-16-ddc', pinDdcName, 'No EDID reads in this log.');
+      : notObserved(SIGNAL_ID.DDC, pinDdcName, 'No EDID reads in this log.');
   } else if (!edidOk || edid?.checksumOk === false) {
     const reasons =
       [...new Set(edidFails.map((e) => upper(e.attrs.result)))].join(', ') || 'CHECKSUM_FAIL';
     pinDdc = {
-      id: 'pin15-16-ddc',
+      id: SIGNAL_ID.DDC,
       pin: pinDdcName,
       level: `EDID read failed (${reasons})`,
       status: STAGE_STATUS.FAIL,
@@ -397,7 +397,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
     };
   } else {
     pinDdc = {
-      id: 'pin15-16-ddc',
+      id: SIGNAL_ID.DDC,
       pin: pinDdcName,
       level: 'EDID read OK',
       status: STAGE_STATUS.OK,
@@ -418,13 +418,14 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
     locked.length || unlocked.length
       ? `${locked.length} of ${locked.length + unlocked.length} locked`
       : null;
-  const frlOk = frlEvents.some((e) => upper(e.attrs?.result) === 'OK');
-  const frlFail = frlEvents.some((e) => e.attrs?.result && upper(e.attrs?.result) !== 'OK');
+  const lastTrain = upper(frlEvents.at(-1)?.attrs?.result);
+  const frlOk = lastTrain === 'OK';
+  const frlFail = Boolean(lastTrain) && !frlOk;
   const pinLanesName = 'Pin 1–12 (Clock and data lanes)';
   let pinLanes;
   if (frlOk) {
     pinLanes = {
-      id: 'pin1-12-lanes',
+      id: SIGNAL_ID.LANES,
       pin: pinLanesName,
       level: laneText ?? 'FRL locked',
       status: STAGE_STATUS.OK,
@@ -434,7 +435,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
     };
   } else if (frlFail) {
     pinLanes = {
-      id: 'pin1-12-lanes',
+      id: SIGNAL_ID.LANES,
       pin: pinLanesName,
       level: `${laneText ?? 'FRL not locked'}${videoOn ? ' → TMDS' : ''}`,
       status: videoOn ? STAGE_STATUS.DEGRADED : STAGE_STATUS.FAIL,
@@ -457,7 +458,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
     };
   } else if (clkDet === 'HIGH' || clkDet === 'YES') {
     pinLanes = {
-      id: 'pin1-12-lanes',
+      id: SIGNAL_ID.LANES,
       pin: pinLanesName,
       level: 'TMDS clock detected',
       status: STAGE_STATUS.OK,
@@ -467,7 +468,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
     };
   } else if (videoOn) {
     pinLanes = {
-      id: 'pin1-12-lanes',
+      id: SIGNAL_ID.LANES,
       pin: pinLanesName,
       level: 'Link up',
       status: STAGE_STATUS.OK,
@@ -477,7 +478,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
     };
   } else {
     pinLanes = notObserved(
-      'pin1-12-lanes',
+      SIGNAL_ID.LANES,
       pinLanesName,
       clkDet
         ? 'The display reports no TMDS clock.'
@@ -495,7 +496,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
   let pinCec;
   if (cecRaw === 'STANDBY' || cecRaw === 'STANDBY_STORM' || cecRaw === 'LOW_STUCK') {
     pinCec = {
-      id: 'pin13-cec',
+      id: SIGNAL_ID.CEC,
       pin: pinCecName,
       level: cecRaw === 'LOW_STUCK' ? 'Bus stuck' : 'Standby command',
       status: STAGE_STATUS.DEGRADED,
@@ -516,7 +517,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
     };
   } else if (cecRaw === 'BLOCKED' || cecRaw === 'OPEN' || cecRaw === 'NO_ACK') {
     pinCec = {
-      id: 'pin13-cec',
+      id: SIGNAL_ID.CEC,
       pin: pinCecName,
       level: 'No response',
       status: STAGE_STATUS.OK,
@@ -526,7 +527,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
     };
   } else if (cecRaw === 'IDLE' || cecRaw === 'OK') {
     pinCec = {
-      id: 'pin13-cec',
+      id: SIGNAL_ID.CEC,
       pin: pinCecName,
       level: 'Idle',
       status: STAGE_STATUS.OK,
@@ -536,7 +537,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
     };
   } else if (edid?.cecPhysicalAddress) {
     pinCec = {
-      id: 'pin13-cec',
+      id: SIGNAL_ID.CEC,
       pin: pinCecName,
       level: `Address ${edid.cecPhysicalAddress}`,
       status: STAGE_STATUS.OK,
@@ -551,7 +552,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
     };
   } else {
     pinCec = notObserved(
-      'pin13-cec',
+      SIGNAL_ID.CEC,
       pinCecName,
       'Not in this log (most PC graphics outputs do not connect CEC).',
       STAGE_STATUS.SKIPPED,

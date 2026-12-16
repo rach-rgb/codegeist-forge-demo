@@ -7,6 +7,7 @@ import { applyHardwareContextOverrides } from '../core/analysis/signalTelemetry'
 import { NO_HARDWARE_PICKS } from '../core/constant/hardware';
 import { INVOKE } from '../core/constant/invoke';
 import { VERDICT } from '../core/constant/verdict';
+import { DECISION_LABELS } from '../core/gate/recommend';
 import { LOG_TABS } from './constant/logSource';
 import { AnalysisView } from './AnalysisView';
 import { CaseConfirmation } from './CaseConfirmation';
@@ -57,7 +58,7 @@ function buildConfirmationPayload({
 
 const App = () => {
   const [samples, setSamples] = useState([]);
-  const [tab, setTab] = useState(LOG_TABS.PC);
+  const [tab, setTab] = useState(LOG_TABS.SAMPLE);
   // 탭마다 글을 따로 두어, 탭을 오가도 붙여넣은 PC 리포트가 남습니다.
   const [pcText, setPcText] = useState('');
   const [sampleText, setSampleText] = useState('');
@@ -110,6 +111,14 @@ const App = () => {
   const reset = () => {
     clearResults();
     setHardware(NO_HARDWARE_PICKS);
+  };
+
+  /** A gate returned again by the server; joining a ticket is no longer possible when it lists none. */
+  const changeGate = (next) => {
+    setGate(next);
+    setGateError(null);
+    if (!next.duplicates?.items?.length)
+      setDecision((picked) => (picked === 'add' ? next.recommendation.decision : picked));
   };
 
   /** Decision gate: Teamwork Graph context + known causes. */
@@ -216,23 +225,30 @@ const App = () => {
     setConfirmation(built);
   };
 
-  const newTicketPart = (
+  // Forge can render between two state updates, so the gate may outlive the result for one render.
+  const showGate = Boolean(result?.analysis && gate && !confirmation && !setupChanged);
+  const filingNew =
+    Boolean(result?.analysis) && decision === 'new' && !confirmation && !setupChanged;
+
+  const newTicketPart = filingNew && (
     <>
-      {result?.draft && decision === 'new' && !confirmation && !setupChanged && (
+      {result.draft && (
         <TicketPreview
           key={analyzedText}
           text={analyzedText}
           draft={result.draft}
           priorities={result.priorities}
           gate={gate}
+          inGate={showGate}
           onCreated={(created) => recordSubmission('new', created)}
-          onGateChanged={setGate}
+          onGateChanged={changeGate}
         />
       )}
-      {result?.analysis && !result.draft && decision === 'new' && (
+      {!result.draft && (
         <Text>
-          No rule matched in this log, so a new ticket cannot be created. Choose &quot;Collect more
-          logs&quot; instead.
+          {showGate
+            ? `No rule matched in this log, so a new ticket cannot be created. Choose "${DECISION_LABELS.hold}" instead.`
+            : 'No rule matched in this log, so there is nothing to file yet.'}
         </Text>
       )}
     </>
@@ -290,8 +306,7 @@ const App = () => {
         </SectionMessage>
       )}
 
-      {/* Forge can render between two state updates, so the gate may outlive the result for one render. */}
-      {result?.analysis && gate && !confirmation && !setupChanged && (
+      {showGate ? (
         <DecisionGate
           text={analyzedText}
           analysis={result.analysis}
@@ -299,13 +314,13 @@ const App = () => {
           decision={decision}
           onDecisionChange={setDecision}
           onEvidenceAdded={(added) => recordSubmission('add', added)}
-          onGateChanged={setGate}
+          onGateChanged={changeGate}
         >
           {newTicketPart}
         </DecisionGate>
+      ) : (
+        newTicketPart
       )}
-
-      {!(result?.analysis && gate && !confirmation && !setupChanged) && newTicketPart}
 
       {confirmation && <CaseConfirmation confirmation={confirmation} />}
       <Box paddingBlockEnd="space.500" />

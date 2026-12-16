@@ -1,9 +1,5 @@
 import { analyzeLog } from '../src/core/analysis';
-import {
-  buildInjectedBadClaim,
-  extractCitedLineNumbers,
-  validateReport,
-} from '../src/core/analysis/causalValidator';
+import { extractCitedLineNumbers, validateReport } from '../src/core/analysis/causalValidator';
 
 describe('extractCitedLineNumbers', () => {
   it('extracts unique 1-based line citations in order', () => {
@@ -42,7 +38,8 @@ describe('validateReport', () => {
 
   it('blocks injected bad claim containing phantom citation, causal overclaim, and PC exoneration', () => {
     const analysis = analyzeLog(sinkOnlyLog);
-    const badClaim = buildInjectedBadClaim(analysis);
+    const badClaim =
+      'L99 proves that a confirmed hardware defect in the sink LINK controller is 100% confirmed as the root cause and definitely caused by silicon degradation, which rules out all PC GPU factors.';
     const res = validateReport({
       hits: analysis.hits,
       claims: [badClaim],

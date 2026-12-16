@@ -82,7 +82,13 @@ export async function loadDemoHistory({ projectKey, cloudId, projectId, accountI
     return outcome.resolved;
   };
 
-  const meta = await getCreateMeta(projectKey);
+  // 서로 독립인 조회는 함께 보내 리졸버 시간 제한 안의 순차 왕복을 줄입니다. 담당 수는 배정에 쓰지 않습니다.
+  const [meta, twg, linkType, siteUrl] = await Promise.all([
+    getCreateMeta(projectKey),
+    getTeamContext({ cloudId, projectId, includeItems: false }),
+    findRelatesLinkType(),
+    getSiteUrl(),
+  ]);
   if (meta.error) return meta;
   if (!meta.support.labels) {
     return {
@@ -90,11 +96,9 @@ export async function loadDemoHistory({ projectKey, cloudId, projectId, accountI
     };
   }
 
-  const twg = await getTeamContext({ cloudId, projectId, includeItems: false });
   const teams = twg.teams ?? [];
   const hasMembers = teams.some((t) => (t.members ?? []).some((m) => m.accountId));
   const assignees = planAssignees(SEED_ISSUES, teams, accountId ?? null);
-  const linkType = await findRelatesLinkType();
   if (!linkType)
     warnOnce('Could not read the issue link types, so related tickets and causes were not linked.');
 
@@ -187,7 +191,6 @@ export async function loadDemoHistory({ projectKey, cloudId, projectId, accountI
 
   const resolvedNow = await resolvePending();
 
-  const siteUrl = await getSiteUrl();
   return {
     created: created.map((c) => ({ ...c, url: issueUrl(siteUrl, c.key) })),
     total: SEED_ISSUES.length,

@@ -262,10 +262,10 @@
 
     <h2>1 · The flow</h2>
     <div class="row">
-      <div class="box blue"><b>HDMI log + EDID</b><span>Pasted, sampled or generated</span></div>
+      <div class="box blue"><b>HDMI log + EDID</b><span>Pasted, sampled or from your PC</span></div>
       <div class="arrow">→</div>
       <div class="box blue">
-        <b>Deterministic analysis</b><span>5 stages and rules R1–R6, no LLM guessing</span>
+        <b>Deterministic analysis</b><span>5 stages and rules R1–R9, no LLM guessing</span>
       </div>
       <div class="arrow">→</div>
       <div class="box blue">
@@ -279,7 +279,7 @@
       <div class="box green"><b>Jira ticket</b><span>After a person confirms</span></div>
     </div>
 
-    <h2>2 · Where it fails: 5 stages, 6 rules</h2>
+    <h2>2 · Where it fails: 5 stages, 9 rules</h2>
     <div class="row">
       <div class="stage">
         <div class="name">HPD</div>
@@ -316,8 +316,9 @@
       <div class="stage">
         <div class="name">VIDEO</div>
         <div class="rules">
-          <div class="chip none">.</div>
-          <div class="chip none">.</div>
+          <div class="chip">R7 No video after resume</div>
+          <div class="chip med">R8 Mode lower than requested</div>
+          <div class="chip">R9 Graphics driver reset</div>
         </div>
       </div>
     </div>
@@ -337,8 +338,8 @@
         ><span>An open ticket with the same rule already exists</span>
       </div>
       <div class="box amber">
-        <span class="tag" style="color: var(--amber)">HOLD</span><b>Request more logs</b
-        ><span>Too little evidence (under 3 lines) or no match</span>
+        <span class="tag" style="color: var(--amber)">HOLD</span><b>Collect more logs</b
+        ><span>Too few evidence lines for the rule, or no match</span>
       </div>
       <div class="box">
         <span class="tag" style="color: var(--muted)">NORMAL</span><b>No ticket needed</b
@@ -389,7 +390,7 @@
           team, assignee
         </div>
         <div class="tool">
-          <span class="rw w">WRITE</span><code>create-or-add-evidence</code>Only after you agree
+          <span class="rw w">WRITE</span><code>create-or-add-evidence</code>Opt-in, after you agree
         </div>
         <div class="note">Quotes only verified log lines and presents causes as candidates.</div>
       </div>
@@ -414,8 +415,8 @@
     </div>
 
     <div class="foot">
-      <b>About the rules:</b> R1–R6 are triage heuristics, not specification text. The R1 and R6
-      thresholds and the priorities are policy values chosen for this app, and the sample logs are
+      <b>About the rules:</b> R1–R9 are triage heuristics, not specification text. The time windows,
+      line counts and priorities are policy values chosen for this app, and the sample logs are
       synthetic.
     </div>
   </body>

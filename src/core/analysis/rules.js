@@ -13,7 +13,7 @@ import {
 import { isCertifiedCable } from '../constant/hardware';
 import { STAGE, STAGE_IDS } from '../constant/stages';
 import { calculateModeBandwidth, fitsSink, inferSinkSpec } from './bandwidthMatrix';
-import { isFail, isHpdHigh, isVideoOn } from './stages';
+import { isFail, isHpdHigh, isLinkTrained, isVideoOn } from './stages';
 
 /**
  * 분석 규칙. 각 규칙의 match(ctx) 는 걸리면 근거 이벤트 배열을, 아니면 null 을 돌려줍니다.
@@ -68,7 +68,7 @@ function matchEdidFail({ events }) {
 
 function matchFrlBlack({ events }) {
   const fails = frlFails(events);
-  if (fails.length === 0) return null;
+  if (fails.length === 0 || isLinkTrained(events)) return null;
   const afterFirstFail = events.slice(events.indexOf(fails[0]));
   if (afterFirstFail.some(isVideoOn)) return null;
   return [...fails, ...ofType(afterFirstFail, 'TMDS_FALLBACK')];
@@ -76,13 +76,13 @@ function matchFrlBlack({ events }) {
 
 function matchFrlFallback({ events }) {
   const fails = frlFails(events);
-  if (fails.length === 0) return null;
+  if (fails.length === 0 || isLinkTrained(events)) return null;
   const start = events.indexOf(fails[0]);
   const fallbackAt = firstIndex(events, (e, i) => i > start && e.type === 'TMDS_FALLBACK');
   if (fallbackAt < 0) return null;
   const video = events.find((e, i) => i > fallbackAt && isVideoOn(e));
   if (!video) return null;
-  const request = ofType(events, 'MODE_REQUEST')[0];
+  const request = referenceModeRequest(events);
   return [request, ...fails, events[fallbackAt], video].filter(Boolean);
 }
 
@@ -160,13 +160,32 @@ function matchNoVideoAfterResume(ctx) {
 const pixelClockOf = (mode) =>
   mode ? (calculateModeBandwidth({ mode, bpc: 8 })?.pixelClockMhz ?? null) : null;
 
+/** 요청 뒤에 그 모드 이상으로 화면이 켜졌는지. 모드를 비교할 수 없으면 켜진 것으로 봅니다. */
+function isModeMet(events, request) {
+  const requested = pixelClockOf(request.attrs.mode);
+  return events.some((e) => {
+    if (e.line <= request.line || !isVideoOn(e)) return false;
+    const shown = pixelClockOf(e.attrs.mode);
+    return !requested || !shown || shown >= requested;
+  });
+}
+
+/**
+ * 판정의 기준이 되는 MODE_REQUEST: 끝내 채워지지 않은 첫 요청. 모두 채워졌으면 마지막 요청
+ * (사용자가 직접 모드를 낮춘 경우). 요청이 없으면 null
+ */
+export function referenceModeRequest(events) {
+  const requests = ofType(events, 'MODE_REQUEST').filter((e) => e.attrs.mode);
+  return requests.find((request) => !isModeMet(events, request)) ?? requests.at(-1) ?? null;
+}
+
 /**
  * R8: FRL 링크 훈련 기록 없이(그러면 R3/R4 가 맡음) 요청한 모드보다 낮은 모드로 화면이 켜졌거나,
  * 요청한 모드가 디스플레이 EDID 의 포트 한도를 넘어 화면이 켜지지 않음. 근거는 이벤트 줄(요청과 결과)만 씁니다.
  */
 function matchModeDowngrade({ events, edid }) {
   if (ofType(events, 'FRL_TRAIN').length) return null;
-  const request = ofType(events, 'MODE_REQUEST').find((e) => e.attrs.mode);
+  const request = referenceModeRequest(events);
   const requested = pixelClockOf(request?.attrs.mode);
   if (!requested) return null;
   const after = events.filter((e) => e.line > request.line);
@@ -256,7 +275,7 @@ export const RULES = [
         'Repeat sleep/resume 5 times and record the reproduction rate',
       ],
     },
-    condition: 'FRL_TRAIN failed and no VIDEO ON followed',
+    condition: 'FRL_TRAIN failed, no VIDEO ON followed and no later training succeeded',
     summary:
       'FRL link training failed without subsequent VIDEO ON recovery; link margin or cable bandwidth may not sustain the requested rate.',
     causes: [

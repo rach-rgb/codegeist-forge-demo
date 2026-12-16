@@ -1,11 +1,12 @@
-import { ruleById } from './rules';
 import { buildLabReproRecipe, evaluateBandwidthAndCompatibility } from './bandwidthMatrix';
 import { validateReport } from './causalValidator';
 import { extractEdidFromEvents } from './edid';
 import { assessSourceCoverage, buildHypotheses } from './hypotheses';
 import { parseLog } from './parser';
+import { ruleById } from './rules';
 import { derivePinAndSignalCheck, deriveTopologyAndCable } from './signalTelemetry';
 import { isFail, isHpdHigh, stageLabel } from './stages';
+import { isCertifiedCable } from '../constant/hardware';
 
 /** Longest unbroken value shown from a log line */
 const SHOWN_VALUE_CHARS = 32;
@@ -27,9 +28,9 @@ const isTrigger = (event) =>
 /**
  * 오류 위치: 규칙 근거 중 처음 실패한 줄, 그 단계, 그리고 직전 계기(절전 복귀·핫플러그·모드 요청)에서 걸린 시간.
  * 긴 로그에서 어디서 끊겼는지 맨 위에 보여주기 위한 값입니다. 걸린 규칙이 없으면 null.
- * @returns {{ line, time, stage, stageLabel, totalLines, trigger: { label, line, seconds } | null } | null}
+ * @returns {{ line, time, stage, stageLabel, trigger: { label, line, seconds } | null } | null}
  */
-export function locateFirstFailure(hits = [], events = [], totalLines = 0) {
+export function locateFirstFailure(hits = [], events = []) {
   const byLine = new Map(events.map((e) => [e.line, e]));
   const cited = hits.flatMap((hit) =>
     (hit.evidence ?? []).map((ev) => ({ hit, event: byLine.get(ev.line) })),
@@ -44,7 +45,6 @@ export function locateFirstFailure(hits = [], events = [], totalLines = 0) {
     time: first.event.time,
     stage: first.hit.stage,
     stageLabel: stageLabel(first.hit.stage),
-    totalLines,
     trigger: trigger
       ? {
           label: TRIGGER_LABELS[trigger.type],
@@ -80,6 +80,7 @@ export function deriveEnrichedAnalysis(analysis = {}, rawText = '') {
     edid,
     header: mergedHeader,
   });
+  const errorLocation = locateFirstFailure(analysis.hits ?? [], parsed.events);
   const reproRecipe = buildLabReproRecipe({
     analysis,
     header: mergedHeader,
@@ -87,7 +88,7 @@ export function deriveEnrichedAnalysis(analysis = {}, rawText = '') {
     topology,
     bandwidth,
     edid,
-    errorLocation: locateFirstFailure(analysis.hits, parsed.events),
+    errorLocation,
     plainResult: ruleById(analysis.hits?.[0]?.id)?.userText?.headline,
   });
   const hypotheses =
@@ -104,12 +105,6 @@ export function deriveEnrichedAnalysis(analysis = {}, rawText = '') {
       hasSourceBlindSpot: coverage.hasSourceBlindSpot,
     });
 
-  const errorLocation = locateFirstFailure(
-    analysis.hits ?? [],
-    parsed.events,
-    effectiveLog ? effectiveLog.split(/\r?\n/).length : 0,
-  );
-
   return {
     effectiveLog,
     errorLocation,
@@ -121,6 +116,18 @@ export function deriveEnrichedAnalysis(analysis = {}, rawText = '') {
     hypotheses,
     validation,
   };
+}
+
+/**
+ * What the summary tells the user to try first: the top rule's advice, or its certified-cable
+ * variant when the cable is already Ultra High Speed. null when nothing matched.
+ */
+export function nextStepFor(analysis = {}) {
+  const primary = analysis.hits?.[0];
+  if (!primary) return null;
+  const rule = ruleById(primary.id);
+  const certified = isCertifiedCable(analysis.header) && rule?.whenCertified;
+  return certified?.tryFirst ?? rule?.userText?.tryFirst ?? primary.repro?.[0] ?? null;
 }
 
 /** A log line for the screen: a long unbroken value (an EDID dump) is cut so it stays inside the page. */
