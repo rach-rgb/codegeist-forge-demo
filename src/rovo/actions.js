@@ -32,6 +32,8 @@ export const WRITE_SWITCH = 'ROVO_WRITE_ENABLED';
 const writeEnabled = (env) => env[WRITE_SWITCH] === 'true';
 /** 로그를 고르는 입력 (edidHex 와 함께 받지 않습니다) */
 const LOG_INPUTS = ['logText', 'sampleId', 'issueKey'];
+/** 다음 도구 입력에서 로그 원문 자리를 대신하는 말 (응답에 로그를 다시 싣지 않습니다) */
+const SAME_LOG_PLACEHOLDER = '<the same log text>';
 
 /** 에이전트가 고쳐서 다시 부를 수 있게 붙이는 입력 예시 */
 const INPUT_EXAMPLES = {
@@ -116,6 +118,11 @@ export async function resolveLog(payload) {
   // 줄바꿈 복원과 줄 세기 전에 자릅니다. 넘는 부분은 파서도 읽지 않습니다.
   const rawLog = String(payload?.logText ?? '');
   const logText = restoreLineBreaks(rawLog.slice(0, MAX_LOG_CHARS)).trim();
+  if (logText === SAME_LOG_PLACEHOLDER)
+    return retryError(
+      'logText holds the placeholder, not the log. Pass the original log text again, unchanged.',
+      ['logText'],
+    );
   if (logText) {
     const truncated = rawLog.length > MAX_LOG_CHARS;
     return {
@@ -125,7 +132,7 @@ export async function resolveLog(payload) {
         lines: logText.split('\n').length,
         ...(truncated && { truncated: true, maxChars: MAX_LOG_CHARS }),
       },
-      logInput: { logText: '<the same log text>' },
+      logInput: { logText: SAME_LOG_PLACEHOLDER },
       sample: null,
     };
   }
@@ -184,7 +191,8 @@ export async function resolveProject(payload) {
     clean(payload?.projectKey) ||
     clean(ctx.projectKey) ||
     clean(payload?.issueKey).split('-')[0] ||
-    clean(payload?.targetIssueKey).split('-')[0];
+    clean(payload?.targetIssueKey).split('-')[0] ||
+    clean(ctx.issueKey).split('-')[0];
   if (!projectKey)
     return retryError('No Jira project given. Pass projectKey (for example PROJ).', ['projectKey']);
   if (!PROJECT_KEY.test(projectKey))

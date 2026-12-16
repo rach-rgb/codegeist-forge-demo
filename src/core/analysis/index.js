@@ -5,7 +5,7 @@ import { parseLog } from './parser';
 import { RULE_ID } from '../constant/rules';
 import { STAGE_STATUS } from '../constant/stages';
 import { evaluateStages, observableStagesOf, STAGES } from './stages';
-import { evaluateRules } from './rules';
+import { evaluateRules, referenceModeRequest } from './rules';
 import { buildTimeline } from './timeline';
 import { validateEvidence } from './validator';
 import { VERDICT } from '../constant/verdict';
@@ -62,7 +62,7 @@ export function analyzeLog(text) {
     lastOk,
     firstFail,
     hits,
-    requestedMode: events.find((e) => e.type === 'MODE_REQUEST')?.attrs.mode ?? null,
+    requestedMode: referenceModeRequest(events)?.attrs.mode ?? null,
     timeline: buildTimeline(events, hits),
     edid,
   };

@@ -1,5 +1,4 @@
 import api from '@forge/api';
-import { isCaseSummary } from '../core/analysis/ticket';
 import {
   TWG_MAX_MEMBERS,
   TWG_MAX_PAGES,
@@ -46,15 +45,6 @@ query hdmiDemo_teamMembers($teamAri: ID!) {
   }
 }`;
 
-const ASSIGNED_WORK_QUERY = `
-query hdmiDemo_assignedWork($userId: ID!, $after: String) {
-  atlassianUserAssignedJiraWorkItems(userId: $userId, first: ${TWG_PAGE_SIZE}, after: $after) {
-    edges { node { __typename ... on JiraWorkItem { id key summary webUrl status { name } } } }
-    ${PAGE_INFO}
-  }
-}`;
-
-export const toUserAri = (accountId) => `ari:cloud:identity::user/${accountId}`;
 /** Jira 프로젝트(Teamwork Graph 의 JiraSpace) ARI */
 export const toSpaceAri = (cloudId, projectId) => `ari:cloud:jira:${cloudId}:project/${projectId}`;
 
@@ -141,29 +131,12 @@ async function queryWorkItemPages(query, field, variables) {
   return { items, warnings };
 }
 
-/** 사람마다 이미 맡고 있는 HDMI 사례 티켓 수 */
-async function hdmiLoad(accountId) {
-  if (!accountId) return null;
-  const result = await queryWorkItemPages(
-    ASSIGNED_WORK_QUERY,
-    'atlassianUserAssignedJiraWorkItems',
-    { userId: toUserAri(accountId) },
-  );
-  if (result.error) return null;
-  return result.items.filter((i) => isCaseSummary(i.summary)).length;
-}
-
 /**
- * 판정 게이트용 팀 맥락: 프로젝트의 최근 작업 항목(최대 MAX_WORK_ITEMS 건), 연결된 팀, 팀(최대 TWG_MAX_TEAMS 개)별 팀원과 HDMI 담당 수.
- * includeItems·includeLoad 를 끄면 작업 항목·팀원별 담당 수 조회를 건너뜁니다.
+ * 판정 게이트용 팀 맥락: 프로젝트의 최근 작업 항목(최대 MAX_WORK_ITEMS 건), 연결된 팀, 팀(최대 TWG_MAX_TEAMS 개)별 팀원.
+ * includeItems 를 끄면 작업 항목 조회를 건너뜁니다.
  * @returns {Promise<{ items, teams, error? }>} items 가 null 이면 작업 항목 조회 자체가 실패한 것입니다.
  */
-export async function getTeamContext({
-  cloudId,
-  projectId,
-  includeItems = true,
-  includeLoad = true,
-}) {
+export async function getTeamContext({ cloudId, projectId, includeItems = true }) {
   if (!cloudId || !projectId)
     return {
       items: null,
@@ -185,15 +158,9 @@ export async function getTeamContext({
   await Promise.all(
     teams.slice(0, TWG_MAX_TEAMS).map(async (team) => {
       const membersResult = await queryGraph(TEAM_MEMBERS_QUERY, { teamAri: team.id });
-      const members = membersResult.error
+      team.members = membersResult.error
         ? []
         : toMembers(membersResult.body).slice(0, TWG_MAX_MEMBERS);
-      const loads = includeLoad ? await Promise.all(members.map((m) => hdmiLoad(m.accountId))) : [];
-      team.members = members.map((m, i) => ({
-        accountId: m.accountId,
-        name: m.name,
-        hdmiLoad: loads[i] ?? null,
-      }));
     }),
   );
 

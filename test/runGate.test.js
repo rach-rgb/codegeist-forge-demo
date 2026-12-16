@@ -57,3 +57,38 @@ describe('confirmGate (쓰기 직전 서버 판정 게이트)', () => {
     expect(result.error).toBeUndefined();
   });
 });
+
+describe('담당 티켓 수', () => {
+  it('열린 사례 티켓만 센다', async () => {
+    const graph = (data) => ok({ data });
+    const edges = (nodes) => ({ edges: nodes.map((node) => ({ node })) });
+    requestTeamworkGraph.mockImplementation(async (query) => {
+      if (query.includes('spaceTeams'))
+        return graph({ atlassianTeamsBySpace: edges([{ id: 't', displayName: 'Display' }]) });
+      if (query.includes('teamMembers'))
+        return graph({ atlassianTeamMembers: edges([{ accountId: 'u1', name: 'Kim' }]) });
+      return graph({});
+    });
+    const assigned = (summary) => ({ fields: { summary, assignee: { accountId: 'u1' } } });
+    let jql = '';
+    requestJira.mockImplementation(async (path, options) => {
+      const body = options?.body ? JSON.parse(options.body) : {};
+      if (!body.jql?.includes('assignee in')) return ok({ issues: [] });
+      jql = body.jql;
+      return ok({
+        issues: [assigned('[HDMI R4] a'), assigned('[HDMI cause] cable')],
+        isLast: true,
+      });
+    });
+
+    const { gate } = await runGate({
+      text: log('frl-fallback'),
+      projectKey: 'NQ',
+      projectId: '1',
+      cloudId: 'c',
+    });
+
+    expect(jql).toContain('statusCategory != Done');
+    expect(gate.recommendation.assignee).toMatchObject({ accountId: 'u1', hdmiLoad: 1 });
+  });
+});

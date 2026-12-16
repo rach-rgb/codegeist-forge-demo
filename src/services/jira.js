@@ -2,12 +2,16 @@ import api, { route } from '@forge/api';
 import { adfToText } from '../core/analysis/adf';
 import { STATUS_CATEGORY } from '../core/constant/cases';
 import { DUPLICATE_SEARCH_LIMIT, HISTORY_SEARCH_LIMIT } from '../core/constant/gate';
+import { TRACKING_LABEL } from '../core/constant/labels';
 import { ANALYSIS_PROPERTY } from '../core/constant/storage';
 
 /** Jira REST 호출. 모두 사용자 권한(asUser)으로 실행합니다. */
 
 /** 로그를 찾을 때 살펴보는 최근 코멘트 수 */
 const COMMENTS_SCANNED = 20;
+/** 팀원들의 열린 담당 티켓을 읽는 페이지 크기와 상한 */
+const ASSIGNED_PAGE_SIZE = 100;
+const ASSIGNED_MAX_PAGES = 5;
 const PREFERRED_ISSUE_TYPES = ['Bug', '버그', 'Task', '작업'];
 
 const jira = (path, options) => api.asUser().requestJira(path, options);
@@ -202,6 +206,31 @@ export async function filterOpenKeys(keys = []) {
   const found = await searchJql(jql, ['status'], keys.length);
   if (found.error) return { error: `Could not check the ticket status (${found.error})` };
   return { keys: new Set(found.issues.map((issue) => issue.key)) };
+}
+
+/**
+ * 이 사람들이 맡고 있는 열린 추적 티켓 (모든 프로젝트).
+ * @returns {Promise<{ items, more } | { error }>} items: { summary, accountId }
+ */
+export async function searchOpenAssignedIssues(accountIds = []) {
+  if (!accountIds.length) return { items: [], more: false };
+  const jql = [
+    `labels = ${jqlValue(TRACKING_LABEL)}`,
+    `assignee in (${accountIds.map(jqlValue).join(', ')})`,
+    'statusCategory != Done',
+  ].join(' AND ');
+  const found = await searchJqlPages(jql, ['summary', 'assignee'], {
+    pageSize: ASSIGNED_PAGE_SIZE,
+    maxPages: ASSIGNED_MAX_PAGES,
+  });
+  if (found.error) return { error: `Could not count the assigned tickets (${found.error})` };
+  return {
+    items: found.issues.map((issue) => ({
+      summary: issue.fields?.summary ?? '',
+      accountId: issue.fields?.assignee?.accountId ?? null,
+    })),
+    more: found.more,
+  };
 }
 
 /** 이슈에 코멘트(ADF)를 답니다. */

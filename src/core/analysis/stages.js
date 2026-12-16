@@ -32,6 +32,11 @@ const isOk = (event) => upper(event.attrs.result) === 'OK';
 export const isFail = (event) => event.attrs.result !== undefined && !isOk(event);
 export const isHpdHigh = (event) => event.type === 'HPD' && upper(event.attrs.state) === 'HIGH';
 export const isVideoOn = (event) => event.type === 'VIDEO' && upper(event.attrs.state) === 'ON';
+/** 마지막 링크 훈련이 성공했는지. 앞선 실패는 복구된 것으로, 뒤의 실패는 현재 상태로 봅니다. */
+export const isLinkTrained = (events) => {
+  const last = events.findLast((e) => e.type === 'FRL_TRAIN');
+  return Boolean(last) && isOk(last);
+};
 
 const ofType = (events, type) => events.filter((e) => e.type === type);
 
@@ -49,7 +54,7 @@ function edidStatus(events) {
 function linkStatus(events, videoOn) {
   const trains = ofType(events, 'FRL_TRAIN');
   const fallback = ofType(events, 'TMDS_FALLBACK').length > 0;
-  if (trains.some(isOk)) return STAGE_STATUS.OK;
+  if (isLinkTrained(events)) return STAGE_STATUS.OK;
   if (trains.length > 0) {
     if (fallback && videoOn) return STAGE_STATUS.DEGRADED;
     return STAGE_STATUS.FAIL;

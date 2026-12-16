@@ -680,3 +680,24 @@ describe('gateRecordOf', () => {
     expect(gateRecordOf(undefined)).toBeUndefined();
   });
 });
+
+describe('다음 도구 입력', () => {
+  it('로그 자리표시 문구가 그대로 오면 원문을 다시 달라고 한다', async () => {
+    const result = await resolveLog({ logText: '<the same log text>' });
+    expect(result.error).toMatch('placeholder');
+    expect(result.howToFix).toBeDefined();
+  });
+
+  it('프로젝트 키가 없으면 보고 있는 이슈 키에서 얻는다', async () => {
+    requestJira.mockResolvedValue({ ok: true, status: 200, json: async () => ({ id: '7' }) });
+    const result = await resolveProject({ context: { jira: { issueKey: 'NQ-3' } } });
+    expect(result).toEqual({ projectKey: 'NQ', projectId: '7' });
+  });
+
+  it('PC 리포트의 verdictMeaning 은 화면 켜짐 누락을 말하지 않는다', async () => {
+    const result = await analyzeHdmiLog({
+      logText: '# capture=pc-windows\n09:00:00.000 SRC RESUME',
+    });
+    expect(result.diagnosis.verdictMeaning).toMatch('cannot show whether video came on');
+  });
+});
