@@ -62,7 +62,7 @@ Codegeist 2026 제출용 데모 영상(YouTube 공개, 5분 미만, 영어 나�
 
 ### 장면 5. 다음 단계 (1:50–2:40) — 핵심
 
-- 화면: **3. Next step**의 **What to do** 탭: 검증된 수정안이 있으면 그것, 없으면 담당 안내. 이어서 **Decision** 선택지(`File a new ticket`, `Add evidence to an existing ticket`, 정보가 부족하면 `Collect more logs`, 이때는 모아야 할 것의 체크리스트가 나옴)를 짚음. **How we decided** 탭으로 전환해 로그 → 비슷한 티켓 → 알려진 원인 → 해결한 사람과 담당 팀으로 이어지는 그림과 근거 티켓 링크를 보여 줌. 열린 중복 티켓이 있는 로그면 `Add evidence` 선택지가 나타나는 것을 한 문장으로 언급.
+- 화면: **3. Next step**의 **What to do** 탭: 검증된 수정안이 있으면 그것, 없으면 담당 안내. 이어서 **Decision** 선택지(`Open a new ticket`, `Add to an existing ticket`, 정보가 부족하면 `Collect more logs`, 이때는 모아야 할 것의 체크리스트가 나옴)를 짚음. **How we decided** 탭으로 전환해 로그 → 비슷한 티켓 → 알려진 원인 → 해결한 사람과 담당 팀으로 이어지는 그림과 근거 티켓 링크를 보여 줌. 열린 중복 티켓이 있는 로그면 `Add evidence` 선택지가 나타나는 것을 한 문장으로 언급.
 - 나레이션:
   > "Before creating anything, the app asks Teamwork Graph: is this a duplicate, what fixed it last time, and who should own it? The answer comes with the tickets behind it, so the human can check. If Teamwork Graph is unavailable, it falls back to search. The app recommends. The human decides."
 - 보너스 심사를 위해 **Teamwork Graph**라는 말을 두 번 이상 합니다.
@@ -70,7 +70,7 @@ Codegeist 2026 제출용 데모 영상(YouTube 공개, 5분 미만, 영어 나�
 
 ### 장면 6. 티켓 발행 (2:40–3:10)
 
-- 화면: **File a new ticket** 선택 → **3. Ticket preview**(Summary, Priority, **Assignee**에 추천 담당자가 미리 선택됨, Labels, 티켓 본문에 들어갈 내용) → **Create Jira ticket**. 발행 직후 프로젝트 페이지 아래에 나타나는 **Case Confirmation** 카드(연결된 하드웨어 구성, 재현 레시피)를 보여 준 뒤, 생성된 이슈로 이동해 담당자와 본문(Description)을 보여 줌.
+- 화면: **Open a new ticket** 선택 → **3. Ticket preview**(Summary, Priority, **Assignee**에 추천 담당자가 미리 선택됨, Labels, 티켓 본문에 들어갈 내용) → **Create Jira ticket**. 발행 직후 프로젝트 페이지 아래에 나타나는 **Case Confirmation** 카드(연결된 하드웨어 구성, 재현 레시피)를 보여 준 뒤, 생성된 이슈로 이동해 담당자와 본문(Description)을 보여 줌.
 - 나레이션:
   > "The ticket arrives with its evidence, a priority, a recommended assignee and the five-line reproduction recipe, so support can hand it over without a round trip. The server analyzes the log again before writing, and a validator blocks claims that cite lines that do not exist."
 
