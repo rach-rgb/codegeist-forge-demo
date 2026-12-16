@@ -1449,7 +1449,7 @@ exports[`golden sample frl-black analysis 1`] = `
         "Insufficient cable bandwidth (not Ultra High Speed certified)",
         "FRL rate negotiation error",
       ],
-      "condition": "FRL_TRAIN failed and no VIDEO ON followed",
+      "condition": "FRL_TRAIN failed, no VIDEO ON followed and no later training succeeded",
       "evidence": [
         {
           "line": 7,
@@ -2457,7 +2457,7 @@ L9  21:02:11.700 SNK FRL_TRAIN rate=6G lanes=4 result=FAIL reason=LTS3_TIMEOUT l
               "type": "text",
             },
             {
-              "text": " · Suggested priority Highest · Condition: FRL_TRAIN failed and no VIDEO ON followed",
+              "text": " · Suggested priority Highest · Condition: FRL_TRAIN failed, no VIDEO ON followed and no later training succeeded",
               "type": "text",
             },
           ],

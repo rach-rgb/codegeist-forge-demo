@@ -85,7 +85,7 @@ export async function loadDemoHistory({ projectKey, cloudId, projectId, accountI
   // 서로 독립인 조회는 함께 보내 리졸버 시간 제한 안의 순차 왕복을 줄입니다. 담당 수는 배정에 쓰지 않습니다.
   const [meta, twg, linkType, siteUrl] = await Promise.all([
     getCreateMeta(projectKey),
-    getTeamContext({ cloudId, projectId, includeItems: false, includeLoad: false }),
+    getTeamContext({ cloudId, projectId, includeItems: false }),
     findRelatesLinkType(),
     getSiteUrl(),
   ]);

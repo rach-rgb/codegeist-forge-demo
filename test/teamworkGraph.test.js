@@ -1,4 +1,4 @@
-import { getTeamContext, toSpaceAri, toUserAri } from '../src/services/teamworkGraph';
+import { getTeamContext, toSpaceAri } from '../src/services/teamworkGraph';
 
 jest.mock('@forge/api', () => require('./forgeApiMock'));
 
@@ -22,10 +22,9 @@ const route = (handlers) =>
 describe('getTeamContext', () => {
   it('ARI 형식', () => {
     expect(toSpaceAri('c1', '10001')).toBe('ari:cloud:jira:c1:project/10001');
-    expect(toUserAri('u1')).toBe('ari:cloud:identity::user/u1');
   });
 
-  it('작업 항목, 팀, 첫 팀의 팀원과 HDMI 담당 수를 모은다', async () => {
+  it('작업 항목, 팀, 첫 팀의 팀원을 모은다', async () => {
     route({
       spaceWorkItems: ({ spaceAri }) => {
         expect(spaceAri).toBe('ari:cloud:jira:c1:project/10001');
@@ -55,15 +54,6 @@ describe('getTeamContext', () => {
           ]),
         });
       },
-      assignedWork: () =>
-        ok({
-          atlassianUserAssignedJiraWorkItems: edges([
-            { __typename: 'JiraWorkItem', key: 'NQ-1', summary: '[HDMI R4] a' },
-            { __typename: 'JiraWorkItem', key: 'NQ-2', summary: 'other' },
-            // 원인 노드는 사례가 아니므로 세지 않음
-            { __typename: 'JiraWorkItem', key: 'NQ-3', summary: '[HDMI cause] cable' },
-          ]),
-        }),
     });
 
     const result = await getTeamContext({ cloudId: 'c1', projectId: '10001' });
@@ -75,7 +65,7 @@ describe('getTeamContext', () => {
     expect(result.teams[0]).toMatchObject({
       id: 'team-1',
       name: 'Display',
-      members: [{ name: 'Kim', hdmiLoad: 1 }],
+      members: [{ accountId: 'u1', name: 'Kim' }],
     });
     expect(result.error).toBeUndefined();
   });

@@ -282,7 +282,7 @@ export function buildSolution(
     diagnosis: {
       situation: buildSituation(analysis, events, enriched.errorLocation),
       verdict: analysis.verdict,
-      verdictMeaning: VERDICT_MEANING[analysis.verdict],
+      verdictMeaning: verdictMeaning(analysis),
       headline: headline(analysis),
       primaryRule: analysis.hits[0] ? ruleView(analysis.hits[0]) : null,
       otherRules: analysis.hits.slice(1).map((h) => ({ id: h.id, title: h.title })),

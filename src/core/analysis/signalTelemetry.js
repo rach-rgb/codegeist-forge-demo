@@ -418,8 +418,9 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
     locked.length || unlocked.length
       ? `${locked.length} of ${locked.length + unlocked.length} locked`
       : null;
-  const frlOk = frlEvents.some((e) => upper(e.attrs?.result) === 'OK');
-  const frlFail = frlEvents.some((e) => e.attrs?.result && upper(e.attrs?.result) !== 'OK');
+  const lastTrain = upper(frlEvents.at(-1)?.attrs?.result);
+  const frlOk = lastTrain === 'OK';
+  const frlFail = Boolean(lastTrain) && !frlOk;
   const pinLanesName = 'Pin 1–12 (Clock and data lanes)';
   let pinLanes;
   if (frlOk) {

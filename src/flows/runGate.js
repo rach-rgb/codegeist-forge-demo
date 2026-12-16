@@ -7,6 +7,7 @@ import {
   recommendFromRule,
   ruleRecommendation,
 } from '../core/gate/recommend';
+import { isCaseSummary } from '../core/analysis/ticket';
 import {
   countResolvers,
   historyLabels,
@@ -19,6 +20,7 @@ import {
   getLastCommentText,
   getSiteUrl,
   issueUrl,
+  searchOpenAssignedIssues,
   searchOpenIssuesByLabels,
   searchResolvedIssuesByLabels,
 } from '../services/jira';
@@ -116,6 +118,29 @@ async function findHistory(analysis, projectKey) {
 }
 
 /**
+ * 팀원마다 지금 맡은 열린 HDMI 사례 티켓 수(hdmiLoad)를 붙입니다.
+ * 끝난 티켓은 현재 부하가 아니므로 세지 않고, 다 세지 못하면 null 로 둡니다.
+ */
+async function withCaseLoad(teams) {
+  const ids = teams.flatMap((t) => (t.members ?? []).map((m) => m.accountId)).filter(Boolean);
+  const found = await searchOpenAssignedIssues([...new Set(ids)]);
+  if (found.error || found.more)
+    console.warn(`[getDecision] assigned ticket count skipped: ${found.error ?? 'too many'}`);
+  const counted = !found.error && !found.more;
+  const cases = counted ? found.items.filter((item) => isCaseSummary(item.summary)) : [];
+  return teams.map((team) => ({
+    ...team,
+    members: (team.members ?? []).map((m) => ({
+      ...m,
+      hdmiLoad:
+        counted && m.accountId
+          ? cases.filter((item) => item.accountId === m.accountId).length
+          : null,
+    })),
+  }));
+}
+
+/**
  * 판정 게이트 한 번 실행: 규칙 추천 + Teamwork Graph 맥락 + 해결 이력 + 알려진 원인(지식 그래프).
  * @param {{ text: string, projectKey: string, projectId?: string, cloudId?: string, analysis?: object }} input
  * @returns {Promise<{ analysis, gate }>}
@@ -147,12 +172,13 @@ export async function runGate({
     getTeamContext({ cloudId, projectId }),
     findHistory(analysis, projectKey),
   ]);
+  const loaded = await withCaseLoad(twg.teams ?? []);
   const [duplicates, knownCauses] = await Promise.all([
     findDuplicates(analysis, projectKey, twg),
-    findKnownCauses(analysis, projectKey, { teams: twg.teams ?? [] }),
+    findKnownCauses(analysis, projectKey, { teams: loaded }),
   ]);
   // 같은 단계를 실제로 해결해 본 팀원이 많은 팀을 앞으로 (teams[0] 이 담당 팀 추천)
-  const teams = rankTeamsByHistory(twg.teams ?? [], history.resolvers);
+  const teams = rankTeamsByHistory(loaded, history.resolvers);
   const rule = ruleRecommendation(analysis, duplicates.items);
   const recommendation = recommendFromRule(rule, teams);
 
