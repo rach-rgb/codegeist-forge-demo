@@ -88,11 +88,11 @@ When a display stays black, the support ticket usually says "no signal" and carr
 HDMI Log Analyzer is a Jira app that turns a customer's display problem into a ticket that already has the evidence, the history and an owner.
 
 - **No hunting for logs.** On Windows, one click collects the PC and display details, the display's own description of its capabilities (EDID) and recent display events. Logs from other sources can be pasted in.
-- **Evidence, not guesses.** The app follows the connection step by step (plug detection, display handshake, link speed negotiation, copy protection, video) and applies fixed rules. Every statement cites a real log line, and wording that overclaims ("proves that", "100% confirmed") is rejected. Where the log cannot show something, such as PC or GPU side behaviour, the app says so.
+- **Evidence, not guesses.** The app follows the connection step by step (plug detection, display handshake, link speed negotiation, copy protection, video) and applies fixed rules, and every statement cites a real log line.
 - **A decision gate before anything is written.** Using Atlassian Teamwork Graph (with a Jira search fallback), the app shows open duplicates, earlier tickets with the same kind of failure and their verified fix, and the team that usually resolves it. A person then chooses to create a new ticket, add the report to an existing one, or ask for more logs.
 - **The right owner, with context.** The ticket is created with an evidence comment, a short lab reproduction recipe and a suggested assignee, and the full analysis is shown in an issue panel.
 
-A Rovo agent offers the same flow in chat, and a read-only MCP server lets external AI clients use the analysis and the context lookup. Writing to Jira happens only from the Rovo agent and the project page. Writing from chat is opt-in (off unless an administrator of the app turns it on), happens after the user agrees, and follows the decision gate.
+A Rovo agent offers the same flow in chat, and a read-only MCP server lets external AI clients use the analysis and the context lookup.
 
 ## How we built it
 
