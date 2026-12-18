@@ -102,11 +102,10 @@ Forge app (Node.js 22, UI Kit) with a project page, an issue panel, a Rovo agent
 
 - Keeping the verdict deterministic: the language model never decides, it only explains the rule result and the guardrails.
 - Teamwork Graph is in preview, so every query degrades gracefully instead of failing.
-- Deciding what the log cannot prove, and saying so.
 
 ## What we learned
 
-A decision gate that shows past fixes before a ticket is created changes the behaviour more than a better ticket template does. Evidence discipline (cited lines, no overclaims) is what makes engineers trust an automated first pass.
+A decision gate that shows past fixes before a ticket is created changes the behaviour more than a better ticket template does.
 
 ## Notes for judges
 
