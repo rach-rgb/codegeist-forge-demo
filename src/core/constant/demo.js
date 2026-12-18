@@ -6,3 +6,9 @@ export const SEED_LABEL = 'hdmi-demo-seed-v2';
 export const DEMO_ISSUE_LABEL = 'hdmi-demo-sample';
 /** 데모 값을 채우기 전에 지우는 티켓의 라벨 */
 export const DEMO_LABELS = [SEED_LABEL, DEMO_ISSUE_LABEL];
+
+/** 데모 이슈 소유권 확인용 Jira Issue Property 키 및 고정 값 */
+export const DEMO_OWNER_PROPERTY = 'hdmi-demo-owner';
+export const DEMO_OWNER_APP = 'hdmi-log-analyzer';
+export const DEMO_OWNER_VERSION = 1;
+export const DEMO_OWNER_KINDS = ['seed', 'cause', 'sample'];

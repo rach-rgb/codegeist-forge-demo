@@ -172,7 +172,17 @@ describe('createTicket', () => {
     expect(fields.labels).toContain('rule-r4');
     expect(fields.labels).toContain('hdmi-demo-sample');
 
-    const [propPath, propOptions] = requestJira.mock.calls[4];
+    const [ownerPath, ownerOptions] = requestJira.mock.calls[4];
+    expect(ownerPath).toBe('/rest/api/3/issue/NQ-9/properties/hdmi-demo-owner');
+    expect(JSON.parse(ownerOptions.body)).toEqual({
+      owner: 'hdmi-log-analyzer',
+      version: 1,
+      projectKey: 'NQ',
+      managed: true,
+      kind: 'sample',
+    });
+
+    const [propPath, propOptions] = requestJira.mock.calls[5];
     expect(propPath).toBe('/rest/api/3/issue/NQ-9/properties/hdmi-analysis');
     const stored = JSON.parse(propOptions.body);
     expect(stored).toMatchObject({
@@ -183,7 +193,7 @@ describe('createTicket', () => {
     });
     expect(stored.hits[0].id).toBe('R4');
 
-    const [verdictPath, verdictOptions] = requestJira.mock.calls[5];
+    const [verdictPath, verdictOptions] = requestJira.mock.calls[6];
     expect(verdictPath).toBe('/rest/api/3/issue/NQ-9/properties/hdmi-verdict');
     const verdict = JSON.parse(verdictOptions.body);
     expect(verdict.records).toHaveLength(1);
@@ -216,6 +226,7 @@ describe('createTicket', () => {
       .mockResolvedValueOnce(ok({ fields: [] }))
       .mockResolvedValueOnce(ok({ key: 'NQ-10', self: '' }, 201))
       .mockResolvedValueOnce(ok({ baseUrl: 'https://x.atlassian.net' }))
+      .mockResolvedValueOnce(ok({}))
       .mockResolvedValueOnce({ ok: false, status: 403, json: async () => ({}) });
 
     const result = await createTicket({ payload: { text: demoLog }, ...projectContext });
@@ -562,16 +573,32 @@ describe('analyzeLog: Wave 2 계약 필드', () => {
 });
 
 describe('데모 값 채우기 전 삭제', () => {
-  it('countDemoTickets 는 데모 라벨 티켓 수만 센다', async () => {
+  const ownedProp = (kind = 'seed', projectKey = 'NQ') => ({
+    value: {
+      owner: 'hdmi-log-analyzer',
+      version: 1,
+      projectKey,
+      managed: true,
+      kind,
+    },
+  });
+
+  const demoIssue = (key, labels = ['hdmi-demo-seed-v2'], projectKey = 'NQ') => ({
+    key,
+    fields: { labels, project: { key: projectKey } },
+  });
+
+  it('countDemoTickets 는 소유권이 확인된 데모 티켓만 세고 미관리 티켓은 unmanaged 로 알린다', async () => {
     requestJira.mockResolvedValueOnce(
       ok({
-        issues: [
-          { key: 'NQ-1', fields: {} },
-          { key: 'NQ-2', fields: {} },
-        ],
+        issues: [demoIssue('NQ-1'), demoIssue('NQ-2'), demoIssue('NQ-3')],
       }),
     );
-    expect(await countDemoTickets(projectContext)).toEqual({ count: 2 });
+    requestJira.mockResolvedValueOnce(ok(ownedProp('seed')));
+    requestJira.mockResolvedValueOnce(ok(ownedProp('sample')));
+    requestJira.mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({}) });
+
+    expect(await countDemoTickets(projectContext)).toEqual({ count: 2, unmanaged: 1 });
     const body = JSON.parse(requestJira.mock.calls[0][1].body);
     expect(body.jql).toBe('project = "NQ" AND labels in ("hdmi-demo-seed-v2", "hdmi-demo-sample")');
     expect((await countDemoTickets({ context: {} })).error).toMatch('Could not find the project');
@@ -584,15 +611,14 @@ describe('데모 값 채우기 전 삭제', () => {
   });
   const deletes = () => requestJira.mock.calls.filter(([, o]) => o?.method === 'DELETE');
 
-  it('deleteDemoTickets 는 데모 티켓을 지우고, 이미 없는 이슈(404)는 지운 것으로 센다', async () => {
+  it('deleteDemoTickets 는 소유권이 확인된 데모 티켓만 지우고, 이미 없는 이슈(404)는 지운 것으로 센다', async () => {
     requestJira.mockResolvedValueOnce(
       ok({
-        issues: [
-          { key: 'NQ-1', fields: {} },
-          { key: 'NQ-2', fields: {} },
-        ],
+        issues: [demoIssue('NQ-1'), demoIssue('NQ-2')],
       }),
     );
+    requestJira.mockResolvedValueOnce(ok(ownedProp('seed')));
+    requestJira.mockResolvedValueOnce(ok(ownedProp('cause')));
     requestJira.mockResolvedValueOnce({ ok: true, status: 204 });
     requestJira.mockResolvedValueOnce(deleteResponse(404));
     expect(await deleteDemoTickets(projectContext)).toEqual({ removed: 2 });
@@ -602,8 +628,49 @@ describe('데모 값 채우기 전 삭제', () => {
     ]);
   });
 
+  it('소유권 속성이 없거나 타인 소유인 티켓은 삭제하지 않는다', async () => {
+    requestJira.mockResolvedValueOnce(
+      ok({
+        issues: [demoIssue('NQ-1'), demoIssue('NQ-2'), demoIssue('NQ-3')],
+      }),
+    );
+    requestJira.mockResolvedValueOnce(ok(ownedProp('seed')));
+    requestJira.mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({}) });
+    requestJira.mockResolvedValueOnce(
+      ok({
+        value: {
+          owner: 'other-app',
+          version: 1,
+          projectKey: 'NQ',
+          managed: true,
+          kind: 'seed',
+        },
+      }),
+    );
+    requestJira.mockResolvedValueOnce({ ok: true, status: 204 });
+
+    expect(await deleteDemoTickets(projectContext)).toEqual({ removed: 1, skippedUnmanaged: 2 });
+    expect(deletes().map(([path]) => path)).toEqual(['/rest/api/3/issue/NQ-1']);
+  });
+
+  it('소유권 조회 실패(권한 오류 등) 시 Fail-Closed 로 전체 삭제를 중단한다', async () => {
+    requestJira.mockResolvedValueOnce(
+      ok({
+        issues: [demoIssue('NQ-1'), demoIssue('NQ-2')],
+      }),
+    );
+    requestJira.mockResolvedValueOnce(ok(ownedProp('seed')));
+    requestJira.mockResolvedValueOnce(deleteResponse(403));
+
+    const result = await deleteDemoTickets(projectContext);
+    expect(result.error).toMatch('Could not verify ownership of NQ-2');
+    expect(result.error).toMatch('aborted');
+    expect(deletes()).toEqual([]);
+  });
+
   it('삭제 권한이 없으면(403) 무엇이 필요한지 알려 준다', async () => {
-    requestJira.mockResolvedValueOnce(ok({ issues: [{ key: 'NQ-1', fields: {} }] }));
+    requestJira.mockResolvedValueOnce(ok({ issues: [demoIssue('NQ-1')] }));
+    requestJira.mockResolvedValueOnce(ok(ownedProp('seed')));
     requestJira.mockResolvedValueOnce(deleteResponse(403));
     const result = await deleteDemoTickets(projectContext);
     expect(result.error).toMatch('Could not delete 1 of 1 earlier demo ticket(s)');
@@ -611,7 +678,8 @@ describe('데모 값 채우기 전 삭제', () => {
   });
 
   it('그 밖의 삭제 실패는 Jira 오류를 그대로 보여 준다', async () => {
-    requestJira.mockResolvedValueOnce(ok({ issues: [{ key: 'NQ-1', fields: {} }] }));
+    requestJira.mockResolvedValueOnce(ok({ issues: [demoIssue('NQ-1')] }));
+    requestJira.mockResolvedValueOnce(ok(ownedProp('seed')));
     requestJira.mockResolvedValueOnce(deleteResponse(400));
     expect((await deleteDemoTickets(projectContext)).error).toMatch('NQ-1: HTTP 400 from Jira');
   });

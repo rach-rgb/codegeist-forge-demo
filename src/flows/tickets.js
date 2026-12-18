@@ -2,6 +2,7 @@ import { analyzeAndValidate } from '../core/analysis';
 import { trimTimeline } from '../core/analysis/timeline';
 import { buildEvidenceComment, buildTicketDraft } from '../core/analysis/ticket';
 import { DEMO_ISSUE_LABEL } from '../core/constant/demo';
+import { markDemoIssueOwnerOrRollback } from '../demo/ownership';
 import { PRIORITY_ORDER } from '../core/constant/rules';
 import { STORED_LOG_CHARS } from '../core/constant/storage';
 import { nextEvidenceCount } from '../core/gate/verdict';
@@ -168,6 +169,15 @@ export async function createTicketFromLog({
 
   const warnings = [...created.warnings];
   if (dropped) warnings.push(droppedWarning(dropped));
+
+  if (matchedSample) {
+    const owned = await markDemoIssueOwnerOrRollback(created.key, projectKey, 'sample');
+    if (owned.error) {
+      if (owned.rolledBack) return fail(owned.warning);
+      warnings.push(owned.warning);
+      return { ...created, warnings };
+    }
+  }
 
   const saved = await setIssueProperty(
     created.key,

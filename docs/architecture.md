@@ -5,8 +5,8 @@
 - Atlassian Forge, 런타임 `nodejs22.x`
 - UI Kit (`@forge/react`, `render: native`) + `@forge/bridge` 의 `invoke`
 - 백엔드: 화면용 `@forge/resolver` 함수 하나(`resolver`, 진입점 `src/index.js` → `src/resolvers/index.js`)와 Rovo action 함수 세 개(`rovo-analyze`, `rovo-context`, `rovo-write` → `src/rovo/actions.js`)
-- 외부 API: Jira REST v3, Teamwork Graph(GraphQL, Preview). 모두 `api.asUser()` (사용자 권한)
-- 외부 egress 선언 없음 (Runs on Atlassian 자격 유지)
+- Atlassian API: Jira REST v3, Teamwork Graph(GraphQL, Preview). 모두 Forge의 Atlassian API(`api.asUser()`, 사용자 권한)를 통해 호출
+- 외부 네트워크 경계: Forge Runtime은 제3자 외부 egress 도메인을 선언하지 않음(Runs on Atlassian 자격 유지). 단, `rovo:mcp`를 통해 허용된 외부 AI 클라이언트가 연결해 읽기 전용 분석 결과를 조회할 수 있으므로, 모든 데이터가 외부로 절대 전달되지 않는다는 의미는 아님
 - 문구: 영어 전용. 화면·티켓 본문·오류 문구는 쓰는 코드 옆에 두고, 단계·상태·규칙·결정·재현 결과처럼 키가 정해진 문구는 `core/` 의 맵 하나에만 둡니다. 한국어 Jira 사이트의 이름(이슈 유형, 완료 상태, 이슈 링크 유형)을 알아보는 패턴에만 한국어가 남습니다
 - 도구: ESLint 9 (flat config, `eslint-plugin-react` 가 10 을 지원하지 않아 9 고정), Jest 30 + babel-jest (babel 설정은 `package.json` 안에 인라인. 루트 babel 설정 파일은 Forge 번들링에 영향을 줄 수 있어 두지 않음)
 - 포맷: Prettier (`.prettierrc.json`: 작은따옴표, trailing comma, 100자, LF)
