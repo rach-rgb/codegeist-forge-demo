@@ -14,11 +14,11 @@ Devpost 제출 양식에 입력해야 하는 값만 정리했습니다. 양식�
 
 ### 1. Project overview
 
-| 입력란                | 제한                       | 제안값                                                                                                                                                                      |
-| --------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Project name (필수)   | 60자                       | `HDMI Log Analyzer`                                                                                                                                                         |
-| Elevator pitch (필수) | 200자                      | `Turns raw HDMI handshake logs and EDID bytes into evidence-backed Jira tickets, with a Teamwork Graph decision gate that finds duplicates, past fixes and the right team.` |
-| Thumbnail             | JPG/PNG/GIF, 5MB, 3:2 권장 | 직접 준비 (프로젝트 페이지 화면 캡처 등)                                                                                                                                    |
+| 입력란                | 제한                       | 제안값                                                                                                                                                                                                      |
+| --------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Project name (필수)   | 60자                       | `HDMI Log Analyzer`                                                                                                                                                                                         |
+| Elevator pitch (필수) | 200자                      | `Skip manual log gathering: HDMI logs become evidence-backed Jira tickets. On customer VoC, it finds similar past tickets, assigns the owner and passes prior fix context for faster root-cause finding.` |
+| Thumbnail             | JPG/PNG/GIF, 5MB, 3:2 권장 | 직접 준비 (프로젝트 페이지 화면 캡처 등)                                                                                                                                                                    |
 
 ### 2. Project details
 
@@ -70,10 +70,10 @@ Devpost 제출 양식에 입력해야 하는 값만 정리했습니다. 양식�
 HDMI Log Analyzer
 ```
 
-### Elevator pitch (169자)
+### Elevator pitch (199자)
 
 ```
-Turns raw HDMI handshake logs and EDID bytes into evidence-backed Jira tickets, with a Teamwork Graph decision gate that finds duplicates, past fixes and the right team.
+Skip manual log gathering: HDMI logs become evidence-backed Jira tickets. On customer VoC, it finds similar past tickets, assigns the owner and passes prior fix context for faster root-cause finding.
 ```
 
 ### About the project
