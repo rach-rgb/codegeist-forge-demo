@@ -106,7 +106,8 @@ Forge app (Node.js 22, UI Kit) with a project page, an issue panel, a Rovo agent
 
 ## What we learned
 
-A decision gate that shows past fixes before a ticket is created changes the behaviour more than a better ticket template does.
+- **Context changes behaviour more than a better template does.** Showing past fixes, open duplicates and the usual owner before a ticket is created made the decision gate matter more than polishing the ticket itself.
+- **Use AI to explain, not to decide.** The verdict comes from fixed rules, and the Rovo agent explains it and walks the engineer through the next step. That kept results repeatable and easy to test.
 
 ## Notes for judges
 
