@@ -27,8 +27,19 @@ Devpost 제출 양식에 입력해야 하는 값만 정리했습니다. 양식�
 | About the project (필수, Markdown) | 영감, 배운 점, 만든 방법, 어려웠던 점 순으로 작성. 루트 `README.md` 의 소개와 규칙 기반 판정(LLM 없음), 판정 게이트, Rovo 에이전트, 읽기 전용 MCP 를 근거로 쓴다. 합성 로그임을 명시한다. |
 | Built with (필수, 태그 25개까지)   | `forge`, `atlassian-forge`, `jira`, `teamwork-graph`, `rovo`, `mcp`, `ui-kit`, `react`, `javascript`, `nodejs`                                                                            |
 | "Try it out" links                 | 설치 링크, GitHub 저장소 `https://github.com/rach-rgb/codegeist-forge-demo`                                                                                                               |
-| Image gallery                      | 최대 15장, 3:2 권장. 프로젝트 페이지, 판정 게이트, 이슈 패널, Rovo 채팅 화면 캡처. 직접 준비                                                                                              |
+| Image gallery                      | 최대 15장, 3:2 권장. `docs/devpost/gallery/` 의 6장(모두 2400×1600)을 아래 순서대로 올린다. 직접 업로드                                                                                   |
 | Demo video URL (필수)              | YouTube 공개 영상만 허용 (비공개·일부 공개·비밀번호 영상 불가), 첫 5분만 심사. 직접 채움                                                                                                  |
+
+#### Image gallery 순서
+
+| 순서 | 파일                                | 보여 주는 기능                                     |
+| ---- | ----------------------------------- | -------------------------------------------------- |
+| 1    | `gallery-1-loop.png`                | PC → Teamwork Graph → Jira 티켓 → 담당자 흐름      |
+| 2    | `gallery-2-check-my-pc.png`         | 수집기로 내 PC 로그·EDID 를 붙여 넣은 Check my PC  |
+| 3    | `gallery-3-log-analysis.png`        | 로그 기반 단계 판독과 상세 보고서                  |
+| 4    | `gallery-4-teamwork-graph-gate.png` | Teamwork Graph 맥락을 쓴 What to do·How we decided |
+| 5    | `gallery-5-issue-panel.png`         | Jira 이슈 안의 HDMI Analysis 패널                  |
+| 6    | `gallery-6-rovo-agent.png`          | Rovo 채팅의 HDMI Evidence Agent                    |
 
 ### 3. Additional info
 
