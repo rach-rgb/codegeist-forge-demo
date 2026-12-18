@@ -18,7 +18,7 @@ Devpost 제출 양식에 입력해야 하는 값만 정리했습니다. 양식�
 | --------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Project name (필수)   | 60자                       | `HDMI Log Analyzer`                                                                                                                                                                                       |
 | Elevator pitch (필수) | 200자                      | `Skip manual log gathering: HDMI logs become evidence-backed Jira tickets. On customer VoC, it finds similar past tickets, assigns the owner and passes prior fix context for faster root-cause finding.` |
-| Thumbnail             | JPG/PNG/GIF, 5MB, 3:2 권장 | 직접 준비 (프로젝트 페이지 화면 캡처 등)                                                                                                                                                                  |
+| Thumbnail             | JPG/PNG/GIF, 5MB, 3:2 권장 | `docs/devpost/thumbnail.png` (2400×1600) 를 올린다                                                                                                                                                        |
 
 ### 2. Project details
 
