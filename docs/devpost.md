@@ -100,8 +100,9 @@ Forge app (Node.js 22, UI Kit) with a project page, an issue panel, a Rovo agent
 
 ## Challenges
 
-- Keeping the verdict deterministic: the language model never decides, it only explains the rule result and the guardrails.
-- Teamwork Graph is in preview, so every query degrades gracefully instead of failing.
+- A PC log is thin evidence. Windows does not record the display handshake, so a PC report alone rarely points to a cause. We fill that gap with context from Teamwork Graph: earlier tickets with the same kind of failure, the fixes that were verified, and the team that usually resolves it.
+- Context has to arrive where the decision is made. Instead of a separate search, the decision gate shows that history before a ticket is created, so the engineer chooses between a new ticket, adding to an existing one, or asking for more logs.
+- Teamwork Graph is in preview, so field names and project identifiers needed trial and error on a real site. We built the lookup to fall back to Jira search, so the decision gate always shows history even when the graph returns nothing.
 
 ## What we learned
 
