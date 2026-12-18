@@ -85,20 +85,18 @@ When a display stays black, the support ticket usually says "no signal" and carr
 
 ## What it does
 
-HDMI Log Analyzer is a Jira app for display and hardware engineers. Paste an HDMI connection log (and optionally the EDID bytes) and the app:
+HDMI Log Analyzer is a Jira app that turns a customer's display problem into a ticket that already has the evidence, the history and an owner.
 
-- walks the connection through its stages (hot plug, EDID, link training, HDCP, video) and applies deterministic rules, for example an HPD storm, an EDID read failure, or an FRL training failure that falls back to TMDS;
-- decodes real EDID bytes (model name, TMDS clock, HDR, VRR, DSC, max FRL rate) and checks which video modes fit the link;
-- shows where the evidence ends, such as PC or GPU side behaviour the log cannot verify, instead of guessing a cause;
-- blocks unverified claims: every statement must cite a real log line, and phrases that overclaim ("proves that", "100% confirmed") are rejected;
-- opens a **decision gate** before anything is written to Jira. It uses Atlassian Teamwork Graph, with a JQL fallback, to show open duplicates, past tickets in the same stage with their verified fix, known causes confirmed on earlier tickets, and the team that usually fixes this kind of failure. The engineer then chooses to create a new ticket, add the report to an existing one, or wait for more logs;
-- writes the result as a ticket with an evidence comment and a short lab reproduction recipe, and shows the full analysis in an issue panel.
+- **No hunting for logs.** On Windows, one click collects the PC and display details, the display's own description of its capabilities (EDID) and recent display events. Logs from other sources can be pasted in.
+- **Evidence, not guesses.** The app follows the connection step by step (plug detection, display handshake, link speed negotiation, copy protection, video) and applies fixed rules. Every statement cites a real log line, and wording that overclaims ("proves that", "100% confirmed") is rejected. Where the log cannot show something, such as PC or GPU side behaviour, the app says so.
+- **A decision gate before anything is written.** Using Atlassian Teamwork Graph (with a Jira search fallback), the app shows open duplicates, earlier tickets with the same kind of failure and their verified fix, and the team that usually resolves it. A person then chooses to create a new ticket, add the report to an existing one, or ask for more logs.
+- **The right owner, with context.** The ticket is created with an evidence comment, a short lab reproduction recipe and a suggested assignee, and the full analysis is shown in an issue panel.
 
-A Rovo agent offers the same flow in chat, and a read-only MCP server exposes the analysis and context lookup to external AI clients. Writing to Jira is only possible from the Rovo agent and the project page. Writing from chat is opt-in (off unless an administrator of the app turns it on), happens after the user agrees, and follows the decision gate: it never writes on hold.
+A Rovo agent offers the same flow in chat, and a read-only MCP server lets external AI clients use the analysis and the context lookup. Writing to Jira happens only from the Rovo agent and the project page. Writing from chat is opt-in (off unless an administrator of the app turns it on), happens after the user agrees, and follows the decision gate.
 
 ## How we built it
 
-Forge app (Node.js 22, UI Kit) with a project page, an issue panel, a Rovo agent with three actions, and a `rovo:mcp` module. The analysis is pure JavaScript with no external calls, so the app declares no egress. State lives in Jira issue properties and issue links. The decision gate calls the Teamwork Graph API as the user and falls back to JQL when it is unavailable.
+Forge app (Node.js 22, UI Kit) with a project page, an issue panel, a Rovo agent with three actions, and a `rovo:mcp` module. The analysis is plain JavaScript with no external calls, so the app declares no egress. State lives in Jira issue properties and issue links. The decision gate calls the Teamwork Graph API as the user and falls back to Jira search when it is unavailable.
 
 ## Challenges
 
