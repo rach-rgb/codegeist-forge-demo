@@ -90,6 +90,42 @@ export const RootCause = ({ resolution, categories, done = false, onSaved }) => 
   const validChoice = causes !== null && causeOptions.some((o) => o.value === choice);
   const ready = Boolean(fix.trim() && validChoice && (isNew ? title.trim() && category : choice));
 
+  const applySaved = (result) => {
+    setSaved(result);
+    if (result.movedToDone) setMarkDone(false);
+    if (result.cause?.created) {
+      setCauses((list) => [...(list ?? []), result.cause]);
+      setChoice(result.cause.key);
+      setTitle('');
+      setCategory(null);
+    }
+    onSaved(result.resolution, Boolean(result.movedToDone));
+  };
+
+  const recoverOnTimeout = async (err) => {
+    if (!/timeout/i.test(err?.message ?? '')) return false;
+    try {
+      const refreshed = await invoke(INVOKE.GET_ISSUE_ANALYSIS);
+      const savedResolution = refreshed?.knowledge?.resolution;
+      if (savedResolution?.countermeasure !== fix.trim()) return false;
+      applySaved({
+        resolution: savedResolution,
+        cause: {
+          key: savedResolution.causeKey,
+          title: savedResolution.causeTitle,
+          category: savedResolution.causeCategory,
+          url: null,
+          created: false,
+        },
+        movedToDone: !done && markDone && Boolean(refreshed.done),
+        warnings: [],
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   const save = async () => {
     setBusy(true);
     setError(null);
@@ -102,19 +138,9 @@ export const RootCause = ({ resolution, categories, done = false, onSaved }) => 
         markDone: !done && markDone,
       });
       if (result.error) setError(result.error);
-      else {
-        setSaved(result);
-        if (result.movedToDone) setMarkDone(false);
-        if (result.cause.created) {
-          setCauses((list) => [...(list ?? []), result.cause]);
-          setChoice(result.cause.key);
-          setTitle('');
-          setCategory(null);
-        }
-        onSaved(result.resolution, Boolean(result.movedToDone));
-      }
+      else applySaved(result);
     } catch (err) {
-      setError(err.message);
+      if (!(await recoverOnTimeout(err))) setError(err.message);
     } finally {
       setBusy(false);
     }
