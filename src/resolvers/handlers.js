@@ -1,6 +1,6 @@
 import { analyzeAndValidate } from '../core/analysis';
 import { evaluateEdidModes } from '../core/analysis/bandwidthMatrix';
-import { parseLog } from '../core/analysis/parser';
+import { parseLog, restoreLineBreaks } from '../core/analysis/parser';
 import { isPcWindowsCapture } from '../core/analysis/stages';
 import { edidOnlyHex, headerSpecs, parseEdidHex } from '../core/analysis/edid';
 import { buildOutcomeComment, buildTicketDraft } from '../core/analysis/ticket';
@@ -37,6 +37,8 @@ import { addComment, getIssueDone, getIssueProperty, setIssueProperty } from '..
 import { DECISION } from '../core/constant/gate';
 
 const fail = (error) => ({ error });
+/** 화면이 보낸 로그. 줄바꿈이 사라진 한 줄 로그는 이벤트 줄로 되돌립니다 (Rovo 입력과 같은 처리). */
+const logTextOf = (payload) => restoreLineBreaks(String(payload?.text ?? ''));
 const NO_PROJECT = 'Could not find the project. Run this from the project page.';
 const UNCHECKED_ASSIGNEE =
   'The chosen assignee is not on a team of this project, so the ticket was left unassigned.';
@@ -65,7 +67,7 @@ export async function getSamples() {
  * 로그 없이 EDID 만 넣었으면 { edidOnly: { edid, specs, sinkSpec, modes } } (디스플레이 정보, 머리줄 기기 정보, 모드별 가능 여부)를 돌려줍니다.
  */
 export async function analyzeLog({ payload }) {
-  const text = payload?.text ?? '';
+  const text = logTextOf(payload);
   if (!text.trim()) return fail(NO_LOG);
   const edidHex = edidOnlyHex(text);
   if (edidHex) {
@@ -88,7 +90,7 @@ export async function analyzeLog({ payload }) {
 export async function getDecision({ payload, context }) {
   const project = projectOf(context);
   if (!project) return fail(NO_PROJECT);
-  const text = payload?.text ?? '';
+  const text = logTextOf(payload);
   if (!text.trim()) return fail(NO_LOG);
   const { gate } = await runGate({
     text,
@@ -104,7 +106,7 @@ export async function getDecision({ payload, context }) {
  * @returns {Promise<{ gate } | { error, gate? }>}
  */
 async function serverGate({ payload, context, project, chosen }) {
-  const text = payload?.text ?? '';
+  const text = logTextOf(payload);
   if (!text.trim()) return fail(NO_LOG);
   return confirmGate({
     text,
@@ -131,7 +133,7 @@ export async function createTicket({ payload, context }) {
   const assigneeId = isTeamMember(checked.gate.teams, wanted) ? wanted : null;
   const created = await createTicketFromLog({
     projectKey: project.key,
-    text: payload.text,
+    text: logTextOf(payload),
     summary: payload?.summary,
     priority: payload?.priority,
     assigneeId,
@@ -160,7 +162,7 @@ export async function addEvidence({ payload, context }) {
   return addEvidenceToIssue({
     projectKey: project.key,
     issueKey: payload?.issueKey,
-    text: payload.text,
+    text: logTextOf(payload),
     gate: gateRecordOf(checked.gate),
     accountId: context?.accountId,
   });

@@ -444,11 +444,16 @@ export async function getIssueTexts(issueKey) {
 }
 
 /** 라벨 중 하나라도 붙은 이슈들의 키·라벨·완료 여부·프로젝트 (데모 티켓 찾기용). */
-export async function searchIssuesByLabels(projectKey, labels, limit = 50) {
+export async function searchIssuesByLabels(
+  projectKey,
+  labels,
+  { pageSize = 100, maxPages = 5 } = {},
+) {
   const jql = `project = ${jqlValue(projectKey)} AND labels in (${labels.map(jqlValue).join(', ')})`;
-  const found = await searchJql(jql, ['labels', 'status', 'project'], limit);
+  const found = await searchJqlPages(jql, ['labels', 'status', 'project'], { pageSize, maxPages });
   if (found.error) return { error: `Could not find the demo tickets (${found.error})` };
   return {
+    more: found.more,
     items: found.issues.map((issue) => ({
       key: issue.key,
       projectKey: issue.fields?.project?.key ?? null,

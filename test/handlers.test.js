@@ -105,6 +105,14 @@ describe('analyzeLog', () => {
   });
 });
 
+describe('analyzeLog: 줄바꿈이 사라진 로그', () => {
+  it('한 줄로 붙은 로그도 이벤트 줄로 되돌려 분석한다', async () => {
+    const flat = demoLog.split('\n').join(' ');
+    const result = await analyzeLog({ payload: { text: flat } });
+    expect(result.analysis.verdict).toBe('issue');
+  });
+});
+
 describe('analyzeLog: EDID 만 넣은 경우', () => {
   it('디스플레이 정보와 모드별 가능 여부를 돌려준다 (로그 분석 없음)', async () => {
     const hex = synthesizeEdidHex();
@@ -629,6 +637,28 @@ describe('데모 값 채우기 전 삭제', () => {
       '/rest/api/3/issue/NQ-1',
       '/rest/api/3/issue/NQ-2',
     ]);
+  });
+
+  it('한 번에 다 못 찾았으면 지운 수를 알리고 다시 누르게 한다 (새로 만들지 않음)', async () => {
+    requestJira.mockResolvedValueOnce(
+      ok({ issues: [demoIssue('NQ-1')], isLast: false, nextPageToken: 't2' }),
+    );
+    requestJira.mockResolvedValueOnce(
+      ok({ issues: [demoIssue('NQ-2')], isLast: false, nextPageToken: 't3' }),
+    );
+    requestJira.mockResolvedValueOnce(
+      ok({ issues: [demoIssue('NQ-3')], isLast: false, nextPageToken: 't4' }),
+    );
+    requestJira.mockResolvedValueOnce(
+      ok({ issues: [demoIssue('NQ-4')], isLast: false, nextPageToken: 't5' }),
+    );
+    requestJira.mockResolvedValueOnce(
+      ok({ issues: [demoIssue('NQ-5')], isLast: false, nextPageToken: 't6' }),
+    );
+    for (let i = 0; i < 5; i += 1) requestJira.mockResolvedValueOnce(ok(ownedProp('seed')));
+    for (let i = 0; i < 5; i += 1) requestJira.mockResolvedValueOnce({ ok: true, status: 204 });
+    const result = await deleteDemoTickets(projectContext);
+    expect(result.error).toMatch('Deleted 5 demo ticket(s), but more remain');
   });
 
   it('소유권 속성이 없거나 타인 소유인 티켓은 삭제하지 않는다', async () => {
