@@ -17,7 +17,7 @@ Devpost 제출 양식에 입력해야 하는 값만 정리했습니다. 양식�
 | 입력란                | 제한                       | 제안값                                                                                                                                                                                                    |
 | --------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Project name (필수)   | 60자                       | `HDMI Log Analyzer`                                                                                                                                                                                       |
-| Elevator pitch (필수) | 200자                      | `Skip manual log gathering: HDMI logs become evidence-backed Jira tickets. On customer VoC, it finds similar past tickets, assigns the owner and passes prior fix context for faster root-cause finding.` |
+| Elevator pitch (필수) | 200자                      | `Skip manual log gathering: HDMI logs become evidence-backed Jira tickets. On customer VoC, it finds similar past tickets, suggests an owner and passes prior fix context for faster root-cause finding.` |
 | Thumbnail             | JPG/PNG/GIF, 5MB, 3:2 권장 | `docs/devpost/thumbnail.png` (2400×1600) 를 올린다                                                                                                                                                        |
 
 ### 2. Project details
@@ -61,7 +61,7 @@ Devpost 제출 양식에 입력해야 하는 값만 정리했습니다. 양식�
 | 카테고리를 고른 이유 (필수)                  | 제조·디스플레이 하드웨어 엔지니어가 쓰는 도메인 지식(HDMI 프로토콜과 EDID)을 Jira 작업 흐름에 넣은 앱이라는 점을 적는다.                                                                                                                                      |
 | Bonus Prize                                  | 선택 목록은 Best Agents, Best apps with Teamwork Graph integration, Best Marketplace published app, Best app with Atlassian MCP 네 가지이며 하나만 고를 수 있어 보인다. 어느 상을 낼지 직접 확정. 규정의 "보너스별 설명"은 설명란에 함께 쓴다.                |
 | Marketplace 상 URL                           | Marketplace 상을 고를 때만. 리스팅 또는 심사 티켓 링크.                                                                                                                                                                                                       |
-| Forge 사용 경험 (필수)                       | 잘 된 점, 어려웠던 점, 개선할 점. 직접 작성 (예: `rovo:mcp` 의 `app.rovo` 메타데이터를 현재 CLI 스키마가 받지 않는 점).                                                                                                                                       |
+| Forge 사용 경험 (필수)                       | 잘 된 점, 어려웠던 점, 개선할 점. 직접 작성 (예: `rovo:mcp` 의 `app.rovo` 메타데이터를 Forge CLI 16.0.0 스키마가 받지 않았던 점).                                                                                                                             |
 | 사용한 AI 도구 (필수)                        | 직접 채움 (예: Claude Code).                                                                                                                                                                                                                                  |
 | 대회로 새 기술을 얼마나 익혔는지 (필수)      | `Not at all` ~ `Significantly` 중 선택, 직접.                                                                                                                                                                                                                 |
 | Forge/Atlassian 제품을 다시 쓸 가능성 (필수) | `Very unlikely` ~ `Very likely` 중 선택, 직접.                                                                                                                                                                                                                |
@@ -84,7 +84,7 @@ HDMI Log Analyzer
 ### Elevator pitch (199자)
 
 ```
-Skip manual log gathering: HDMI logs become evidence-backed Jira tickets. On customer VoC, it finds similar past tickets, assigns the owner and passes prior fix context for faster root-cause finding.
+Skip manual log gathering: HDMI logs become evidence-backed Jira tickets. On customer VoC, it finds similar past tickets, suggests an owner and passes prior fix context for faster root-cause finding.
 ```
 
 ### About the project
@@ -98,7 +98,7 @@ When a display stays black, the support ticket usually says "no signal" and carr
 
 HDMI Log Analyzer is a Jira app that turns a customer's display problem into a ticket that already has the evidence, the history and an owner.
 
-- **No hunting for logs.** On Windows, one click collects the PC and display details, the display's own description of its capabilities (EDID) and recent display events. Logs from other sources can be pasted in.
+- **No hunting for logs.** On Windows, one small read-only script collects the PC and display details, the display's own description of its capabilities (EDID) and recent display events. Logs from other sources can be pasted in.
 - **Evidence, not guesses.** The app follows the connection step by step (plug detection, display handshake, link speed negotiation, copy protection, video) and applies fixed rules, and every statement cites a real log line.
 - **A decision gate before anything is written.** Using Atlassian Teamwork Graph (with a Jira search fallback), the app shows open duplicates, earlier tickets with the same kind of failure and their verified fix, and the team that usually resolves it. A person then chooses to create a new ticket, add the report to an existing one, or ask for more logs.
 - **The right owner, with context.** The ticket is created with an evidence comment, a short lab reproduction recipe and a suggested assignee, and the full analysis is shown in an issue panel.
