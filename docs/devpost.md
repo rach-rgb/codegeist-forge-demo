@@ -14,11 +14,11 @@ Devpost 제출 양식에 입력해야 하는 값만 정리했습니다. 양식�
 
 ### 1. Project overview
 
-| 입력란                | 제한                       | 제안값                                                                                                                                                                      |
-| --------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Project name (필수)   | 60자                       | `HDMI Log Analyzer`                                                                                                                                                         |
-| Elevator pitch (필수) | 200자                      | `Turns raw HDMI handshake logs and EDID bytes into evidence-backed Jira tickets, with a Teamwork Graph decision gate that finds duplicates, past fixes and the right team.` |
-| Thumbnail             | JPG/PNG/GIF, 5MB, 3:2 권장 | 직접 준비 (프로젝트 페이지 화면 캡처 등)                                                                                                                                    |
+| 입력란                | 제한                       | 제안값                                                                                                                                                                                                    |
+| --------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Project name (필수)   | 60자                       | `HDMI Log Analyzer`                                                                                                                                                                                       |
+| Elevator pitch (필수) | 200자                      | `Skip manual log gathering: HDMI logs become evidence-backed Jira tickets. On customer VoC, it finds similar past tickets, suggests an owner and passes prior fix context for faster root-cause finding.` |
+| Thumbnail             | JPG/PNG/GIF, 5MB, 3:2 권장 | `docs/devpost/thumbnail.png` (2400×1600) 를 올린다                                                                                                                                                        |
 
 ### 2. Project details
 
@@ -27,8 +27,19 @@ Devpost 제출 양식에 입력해야 하는 값만 정리했습니다. 양식�
 | About the project (필수, Markdown) | 영감, 배운 점, 만든 방법, 어려웠던 점 순으로 작성. 루트 `README.md` 의 소개와 규칙 기반 판정(LLM 없음), 판정 게이트, Rovo 에이전트, 읽기 전용 MCP 를 근거로 쓴다. 합성 로그임을 명시한다. |
 | Built with (필수, 태그 25개까지)   | `forge`, `atlassian-forge`, `jira`, `teamwork-graph`, `rovo`, `mcp`, `ui-kit`, `react`, `javascript`, `nodejs`                                                                            |
 | "Try it out" links                 | 설치 링크, GitHub 저장소 `https://github.com/rach-rgb/codegeist-forge-demo`                                                                                                               |
-| Image gallery                      | 최대 15장, 3:2 권장. 프로젝트 페이지, 판정 게이트, 이슈 패널, Rovo 채팅 화면 캡처. 직접 준비                                                                                              |
+| Image gallery                      | 최대 15장, 3:2 권장. `docs/devpost/gallery/` 의 6장(모두 2400×1600)을 아래 순서대로 올리고, 이미지마다 Caption 문구를 붙인다(140자 이하). 직접 업로드                                     |
 | Demo video URL (필수)              | YouTube 공개 영상만 허용 (비공개·일부 공개·비밀번호 영상 불가), 첫 5분만 심사. 직접 채움                                                                                                  |
+
+#### Image gallery 순서
+
+| 순서 | 파일                                | 보여 주는 기능                                     | Caption (붙여넣을 문구)                                                                                                                    |
+| ---- | ----------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1    | `gallery-1-loop.png`                | PC → Teamwork Graph → Jira 티켓 → 담당자 흐름      | `One loop from PC to fix: HDMI logs flow through Teamwork Graph into a Jira ticket and back to the reporter with the resolution.`          |
+| 2    | `gallery-2-check-my-pc.png`         | 수집기로 내 PC 로그·EDID 를 붙여 넣은 Check my PC  | `Check my PC: a read-only Windows script collects GPU, driver, display, EDID and recent display events. Paste the report and analyze.`     |
+| 3    | `gallery-3-log-analysis.png`        | 로그 기반 단계 판독과 상세 보고서                  | `Log-based reading: each HDMI stage is checked against the log, the failing line is pinned, and the report adds bandwidth and pin checks.` |
+| 4    | `gallery-4-teamwork-graph-gate.png` | Teamwork Graph 맥락을 쓴 What to do·How we decided | `Teamwork Graph context: similar tickets, past fixes and who fixed them decide the next step, joining DP-73 instead of a duplicate.`       |
+| 5    | `gallery-5-issue-panel.png`         | Jira 이슈 안의 HDMI Analysis 패널                  | `Inside the Jira issue: the HDMI Analysis panel shows the diagnosis, stage map and failing log line next to the ticket details.`           |
+| 6    | `gallery-6-rovo-agent.png`          | Rovo 채팅의 HDMI Evidence Agent                    | `Ask Rovo: the HDMI Evidence Agent reads the log, cites key lines and past fixes, and names the team and person to ask.`                   |
 
 ### 3. Additional info
 
@@ -70,10 +81,10 @@ Devpost 제출 양식에 입력해야 하는 값만 정리했습니다. 양식�
 HDMI Log Analyzer
 ```
 
-### Elevator pitch (169자)
+### Elevator pitch (199자)
 
 ```
-Turns raw HDMI handshake logs and EDID bytes into evidence-backed Jira tickets, with a Teamwork Graph decision gate that finds duplicates, past fixes and the right team.
+Skip manual log gathering: HDMI logs become evidence-backed Jira tickets. On customer VoC, it finds similar past tickets, suggests an owner and passes prior fix context for faster root-cause finding.
 ```
 
 ### About the project
@@ -85,16 +96,14 @@ When a display stays black, the support ticket usually says "no signal" and carr
 
 ## What it does
 
-HDMI Log Analyzer is a Jira app for display and hardware engineers. Paste an HDMI connection log (and optionally the EDID bytes) and the app:
+HDMI Log Analyzer is a Jira app that turns a customer's display problem into a ticket that already has the evidence, the history and an owner.
 
-- walks the connection through its stages (hot plug, EDID, link training, HDCP, video) and applies deterministic rules, for example an HPD storm, an EDID read failure, or an FRL training failure that falls back to TMDS;
-- decodes real EDID bytes (model name, TMDS clock, HDR, VRR, DSC, max FRL rate) and checks which video modes fit the link;
-- shows where the evidence ends, such as PC or GPU side behaviour the log cannot verify, instead of guessing a cause;
-- blocks unverified claims: every statement must cite a real log line, and phrases that overclaim ("proves that", "100% confirmed") are rejected;
-- opens a **decision gate** before anything is written to Jira. It uses Atlassian Teamwork Graph, with a JQL fallback, to show open duplicates, past tickets in the same stage with their verified fix, known causes confirmed on earlier tickets, and the team that usually fixes this kind of failure. The engineer then chooses to create a new ticket, add the report to an existing one, or wait for more logs;
-- writes the result as a ticket with an evidence comment and a short lab reproduction recipe, and shows the full analysis in an issue panel.
+- **No hunting for logs.** On Windows, one small read-only script collects the PC and display details, the display's own description of its capabilities (EDID) and recent display events. Logs from other sources can be pasted in.
+- **Evidence, not guesses.** The app follows the connection step by step (plug detection, display handshake, link speed negotiation, copy protection, video) and applies fixed rules, and every statement cites a real log line.
+- **A decision gate before anything is written.** Using Atlassian Teamwork Graph (with a Jira search fallback), the app shows open duplicates, earlier tickets with the same kind of failure and their verified fix, and the team that usually resolves it. A person then chooses to create a new ticket, add the report to an existing one, or ask for more logs.
+- **The right owner, with context.** The ticket is created with an evidence comment, a short lab reproduction recipe and a suggested assignee, and the full analysis is shown in an issue panel.
 
-A Rovo agent offers the same flow in chat, and a read-only MCP server exposes the analysis and context lookup to external AI clients. Writing to Jira is only possible from the Rovo agent and the project page. Writing from chat is opt-in (off unless an administrator of the app turns it on), happens after the user agrees, and follows the decision gate: it never writes on hold.
+A Rovo agent offers the same flow in chat, and a read-only MCP server lets external AI clients use the analysis and the context lookup.
 
 ## How we built it
 
@@ -102,13 +111,14 @@ Forge app (Node.js 22, UI Kit) with a project page, an issue panel, a Rovo agent
 
 ## Challenges
 
-- Keeping the verdict deterministic: the language model never decides, it only explains the rule result and the guardrails.
-- Teamwork Graph is in preview, so every query degrades gracefully instead of failing.
-- Deciding what the log cannot prove, and saying so.
+- A PC log is thin evidence. Windows does not record the display handshake, so a PC report alone rarely points to a cause. We fill that gap with context from Teamwork Graph: earlier tickets with the same kind of failure, the fixes that were verified, and the team that usually resolves it.
+- Context has to arrive where the decision is made. Instead of a separate search, the decision gate shows that history before a ticket is created, so the engineer chooses between a new ticket, adding to an existing one, or asking for more logs.
+- Teamwork Graph is in preview, so field names and project identifiers needed trial and error on a real site. We built the lookup to fall back to Jira search, so the decision gate always shows history even when the graph returns nothing.
 
 ## What we learned
 
-A decision gate that shows past fixes before a ticket is created changes the behaviour more than a better ticket template does. Evidence discipline (cited lines, no overclaims) is what makes engineers trust an automated first pass.
+- **Context changes behaviour more than a better template does.** Showing past fixes, open duplicates and the usual owner before a ticket is created made the decision gate matter more than polishing the ticket itself.
+- **Use AI to explain, not to decide.** The verdict comes from fixed rules, and the Rovo agent explains it and walks the engineer through the next step. That kept results repeatable and easy to test.
 
 ## Notes for judges
 
@@ -131,17 +141,38 @@ Source: https://github.com/rach-rgb/codegeist-forge-demo
 ### Testing instructions
 
 ```
-Requirements: a Jira Software project where you can create issues. No external accounts, API keys or configuration are needed.
+Requirements: a Jira Software project where you can create issues. Steps 1 to 4 need no external accounts, API keys or configuration. Steps 5 and 6 (optional) need Rovo on the site, and step 6 also needs an Atlassian site admin.
 
+Part 1: the app in Jira
 1. Open the project and click "HDMI Log Analyzer" in the sidebar.
 2. Click "Load demo history" and confirm. This creates simulated past tickets and known-cause tickets so the decision gate has something to find. It only deletes tickets created earlier by this app in the same project with verified ownership metadata (`hdmi-demo-owner`). Older demo tickets without ownership metadata are skipped and should be deleted manually once.
-3. Choose a built-in sample (or "Check my PC" to analyze your own Windows PC) and click Analyze. Follow the decision gate and create a ticket, or add evidence to a suggested ticket.
+3. On "Try sample" choose a symptom (or "Check my PC" to analyze your own Windows PC) and click Analyze. Follow the decision gate and create a ticket, or add evidence to a suggested ticket.
 4. Open the created issue and click "HDMI Analysis" in the app menu next to the issue title to see the issue panel.
-5. Optional, needs Rovo: open the "HDMI Evidence Agent" in Rovo chat and try "Analyze the built-in sample frl-fallback".
-6. Optional: connect an MCP client to the app's MCP server. It lists two read-only tools, analyze-hdmi-log and find-related-context. No write tool is exposed.
 
-Without Rovo, steps 1 to 4 still work in full. Teamwork Graph results fall back to Jira search when the graph returns nothing.
-The owner team and assignee suggestion need an Atlassian Team linked to the project. Without one, the gate shows "No team linked" and suggests no assignee.
+Part 2: Rovo agent (optional, needs Rovo)
+5. Open Rovo chat, choose the "HDMI Evidence Agent" and try these prompts, one at a time:
+   - "Analyze the built-in sample frl-fallback"
+   - "Is there already a ticket for this HDMI failure in project DP?" (use your project key)
+   - "Analyze the built-in sample frl-black and find related tickets in project DP"
+   - "Analyze the log in issue DP-12" (use a ticket that has an HDMI log in its description or comments)
+   The agent explains the verdict, quotes the exact log lines, and names the open duplicate, past fixes and the owner team from Teamwork Graph. It never writes to Jira unless chat writing is turned on and you agree.
+
+Part 3: MCP from an external AI such as Claude (optional)
+6. The app's rovo:mcp module exposes two read-only tools, analyze-hdmi-log and find-related-context, to external AI clients. No write tool is exposed. External access is off by default.
+   a. In Atlassian Administration open Apps > Sites > (your site) > Connected apps, select "HDMI Log Analyzer", and under Tools turn on both tools.
+   b. Add the server to your client. In Claude Code:
+      claude mcp add --transport http hdmi-evidence https://mcp.atlassian.com/forge/a7da947d-0c96-4173-b7c0-4933aa01db30
+      Then run /mcp, sign in with your Atlassian account in the browser and approve access for the site where the app is installed. Other MCP clients that support remote HTTP servers with OAuth (for example Claude Desktop custom connectors or Cursor) use the same URL.
+   c. Ask the client, for example:
+      - "Use analyze-hdmi-log on the built-in sample frl-fallback and explain the failure."
+      - "Analyze this HDMI log and, if the verdict is an issue, call find-related-context for project DP." (then paste a log from the app's samples)
+      - "I only have this EDID dump: <hex>. What display modes does it support?" (analyze-hdmi-log accepts edidHex)
+   The client gets the same structured diagnosis, guardrails and related tickets that the app and the Rovo agent use, so Claude can explain the result or draft a ticket text for you. Writing a ticket stays in the app or in Rovo chat.
+
+Notes
+- Without Rovo, steps 1 to 4 still work in full. Teamwork Graph results fall back to Jira search when the graph returns nothing.
+- The owner team and assignee suggestion need an Atlassian Team linked to the project. Without one, the gate shows "No team linked" and suggests no assignee.
+- Samples and demo tickets are simulated: synthetic logs and fictional devices.
 ```
 
 ### How the project meets the main technology requirement
@@ -164,11 +195,11 @@ Apps for Specialized Industries: the app encodes domain knowledge from display a
 ### Forge 사용 경험 (초안, 직접 고쳐 쓴다)
 
 ```
-What worked well: UI Kit with a resolver was enough to build a project page and an issue panel quickly, and Runs on Atlassian let us ship without declaring third-party external egress domains from the Forge runtime. The Rovo agent, action and MCP modules reuse the same functions, so the chat and authorized external read-only MCP clients see the same behaviour.
+What worked well: Integrating with Jira and Rovo was smooth. One resolver-based codebase serves a project page, an issue panel, a Rovo agent and an MCP server, so chat and external AI clients give the same answer as the UI. Runs on Atlassian let us ship with no infrastructure and without declaring third-party external egress domains.
 
-What was hard: Teamwork Graph is in preview, so field names and project identifiers needed trial and error on a real site, and we had to add a JQL fallback. The rovo:mcp metadata (app.rovo) required from 2027-01-05 was not accepted by the CLI schema until we upgraded to Forge CLI 16.2.0. A new issue also needs one click on the app menu before the issue panel opens.
+What was hard: Teamwork Graph was hard to test. A new site has no history, so we could not tell a bug from an empty result, and we had to write a seed for past tickets, teams and known causes, plus a Jira search fallback. Its preview API also needed trial and error, and a query occasionally failed.
 
-What we would improve: clearer Teamwork Graph schema documentation and a local way to test Rovo actions.
+What we would improve: sample data or a sandbox for Teamwork Graph, a local way to test Rovo actions and MCP tools, and clearer errors when a graph query fails.
 ```
 
 ### Which AI tools
