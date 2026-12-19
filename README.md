@@ -120,6 +120,23 @@ forge install --product jira --site one-atlas-kjct.atlassian.net -e development
 forge install --upgrade --product jira --site one-atlas-kjct.atlassian.net -e development
 ```
 
+### Release to Production
+
+The installation link shared with people outside the team installs the production environment, so deploy there first. Variables are set per environment and take effect on the next deploy.
+
+```bash
+forge lint -e production
+# Optional: let the Rovo agent write to Jira after the user agrees (off by default)
+forge variables set -e production ROVO_WRITE_ENABLED true
+forge deploy -e production
+```
+
+1. In the [Developer Console](https://developer.atlassian.com/console/myapps/), open the app, select **Distribution**, then **Edit** under **Distribution controls**.
+2. Select **Sharing**, fill in the app details, save, and copy the installation link.
+3. Open the link, install the app on a site that does not have it yet, and follow the [Judge Quick-Test Path](#judge-quick-test-path-3-clicks--zero-external-setup).
+
+**Generate new link** on the same page turns off the old link. A later deploy that changes scopes needs the site admin to approve the update.
+
 ### Testing a PR Before Merge
 
 1. `gh pr checkout <N>`, `npm ci`, `npm run verify`: enough for changes to the analysis only.
