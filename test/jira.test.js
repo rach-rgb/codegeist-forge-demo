@@ -142,3 +142,12 @@ describe('issue property', () => {
     await expect(getIssueProperty('NQ-1')).resolves.toEqual({ value: { verdict: 'issue' } });
   });
 });
+
+describe('네트워크 오류', () => {
+  it('요청이 예외로 실패해도 throw 하지 않고 { error } 로 돌려준다', async () => {
+    requestJira.mockRejectedValueOnce(new Error('socket hang up'));
+    const result = await setIssueProperty('NQ-1', { a: 1 });
+    expect(result.error).toMatch('Could not save the data');
+    expect(result.error).toMatch('socket hang up');
+  });
+});

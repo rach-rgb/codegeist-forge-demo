@@ -13,7 +13,8 @@ import {
 import { isCertifiedCable } from '../constant/hardware';
 import { STAGE, STAGE_IDS } from '../constant/stages';
 import { calculateModeBandwidth, fitsSink, inferSinkSpec } from './bandwidthMatrix';
-import { isFail, isHpdHigh, isLinkTrained, isVideoOn } from './stages';
+import { isFail, isHpdHigh, isHpdLow, isLinkTrained, isVideoOff, isVideoOn, upper } from './stages';
+import { EVENT } from '../constant/events';
 
 /**
  * 분석 규칙. 각 규칙의 match(ctx) 는 걸리면 근거 이벤트 배열을, 아니면 null 을 돌려줍니다.
@@ -26,13 +27,13 @@ import { isFail, isHpdHigh, isLinkTrained, isVideoOn } from './stages';
 
 const ofType = (events, type) => events.filter((e) => e.type === type);
 const firstIndex = (events, predicate) => events.findIndex(predicate);
-const frlFails = (events) => ofType(events, 'FRL_TRAIN').filter(isFail);
+const frlFails = (events) => ofType(events, EVENT.FRL_TRAIN).filter(isFail);
 
 /** HPD 상태가 바뀐 이벤트만 모읍니다 (같은 상태가 반복되면 하나로 봅니다). */
 export function hpdToggles(events) {
   const toggles = [];
   let previous = null;
-  for (const event of ofType(events, 'HPD')) {
+  for (const event of ofType(events, EVENT.HPD)) {
     const state = String(event.attrs.state ?? '').toUpperCase();
     if (state && state !== previous) {
       toggles.push(event);
@@ -60,7 +61,7 @@ export function findHpdStorm(events) {
 const matchHpdStorm = ({ events }) => findHpdStorm(events);
 
 function matchEdidFail({ events }) {
-  const reads = ofType(events, 'EDID_READ');
+  const reads = ofType(events, EVENT.EDID_READ);
   const failed = reads.filter(isFail);
   if (failed.length === 0 || failed.length < reads.length) return null;
   return failed;
@@ -71,14 +72,14 @@ function matchFrlBlack({ events }) {
   if (fails.length === 0 || isLinkTrained(events)) return null;
   const afterFirstFail = events.slice(events.indexOf(fails[0]));
   if (afterFirstFail.some(isVideoOn)) return null;
-  return [...fails, ...ofType(afterFirstFail, 'TMDS_FALLBACK')];
+  return [...fails, ...ofType(afterFirstFail, EVENT.TMDS_FALLBACK)];
 }
 
 function matchFrlFallback({ events }) {
   const fails = frlFails(events);
   if (fails.length === 0 || isLinkTrained(events)) return null;
   const start = events.indexOf(fails[0]);
-  const fallbackAt = firstIndex(events, (e, i) => i > start && e.type === 'TMDS_FALLBACK');
+  const fallbackAt = firstIndex(events, (e, i) => i > start && e.type === EVENT.TMDS_FALLBACK);
   if (fallbackAt < 0) return null;
   const video = events.find((e, i) => i > fallbackAt && isVideoOn(e));
   if (!video) return null;
@@ -87,7 +88,7 @@ function matchFrlFallback({ events }) {
 }
 
 function matchHdcpFail({ events }) {
-  const failed = ofType(events, 'HDCP_AUTH').filter(isFail);
+  const failed = ofType(events, EVENT.HDCP_AUTH).filter(isFail);
   return failed.length > 0 ? failed : null;
 }
 
@@ -97,15 +98,12 @@ function matchNoEdid({ events }) {
   if (!hpd) return null;
   const edid = events.find(
     (e) =>
-      e.type === 'EDID_READ' && e.timeMs >= hpd.timeMs && e.timeMs - hpd.timeMs <= EDID_WAIT_MS,
+      e.type === EVENT.EDID_READ && e.timeMs >= hpd.timeMs && e.timeMs - hpd.timeMs <= EDID_WAIT_MS,
   );
   return edid ? null : [hpd];
 }
 
-const upper = (value) => String(value ?? '').toUpperCase();
-const isVideoOff = (event) => event.type === 'VIDEO' && upper(event.attrs.state) === 'OFF';
-const isHpdLow = (event) => event.type === 'HPD' && upper(event.attrs.state) === 'LOW';
-const sourceErrors = (events) => events.filter((e) => e.type === 'ERROR' && e.source === 'SRC');
+const sourceErrors = (events) => events.filter((e) => e.type === EVENT.ERROR && e.source === 'SRC');
 
 /**
  * R9: 소스(PC) 쪽 드라이버 오류. 오류 뒤 SOURCE_ERROR_EFFECT_MS 안에 화면이 꺼지거나 연결이 끊겼거나,
@@ -143,7 +141,7 @@ function matchNoVideoAfterResume(ctx) {
     matchSourceDriverReset,
   ];
   if (specific.some((match) => match(ctx))) return null;
-  for (const resume of ofType(events, 'RESUME')) {
+  for (const resume of ofType(events, EVENT.RESUME)) {
     const failure = events.find(
       (e) =>
         e.line > resume.line &&
@@ -175,7 +173,7 @@ function isModeMet(events, request) {
  * (사용자가 직접 모드를 낮춘 경우). 요청이 없으면 null
  */
 export function referenceModeRequest(events) {
-  const requests = ofType(events, 'MODE_REQUEST').filter((e) => e.attrs.mode);
+  const requests = ofType(events, EVENT.MODE_REQUEST).filter((e) => e.attrs.mode);
   return requests.find((request) => !isModeMet(events, request)) ?? requests.at(-1) ?? null;
 }
 
@@ -184,7 +182,7 @@ export function referenceModeRequest(events) {
  * 요청한 모드가 디스플레이 EDID 의 포트 한도를 넘어 화면이 켜지지 않음. 근거는 이벤트 줄(요청과 결과)만 씁니다.
  */
 function matchModeDowngrade({ events, edid }) {
-  if (ofType(events, 'FRL_TRAIN').length) return null;
+  if (ofType(events, EVENT.FRL_TRAIN).length) return null;
   const request = referenceModeRequest(events);
   const requested = pixelClockOf(request?.attrs.mode);
   if (!requested) return null;

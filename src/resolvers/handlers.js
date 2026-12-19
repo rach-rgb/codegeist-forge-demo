@@ -34,6 +34,7 @@ import {
   deleteDemoTickets as runDeleteDemoTickets,
 } from '../demo/reset';
 import { addComment, getIssueDone, getIssueProperty, setIssueProperty } from '../services/jira';
+import { DECISION } from '../core/constant/gate';
 
 const fail = (error) => ({ error });
 const NO_PROJECT = 'Could not find the project. Run this from the project page.';
@@ -123,7 +124,7 @@ async function serverGate({ payload, context, project, chosen }) {
 export async function createTicket({ payload, context }) {
   const project = projectOf(context);
   if (!project) return fail(NO_PROJECT);
-  const checked = await serverGate({ payload, context, project, chosen: 'new' });
+  const checked = await serverGate({ payload, context, project, chosen: DECISION.NEW });
   if (checked.error) return checked;
   // 화면이 고른 담당자는 서버 판정 게이트가 읽은 팀의 팀원일 때만 받습니다.
   const wanted = String(payload?.assigneeId ?? '').trim() || null;
@@ -154,7 +155,7 @@ export async function addEvidence({ payload, context }) {
   if (!project) return fail(NO_PROJECT);
   // 판정 게이트(외부 호출)를 돌리기 전에 대상 키부터 확인합니다.
   if (!projectIssueKey(payload?.issueKey, project.key)) return fail(wrongIssueKey(project.key));
-  const checked = await serverGate({ payload, context, project, chosen: 'add' });
+  const checked = await serverGate({ payload, context, project, chosen: DECISION.ADD });
   if (checked.error) return checked;
   return addEvidenceToIssue({
     projectKey: project.key,

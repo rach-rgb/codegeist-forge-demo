@@ -19,6 +19,7 @@ import { readVerdict, recordDecision } from './record';
 import { VERDICT } from '../core/constant/verdict';
 import { SUMMARY_MAX_CHARS } from '../core/constant/limits';
 import { ISSUE_KEY } from '../core/constant/jira';
+import { DECISION } from '../core/constant/gate';
 
 /**
  * Jira 에 쓰는 업무 흐름: 새 티켓 만들기, 기존 티켓에 근거 추가.
@@ -48,10 +49,18 @@ const eventLines = (text) =>
  * 이 로그가 내장 샘플인지 서버에서 판단합니다 (화면이 보낸 값은 믿지 않음). 아니면 null.
  * 이벤트 줄이 내장 샘플과 같으면 데모 이슈 라벨·안내문과 패널의 Simulated 표시에 씁니다.
  */
-export function sampleOfLog(text) {
+function sampleOfLog(text) {
   const events = eventLines(text);
   if (!events) return null;
   return SAMPLES.find((sample) => eventLines(sample.text) === events) ?? null;
+}
+
+/** 저장할 로그: 한도를 넘으면 마지막 온전한 줄까지만 남겨 잘린 줄이 이벤트로 읽히지 않게 합니다. */
+function storedLog(text) {
+  if (text.length <= STORED_LOG_CHARS) return text;
+  const cut = text.slice(0, STORED_LOG_CHARS);
+  const lastBreak = cut.lastIndexOf('\n');
+  return lastBreak > 0 ? cut.slice(0, lastBreak) : cut;
 }
 
 /**
@@ -90,7 +99,7 @@ export function toStoredAnalysis(analysis, text, { sample = null } = {}) {
     hypotheses: analysis.hypotheses ?? [],
     edid: analysis.edid ?? null,
     causalValidation: analysis.causalValidation ?? null,
-    log: text.slice(0, STORED_LOG_CHARS),
+    log: storedLog(text),
     logTruncated: text.length > STORED_LOG_CHARS,
   };
   // 32KB 한도: 넘으면 타임라인을 반씩 줄입니다.
@@ -187,7 +196,7 @@ export async function createTicketFromLog({
 
   const verdictSaved = await recordDecision({
     issueKey: created.key,
-    decision: 'new',
+    decision: DECISION.NEW,
     analysis,
     gate,
     accountId,
@@ -247,7 +256,7 @@ export async function addEvidenceToIssue({ projectKey, issueKey, text, gate, acc
   }
   const saved = await recordDecision({
     issueKey: key,
-    decision: 'add',
+    decision: DECISION.ADD,
     analysis,
     gate,
     accountId,

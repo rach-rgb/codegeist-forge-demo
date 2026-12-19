@@ -1,3 +1,4 @@
+import { KNOWN_EVENTS } from '../constant/events';
 import { MAX_LOG_CHARS } from '../constant/limits';
 
 /**
@@ -9,18 +10,6 @@ import { MAX_LOG_CHARS } from '../constant/limits';
  *
  * SRC = 소스(PC·콘솔), SNK = 싱크(모니터·TV). 시각은 이미 한 기준으로 맞춰져 있다고 가정합니다.
  */
-
-const KNOWN_EVENTS = [
-  'RESUME',
-  'HPD',
-  'EDID_READ',
-  'MODE_REQUEST',
-  'FRL_TRAIN',
-  'TMDS_FALLBACK',
-  'HDCP_AUTH',
-  'VIDEO',
-  'ERROR',
-];
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

@@ -231,7 +231,7 @@ describe('createTicket', () => {
 
     const result = await createTicket({ payload: { text: demoLog }, ...projectContext });
     expect(result.key).toBe('NQ-10');
-    expect(result.warnings.at(-1)).toMatch('Could not save the analysis');
+    expect(result.warnings.at(-1)).toMatch('Could not save the data');
   });
 
   it('assigneeId 가 있으면 담당자를 지정하고, Jira 가 거절하면 미배정으로 재시도 후 경고한다', async () => {
@@ -352,7 +352,10 @@ describe('toStoredAnalysis', () => {
   it('긴 로그는 잘라서 저장하고 32KB 안에 든다', () => {
     const long = `${demoLog}\n${'x'.repeat(50000)}`;
     const stored = toStoredAnalysis(runAnalysis(long), long);
-    expect(stored.log).toHaveLength(STORED_LOG_CHARS);
+    // 마지막 온전한 줄까지만 남깁니다 (잘린 줄을 이벤트로 읽지 않게).
+    expect(stored.log.length).toBeLessThanOrEqual(STORED_LOG_CHARS);
+    expect(stored.log.startsWith(demoLog.split('\n')[0])).toBe(true);
+    expect(stored.log.endsWith('x')).toBe(false);
     expect(stored.logTruncated).toBe(true);
     expect(Buffer.byteLength(JSON.stringify(stored))).toBeLessThan(32 * 1024);
   });

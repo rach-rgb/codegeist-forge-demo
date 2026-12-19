@@ -3,6 +3,7 @@ import { CAPTURE_LABELS } from '../constant/stages';
 import { STATUS_TEXT } from '../constant/stages';
 import { bulletList, codeBlock, doc, heading, paragraph, strong, text } from './adf';
 import { deriveEnrichedAnalysis } from './enriched';
+import { parseModeString } from './bandwidthMatrix';
 import { adapterKindOf } from './signalTelemetry';
 import { VERDICT } from '../constant/verdict';
 import { BASE_LABELS, ruleTicketLabel, stageTicketLabel } from '../constant/labels';
@@ -27,11 +28,11 @@ export function environmentLines(header = {}) {
 }
 
 function shortMode(mode) {
-  const match = String(mode ?? '').match(/^(\d+)x(\d+)@(\d+)/);
-  if (!match) return mode ?? null;
-  const [, w, h, hz] = match;
-  const name = { 3840: '4K', 2560: '1440p', 1920: '1080p', 7680: '8K' }[w];
-  return name ? `${name}${hz}` : `${w}x${h}@${hz}`;
+  const parsed = parseModeString(mode);
+  if (!parsed) return mode ?? null;
+  const { width, height, hz } = parsed;
+  const name = { 3840: '4K', 2560: '1440p', 1920: '1080p', 7680: '8K' }[width];
+  return name ? `${name}${hz}` : `${width}x${height}@${hz}`;
 }
 
 /**

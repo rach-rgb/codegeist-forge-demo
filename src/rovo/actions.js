@@ -18,6 +18,7 @@ import { runGate } from '../flows/runGate';
 import { addEvidenceToIssue, createTicketFromLog, projectIssueKey } from '../flows/tickets';
 import { getIssueProperty, getProjectId, getSiteUrl, issueUrl } from '../services/jira';
 import { ISSUE_KEY, PROJECT_KEY } from '../core/constant/jira';
+import { DECISION } from '../core/constant/gate';
 
 /**
  * Rovo action 진입점 (manifest.yml 의 action 모듈). Forge 리졸버가 아니라 action 함수로 불립니다.
@@ -110,6 +111,10 @@ const edidOnlyIssueError = (issueKey) =>
     ['logText', 'sampleId'],
   );
 
+/** 이슈에 저장된 로그가 잘려 있을 때 분석 결과에 붙이는 안내 */
+const TRUNCATED_ISSUE_LOG_NOTE =
+  'The issue stores only the first part of the log, so this analysis covers that part. Pass the full log as logText for a complete result.';
+
 /**
  * 분석할 로그를 고릅니다: logText → sampleId → issueKey(저장된 분석의 원본 로그, 없으면 이슈 설명·코멘트의 로그) → 지금 보고 있는 이슈.
  * @returns {Promise<{ text, source, logInput, sample } | { edidHex, source, logInput } | { error, howToFix }>}
@@ -171,6 +176,7 @@ export async function resolveLog(payload) {
         kind: 'issue',
         issueKey,
         logTruncated: Boolean(stored.value.logTruncated),
+        ...(stored.value.logTruncated && { note: TRUNCATED_ISSUE_LOG_NOTE }),
         simulated: Boolean(stored.value.sample),
       },
       logInput: { issueKey },
@@ -391,7 +397,7 @@ export async function createOrAddEvidence(payload, context, env = process.env) {
   });
   const record = gateRecordOf(gate);
   const { decision, duplicateKey, reasons = [] } = gate.recommendation;
-  if (decision !== 'new' && decision !== 'add')
+  if (decision !== DECISION.NEW && decision !== DECISION.ADD)
     return notWritten(
       `The recommended next step is "${decision}", so nothing was written. ${reasons.join(' ')}`.trim(),
       gateUrl,
@@ -417,7 +423,7 @@ export async function createOrAddEvidence(payload, context, env = process.env) {
         `targetIssueKey must be an issue in project ${projectKey}, such as ${projectKey}-123.`,
         ['issueKey'],
       );
-    if (decision !== 'add')
+    if (decision !== DECISION.ADD)
       return notWritten(
         `No open ticket matches this log, so no evidence was added to ${target}.`,
         gateUrl,
@@ -437,7 +443,7 @@ export async function createOrAddEvidence(payload, context, env = process.env) {
     return { written: true, action: 'evidence-added', issue: added, gateUrl };
   }
 
-  if (decision === 'add')
+  if (decision === DECISION.ADD)
     return pointToDuplicate(`An open ticket already covers this (${duplicateKey}).`);
 
   // 판정 게이트가 추천한 담당자에게 배정해 티켓이 미배정으로 남지 않게 합니다 (Jira 가 거절하면 미배정 + 경고).

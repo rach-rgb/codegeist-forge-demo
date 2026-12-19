@@ -19,6 +19,11 @@ describe('buildTicketDraft', () => {
     expect(draft.labels).toEqual(['hdmi', 'display-evidence', 'stage-link', 'rule-r4']);
   });
 
+  it('소수 주사율은 잘라내지 않고 요약에 그대로 쓴다', () => {
+    const text = sample('frl-fallback').replaceAll('3840x2160@120', '3840x2160@119.88');
+    expect(buildTicketDraft(analyzeLog(text), text).summary).toMatch('4K119.88');
+  });
+
   it('설명 ADF 에 절 제목과 근거 줄이 들어간다', () => {
     const text = sample('frl-fallback');
     const { description } = buildTicketDraft(analyzeLog(text), text);

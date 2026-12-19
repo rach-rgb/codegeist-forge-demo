@@ -17,3 +17,11 @@ export const TWG_MAX_PAGES = 4;
 export const TWG_MAX_TEAMS = 3;
 /** 팀마다 읽는 팀원 수 */
 export const TWG_MAX_MEMBERS = 5;
+
+/** 판정 게이트의 결정 키 */
+export const DECISION = {
+  NEW: 'new',
+  ADD: 'add',
+  HOLD: 'hold',
+  NORMAL: 'normal',
+};

@@ -1,6 +1,8 @@
 import { CABLE_GRADE, hasCableGrade, isCertifiedCable } from '../constant/hardware';
 import { DEFAULT_MODE, FRL_GBPS, FRL_MAX_GBPS, HDMI_ID, TMDS_LIMIT } from '../constant/hdmi';
 import { RULE_ID } from '../constant/rules';
+import { EVENT } from '../constant/events';
+import { isFail } from './stages';
 
 const LIM14 = TMDS_LIMIT.HDMI_1_4;
 const LIM20 = TMDS_LIMIT.HDMI_2_0;
@@ -35,7 +37,7 @@ const CHROMA_FACTOR = {
   '4:2:0': 0.5,
 };
 
-function parseModeString(mode = '') {
+export function parseModeString(mode = '') {
   const match = String(mode ?? '').match(/^(\d+)x(\d+)@(\d+(?:\.\d+)?)/);
   if (!match) return null;
   return {
@@ -282,11 +284,11 @@ export function buildLabReproRecipe({
   errorLocation = null,
   plainResult = null,
 } = {}) {
-  const hasResume = events.some((e) => e.type === 'RESUME');
-  const hasHdcp = events.some((e) => e.type === 'HDCP_AUTH');
-  const hasModeReq = events.some((e) => e.type === 'MODE_REQUEST');
+  const hasResume = events.some((e) => e.type === EVENT.RESUME);
+  const hasHdcp = events.some((e) => e.type === EVENT.HDCP_AUTH);
+  const hasModeReq = events.some((e) => e.type === EVENT.MODE_REQUEST);
 
-  let trigger = events.some((e) => e.type === 'HPD') ? 'Display connected' : 'Not in the log';
+  let trigger = events.some((e) => e.type === EVENT.HPD) ? 'Display connected' : 'Not in the log';
   if (hasResume) trigger = 'Resume from sleep';
   else if (hasHdcp) trigger = 'Protected content start';
   else if (hasModeReq) trigger = 'Display mode or refresh rate change';
@@ -300,12 +302,7 @@ export function buildLabReproRecipe({
   const failCodes = [
     ...new Set(
       events
-        .map(
-          (e) =>
-            e.attrs?.reason ||
-            e.attrs?.code ||
-            (String(e.attrs?.result ?? '').toUpperCase() !== 'OK' ? e.attrs?.result : null),
-        )
+        .map((e) => e.attrs?.reason || e.attrs?.code || (isFail(e) ? e.attrs.result : null))
         .filter(Boolean),
     ),
   ].slice(0, 4);

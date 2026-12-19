@@ -21,7 +21,7 @@ const MAX_EVIDENCE = 3;
 const FONT = 'system-ui, -apple-system, Segoe UI, sans-serif';
 
 /** 단어 단위로 줄을 나누고, 넘치는 부분은 마지막 줄 끝을 … 로 줄입니다. */
-export function wrapText(value, max, maxLines = MAX_LINES) {
+function wrapText(value, max, maxLines = MAX_LINES) {
   const lines = [];
   let current = '';
   for (const word of String(value ?? '')

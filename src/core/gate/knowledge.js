@@ -14,9 +14,9 @@ import {
  * 사례 수·회사·모델 같은 집계는 저장하지 않고 여기서 읽을 때 계산합니다.
  */
 
-export const RESOLUTION_VERSION = 1;
-export const CAUSE_VERSION = 1;
-export const KNOWN_CAUSES_SHOWN = 3;
+const RESOLUTION_VERSION = 1;
+const CAUSE_VERSION = 1;
+const KNOWN_CAUSES_SHOWN = 3;
 const CAUSE_TITLE_MAX = 120;
 const COUNTERMEASURE_MAX = 500;
 const CONTEXT_VALUE_MAX = 80;
@@ -47,8 +47,7 @@ export function contextOf(header = {}) {
 }
 
 export const causeSummary = (title) => `${CAUSE_SUMMARY_TAG} ${title}`;
-export const causeCategoryLabel = (key) =>
-  CAUSE_CATEGORY_LABELS[key] ?? CAUSE_CATEGORY_LABELS.unknown;
+const causeCategoryLabel = (key) => CAUSE_CATEGORY_LABELS[key] ?? CAUSE_CATEGORY_LABELS.unknown;
 
 /** 원인 노드 요약에서 제목만 */
 export const causeTitleOf = (summary) =>
