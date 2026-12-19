@@ -141,17 +141,38 @@ Source: https://github.com/rach-rgb/codegeist-forge-demo
 ### Testing instructions
 
 ```
-Requirements: a Jira Software project where you can create issues. No external accounts, API keys or configuration are needed.
+Requirements: a Jira Software project where you can create issues. Steps 1 to 4 need no external accounts, API keys or configuration. Steps 5 and 6 (optional) need Rovo on the site, and step 6 also needs an Atlassian site admin.
 
+Part 1: the app in Jira
 1. Open the project and click "HDMI Log Analyzer" in the sidebar.
 2. Click "Load demo history" and confirm. This creates simulated past tickets and known-cause tickets so the decision gate has something to find. It only touches tickets the app created before.
-3. Choose a built-in sample (or "Check my PC" to analyze your own Windows PC) and click Analyze. Follow the decision gate and create a ticket, or add evidence to a suggested ticket.
+3. On "Try sample" choose a symptom (or "Check my PC" to analyze your own Windows PC) and click Analyze. Follow the decision gate and create a ticket, or add evidence to a suggested ticket.
 4. Open the created issue and click "HDMI Analysis" in the app menu next to the issue title to see the issue panel.
-5. Optional, needs Rovo: open the "HDMI Evidence Agent" in Rovo chat and try "Analyze the built-in sample frl-fallback".
-6. Optional: connect an MCP client to the app's MCP server. It lists two read-only tools, analyze-hdmi-log and find-related-context. No write tool is exposed.
 
-Without Rovo, steps 1 to 4 still work in full. Teamwork Graph results fall back to Jira search when the graph returns nothing.
-The owner team and assignee suggestion need an Atlassian Team linked to the project. Without one, the gate shows "No team linked" and suggests no assignee.
+Part 2: Rovo agent (optional, needs Rovo)
+5. Open Rovo chat, choose the "HDMI Evidence Agent" and try these prompts, one at a time:
+   - "Analyze the built-in sample frl-fallback"
+   - "Is there already a ticket for this HDMI failure in project DP?" (use your project key)
+   - "Analyze the built-in sample frl-black and find related tickets in project DP"
+   - "Analyze the log in issue DP-12" (use a ticket that has an HDMI log in its description or comments)
+   The agent explains the verdict, quotes the exact log lines, and names the open duplicate, past fixes and the owner team from Teamwork Graph. It never writes to Jira unless chat writing is turned on and you agree.
+
+Part 3: MCP from an external AI such as Claude (optional)
+6. The app's rovo:mcp module exposes two read-only tools, analyze-hdmi-log and find-related-context, to external AI clients. No write tool is exposed. External access is off by default.
+   a. In Atlassian Administration open Apps > Sites > (your site) > Connected apps, select "HDMI Log Analyzer", and under Tools turn on both tools.
+   b. Add the server to your client. In Claude Code:
+      claude mcp add --transport http hdmi-evidence https://mcp.atlassian.com/forge/a7da947d-0c96-4173-b7c0-4933aa01db30
+      Then run /mcp, sign in with your Atlassian account in the browser and approve access for the site where the app is installed. Other MCP clients that support remote HTTP servers with OAuth (for example Claude Desktop custom connectors or Cursor) use the same URL.
+   c. Ask the client, for example:
+      - "Use analyze-hdmi-log on the built-in sample frl-fallback and explain the failure."
+      - "Analyze this HDMI log and, if the verdict is an issue, call find-related-context for project DP." (then paste a log from the app's samples)
+      - "I only have this EDID dump: <hex>. What display modes does it support?" (analyze-hdmi-log accepts edidHex)
+   The client gets the same structured diagnosis, guardrails and related tickets that the app and the Rovo agent use, so Claude can explain the result or draft a ticket text for you. Writing a ticket stays in the app or in Rovo chat.
+
+Notes
+- Without Rovo, steps 1 to 4 still work in full. Teamwork Graph results fall back to Jira search when the graph returns nothing.
+- The owner team and assignee suggestion need an Atlassian Team linked to the project. Without one, the gate shows "No team linked" and suggests no assignee.
+- Samples and demo tickets are simulated: synthetic logs and fictional devices.
 ```
 
 ### How the project meets the main technology requirement
