@@ -98,9 +98,13 @@ export async function confirmRootCause({ projectKey, issueKey, input, accountId 
   const clean = sanitizeRootCauseInput(input);
   if (clean.error) return clean;
 
-  const [stored, previous] = await Promise.all([
+  const markDone = input?.markDone === true;
+  const [stored, previous, existing, siteUrl, doneTransitionId] = await Promise.all([
     getIssueProperty(issueKey),
     getIssueProperty(issueKey, RESOLUTION_PROPERTY),
+    clean.causeKey ? existingCause(clean.causeKey, projectKey, issueKey) : Promise.resolve(null),
+    getSiteUrl(),
+    markDone ? findDoneTransition(issueKey) : Promise.resolve(null),
   ]);
   if (stored.error) return stored;
   if (!stored.value?.hits?.length)
@@ -109,7 +113,7 @@ export async function confirmRootCause({ projectKey, issueKey, input, accountId 
     );
 
   const cause = clean.causeKey
-    ? await existingCause(clean.causeKey, projectKey, issueKey)
+    ? existing
     : await createCause(projectKey, clean.newCause, clean.countermeasure);
   if (cause.error) return cause;
   const warnings = [...(cause.warnings ?? [])];
@@ -128,10 +132,13 @@ export async function confirmRootCause({ projectKey, issueKey, input, accountId 
   }
 
   const alreadyLinked = readResolution(previous.value)?.causeKey === cause.key;
-  const [labelled, linked, comment] = await Promise.all([
+  const [labelled, linked, comment, moved] = await Promise.all([
     addLabel(issueKey, CAUSE_CONFIRMED_LABEL),
     alreadyLinked ? { ok: true } : linkToCause(issueKey, cause.key),
     addComment(issueKey, buildRootCauseComment(resolution)),
+    markDone && doneTransitionId
+      ? transitionIssue(issueKey, doneTransitionId)
+      : Promise.resolve(null),
   ]);
   if (labelled.error)
     warnings.push(`${labelled.error}. Later tickets will not see this one as a known cause.`);
@@ -139,20 +146,18 @@ export async function confirmRootCause({ projectKey, issueKey, input, accountId 
   if (comment.error) warnings.push(comment.error);
 
   let movedToDone = false;
-  if (input?.markDone === true) {
-    const transitionId = await findDoneTransition(issueKey);
-    if (!transitionId) {
+  if (markDone) {
+    if (!doneTransitionId) {
       warnings.push(
         'No transition into a done status was found, so this ticket was not moved to done.',
       );
+    } else if (moved?.error) {
+      warnings.push(`Could not move this ticket to done (${moved.error}).`);
     } else {
-      const moved = await transitionIssue(issueKey, transitionId);
-      if (moved.error) warnings.push(`Could not move this ticket to done (${moved.error}).`);
-      else movedToDone = true;
+      movedToDone = true;
     }
   }
 
-  const siteUrl = await getSiteUrl();
   return {
     resolution: readResolution(resolution),
     cause: {
@@ -214,13 +219,11 @@ export async function readKnowledge(issueKey, projectKey = null) {
   const parsedCause = cause.error ? null : readCause(cause.value);
   let impact = null;
   if (parsedCause && projectKey) {
-    const found = await searchCasesWithProperty(
-      projectKey,
-      [CAUSE_CONFIRMED_LABEL],
-      RESOLUTION_PROPERTY,
-    );
+    const [found, siteUrl] = await Promise.all([
+      searchCasesWithProperty(projectKey, [CAUSE_CONFIRMED_LABEL], RESOLUTION_PROPERTY),
+      getSiteUrl(),
+    ]);
     if (!found.error) {
-      const siteUrl = found.items.length ? await getSiteUrl() : null;
       const cases = found.items
         .map((item) => {
           const parsed = readResolution(item.property);

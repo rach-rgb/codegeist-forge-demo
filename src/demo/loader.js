@@ -12,6 +12,7 @@ import {
   transitionIssue,
 } from '../services/jira';
 import { getTeamContext } from '../services/teamworkGraph';
+import { markDemoIssueOwnerOrRollback } from './ownership';
 import { planAssignees, seedCauses, seedIssues, seedResolution } from './seed';
 
 /** 한 번에 만드는 이슈 수. 리졸버 시간 제한 안에 끝나도록 나눠서 병렬로 만듭니다. */
@@ -112,9 +113,16 @@ export async function loadDemoHistory({ projectKey, cloudId, projectId, accountI
       description: cause.description,
       labels: cause.labels,
     });
-    const saved = made.error
-      ? made
-      : await setIssueProperty(made.key, cause.property, CAUSE_PROPERTY);
+    if (made.error) {
+      warnOnce(`Some known causes could not be created (${shortError(made.error)}).`);
+      return;
+    }
+    const owned = await markDemoIssueOwnerOrRollback(made.key, projectKey, 'cause');
+    if (owned.error) {
+      warnOnce(owned.warning);
+      return;
+    }
+    const saved = await setIssueProperty(made.key, cause.property, CAUSE_PROPERTY);
     if (saved.error) {
       warnOnce(`Some known causes could not be created (${shortError(saved.error)}).`);
       return;
@@ -163,6 +171,12 @@ export async function loadDemoHistory({ projectKey, cloudId, projectId, accountI
       warnOnce(
         `Some tickets could not be created (${shortError(created.error)}). Load the demo history again to retry.`,
       );
+      return null;
+    }
+
+    const owned = await markDemoIssueOwnerOrRollback(created.key, projectKey, 'seed');
+    if (owned.error) {
+      warnOnce(owned.warning);
       return null;
     }
 
