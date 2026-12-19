@@ -6,6 +6,7 @@ import {
   STAGE_LABELS,
   STAGE_STATUS,
 } from '../constant/stages';
+import { EVENT } from '../constant/events';
 
 /**
  * HDMI 연결 단계 판정.
@@ -19,7 +20,7 @@ export const stageLabel = (id) => STAGE_LABELS[id] ?? id;
 /** [{ id, label }] */
 export const STAGES = STAGE_IDS.map((id) => ({ id, label: STAGE_LABELS[id] }));
 
-const upper = (value) => String(value ?? '').toUpperCase();
+export const upper = (value) => String(value ?? '').toUpperCase();
 
 /** 머리줄 capture 값이 Windows PC 리포트(수집 프로그램이 만든 것)인지 */
 export const isPcWindowsCapture = (capture) =>
@@ -30,11 +31,14 @@ export const observableStagesOf = (capture) =>
   OBSERVABLE_STAGES[String(capture ?? '').toLowerCase()] ?? STAGE_IDS;
 const isOk = (event) => upper(event.attrs.result) === 'OK';
 export const isFail = (event) => event.attrs.result !== undefined && !isOk(event);
-export const isHpdHigh = (event) => event.type === 'HPD' && upper(event.attrs.state) === 'HIGH';
-export const isVideoOn = (event) => event.type === 'VIDEO' && upper(event.attrs.state) === 'ON';
+export const isHpdHigh = (event) => event.type === EVENT.HPD && upper(event.attrs.state) === 'HIGH';
+export const isVideoOn = (event) => event.type === EVENT.VIDEO && upper(event.attrs.state) === 'ON';
+export const isVideoOff = (event) =>
+  event.type === EVENT.VIDEO && upper(event.attrs.state) === 'OFF';
+export const isHpdLow = (event) => event.type === EVENT.HPD && upper(event.attrs.state) === 'LOW';
 /** 마지막 링크 훈련이 성공했는지. 앞선 실패는 복구된 것으로, 뒤의 실패는 현재 상태로 봅니다. */
 export const isLinkTrained = (events) => {
-  const last = events.findLast((e) => e.type === 'FRL_TRAIN');
+  const last = events.findLast((e) => e.type === EVENT.FRL_TRAIN);
   return Boolean(last) && isOk(last);
 };
 
@@ -46,26 +50,26 @@ function hpdStatus(events, hpdStorm) {
 }
 
 function edidStatus(events) {
-  const reads = ofType(events, 'EDID_READ');
+  const reads = ofType(events, EVENT.EDID_READ);
   if (reads.length === 0) return STAGE_STATUS.MISSING;
   return reads.some(isOk) ? STAGE_STATUS.OK : STAGE_STATUS.FAIL;
 }
 
 function linkStatus(events, videoOn) {
-  const trains = ofType(events, 'FRL_TRAIN');
-  const fallback = ofType(events, 'TMDS_FALLBACK').length > 0;
+  const trains = ofType(events, EVENT.FRL_TRAIN);
+  const fallback = ofType(events, EVENT.TMDS_FALLBACK).length > 0;
   if (isLinkTrained(events)) return STAGE_STATUS.OK;
   if (trains.length > 0) {
     if (fallback && videoOn) return STAGE_STATUS.DEGRADED;
     return STAGE_STATUS.FAIL;
   }
   // FRL 을 시도하지 않은 TMDS 연결: 다음 단계가 진행됐으면 성공으로 봅니다.
-  if (fallback || videoOn || ofType(events, 'HDCP_AUTH').length > 0) return STAGE_STATUS.OK;
+  if (fallback || videoOn || ofType(events, EVENT.HDCP_AUTH).length > 0) return STAGE_STATUS.OK;
   return STAGE_STATUS.MISSING;
 }
 
 function hdcpStatus(events, videoOn) {
-  const auths = ofType(events, 'HDCP_AUTH');
+  const auths = ofType(events, EVENT.HDCP_AUTH);
   if (auths.length === 0) return videoOn ? STAGE_STATUS.SKIPPED : STAGE_STATUS.MISSING;
   return auths.some(isOk) ? STAGE_STATUS.OK : STAGE_STATUS.FAIL;
 }

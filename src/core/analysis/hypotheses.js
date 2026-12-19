@@ -2,7 +2,9 @@ import { RULE_ID } from '../constant/rules';
 import { STAGE, STAGE_STATUS } from '../constant/stages';
 import { parseLog } from './parser';
 import { minEvidenceOf, ruleById } from './rules';
+import { isFail } from './stages';
 import { VERDICT } from '../constant/verdict';
+import { EVENT } from '../constant/events';
 
 /**
  * Structured hypothesis builder.
@@ -29,20 +31,15 @@ export function assessSourceCoverage(events = [], analysis = {}) {
   const srcLines = srcEvents.map((e) => e.line).filter(Number.isInteger);
   const hasR6 = (analysis.hits ?? []).some((h) => h.id === RULE_ID.NO_EDID_AFTER_HPD);
 
-  const meaningfulSrc = srcEvents.filter((e) => e.type !== 'RESUME');
+  const meaningfulSrc = srcEvents.filter((e) => e.type !== EVENT.RESUME);
   const hasSourceBlindSpot =
     snkEvents.length > 0 && (srcEvents.length === 0 || meaningfulSrc.length === 0);
 
-  const lastFailLine = resolved
-    .filter(
-      (e) =>
-        String(e.attrs?.result ?? '').toUpperCase() &&
-        String(e.attrs?.result ?? '').toUpperCase() !== 'OK',
-    )
-    .reduce((max, e) => Math.max(max, e.line ?? 0), 0);
+  const lastFailLine = resolved.filter(isFail).reduce((max, e) => Math.max(max, e.line ?? 0), 0);
 
   const srcActedAfterFail = srcEvents.some(
-    (e) => (e.line ?? 0) > lastFailLine && ['TMDS_FALLBACK', 'MODE_REQUEST'].includes(e.type),
+    (e) =>
+      (e.line ?? 0) > lastFailLine && [EVENT.TMDS_FALLBACK, EVENT.MODE_REQUEST].includes(e.type),
   );
 
   const canRuleOut =

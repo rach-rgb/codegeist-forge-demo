@@ -10,6 +10,8 @@ import {
 import { RULE_ID } from '../constant/rules';
 import { SIGNAL_BASIS, SIGNAL_ID, STAGE_STATUS } from '../constant/stages';
 import { findHpdStorm, hpdToggles } from './rules';
+import { isFail, isHpdHigh, isVideoOn, upper } from './stages';
+import { EVENT } from '../constant/events';
 
 /**
  * HDMI signal-state checks (from values the log reports), topology and cable analyzer.
@@ -18,8 +20,6 @@ import { findHpdStorm, hpdToggles } from './rules';
 
 /** pwr_5v values that mean the +5V rail dropped */
 const PWR_5V_FAULTS = ['LOW', 'DROOP', 'FAULT'];
-
-const upper = (v) => String(v ?? '').toUpperCase();
 
 function inferDeviceKind(name = '', role = 'sink', edid = null) {
   const s = String(name).toLowerCase();
@@ -229,11 +229,11 @@ const counted = (n, noun) => `${n} ${noun}${n === 1 ? '' : 's'}`;
  * shown is the table wording on screen: plain { state, note } and expert { state, note }.
  */
 export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
-  const hpdEvents = events.filter((e) => e.type === 'HPD');
-  const edidEvents = events.filter((e) => e.type === 'EDID_READ');
-  const frlEvents = events.filter((e) => e.type === 'FRL_TRAIN');
-  const videoOn = events.some((e) => e.type === 'VIDEO' && upper(e.attrs?.state) === 'ON');
-  const hasHpdHigh = hpdEvents.some((e) => upper(e.attrs?.state) === 'HIGH');
+  const hpdEvents = events.filter((e) => e.type === EVENT.HPD);
+  const edidEvents = events.filter((e) => e.type === EVENT.EDID_READ);
+  const frlEvents = events.filter((e) => e.type === EVENT.FRL_TRAIN);
+  const videoOn = events.some(isVideoOn);
+  const hasHpdHigh = hpdEvents.some(isHpdHigh);
   const notObserved = (id, pin, detail, status = STAGE_STATUS.MISSING) => ({
     id,
     pin,
@@ -358,7 +358,7 @@ export function derivePinAndSignalCheck(header = {}, events = [], edid = null) {
   }
 
   const edidOk = edidEvents.some((e) => upper(e.attrs?.result) === 'OK');
-  const edidFails = edidEvents.filter((e) => e.attrs?.result && upper(e.attrs.result) !== 'OK');
+  const edidFails = edidEvents.filter(isFail);
   const pinDdcName = 'Pin 15/16 (DDC, EDID)';
   let pinDdc;
   if (edidEvents.length === 0) {

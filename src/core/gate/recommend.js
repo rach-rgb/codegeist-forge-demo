@@ -5,6 +5,7 @@ import { isPcWindowsCapture } from '../analysis/stages';
 import { recommendAssignee } from './history';
 import { VERDICT } from '../constant/verdict';
 import { STAGE_STATUS } from '../constant/stages';
+import { DECISION } from '../constant/gate';
 
 /**
  * 판정 게이트 (순수 함수).
@@ -13,10 +14,10 @@ import { STAGE_STATUS } from '../constant/stages';
 
 /** 결정 키 → 이름 */
 export const DECISION_LABELS = {
-  new: 'Open a new ticket',
-  add: 'Add to an existing ticket',
-  hold: 'Collect more logs',
-  normal: 'Normal (no ticket needed)',
+  [DECISION.NEW]: 'Open a new ticket',
+  [DECISION.ADD]: 'Add to an existing ticket',
+  [DECISION.HOLD]: 'Collect more logs',
+  [DECISION.NORMAL]: 'Normal (no ticket needed)',
 };
 export const DECISION_KEYS = Object.keys(DECISION_LABELS);
 

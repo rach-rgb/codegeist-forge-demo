@@ -1,6 +1,7 @@
 import { CODE_BY_FRL_RATE, DEFAULT_CEC_ADDRESS, FRL_RATE_BY_CODE } from '../constant/hdmi';
 import { MAX_EDID_HEX_CHARS } from '../constant/limits';
 import { parseLog } from './parser';
+import { EVENT } from '../constant/events';
 /**
  * VESA E-EDID 1.4 parser & synthesizer: 128B base block plus every announced extension block
  * (CTA-861 with HDMI VSDB / HF-VSDB, DisplayID 1.x / 2.0, block map).
@@ -468,7 +469,7 @@ export function synthesizeEdidHex({
  * Finds the first EDID_READ event with an `edid=<hex>` attribute and parses it.
  */
 export function extractEdidFromEvents(events = []) {
-  const withHex = (events ?? []).find((e) => e.type === 'EDID_READ' && e.attrs?.edid);
+  const withHex = (events ?? []).find((e) => e.type === EVENT.EDID_READ && e.attrs?.edid);
   if (!withHex) return null;
   return parseEdidHex(withHex.attrs.edid);
 }

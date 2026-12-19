@@ -5,8 +5,9 @@ import { assessSourceCoverage, buildHypotheses } from './hypotheses';
 import { parseLog } from './parser';
 import { ruleById } from './rules';
 import { derivePinAndSignalCheck, deriveTopologyAndCable } from './signalTelemetry';
-import { isFail, isHpdHigh, stageLabel } from './stages';
+import { isFail, isHpdHigh, isVideoOff, stageLabel } from './stages';
 import { isCertifiedCable } from '../constant/hardware';
+import { EVENT } from '../constant/events';
 
 /** Longest unbroken value shown from a log line */
 const SHOWN_VALUE_CHARS = 32;
@@ -18,19 +19,16 @@ const TRIGGER_LABELS = {
   MODE_REQUEST: 'mode request',
 };
 
-const isFailureEvent = (event) =>
-  isFail(event) ||
-  event.type === 'ERROR' ||
-  (event.type === 'VIDEO' && String(event.attrs.state ?? '').toUpperCase() === 'OFF');
+const isFailureEvent = (event) => isFail(event) || event.type === EVENT.ERROR || isVideoOff(event);
 const isTrigger = (event) =>
-  event.type === 'RESUME' || event.type === 'MODE_REQUEST' || isHpdHigh(event);
+  event.type === EVENT.RESUME || event.type === EVENT.MODE_REQUEST || isHpdHigh(event);
 
 /**
  * 오류 위치: 규칙 근거 중 처음 실패한 줄, 그 단계, 그리고 직전 계기(절전 복귀·핫플러그·모드 요청)에서 걸린 시간.
  * 긴 로그에서 어디서 끊겼는지 맨 위에 보여주기 위한 값입니다. 걸린 규칙이 없으면 null.
  * @returns {{ line, time, stage, stageLabel, trigger: { label, line, seconds } | null } | null}
  */
-export function locateFirstFailure(hits = [], events = []) {
+function locateFirstFailure(hits = [], events = []) {
   const byLine = new Map(events.map((e) => [e.line, e]));
   const cited = hits.flatMap((hit) =>
     (hit.evidence ?? []).map((ev) => ({ hit, event: byLine.get(ev.line) })),

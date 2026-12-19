@@ -1,4 +1,5 @@
 import { DECISION_KEYS } from './recommend';
+import { DECISION } from '../constant/gate';
 
 /**
  * 판정 기록(이슈 속성 hdmi-verdict) 다루기. 순수 함수입니다.
@@ -80,8 +81,8 @@ export function appendOutcome(value, outcome) {
  */
 export function reproCount(value) {
   const records = normalize(value).records;
-  const news = records.filter((r) => r.decision === 'new').length;
-  const adds = records.filter((r) => r.decision === 'add').length;
+  const news = records.filter((r) => r.decision === DECISION.NEW).length;
+  const adds = records.filter((r) => r.decision === DECISION.ADD).length;
   return news === 0 && adds > 0 ? Math.min(MAX_ENTRIES, adds + 1) : news + adds;
 }
 

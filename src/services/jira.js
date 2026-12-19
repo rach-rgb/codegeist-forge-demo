@@ -14,7 +14,22 @@ const ASSIGNED_PAGE_SIZE = 100;
 const ASSIGNED_MAX_PAGES = 5;
 const PREFERRED_ISSUE_TYPES = ['Bug', '버그', 'Task', '작업'];
 
-const jira = (path, options) => api.asUser().requestJira(path, options);
+/**
+ * Jira REST 호출. 네트워크 오류는 throw 하지 않고 실패 응답(ok: false)으로 바꿔
+ * 호출한 쪽이 { error } 로 돌려줄 수 있게 합니다.
+ */
+async function jira(path, options) {
+  try {
+    return await api.asUser().requestJira(path, options);
+  } catch (err) {
+    console.warn(`[jira] request failed: ${err.message}`);
+    return {
+      ok: false,
+      status: 0,
+      json: async () => ({ errorMessages: [`Network error (${err.message})`] }),
+    };
+  }
+}
 const jsonBody = (body) => ({
   headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
   body: JSON.stringify(body),
@@ -152,7 +167,7 @@ export async function setIssueProperty(issueKey, value, propertyKey = ANALYSIS_P
     method: 'PUT',
     ...jsonBody(value),
   });
-  if (!res.ok) return { error: `Could not save the analysis (${await errorText(res)})` };
+  if (!res.ok) return { error: `Could not save the data (${await errorText(res)})` };
   return { ok: true };
 }
 
@@ -388,7 +403,10 @@ export async function getLastCommentText(issueKey) {
   const res = await jira(
     route`/rest/api/3/issue/${issueKey}/comment?orderBy=-created&maxResults=1`,
   );
-  if (!res.ok) return null;
+  if (!res.ok) {
+    console.warn(`[getLastCommentText] ${issueKey}: HTTP ${res.status}`);
+    return null;
+  }
   const body = await res.json();
   const comment = (body.comments ?? [])[0];
   const value = comment ? adfToText(comment.body).trim() : '';
@@ -416,6 +434,8 @@ export async function getIssueTexts(issueKey) {
   ]);
   if (!issue.ok) return { error: `Could not read the issue (${await errorText(issue)})` };
   const body = await issue.json();
+  if (!comments.ok)
+    console.warn(`[getIssueTexts] comments of ${issueKey} not read (HTTP ${comments.status})`);
   const list = comments.ok ? ((await comments.json()).comments ?? []) : [];
   return {
     description: adfToText(body.fields?.description).trim(),
@@ -424,11 +444,16 @@ export async function getIssueTexts(issueKey) {
 }
 
 /** 라벨 중 하나라도 붙은 이슈들의 키·라벨·완료 여부·프로젝트 (데모 티켓 찾기용). */
-export async function searchIssuesByLabels(projectKey, labels, limit = 50) {
+export async function searchIssuesByLabels(
+  projectKey,
+  labels,
+  { pageSize = 100, maxPages = 5 } = {},
+) {
   const jql = `project = ${jqlValue(projectKey)} AND labels in (${labels.map(jqlValue).join(', ')})`;
-  const found = await searchJql(jql, ['labels', 'status', 'project'], limit);
+  const found = await searchJqlPages(jql, ['labels', 'status', 'project'], { pageSize, maxPages });
   if (found.error) return { error: `Could not find the demo tickets (${found.error})` };
   return {
+    more: found.more,
     items: found.issues.map((issue) => ({
       key: issue.key,
       projectKey: issue.fields?.project?.key ?? null,
@@ -457,7 +482,10 @@ export async function createIssueRaw(fields) {
 /** 완료(statusCategory done)로 가는 전환 id. 없으면 null. */
 export async function findDoneTransition(issueKey) {
   const res = await jira(route`/rest/api/3/issue/${issueKey}/transitions`);
-  if (!res.ok) return null;
+  if (!res.ok) {
+    console.warn(`[findDoneTransition] ${issueKey}: HTTP ${res.status}`);
+    return null;
+  }
   const body = await res.json();
   return (
     (body.transitions ?? []).find((t) => t.to?.statusCategory?.key === STATUS_CATEGORY.DONE)?.id ??
@@ -476,7 +504,10 @@ export async function transitionIssue(issueKey, transitionId) {
 /** "Relates" 링크 유형 (없으면 첫 번째). 못 읽으면 null. */
 export async function findRelatesLinkType() {
   const res = await jira(route`/rest/api/3/issueLinkType`);
-  if (!res.ok) return null;
+  if (!res.ok) {
+    console.warn(`[findRelatesLinkType] HTTP ${res.status}`);
+    return null;
+  }
   const types = (await res.json()).issueLinkTypes ?? [];
   return types.find((t) => /relate|관련/i.test(t.name ?? '')) ?? types[0] ?? null;
 }

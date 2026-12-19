@@ -2,8 +2,8 @@ import { DEMO_LABELS, DEMO_OWNER_PROPERTY } from '../core/constant/demo';
 import { deleteIssue, getIssueProperty, searchIssuesByLabels } from '../services/jira';
 import { isDeletableDemoIssue } from './ownership';
 
-/** 한 번에 찾고 지우는 데모 티켓 수 상한 (데모 이력 15건과 원인 티켓 10건에 충분합니다). */
-const DEMO_TICKET_LIMIT = 100;
+/** 한 번에 찾고 지우는 데모 티켓의 페이지 수 (페이지당 100건). 넘으면 more 로 알립니다. */
+const DEMO_TICKET_PAGES = 5;
 const READ_CONCURRENCY = 8;
 const DELETE_CONCURRENCY = 4;
 /** 삭제 권한이 없을 때 (Jira 는 403) */
@@ -18,7 +18,9 @@ const NO_DELETE_PERMISSION =
  * @returns {Promise<{ keys: string[], unmanaged: string[] } | { error: string }>}
  */
 async function findDemoTickets(projectKey) {
-  const found = await searchIssuesByLabels(projectKey, DEMO_LABELS, DEMO_TICKET_LIMIT);
+  const found = await searchIssuesByLabels(projectKey, DEMO_LABELS, {
+    maxPages: DEMO_TICKET_PAGES,
+  });
   if (found.error) return found;
 
   const keys = [];
@@ -40,7 +42,7 @@ async function findDemoTickets(projectKey) {
       else unmanaged.push(item.key);
     }
   }
-  return { keys, unmanaged };
+  return { keys, unmanaged, more: found.more };
 }
 
 /** 지워질 데모 티켓 수 (확인 문구용). 소유권 속성이 없는 기존 데모 티켓이 있으면 unmanaged 로 알립니다. */
@@ -50,6 +52,7 @@ export async function countDemoTickets(projectKey) {
   return {
     count: found.keys.length,
     ...(found.unmanaged.length ? { unmanaged: found.unmanaged.length } : {}),
+    ...(found.more ? { more: true } : {}),
   };
 }
 
@@ -83,6 +86,10 @@ export async function deleteDemoTickets(projectKey) {
       error: `Could not delete ${failures.length} of ${found.keys.length} earlier demo ticket(s), so nothing new was created. ${reason}`,
     };
   }
+  if (found.more)
+    return {
+      error: `Deleted ${removed} demo ticket(s), but more remain. Press the button again to delete the rest; nothing new was created.`,
+    };
   return {
     removed,
     ...(found.unmanaged.length ? { skippedUnmanaged: found.unmanaged.length } : {}),

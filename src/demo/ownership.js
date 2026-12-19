@@ -55,7 +55,7 @@ export function isDeletableDemoIssue(item, projectKey, propertyValue) {
 }
 
 /** 이슈에 데모 소유권 속성을 기록합니다. */
-export function markDemoIssueOwner(issueKey, projectKey, kind) {
+function markDemoIssueOwner(issueKey, projectKey, kind) {
   return setIssueProperty(issueKey, buildDemoOwner(projectKey, kind), DEMO_OWNER_PROPERTY);
 }
 

@@ -1,10 +1,11 @@
 import { HOST_EXONERATION_PATTERN, OVERCLAIM_PATTERNS } from './causalValidator';
 import { deriveEnrichedAnalysis } from './enriched';
 import { parseLog } from './parser';
-import { isPcWindowsCapture, stageLabel } from './stages';
+import { isPcWindowsCapture, isVideoOn, stageLabel } from './stages';
 import { CAPTURE_HINTS } from '../constant/stages';
 import { VERDICT } from '../constant/verdict';
 import { holdHints } from '../gate/recommend';
+import { EVENT } from '../constant/events';
 
 /**
  * Rovo action / MCP 도구 응답 만들기 (순수 함수).
@@ -65,10 +66,9 @@ function headline(analysis) {
 
 /** 마지막 VIDEO 줄로 화면이 어떻게 끝났는지 한 문장 */
 function outcomeSentence(events, requestedMode) {
-  const video = events.filter((e) => e.type === 'VIDEO').at(-1);
+  const video = events.filter((e) => e.type === EVENT.VIDEO).at(-1);
   if (!video) return 'The log does not show whether video came on.';
-  if (String(video.attrs.state ?? '').toUpperCase() !== 'ON')
-    return `Video was off at the end of the log (line ${video.line}).`;
+  if (!isVideoOn(video)) return `Video was off at the end of the log (line ${video.line}).`;
   const shown = video.attrs.mode;
   if (!shown) return `Video came on (line ${video.line}).`;
   // "1920x1080@60Hz" 와 "1920x1080@60" 은 같은 모드로 봅니다.
@@ -84,7 +84,7 @@ function outcomeSentence(events, requestedMode) {
  * 채팅에서 먼저 들려줄 상황 설명: 증상 → 계기 → 첫 실패 → 화면 결과 순서의 짧은 문장, 근거 줄, 이 로그로 볼 수 없는 것,
  * 사람에게 더 물어볼 것. 규칙 결과와 로그 줄만으로 만듭니다 (추측 없음).
  */
-export function buildSituation(analysis, events, errorLocation) {
+function buildSituation(analysis, events, errorLocation) {
   const symptom = analysis.header?.symptom;
   const sentences = symptom ? [`Reported symptom: "${symptom}".`] : [];
   const primary = analysis.hits[0];
@@ -107,7 +107,7 @@ export function buildSituation(analysis, events, errorLocation) {
     ...(errorLocation?.trigger ? [errorLocation.trigger.line] : []),
     ...(errorLocation ? [errorLocation.line] : []),
     ...events
-      .filter((e) => e.type === 'VIDEO')
+      .filter((e) => e.type === EVENT.VIDEO)
       .slice(-1)
       .map((e) => e.line),
   ]);
