@@ -98,7 +98,7 @@ A Rovo agent offers the same flow in chat, and a read-only MCP server exposes th
 
 ## How we built it
 
-Forge app (Node.js 22, UI Kit) with a project page, an issue panel, a Rovo agent with three actions, and a `rovo:mcp` module. The analysis is pure JavaScript with no external calls, so the app declares no egress. State lives in Jira issue properties and issue links. The decision gate calls the Teamwork Graph API as the user and falls back to JQL when it is unavailable.
+Forge app (Node.js 22, UI Kit) with a project page, an issue panel, a Rovo agent with three actions, and a `rovo:mcp` module. The analysis is pure JavaScript and the Forge runtime declares no third-party external egress domains. Jira REST and Teamwork Graph are called through Forge's Atlassian APIs (with JQL fallback when Teamwork Graph is unavailable), and state lives in Jira issue properties and issue links. When enabled, `rovo:mcp` allows authorized external AI clients to connect and query allowed read-only analysis results.
 
 ## Challenges
 
@@ -134,7 +134,7 @@ Source: https://github.com/rach-rgb/codegeist-forge-demo
 Requirements: a Jira Software project where you can create issues. No external accounts, API keys or configuration are needed.
 
 1. Open the project and click "HDMI Log Analyzer" in the sidebar.
-2. Click "Load demo history" and confirm. This creates simulated past tickets and known-cause tickets so the decision gate has something to find. It only touches tickets the app created before.
+2. Click "Load demo history" and confirm. This creates simulated past tickets and known-cause tickets so the decision gate has something to find. It only deletes tickets created earlier by this app in the same project with verified ownership metadata (`hdmi-demo-owner`). Older demo tickets without ownership metadata are skipped and should be deleted manually once.
 3. Choose a built-in sample (or "Check my PC" to analyze your own Windows PC) and click Analyze. Follow the decision gate and create a ticket, or add evidence to a suggested ticket.
 4. Open the created issue and click "HDMI Analysis" in the app menu next to the issue title to see the issue panel.
 5. Optional, needs Rovo: open the "HDMI Evidence Agent" in Rovo chat and try "Analyze the built-in sample frl-fallback".
@@ -147,7 +147,7 @@ The owner team and assignee suggestion need an Atlassian Team linked to the proj
 ### How the project meets the main technology requirement
 
 ```
-The app is built on Atlassian Forge (Node.js 22, UI Kit, Runs on Atlassian, no egress) and integrates with four Atlassian capabilities:
+The app is built on Atlassian Forge (Node.js 22, UI Kit, Runs on Atlassian; the Forge runtime declares no third-party external egress domains) and integrates with four Atlassian capabilities:
 
 - Jira: a project page (jira:projectPage) for analysis and the decision gate, and an issue panel (jira:issuePanel) for the stored analysis. Tickets, comments, issue links and issue properties are written through the Jira REST API.
 - Teamwork Graph: the decision gate reads the graph (projects, issues, teams, users) to find duplicates, past resolutions and the owner team.
@@ -164,7 +164,7 @@ Apps for Specialized Industries: the app encodes domain knowledge from display a
 ### Forge 사용 경험 (초안, 직접 고쳐 쓴다)
 
 ```
-What worked well: UI Kit with a resolver was enough to build a project page and an issue panel quickly, and Runs on Atlassian let us ship with no egress. The Rovo agent, action and MCP modules reuse the same functions, so the chat and external clients see the same behaviour.
+What worked well: UI Kit with a resolver was enough to build a project page and an issue panel quickly, and Runs on Atlassian let us ship without declaring third-party external egress domains from the Forge runtime. The Rovo agent, action and MCP modules reuse the same functions, so the chat and authorized external read-only MCP clients see the same behaviour.
 
 What was hard: Teamwork Graph is in preview, so field names and project identifiers needed trial and error on a real site, and we had to add a JQL fallback. The rovo:mcp metadata (app.rovo) required from 2027-01-05 is not accepted by the current CLI schema yet. A new issue also needs one click on the app menu before the issue panel opens.
 

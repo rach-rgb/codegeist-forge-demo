@@ -13,6 +13,7 @@ import { INVOKE } from '../core/constant/invoke';
 export const DemoActionButton = ({ label, appearance, action, onResult, onDataChanged }) => {
   const [busy, setBusy] = useState(false);
   const [pendingCount, setPendingCount] = useState(null);
+  const [unmanagedCount, setUnmanagedCount] = useState(0);
   const [error, setError] = useState(null);
 
   const run = async () => {
@@ -51,8 +52,11 @@ export const DemoActionButton = ({ label, appearance, action, onResult, onDataCh
     try {
       const data = await invoke(INVOKE.COUNT_DEMO_TICKETS);
       if (data.error) setError(data.error);
-      else if (data.count > 0) setPendingCount(data.count);
-      else return run();
+      else {
+        setUnmanagedCount(data.unmanaged ?? 0);
+        if (data.count > 0) setPendingCount(data.count);
+        else return run();
+      }
     } catch (err) {
       setError(err.message);
     }
@@ -71,12 +75,24 @@ export const DemoActionButton = ({ label, appearance, action, onResult, onDataCh
           <Text>
             {`${pendingCount} demo ticket(s) created earlier by this app will be permanently deleted before new ones are created. Tickets you created yourself are not touched.`}
           </Text>
+          {unmanagedCount > 0 && (
+            <Text>
+              {`${unmanagedCount} older ticket(s) with a demo label do not have ownership metadata and will not be deleted automatically. Please delete them manually once.`}
+            </Text>
+          )}
           <Inline space="space.100">
             <Button appearance="danger" onClick={run}>
               Delete and continue
             </Button>
             <Button onClick={() => setPendingCount(null)}>Cancel</Button>
           </Inline>
+        </SectionMessage>
+      )}
+      {pendingCount === null && unmanagedCount > 0 && (
+        <SectionMessage appearance="information" title="Legacy demo tickets skipped">
+          <Text>
+            {`${unmanagedCount} older ticket(s) with a demo label do not have ownership metadata and were not deleted automatically. Please delete them manually once.`}
+          </Text>
         </SectionMessage>
       )}
       {error && <ErrorMessage>{error}</ErrorMessage>}
