@@ -192,12 +192,10 @@ permissions:
   # Jira REST 및 Teamwork Graph는 Forge의 Atlassian API로 호출하며,
   # rovo:mcp는 허용된 외부 AI 클라이언트가 읽기 전용 분석 결과를 조회할 수 있습니다.
 app:
-  # app.rovo 메타데이터는 rovo:mcp 앱에 2027-01-05 부터 필수지만, 지금 CLI(16.0.0)의 스키마(@forge/manifest 13.9.1)가
-  # 아직 받지 않아 넣으면 lint·deploy 가 실패합니다. 스키마가 지원하면 아래를 app 밑에 추가합니다.
-  #   rovo:
-  #     tag: hdmi
-  #     description: Rule-based HDMI log diagnosis with Jira duplicates, fix history and owner teams.
-  #     keywords: [hdmi, edid, frl, display, triage]
+  rovo:
+    tag: hdmi
+    description: Rule-based HDMI log diagnosis with Jira duplicates, fix history and owner teams.
+    keywords: [hdmi, edid, frl, display, triage]
   runtime:
     name: nodejs22.x
   id: ari:cloud:ecosystem::app/a7da947d-0c96-4173-b7c0-4933aa01db30
