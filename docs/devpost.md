@@ -195,11 +195,11 @@ Apps for Specialized Industries: the app encodes domain knowledge from display a
 ### Forge 사용 경험 (초안, 직접 고쳐 쓴다)
 
 ```
-What worked well: UI Kit with a resolver was enough to build a project page and an issue panel quickly, and Runs on Atlassian let us ship with no egress. The Rovo agent, action and MCP modules reuse the same functions, so the chat and external clients see the same behaviour.
+What worked well: Integrating with Jira and Rovo was smooth. One resolver-based codebase serves a project page, an issue panel, a Rovo agent and an MCP server, so chat and external AI clients give the same answer as the UI. Runs on Atlassian let us ship with no infrastructure and no egress.
 
-What was hard: Teamwork Graph is in preview, so field names and project identifiers needed trial and error on a real site, and we had to add a JQL fallback. The rovo:mcp metadata (app.rovo) required from 2027-01-05 is not accepted by the current CLI schema yet. A new issue also needs one click on the app menu before the issue panel opens.
+What was hard: Teamwork Graph was hard to test. A new site has no history, so we could not tell a bug from an empty result, and we had to write a seed for past tickets, teams and known causes, plus a Jira search fallback. Its preview API also needed trial and error, and a query occasionally failed.
 
-What we would improve: clearer Teamwork Graph schema documentation and a local way to test Rovo actions.
+What we would improve: sample data or a sandbox for Teamwork Graph, a local way to test Rovo actions and MCP tools, and clearer errors when a graph query fails.
 ```
 
 ### Which AI tools
