@@ -50,7 +50,7 @@ Devpost 제출 양식에 입력해야 하는 값만 정리했습니다. 양식�
 | 카테고리를 고른 이유 (필수)                  | 제조·디스플레이 하드웨어 엔지니어가 쓰는 도메인 지식(HDMI 프로토콜과 EDID)을 Jira 작업 흐름에 넣은 앱이라는 점을 적는다.                                                                                                                                      |
 | Bonus Prize                                  | 선택 목록은 Best Agents, Best apps with Teamwork Graph integration, Best Marketplace published app, Best app with Atlassian MCP 네 가지이며 하나만 고를 수 있어 보인다. 어느 상을 낼지 직접 확정. 규정의 "보너스별 설명"은 설명란에 함께 쓴다.                |
 | Marketplace 상 URL                           | Marketplace 상을 고를 때만. 리스팅 또는 심사 티켓 링크.                                                                                                                                                                                                       |
-| Forge 사용 경험 (필수)                       | 잘 된 점, 어려웠던 점, 개선할 점. 직접 작성 (예: `rovo:mcp` 의 `app.rovo` 메타데이터를 현재 CLI 스키마가 받지 않는 점).                                                                                                                                       |
+| Forge 사용 경험 (필수)                       | 잘 된 점, 어려웠던 점, 개선할 점. 직접 작성 (예: `rovo:mcp` 의 `app.rovo` 메타데이터를 Forge CLI 16.0.0 스키마가 받지 않았던 점).                                                                                                                             |
 | 사용한 AI 도구 (필수)                        | 직접 채움 (예: Claude Code).                                                                                                                                                                                                                                  |
 | 대회로 새 기술을 얼마나 익혔는지 (필수)      | `Not at all` ~ `Significantly` 중 선택, 직접.                                                                                                                                                                                                                 |
 | Forge/Atlassian 제품을 다시 쓸 가능성 (필수) | `Very unlikely` ~ `Very likely` 중 선택, 직접.                                                                                                                                                                                                                |
@@ -166,7 +166,7 @@ Apps for Specialized Industries: the app encodes domain knowledge from display a
 ```
 What worked well: UI Kit with a resolver was enough to build a project page and an issue panel quickly, and Runs on Atlassian let us ship without declaring third-party external egress domains from the Forge runtime. The Rovo agent, action and MCP modules reuse the same functions, so the chat and authorized external read-only MCP clients see the same behaviour.
 
-What was hard: Teamwork Graph is in preview, so field names and project identifiers needed trial and error on a real site, and we had to add a JQL fallback. The rovo:mcp metadata (app.rovo) required from 2027-01-05 is not accepted by the current CLI schema yet. A new issue also needs one click on the app menu before the issue panel opens.
+What was hard: Teamwork Graph is in preview, so field names and project identifiers needed trial and error on a real site, and we had to add a JQL fallback. The rovo:mcp metadata (app.rovo) required from 2027-01-05 was not accepted by the CLI schema until we upgraded to Forge CLI 16.2.0. A new issue also needs one click on the app menu before the issue panel opens.
 
 What we would improve: clearer Teamwork Graph schema documentation and a local way to test Rovo actions.
 ```
