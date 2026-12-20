@@ -1,6 +1,8 @@
 # HDMI Log Analyzer — Protocol-Aware Decision Gate for Jira
 
 > Built on Atlassian Forge for **Codegeist 2026: Build with Context. Ship with Confidence.**
+>
+> **Demo Video:** [Watch on YouTube](https://youtu.be/9ku9RxVT8fw)
 
 **HDMI Log Analyzer** turns normalized HDMI 1.4 / 2.0 / 2.1 handshake event logs (one event per line: `HH:MM:SS.mmm SRC|SNK EVENT key=value`) and EDID bytes into verified, context-aware Jira triage decisions—without hardware protocol analyzers, external databases, or unverified LLM guesswork.
 

@@ -28,7 +28,7 @@ Devpost 제출 양식에 입력해야 하는 값만 정리했습니다. 양식�
 | Built with (필수, 태그 25개까지)   | `forge`, `atlassian-forge`, `jira`, `teamwork-graph`, `rovo`, `mcp`, `ui-kit`, `react`, `javascript`, `nodejs`                                                                            |
 | "Try it out" links                 | 설치 링크, GitHub 저장소 `https://github.com/rach-rgb/codegeist-forge-demo`                                                                                                               |
 | Image gallery                      | 최대 15장, 3:2 권장. `docs/devpost/gallery/` 의 6장(모두 2400×1600)을 아래 순서대로 올리고, 이미지마다 Caption 문구를 붙인다(140자 이하). 직접 업로드                                     |
-| Demo video URL (필수)              | YouTube 공개 영상만 허용 (비공개·일부 공개·비밀번호 영상 불가), 첫 5분만 심사. 직접 채움                                                                                                  |
+| Demo video URL (필수)              | `https://youtu.be/9ku9RxVT8fw` (YouTube 공개 영상만 허용, 첫 5분만 심사)                                                                                                                  |
 
 #### Image gallery 순서
 
