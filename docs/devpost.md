@@ -28,7 +28,7 @@ Devpost 제출 양식에 입력해야 하는 값만 정리했습니다. 양식�
 | Built with (필수, 태그 25개까지)   | `forge`, `atlassian-forge`, `jira`, `teamwork-graph`, `rovo`, `mcp`, `ui-kit`, `react`, `javascript`, `nodejs`                                                                            |
 | "Try it out" links                 | 설치 링크, GitHub 저장소 `https://github.com/rach-rgb/codegeist-forge-demo`                                                                                                               |
 | Image gallery                      | 최대 15장, 3:2 권장. `docs/devpost/gallery/` 의 6장(모두 2400×1600)을 아래 순서대로 올리고, 이미지마다 Caption 문구를 붙인다(140자 이하). 직접 업로드                                     |
-| Demo video URL (필수)              | YouTube 공개 영상만 허용 (비공개·일부 공개·비밀번호 영상 불가), 첫 5분만 심사. 직접 채움                                                                                                  |
+| Demo video URL (필수)              | `https://youtu.be/9ku9RxVT8fw` (YouTube 공개 영상만 허용, 첫 5분만 심사)                                                                                                                  |
 
 #### Image gallery 순서
 
@@ -100,7 +100,7 @@ HDMI Log Analyzer is a Jira app that turns a customer's display problem into a t
 
 - **No hunting for logs.** On Windows, one small read-only script collects the PC and display details, the display's own description of its capabilities (EDID) and recent display events. Logs from other sources can be pasted in.
 - **Evidence, not guesses.** The app follows the connection step by step (plug detection, display handshake, link speed negotiation, copy protection, video) and applies fixed rules, and every statement cites a real log line.
-- **A decision gate before anything is written.** Using Atlassian Teamwork Graph (with a Jira search fallback), the app shows open duplicates, earlier tickets with the same kind of failure and their verified fix, and the team that usually resolves it. A person then chooses to create a new ticket, add the report to an existing one, or ask for more logs.
+- **A decision gate before anything is written.** Using Atlassian Teamwork Graph (with a Jira search fallback) and Jira history, the app checks open duplicates, linked teams and team members, earlier tickets with the same kind of failure and their verified fix, and the team that usually resolves it. A person then chooses to create a new ticket, add the report to an existing one, or ask for more logs.
 - **The right owner, with context.** The ticket is created with an evidence comment, a short lab reproduction recipe and a suggested assignee, and the full analysis is shown in an issue panel.
 
 A Rovo agent offers the same flow in chat, and a read-only MCP server lets external AI clients use the analysis and the context lookup.
@@ -155,7 +155,7 @@ Part 2: Rovo agent (optional, needs Rovo)
    - "Is there already a ticket for this HDMI failure in project DP?" (use your project key)
    - "Analyze the built-in sample frl-black and find related tickets in project DP"
    - "Analyze the log in issue DP-12" (use a ticket that has an HDMI log in its description or comments)
-   The agent explains the verdict, quotes the exact log lines, and names the open duplicate, past fixes and the owner team from Teamwork Graph. It never writes to Jira unless chat writing is turned on and you agree.
+   The agent explains the verdict, quotes the exact log lines, and names the open duplicate, past fixes and the owner team from Teamwork Graph and Jira history. It never writes to Jira unless chat writing is turned on and you agree.
 
 Part 3: MCP from an external AI such as Claude (optional)
 6. The app's rovo:mcp module exposes two read-only tools, analyze-hdmi-log and find-related-context, to external AI clients. No write tool is exposed. External access is off by default.
@@ -180,8 +180,8 @@ Notes
 ```
 The app is built on Atlassian Forge (Node.js 22, UI Kit, Runs on Atlassian; the Forge runtime declares no third-party external egress domains) and integrates with four Atlassian capabilities:
 
-- Jira: a project page (jira:projectPage) for analysis and the decision gate, and an issue panel (jira:issuePanel) for the stored analysis. Tickets, comments, issue links and issue properties are written through the Jira REST API.
-- Teamwork Graph: the decision gate reads the graph (projects, issues, teams, users) to find duplicates, past resolutions and the owner team.
+- Jira: a project page (jira:projectPage) for analysis and the decision gate, and an issue panel (jira:issuePanel) for the stored analysis. Tickets, comments, issue links and issue properties are read and written through the Jira REST API, including past resolutions, known causes and resolution counts used to rank the owner team and assignee.
+- Teamwork Graph: the decision gate reads the graph (projects, issues, teams, users) to find open duplicate candidates (with Jira search fallback) and the Atlassian teams and team members linked to the project.
 - Rovo: a rovo:agent with three actions that runs the same analysis and gate in chat.
 - Atlassian MCP: a rovo:mcp module that exposes only the two read-only tools to external AI clients.
 ```
