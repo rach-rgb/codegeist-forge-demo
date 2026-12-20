@@ -37,7 +37,7 @@ Devpost 제출 양식에 입력해야 하는 값만 정리했습니다. 양식�
 | 1    | `gallery-1-loop.png`                | PC → Teamwork Graph → Jira 티켓 → 담당자 흐름      | `One loop from PC to fix: HDMI logs flow through Teamwork Graph into a Jira ticket and back to the reporter with the resolution.`          |
 | 2    | `gallery-2-check-my-pc.png`         | 수집기로 내 PC 로그·EDID 를 붙여 넣은 Check my PC  | `Check my PC: a read-only Windows script collects GPU, driver, display, EDID and recent display events. Paste the report and analyze.`     |
 | 3    | `gallery-3-log-analysis.png`        | 로그 기반 단계 판독과 상세 보고서                  | `Log-based reading: each HDMI stage is checked against the log, the failing line is pinned, and the report adds bandwidth and pin checks.` |
-| 4    | `gallery-4-teamwork-graph-gate.png` | Teamwork Graph 맥락을 쓴 What to do·How we decided | `Teamwork Graph context: similar tickets, past fixes and who fixed them decide the next step, joining DP-73 instead of a duplicate.`       |
+| 4    | `gallery-4-teamwork-graph-gate.png` | Teamwork Graph 맥락을 쓴 What to do·How we decided | `Teamwork Graph and Jira history: open duplicates, past fixes and who fixed them decide the next step, joining DP-73 instead of a duplicate.`       |
 | 5    | `gallery-5-issue-panel.png`         | Jira 이슈 안의 HDMI Analysis 패널                  | `Inside the Jira issue: the HDMI Analysis panel shows the diagnosis, stage map and failing log line next to the ticket details.`           |
 | 6    | `gallery-6-rovo-agent.png`          | Rovo 채팅의 HDMI Evidence Agent                    | `Ask Rovo: the HDMI Evidence Agent reads the log, cites key lines and past fixes, and names the team and person to ask.`                   |
 
@@ -56,7 +56,7 @@ Devpost 제출 양식에 입력해야 하는 값만 정리했습니다. 양식�
 | 설치 링크 URL (필수)                         | 직접 채움. Developer Console 의 Distribution 에서 설치 링크 공유를 켜고 발급된 URL 을 복사한다.                                                                                                                                                               |
 | Testing instructions                         | 루트 README 의 "Judge Quick-Test Path" 3단계를 옮긴다: 프로젝트 사이드바의 HDMI Log Analyzer 열기, Load demo history, 샘플 선택 후 Analyze 하고 판정 게이트를 따라 티켓 만들기, 생성된 이슈에서 HDMI Analysis 열기. Rovo 에이전트와 MCP 확인 방법도 덧붙인다. |
 | App ID (필수)                                | `a7da947d-0c96-4173-b7c0-4933aa01db30` (`manifest.yml` 의 `app.id` 끝부분. Developer Console 값과 대조)                                                                                                                                                       |
-| 주요 기술 요건 충족 설명 (필수)              | 사용한 제품과 역할을 이름으로 적는다: Forge(UI Kit, 리졸버, Runs on Atlassian), Jira(프로젝트 페이지, 이슈 패널, 이슈 속성, 이슈 링크), Teamwork Graph(판정 게이트의 중복·담당 팀 조회), Rovo(에이전트, 액션), `rovo:mcp`(읽기 전용 도구).                    |
+| 주요 기술 요건 충족 설명 (필수)              | 사용한 제품과 역할을 이름으로 적는다: Forge(UI Kit, 리졸버, Runs on Atlassian), Jira(프로젝트 페이지, 이슈 패널, 이슈 속성, 이슈 링크), Teamwork Graph(판정 게이트의 열린 중복 후보, 연결된 팀·팀원 조회), Jira 이력(과거 해결·원인·담당자 순위), Rovo(에이전트, 액션), `rovo:mcp`(읽기 전용 도구).                    |
 | Category (필수)                              | 후보 `Apps for Specialized Industries`. 직접 확정.                                                                                                                                                                                                            |
 | 카테고리를 고른 이유 (필수)                  | 제조·디스플레이 하드웨어 엔지니어가 쓰는 도메인 지식(HDMI 프로토콜과 EDID)을 Jira 작업 흐름에 넣은 앱이라는 점을 적는다.                                                                                                                                      |
 | Bonus Prize                                  | 선택 목록은 Best Agents, Best apps with Teamwork Graph integration, Best Marketplace published app, Best app with Atlassian MCP 네 가지이며 하나만 고를 수 있어 보인다. 어느 상을 낼지 직접 확정. 규정의 "보너스별 설명"은 설명란에 함께 쓴다.                |
@@ -107,11 +107,11 @@ A Rovo agent offers the same flow in chat, and a read-only MCP server lets exter
 
 ## How we built it
 
-Forge app (Node.js 22, UI Kit) with a project page, an issue panel, a Rovo agent with three actions, and a `rovo:mcp` module. The analysis is pure JavaScript and the Forge runtime declares no third-party external egress domains. Jira REST and Teamwork Graph are called through Forge's Atlassian APIs (with JQL fallback when Teamwork Graph is unavailable), and state lives in Jira issue properties and issue links. When enabled, `rovo:mcp` allows authorized external AI clients to connect and query allowed read-only analysis results.
+Forge app (Node.js 22, UI Kit) with a project page, an issue panel, a Rovo agent with three actions, and a `rovo:mcp` module. The analysis is pure JavaScript and the Forge runtime declares no third-party external egress domains. Jira REST and Teamwork Graph are called through Forge's Atlassian APIs (Teamwork Graph supplies open duplicate candidates, with JQL fallback, and linked teams and members; past resolutions and known causes come from Jira history), and state lives in Jira issue properties and issue links. When enabled, `rovo:mcp` allows authorized external AI clients to connect and query allowed read-only analysis results.
 
 ## Challenges
 
-- A PC log is thin evidence. Windows does not record the display handshake, so a PC report alone rarely points to a cause. We fill that gap with context from Teamwork Graph: earlier tickets with the same kind of failure, the fixes that were verified, and the team that usually resolves it.
+- A PC log is thin evidence. Windows does not record the display handshake, so a PC report alone rarely points to a cause. We fill that gap with context from Teamwork Graph and Jira history: earlier tickets with the same kind of failure, the fixes that were verified, and the team that usually resolves it.
 - Context has to arrive where the decision is made. Instead of a separate search, the decision gate shows that history before a ticket is created, so the engineer chooses between a new ticket, adding to an existing one, or asking for more logs.
 - Teamwork Graph is in preview, so field names and project identifiers needed trial and error on a real site. We built the lookup to fall back to Jira search, so the decision gate always shows history even when the graph returns nothing.
 
