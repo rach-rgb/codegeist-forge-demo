@@ -134,7 +134,8 @@ forge, atlassian-forge, jira, teamwork-graph, rovo, mcp, ui-kit, react, javascri
 ### Try it out links
 
 ```
-Install: [설치 링크]
+Install: https://developer.atlassian.com/console/install/a7da947d-0c96-4173-b7c0-4933aa01db30?signature=AYABeKhIxODW5ztuLKkZqOvkvQEAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBYVa1ryogM6dM2yq8BFnzfwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDKh3LHdd%2F02rDfd9vQIBEIA7pP0bw%2BGWk3Ut1yN0hBeBo7iwendyA9HyVovajKd63jT3jwTjRzAas9cVLAU5tpVfMtXyaCvMk%2FyaZBkAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgG7ztgJHaw1ZCzzLZzE1jT6AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQM5S%2FnECwv0Plc8v5LAgEQgDtLR%2Fa5nyFn9AqTgho1PqTcQtHHnpV7c8EaTx5uWpsaKPLZEYKRnZrbtk2r64HE%2BaCdvuOise%2FozQ92LAAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAZUNZCgb65UuJspc87NEh4EAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzsHFeElcMVtthPqv4CARCAO4BSXVR7FWwPul2Z5smwMPBKgRR6cvULTj6Qi51Fkabi%2BrQb3AZYoeu9ydaYK9E864%2BZa32oKAplWv9rAgAAAAAMAAAQAAAAAAAAAAAAAAAAADun1pHvimDD7zQI3hA2%2BNb%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJNXlCjUiadpRGddVJhMUDsj79KDeYxc45WVdKnON0yRfVO94pGpV1STITsDS9NZhg6a2sdw4vU7wqJZXS3P85RW90%3D&product=jira
+Demo site: https://one-atlas-kjct.atlassian.net/jira/software/projects/DP/boards/212
 Source: https://github.com/rach-rgb/codegeist-forge-demo
 ```
 
@@ -142,6 +143,8 @@ Source: https://github.com/rach-rgb/codegeist-forge-demo
 
 ```
 Requirements: a Jira Software project where you can create issues. Steps 1 to 4 need no external accounts, API keys or configuration. Steps 5 and 6 (optional) need Rovo on the site, and step 6 also needs an Atlassian site admin.
+
+Install the app with the install link on a developer site where Rovo is turned on, for example a Forge developer demo site (forge site provision). On sites without Rovo, such as Free or new trial sites, the Rovo agent does not appear. A demo project with history already loaded is on the demo site above.
 
 Part 1: the app in Jira
 1. Open the project and click "HDMI Log Analyzer" in the sidebar.
@@ -210,7 +213,7 @@ Claude Code (Anthropic Claude) for code, tests and documentation, and Rovo for t
 
 ### 직접 정해야 하는 값
 
-- 설치 링크, 영상 URL, 썸네일과 이미지.
+- 영상 URL, 썸네일과 이미지.
 - 거주 국가, 카테고리와 보너스상 최종 선택, 시작일 확인.
 - 대회로 익힌 정도와 재사용 의향(선택 목록), 확인 체크 3개.
 - Forge 사용 경험은 위 초안이 실제 경험과 맞는지 확인하고 고친다.
